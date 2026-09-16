@@ -565,7 +565,7 @@ DIVIDE(
 
 ## Cross-Domain Analysis
 
-The cross-domain joins are where the conformed-dimension discipline pays off across the federal portfolio. Because the DOI, NOAA, and other domains all conform to the same geography and time dimensions, a question that spans them is a join on shared keys rather than a reconciliation exercise. The hypotheses below are illustrative — they are the kind of question the unified platform makes cheap to ask, not established findings, and each carries the correlation-is-not-causation caveat that a confounding regional factor could drive both sides of the join. That conformance is done once, in Silver, and every downstream cross-domain question inherits it — so a new inter-agency question is a query, not a multi-month data-integration project — which is the whole point of unifying the bureaus on one platform.
+The cross-domain joins are where the conformed-dimension discipline pays off across the federal portfolio. Because the DOI, NOAA, and other domains all conform to the same geography and time dimensions, a question that spans them is a join on shared keys rather than a reconciliation exercise. The hypotheses below are illustrative — they are the kind of question the unified platform makes cheap to ask, not established findings, and each carries the correlation-is-not-causation caveat that a confounding regional factor could drive both sides of the join. That conformance is done once, in Silver, and every downstream cross-domain question inherits it — so a new inter-agency question is a query, not a multi-month data-integration project — which is the whole point of unifying the bureaus on one platform in the first place.
 
 ### Hypothesis 1: DOI × NOAA — Climate Impact on Water Resources
 
