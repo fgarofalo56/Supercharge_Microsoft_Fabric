@@ -18,6 +18,12 @@ A mid-market Property & Casualty (P&C) insurance carrier with **$3 billion in gr
 - **60% reduction in claims triage time** via ML severity prediction at first notice of loss
 - **Automated NAIC statutory reporting** eliminating 200+ hours/quarter of manual preparation
 
+### Why Unify the Claims Stack
+
+The carrier's problem was not a lack of systems — it was that the systems each owned one stage of a claim's life and none of them talked to the others. Policy admin knew the coverage, ClaimCenter knew the claim, the fraud vendor knew the referrals, and reserving lived in a spreadsheet an actuary maintained by hand. The consequence was that the questions that matter most in claims — is this claim severe, is it fraudulent, how will it develop, is the book adequately reserved — each required pulling data from a different system and reconciling it by hand. By the time a reserve figure was trusted, the quarter had moved.
+
+Fabric collapses that fragmentation by putting the whole claims lifecycle into one lakehouse behind one Direct Lake model. The FNOL triage model reads the same validated claims data the loss triangles are built from, so a severity prediction and a reserve estimate are two views of one record rather than two reconciliations. The fraud network is built over the same claims, policies, and providers the loss ratios aggregate, so a fraud referral and a profitability report are consistent by construction. And because the statutory schedule P is generated from the same Gold layer as the management dashboards, the number reported to the regulator and the number the CFO sees are the same number. The sections that follow walk through how that unification is built — the medallion layers, the triage and fraud models, the reserving methods, and the compliance boundary.
+
 ---
 
 ## Industry Context
@@ -34,6 +40,8 @@ Property & Casualty insurance generates massive, interconnected datasets spannin
 | Agent/broker channel | 8,000 appointed agents | Daily commissions | Structured |
 | Reinsurance | Treaty and facultative placements | Quarterly | Semi-structured |
 | Regulatory filings | NAIC Annual/Quarterly statements | Quarterly/annual | Fixed-format statutory |
+
+The variety column is the real challenge. Claims data is not just structured records — it is adjuster notes, photos, police reports, and medical documentation alongside the coded fields, and the unstructured content often carries the signal that matters most (the adjuster's note that a claimant's story shifted, the photo that shows pre-existing damage). The medallion pipeline handles the structured core; the unstructured content is where the AI-document-processing and vector-search features elsewhere in this POC extend the architecture. The velocity spread is also wider than it looks: FNOL is effectively real-time because triage happens at intake, while the actuarial and statutory data moves quarterly — so the platform has to serve a sub-second triage decision and a quarterly reserve review from the same underlying data, which is exactly the latency-varied workload the medallion-plus-Eventhouse pattern is built for.
 
 ### Lines of Business
 
@@ -125,6 +133,12 @@ At FNOL, the system predicts claim severity using features available at intake:
 | Major ($50K-$250K) | Senior adjuster + supervisor review | 90-day management |
 | Catastrophic (>$250K) | Major loss unit + reinsurance notice | Immediate escalation |
 
+### Why Triage at Intake, and Why LightGBM
+
+The severity model is scored at FNOL — first notice of loss — because that is the moment routing decisions are made, and routing is where the money is. A catastrophic claim sent to a desk adjuster pool sits for days before anyone realizes what it is; a minor claim sent to a senior adjuster wastes the scarcest resource in the claims operation. The model's job is not to predict the final settlement — it cannot, from intake data — but to predict it well enough to route correctly, which is a lower bar and the one that matters at this stage. The features are deliberately limited to what is known at intake, which is why report lag and prior-claim count carry so much weight: they are proxies for the claim's character that are available before any investigation.
+
+LightGBM is the right tool because the problem is tabular, the features are a mix of categorical and continuous, and the training set is large but not enormous. Gradient boosting handles the non-linear interactions — report lag matters more for some loss types than others — without the feature engineering a linear model would need. The AUC > 0.82 target is calibrated to the routing use case: the model does not need to be perfect, it needs to be right often enough that the triage actions it drives beat the alternative of first-come-first-served assignment. The quarterly retrain cadence tracks the drift in claim mix and litigation environment that would otherwise erode the model's calibration.
+
 ### Fraud Ring Detection Using Network Analysis
 
 Insurance fraud accounts for an estimated **$80 billion annually** across the U.S. industry (Coalition Against Insurance Fraud). Organized fraud rings -- coordinated groups of claimants, providers, attorneys, and sometimes insiders -- account for a disproportionate share of losses.
@@ -141,6 +155,12 @@ Insurance fraud accounts for an estimated **$80 billion annually** across the U.
 5. **Staged accident patterns:** Multiple vehicles, similar damage descriptions, specific intersections
 
 **Scoring:** Each claim receives a `fraud_score` (0-100) based on weighted network features. Claims scoring >75 are auto-referred to the Special Investigations Unit (SIU). Historical hit rate on SIU referrals improved from 22% to 58% after network analysis deployment.
+
+### Why Network Analysis, and Why the Hit Rate Matters
+
+Individual-claim fraud indicators — a suspicious injury, an inflated estimate — catch opportunistic fraud, but organized rings are designed to make each individual claim look clean. What betrays a ring is the *connections*: the same provider appearing across unrelated claimants, the same address on different policies, the same attorney referring into the same repair shop. No single claim shows it; the network does. This is why the detection builds a graph and runs community detection rather than scoring claims in isolation — the Louvain algorithm finds the tightly connected clusters that a per-claim model is structurally blind to.
+
+The hit-rate improvement from 22% to 58% is the number that justifies the approach, and it is worth understanding what it means operationally. SIU investigator time is the bottleneck in fraud detection — there are always more suspicious claims than investigators. A 22% hit rate means four out of five referrals were dead ends; at 58%, more than half the referrals are productive. That is not a marginal improvement, it is a doubling-plus of the effective capacity of the SIU without hiring anyone, and it is the reason network analysis earns its compute cost. The 0–100 score and the >75 referral threshold are tuned to keep the referral volume within what the SIU can actually work — a threshold that flags everything is as useless as one that flags nothing.
 
 ### Loss Ratio Analytics
 
@@ -178,6 +198,14 @@ Accident Qtr    1       2       3       4       5       ...     Ultimate
 - Bornhuetter-Ferguson (blend of expected and actual)
 - Cape Cod (weighted B-F variant)
 
+### Why Three Reserving Methods
+
+The three methods exist because each fails differently, and the actuary's job is to know which failure mode is least dangerous for a given line. Chain-ladder is the workhorse — it projects the future from the historical development pattern, which works well when the past is a stable guide but breaks when the book has changed (a new claim-handling process, a shift in mix). Bornhuetter-Ferguson blends the actual development with an a-priori expected ultimate, which makes it more stable for immature accident quarters where the actual data is thin and chain-ladder would extrapolate wildly from a single development period. Cape Cod is the middle path, deriving the expected ultimate from the exposure rather than an external assumption. Supporting all three is not redundancy — the spread between them is itself information. When chain-ladder and B-F diverge sharply on a recent accident quarter, that divergence is telling you the quarter is behaving unusually, which is exactly when a single method would be most dangerous to trust. The Gold layer computes all three so the actuary sees the range, not just a point.
+
+### Why the Triangle Is the Canonical View
+
+The loss triangle endures as the actuarial workhorse because it makes the fundamental problem of reserving visible: you are always looking at incomplete data, and the shape of the incompleteness is the diagonal. Each accident quarter is a row, each development period a column, and the cells you have form a triangle because the most recent quarters have only developed partway. Reading down a column shows how all quarters developed in the same period; reading across a row shows one quarter maturing. The chain-ladder factors are just the column-to-column ratios, and the whole apparatus exists to answer one question — how much more will the recent, immature quarters develop? Computing the triangle in the Gold layer rather than in a spreadsheet means the development factors are derived from the same validated Silver claims data everything else uses, and the triangle refreshes as new development lands rather than waiting for an actuarial extract.
+
 **Reserve Monitoring Dashboard:**
 - Actual vs. expected development by accident quarter
 - Case reserve adequacy by adjuster (identifies over/under-reserving tendencies)
@@ -193,6 +221,10 @@ Subrogation -- recovering claim payments from at-fault third parties -- represen
 - **Vendor performance:** Recovery rates by subrogation vendor/attorney
 
 **Target:** Improve subrogation recovery rate from 35% to 50% on eligible claims, representing ~$8M additional annual recoveries.
+
+### Why Subrogation Is Found Money
+
+Subrogation is the most under-exploited lever in the domain because it is pure margin — the claim has already been paid, so every recovered dollar drops straight to the bottom line with no associated loss cost. The reason recovery rates sit at 35% is not that the other 65% is unrecoverable; it is that identifying which claims have recovery potential is labor-intensive, so adjusters pursue the obvious ones and let the rest lapse. The statute-of-limitations tracking is the quiet killer: recovery rights expire, and a claim that was recoverable last year is worthless today. The system's contribution is to score every claim for recovery probability automatically and to alert before the limitations window closes — turning subrogation from an artisanal activity into a systematic one. The jump from 35% to 50% is not a more aggressive legal strategy; it is simply pursuing the recoverable claims that were previously missed, which is why the $8M figure is credible rather than aspirational.
 
 ---
 
@@ -294,6 +326,92 @@ The gold layer includes automated data quality checks that flag discrepancies be
 
 ---
 
+## Operations & Monitoring
+
+### Pipeline Health
+
+The medallion notebooks log each run — row counts, duration, quarantine counts — to the pipeline execution log. The insurance feeds are daily batch (policy admin, ClaimCenter, payments), so the operational rhythm is calendar-driven: a missed ClaimCenter extract shows up as a gap in the expected daily claim volume. A failed Bronze batch — the AS/400 policy extract changing a column layout, say — surfaces as a schema-enforcement error with rejected records preserved in quarantine for inspection, so a bad source drop never silently propagates into the loss triangles.
+
+### Data Quality
+
+The Silver layer carries the quality gates, backed by the Great Expectations suites. For insurance the meaningful checks are the ones that protect the actuarial math:
+
+- **Temporal consistency** — `loss_dt <= report_dt`, and policy `effective_dt < expiry_dt`. A claim reported before its loss date is a data error that would distort the report-lag distribution the triage model depends on.
+- **Reserve validity** — reserves positive, and a valid policy reference on every claim. An orphaned claim breaks the policy-claim linkage the loss-ratio aggregation relies on.
+- **Referential integrity** — every `loss_type` must map to a valid ISO code, and every state code to the conformed geography dimension.
+
+A suite failure blocks the Gold build, so a conformance break (a new loss type that doesn't map to an ISO code) is caught before it reaches a loss triangle or a statutory schedule.
+
+### Refresh Cadence
+
+Because the model is Direct Lake, there is no dataset refresh to schedule — the dashboards reflect new Gold data as soon as the Gold notebook commits it. The operational schedule is the medallion pipeline itself, run on the daily batch cadence of the source extracts, with the statutory schedule P build on the annual statement cycle.
+
+---
+
+## Troubleshooting
+
+### Loss triangle doesn't reconcile to prior quarter
+
+**Symptom:** the loss-development triangle shifts for accident quarters that were already closed.
+**Cause:** late-reported claims or reserve adjustments restating prior development periods — which is expected — or a deduplication change in Silver rewriting history, which is not.
+**Fix:** confirm the Silver claims table is deduplicating on `claim_id` without dropping legitimate updates; development quarters should move only because of genuine claim development, not because a re-run reassigned records.
+
+### Fraud scores all cluster at one value
+
+**Symptom:** every claim gets nearly the same fraud probability.
+**Cause:** a feature the model depends on — report lag, or a prior-claim count — has collapsed to a constant, usually because an upstream join stopped resolving.
+**Fix:** check the Silver feature columns for a field that stopped populating; a flat feature produces a flat score downstream.
+
+### Dashboard suddenly slow
+
+**Symptom:** loss-ratio or KPI visuals that were instant now take seconds.
+**Cause:** the Direct Lake model has fallen back to DirectQuery.
+**Fix:** run the `StorageMode` check in DAX Studio; any table not reporting mode 3 is the culprit. See `docs/features/direct-lake.md`.
+
+### Statutory schedule doesn't tie to the triangle
+
+**Symptom:** the NAIC schedule P figures don't match the loss-triangle development.
+**Cause:** the statutory build uses a different aggregation basis (statement year vs. accident year) than the triangle.
+**Fix:** confirm both are on the same accident-year basis; the statutory format has specific conventions the Gold statutory table must follow exactly.
+
+---
+
+## Governance & Compliance
+
+### Data Classification
+
+Insurance claims data is among the most sensitive in the POC — it contains claimant PII, injury and medical-adjacent detail, and financial loss information. The NAIC section covers the statutory-reporting obligation; the governance point here is that Bronze and Silver claims tables carry personal data and are tagged in Purview accordingly, with access scoped to claims, actuarial, and SIU roles. Claimant identifiers are hashed with the `FABRIC_POC_HASH_SALT` pattern before they persist in Silver, and the Gold analytical tables aggregate away from individual claimants where the analysis allows.
+
+### Lineage
+
+End-to-end lineage is automatic: landing file → Bronze → Silver → Gold → Direct Lake model → report. For a loss ratio or a fraud score, that lineage resolves back to the specific claim and policy records that produced it — which matters when a reserve figure is challenged or a fraud referral is questioned.
+
+### Retention
+
+Retention is driven by the long tail of liability claims: the Bronze claims table retains ten years because a liability claim can develop for that long, and the loss triangle is meaningless without the full development history. The retention columns in the Bronze inventory are not arbitrary — they are set to the actuarial development horizon of each line. Claimant data subject to erasure follows the cascading-delete pattern in `notebooks/silver/41_gdpr_cascading_delete.py`, reconciled against the statutory-retention obligation.
+
+---
+
+## Limitations & Data Caveats
+
+- **Synthetic vs. real.** On the generator, claim distributions, fraud patterns, and development factors are realistic but invented — fine for demonstrating the architecture, not for setting real reserves.
+- **Fraud scores are triage, not adjudication.** A high fraud probability routes a claim to the SIU for human review; it is not a finding of fraud, and acting on the score alone would be both unfair and legally fraught.
+- **IBNR is an estimate with a confidence interval.** Incurred-but-not-reported reserves are model-driven and sensitive to the development-factor assumptions; the point estimate should always be read with its range.
+- **Severity prediction is intake-limited.** The triage model uses only what is known at FNOL, which is deliberately little — its value is routing, not final reserving, and it should be re-scored as more information arrives.
+
+---
+
+## Extending the Use Case
+
+- **Real-time FNOL triage** — the severity model is scored in batch; serving it at the point of intake would route claims to the right adjuster before the first human touch.
+- **Subrogation identification** — joining claims against third-party data would surface recovery opportunities the current pipeline does not flag.
+- **Catastrophe response** — a weather-event feed joined to the policy geography would support real-time CAT exposure estimation; the conformed geography dimension is the enabler.
+- **Copilot grounding** — the Gold loss-ratio and KPI tables are prime grounding content for the repo's Copilot Chat, improving natural-language answers about book performance.
+
+Each extension reuses the existing medallion notebooks and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild.
+
+---
+
 ## Data Pipeline Notebooks
 
 | Notebook | Layer | Purpose |
@@ -317,6 +435,10 @@ The gold layer includes automated data quality checks that flag discrepancies be
 | Reserve Adequacy | (Case reserve + IBNR) / ultimate incurred | 95-105% |
 | FNOL Triage Accuracy | Correct severity prediction / total predictions | >80% |
 | Statutory Filing Timeliness | Filed on time / total filings | 100% |
+
+### How the KPIs Fit Together
+
+The KPI set is deliberately balanced across the four things a claims operation must do at once: be profitable (loss and combined ratio), be fast (closure rate, days to close), be honest (fraud detection, reserve adequacy), and be compliant (statutory timeliness). The tension between them is the point — a carrier can hit a low loss ratio by under-reserving, or a fast closure rate by settling generously, so no single metric can be optimized in isolation. Reserve adequacy in the 95–105% band is the guardrail that keeps the others honest: it catches both the under-reserving that flatters the loss ratio and the over-reserving that hides profit. The combined ratio below 98% is the underwriting-profitability floor — above 100% the carrier is paying out more than it takes in and relying on investment income to survive. These KPIs are computed in the Gold layer from the same validated data as everything else, so the executive dashboard and the statutory filing are reading the same numbers.
 
 ---
 
