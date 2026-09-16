@@ -561,7 +561,7 @@ CDR retention is governed by both regulation and cost — the records are high-v
 - **Cross-domain enrichment** — the conformed geography dimension joins against the energy and retail domains for questions like network investment versus regional demand.
 - **Copilot grounding** — the Gold churn and network-KPI tables are prime grounding content for the repo's Copilot Chat, improving natural-language answers about subscriber and network health.
 
-Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for keeping one set of conformed subscriber and cell dimensions across all five workstreams: a new cross-workstream question is answered by extending the existing Gold layer, not by reconciling another departmental silo — which is the whole point of unifying the carrier's data on one platform in the first place.
+Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for keeping one set of conformed subscriber and cell dimensions across all five workstreams: a new cross-workstream question is answered by extending the existing Gold layer, not by reconciling another departmental silo — which is the whole point of unifying the carrier's data on one platform in the first place — one truth, many questions.
 
 ---
 
