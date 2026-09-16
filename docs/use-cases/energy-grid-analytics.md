@@ -616,7 +616,7 @@ The theft-detection score carries a real false-positive risk — a high score me
 - **Cross-domain enrichment** — the conformed geography dimension joins against the weather and natural-resources domains for questions like storm-impact prediction.
 - **Copilot grounding** — the Gold reliability and demand tables are prime grounding content for the repo's Copilot Chat, improving natural-language answers about grid health.
 
-Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for keeping one set of conformed asset and geography dimensions across all six use cases: a new grid question — whether it is about reliability, demand, renewables, or revenue — is answered by extending the existing Gold layer, not by reconciling another operational silo — which is the whole point of unifying the grid on one platform in the first place — one grid, many questions, and no reconciliation project standing between them — ever again.
+Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for keeping one set of conformed asset and geography dimensions across all six use cases: a new grid question — whether it is about reliability, demand, renewables, or revenue — is answered by extending the existing Gold layer, not by reconciling another operational silo — which is the whole point of unifying the grid on one platform in the first place — one grid, many questions, and no reconciliation project standing between them — ever again, for any use case.
 
 ---
 
