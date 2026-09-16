@@ -537,7 +537,7 @@ Raw telemetry is high-volume, so retention is tiered: the Eventhouse holds the h
 - **Energy-demand response** — the energy-optimization data already lands; wiring it to a demand-response signal would let the plant shed load at peak pricing.
 - **Cross-domain enrichment** — the conformed plant/geography dimensions join against the energy and supply-chain domains for questions like energy-cost-per-unit across plants.
 
-Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild.
+Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for keeping one pipeline and one set of conformed dimensions across the dashboards, the twin, and the prediction models: a new question is answered by extending the existing data, not by standing up a parallel system.
 
 ---
 
