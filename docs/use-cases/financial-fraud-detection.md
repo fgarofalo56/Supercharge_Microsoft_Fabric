@@ -23,6 +23,12 @@ This use case demonstrates how a mid-tier commercial bank with **$45 billion in 
 | Regulatory report prep | 3 weeks | 2 days | 90% faster |
 | Data platform cost | $1.2M/year | $300K/year | 75% reduction |
 
+### Why Unify Fraud, AML, and Risk
+
+The bank's problem was not a shortage of fraud tools — it was that fraud detection, AML monitoring, credit risk, and regulatory reporting each ran on their own system with their own copy of the transaction data, and none of them agreed. The fraud team scored transactions in one system, the AML team monitored the same transactions in another, and the regulatory reports were assembled from a third. The consequence was that the questions that matter most — is this transaction fraudulent, is it laundering, does it belong on a CTR, what is the bank's exposure — each required reconciling a different extract, and the reconciliation was always a reporting cycle behind the fraud.
+
+Fabric collapses that fragmentation by putting every transaction into one lakehouse behind one Direct Lake model. The Tier-1 fraud rules, the Tier-2 ML scores, and the AML alerts all read the same validated Silver transactions, so a fraud decline and an AML alert on the same transaction are two views of one record rather than two reconciliations. And because the regulatory reports are generated from the same Gold layer as the fraud dashboards, the number reported to the regulator and the number the fraud team sees are the same number. The sections that follow walk through how that unification is built — the two-tier scoring architecture, the compliance mapping, the pipeline, and the operating model that keeps it current.
+
 ---
 
 ## Industry Context
@@ -116,6 +122,10 @@ Financial institutions face a converging set of pressures:
 - PAN (Primary Account Number) is tokenized at ingestion per PCI DSS Req 3.4
 - Raw files retained in OneLake cold tier for regulatory examination requests
 
+### Why the Retention Periods Differ
+
+The retention column is not arbitrary — each period is set by the regulation that governs that data class, and the differences are a map of the compliance surface. The seven-year retention on transactions and the audit log is the SOX requirement: financial records supporting the audit trail must be retained for seven years, and the append-only Bronze design exists to make that retention tamper-evident rather than just long. The five-year retention on wires and ACH is the BSA requirement, which is shorter because BSA is concerned with the movement of funds rather than the financial-statement audit trail. The accounts table is different again — it is reference data, so it keeps the current state plus one year of history rather than a long immutable tail, because the compliance question about an account is "what is it now and how did it change recently," not "show me every state it has ever occupied." Getting these periods right is not a storage optimization; it is the difference between passing and failing a regulatory examination, and the table makes the mapping from data class to governing regulation explicit so a change to one is a deliberate act rather than an accident.
+
 #### Silver Layer - Enrichment & Feature Engineering
 
 | Table | Transformations | SLA |
@@ -194,6 +204,12 @@ These rules execute in KQL against the Eventhouse with sub-second latency:
 | Cross-border | International transaction on domestic card | +0.10 |
 | Time anomaly | Transaction between 2-5 AM local time | +0.05 |
 
+### Why These Eight Rules
+
+The Tier-1 rule set is deliberately small and additive, and each rule earns its place by catching a distinct fraud signature that is visible in the authorization window. The velocity and geo-anomaly rules catch the classic stolen-card pattern — a card suddenly used rapidly, or impossibly far from where it was an hour ago. The amount-spike rule catches the card-testing-then-maxing pattern, where a fraudster validates a stolen card with a small charge and then hits it hard. The high-risk-MCC and card-not-present rules encode where CNP fraud concentrates — gambling, crypto, and wire transfers are where stolen card value is laundered into cash. The score contributions are weighted by each rule's historical fraud yield: geo-anomaly carries the most weight (+0.30) because impossible travel is the strongest single signal, while the time anomaly carries the least (+0.05) because plenty of legitimate transactions happen at 3 AM.
+
+The additive structure is the point. No single rule is decisive — a new merchant or a late-night transaction is usually innocent — but a transaction that trips several at once is a different matter, and the summed score is what crosses the decline threshold. This is also what makes the tier explainable: a decline can be decomposed into exactly which rules fired and how much each contributed, which is what a customer-service agent needs to answer "why was my card declined?" and what a regulator needs to see that the decisioning is not a black box.
+
 ### ML-Based Scoring (Tier 2 - Batch)
 
 The hourly batch job re-scores all transactions using a gradient-boosted model trained on historical fraud labels:
@@ -213,6 +229,12 @@ The hourly batch job re-scores all transactions using a gradient-boosted model t
 | Rapid movement | Large deposit followed by immediate wire-out (>80% of deposit) | BSA/AML guidance |
 | Round-trip | Funds sent and returned within 72h via different channels | FinCEN advisory |
 | High-risk geo | Wire to/from FATF high-risk jurisdiction | 31 CFR 1010.610 |
+
+### Why the AML Thresholds Are Regulatory Constants
+
+The AML table is the one place in the domain where the numbers are not tunable. The $10,000 CTR threshold and the $8,000–$9,999 structuring band are set by regulation (31 CFR 1010.311 and 1010.314), not by analysis, and the pipeline treats them as constants rather than parameters. This matters because structuring is defined precisely by its relationship to the CTR threshold: a structuring alert is not "several large cash transactions," it is "several cash transactions sized to stay just under $10,000," and the $8,000–$9,999 band exists because that is the range that signals deliberate evasion of the reporting requirement. A transaction of $9,500 is unremarkable on its own; three of them in 48 hours from the same customer is a pattern the law specifically names. The monitoring logic encodes that legal definition directly, which is why the thresholds appear verbatim in the pipeline rather than being learned from data.
+
+The other alert types — rapid movement, round-trip, high-risk geography — are behavioral rather than threshold-based, and they exist because money laundering is a flow, not a balance. A launderer does not hold funds; they move them, quickly and through channels that obscure the trail. The rapid-movement rule (a large deposit immediately wired out) and the round-trip rule (funds out and back within 72 hours via different channels) are looking for that flow signature. Each alert is a screen that feeds a human investigation, not an accusation — a legitimate business can move money quickly — but the patterns are the ones FinCEN advisories specifically call out, which is why they earn a place in the monitoring set.
 
 ---
 
@@ -329,6 +351,10 @@ The generator produces realistic card transactions with:
 | Analyst productivity (AML triage) | $450,000 |
 | Regulatory reporting automation | $350,000 |
 | **Total annual benefit** | **$11,800,000** |
+
+### Why the ROI Is Dominated by One Line
+
+The ROI table is worth reading carefully because it is wildly asymmetric: the fraud-loss reduction ($10.1M) dwarfs everything else combined, and that asymmetry is the honest shape of the business case. The platform does not pay for itself through efficiency — the legacy decommission, analyst productivity, and reporting automation together are real but modest. It pays for itself by catching fraud the old system missed, and specifically by the false-positive reduction from 12% to 3.8%: every false positive is a declined legitimate transaction, a frustrated customer, and a churn risk, so cutting the false-positive rate by two-thirds is where the $10.1M actually comes from. This is why the two-tier architecture and the model-accuracy work matter more than any cost line — a cheaper platform that caught less fraud would be a worse investment, and the F64 spend is justified entirely by the detection quality it buys. The 47x return is not a reason the platform is expensive; it is a measure of how much the old fragmentation was leaving on the table.
 | **Annual Fabric cost** | **$300,000** |
 | **Net ROI** | **3,833%** |
 
@@ -442,6 +468,101 @@ python -m generators.financial.transaction_generator \
 1. Create semantic model over Gold tables using Direct Lake
 2. Import dashboard templates from `poc-agenda/dashboards/`
 3. Configure row-level security for compliance roles
+
+---
+
+## Data Flow & Table Schemas
+
+The financial-fraud pipeline is the most latency-critical in the POC: a fraud decision has to be made in the authorization window, which is measured in milliseconds, while the AML and case-management analytics run on a slower cadence. The architecture splits these into a real-time tier and a batch tier that share the same underlying transactions.
+
+### Real-Time Path (Authorization Scoring)
+
+Transactions stream through the Eventstream into the Eventhouse, where the Tier-1 KQL rules score each transaction in the authorization path. A Bronze row carries `transaction_id`, `account_id`, `card_id`, `merchant_id`, `mcc`, `amount`, `currency`, `geo_lat`/`geo_lon`, `channel`, `event_timestamp`, and the standard `batch_id` / `ingestion_timestamp` metadata. The Tier-1 score is a sum of rule contributions; a transaction that crosses the real-time threshold is declined or stepped up before the authorization response returns.
+
+### Batch Path (ML Scoring, AML, Case Management)
+
+The same transactions land in the Bronze lakehouse as the durable record. Silver enriches each transaction with account, merchant, and cardholder reference data and computes the rolling aggregates (30-day average amount, velocity counts, geo-history) that the Tier-2 model consumes. Gold produces `gold_fraud_scores` (the ML propensity per transaction), `gold_aml_alerts` (CTR/structuring/rapid-movement alerts), and `gold_case_queue` (the prioritized investigation queue). The Direct Lake semantic model over the Gold layer serves the fraud-operations and compliance dashboards.
+
+### Why Two Tiers
+
+The two-tier split is the central design decision, and it exists because no single model can be both fast enough and accurate enough. The Tier-1 rules are deliberately simple — a velocity count, a distance check, an amount spike — because they must execute in the authorization window with zero tolerance for latency. They catch the obvious fraud and, just as importantly, they are explainable: a decline can be attributed to a specific rule, which matters for customer service and for regulator scrutiny. The Tier-2 LightGBM model is far more accurate (AUC 0.967) but far too slow for the authorization path, so it runs hourly in batch and re-scores everything the rules let through — catching the subtle fraud that the rules missed and feeding the case queue. The two tiers are complementary: the rules are the fast, coarse screen; the model is the slow, fine one.
+
+---
+
+## Operations & Monitoring
+
+### Refresh Cadence
+
+| Layer | Schedule | Mechanism |
+|-------|----------|-----------|
+| Bronze (stream) | Continuous | Eventstream → Eventhouse + lakehouse |
+| Silver | Hourly | Pipeline-triggered notebook |
+| Gold (fraud scores) | Hourly | Tier-2 batch scoring job |
+| Gold (AML/case) | Daily | Pipeline-triggered notebook |
+| Semantic model | Automatic | Direct Lake |
+
+### Data Quality Gates
+
+The Silver notebook enforces the checks that keep the fraud scores trustworthy:
+
+- **Uniqueness** — `transaction_id` must be unique; duplicates from a retried stream are dropped.
+- **Referential integrity** — `account_id`, `merchant_id`, and `card_id` must resolve against the reference dimensions.
+- **Amount sanity** — `amount` must be positive and within a plausible range for the MCC.
+- **Timestamp sanity** — `event_timestamp` must not be in the future or before the account opened.
+
+### Alerting
+
+- **Real-time decline rate** — a sudden spike in the Tier-1 decline rate signals either a fraud wave or a rule misfire; the NOC-style alert pages the fraud-operations team.
+- **Model drift** — the Tier-2 model's precision on a rolling validation window is tracked; a drop below the champion/challenger threshold triggers retraining.
+- **AML alert backlog** — the unworked case-queue depth is monitored; a growing backlog means the alert thresholds are too loose or the team is understaffed.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely Cause | Resolution |
+|---------|--------------|------------|
+| Tier-1 decline rate spikes | A rule threshold too tight, or a genuine fraud wave | Check which rule is firing; if one rule dominates, review its threshold against recent legitimate traffic |
+| Tier-2 scores all identical | The hourly scoring job failed and is serving stale scores | Check the pipeline run; verify the model endpoint is healthy |
+| AML structuring alerts flood | The 48-hour window is double-counting | Verify the window logic deduplicates on customer + day |
+| CTR filings missing | The >= $10,000 threshold is applied to the wrong amount field | Confirm the rule reads the cash amount, not the total transaction amount |
+| Geo-anomaly false positives | A cardholder traveling, or a VPN | Whitelist known travel patterns; require the distance *and* time condition to both hold |
+
+---
+
+## Governance & Responsible Use
+
+### PII & Compliance Boundary
+
+Transaction data is heavily regulated. Card numbers are tokenized at Bronze and never stored in the clear; account and cardholder identifiers are pseudonymized with the salted hash (`FABRIC_POC_HASH_SALT`) before any analyst-facing table. The compliance mapping (CTR, structuring, BSA/AML) is not optional — the thresholds in the AML table are regulatory constants, and the pipeline treats them as such. Row-level security on the semantic model restricts PII-bearing tables to the compliance role.
+
+### Lineage
+
+End-to-end lineage is automatic: landing file → Bronze → Silver → Gold → Direct Lake model → report. For a fraud score or an AML alert, that lineage resolves back to the specific transactions that produced it — which matters when a regulator or an auditor asks why a case was opened.
+
+### Responsible Use
+
+A fraud score is a statistical judgment, not a finding of fact, and a false positive has a real cost — a declined legitimate transaction is a customer-service incident and, repeated, a churn driver. The tiered design is partly a fairness control: the fast Tier-1 rules are conservative (they decline only the clear cases), and the more aggressive Tier-2 model feeds a human investigation queue rather than auto-declining. The champion/challenger framework and the drift monitoring exist to catch the model quietly becoming unfair or inaccurate as fraud patterns evolve.
+
+---
+
+## Limitations & Data Caveats
+
+- **Synthetic vs. real.** On the generator, transaction and fraud patterns are realistic but invented — fine for demonstrating the architecture, not for real fraud decisions.
+- **Fraud labels lag.** The Tier-2 model trains on confirmed fraud, which is only known weeks or months after the transaction — so the model is always learning last season's fraud.
+- **Adversarial drift.** Fraud is adversarial; the patterns the model learns are the ones fraudsters have already moved on from. The monthly retrain is a mitigation, not a solution.
+- **AML alerts are screens.** A structuring or rapid-movement alert is a statistical pattern worth review, not a determination of money laundering.
+
+---
+
+## Extending the Use Case
+
+- **Real-time ML scoring** — the Tier-2 model runs in batch; serving it in the authorization path would catch subtle fraud at the point of sale, at the cost of significant latency engineering.
+- **Network fraud analysis** — joining accounts, devices, and merchants into a graph would surface organized fraud rings the per-transaction models miss; the insurance domain's network analysis is the pattern to reuse.
+- **Cross-domain enrichment** — the conformed geography and time dimensions join against the other domains for questions like fraud incidence versus regional economic conditions.
+- **Copilot grounding** — the Gold fraud and AML tables are prime grounding content for the repo's Copilot Chat, improving natural-language answers about fraud trends.
+
+Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild.
 
 ---
 
