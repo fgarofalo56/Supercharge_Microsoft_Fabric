@@ -408,7 +408,7 @@ Retention is driven by the long tail of liability claims: the Bronze claims tabl
 - **Catastrophe response** — a weather-event feed joined to the policy geography would support real-time CAT exposure estimation; the conformed geography dimension is the enabler.
 - **Copilot grounding** — the Gold loss-ratio and KPI tables are prime grounding content for the repo's Copilot Chat, improving natural-language answers about book performance.
 
-Each extension reuses the existing medallion notebooks and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for unifying the claims lifecycle on one set of validated data: a new analytical question is answered by extending the existing Gold layer, not by reconciling another silo — which is, ultimately, the whole point.
+Each extension reuses the existing medallion notebooks and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for unifying the claims lifecycle on one set of validated data: a new analytical question is answered by extending the existing Gold layer, not by reconciling yet another silo — which is, ultimately, the whole point.
 
 ---
 
