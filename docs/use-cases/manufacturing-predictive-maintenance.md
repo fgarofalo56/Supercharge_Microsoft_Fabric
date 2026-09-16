@@ -17,6 +17,8 @@ type: feature
 | **Estimated Cost** | ~$15,000/month |
 | **ROI Driver** | Unplanned downtime reduction (avg $250K/hr cost) |
 
+The $250K/hour downtime figure is the number that justifies the entire architecture. At that cost, the value of the system is not measured in dashboard polish but in hours of unplanned downtime converted into planned maintenance — and the conversion happens two ways. The daily prediction model converts it in advance, by flagging a degrading machine while there is still time to schedule the repair into a planned stop. The real-time Eventhouse path converts it in the moment, by catching an acute excursion early enough to shut down gracefully rather than seize catastrophically — and a graceful stop is cheaper than a seizure even when both halt the line, because a seized bearing takes the spindle with it. The whole two-clock design, the sensor-per-failure-mode layout, and the OEE loss accounting all trace back to making that one number smaller.
+
 ---
 
 ## Business Context
@@ -29,7 +31,9 @@ temperature, spindle current, coolant pressure, and RPM channels.
 **The problem:** Traditional time-based maintenance either replaces parts too early
 (wasting capital) or too late (causing unplanned downtime at $250K/hour). Quality
 defects traced to process parameter drift are caught only after production,
-generating scrap and rework costs.
+generating scrap and rework costs. Predictive maintenance replaces the calendar
+with the machine's own condition as the trigger, so parts are changed when the
+telemetry says they need changing — not before, and not after.
 
 **The solution:** Microsoft Fabric unifies IoT ingestion, anomaly detection,
 predictive modeling, and BI reporting in a single platform. Eventstream captures
@@ -135,6 +139,12 @@ failure. The data generator models realistic failure modes:
 3. **Current Draw Increase:** Worn tooling causes 2-5% current increase per week.
 4. **Pressure Loss:** Hydraulic seal degradation shows slow pressure drop.
 
+### Why Degradation Patterns Drive the Design
+
+These four patterns are the reason the architecture keeps both a minute-level Silver aggregate and a daily Gold prediction. Bearing wear and thermal degradation are *slow* — a 0.02 mm/s/day vibration creep is invisible in any single reading and only emerges as a trend over weeks, which is exactly what the daily prediction model is for. But the final exponential phase before seizure is *fast* — the last five days accelerate, and the last hours are where the Eventhouse sub-minute path earns its keep. A system with only the daily model would catch the wear but miss the seizure; a system with only the real-time path would catch the seizure but give no warning to schedule around. The degradation physics is what forces the two-clock design described under Real-Time Anomaly Detection.
+
+The patterns also explain the sensor selection. Each failure mode has a leading indicator in a specific sensor — vibration for bearings, temperature for coolant, current for tooling, pressure for seals — so the five-sensor-per-machine layout is not arbitrary coverage but one sensor aimed at each dominant failure mode. A machine class with a different failure physics would need a different sensor mix, which is why the sensor-to-machine mapping is reference data in Silver rather than hardcoded.
+
 ---
 
 ## Real-Time Anomaly Detection (Eventhouse)
@@ -178,6 +188,14 @@ MachineEvents
 | project production_line, availability, performance, quality, oee
 ```
 
+### Why Series Decomposition
+
+The anomaly query uses `series_decompose_anomalies` rather than a static threshold because machine telemetry is strongly seasonal within a shift — vibration rises predictably during warm-up, load changes, and speed transitions, so a fixed threshold either floods during normal transients or misses real faults during quiet periods. Seasonal decomposition separates the baseline trend and the recurring pattern from the residual, and flags anomalies in the residual — the part of the signal that is *not* explained by normal operation. The 1.5 threshold is the sensitivity knob: lower catches more, at the cost of more false positives. The right setting is found empirically per machine class, which is why the post-maintenance re-baselining note in Troubleshooting matters — a serviced machine's "normal" has changed, and the decomposition has to relearn it.
+
+### Two Clocks, Two Questions
+
+The architecture deliberately runs two anomaly paths at two cadences, and conflating them is the most common misunderstanding of the design. The Eventhouse KQL path answers "is something wrong *right now*?" in under a minute — it is the operational tripwire that pages a technician. The daily Gold prediction path answers "which machine should I service *next week*?" from the accumulated health trend — it is the planning signal that schedules a work order. A bearing fault shows up in both, but at different stages: the daily model sees the slow degradation trend weeks out, the real-time path sees the acute excursion when it crosses into abnormal. Neither substitutes for the other, and the maintenance calendar is where they meet.
+
 ---
 
 ## OEE Calculation
@@ -200,6 +218,16 @@ MachineEvents
 | Good | 70-84% | Room for improvement, competitive |
 | Average | 55-69% | Typical, significant loss opportunity |
 | Poor | < 55% | Major losses in availability/performance/quality |
+
+### Why OEE Is the Unifying Metric
+
+OEE earns its place as the headline metric because it is multiplicative, and the multiplication is the point. A machine can be available all shift and still produce nothing if it runs slowly or makes scrap — so no single component tells the story, and a high average across the three can hide a machine that is excellent at two and failing at the third. Because OEE multiplies them, a machine at 90% availability, 90% performance, and 90% quality scores 73%, not 90% — which correctly signals that three "good" numbers compound into a mediocre result. That compounding is what makes the 85% world-class bar genuinely hard: it requires all three components to be strong at once.
+
+The other reason OEE matters here is that it is the bridge between the plant floor and the business. A reliability engineer thinks in vibration spectra; a plant manager thinks in units per shift; a CFO thinks in cost per unit. OEE is the one number all three can read, and because it is computed in the Gold layer from the same conformed health data everything else uses, the three audiences are looking at the same truth rather than three reconciliations of it.
+
+### Loss Accounting
+
+The real value of computing OEE in the lakehouse rather than reading it off a machine HMI is that the components can be decomposed into a loss tree. Availability losses split into planned versus unplanned downtime; performance losses split into minor stops versus slow cycles; quality losses split into startup rejects versus steady-state defects. Each leaf of that tree is a different corrective action — a changeover-reduction program, a maintenance intervention, a process-parameter adjustment — so the decomposition is what turns a number into a decision. The Gold OEE table carries the component detail, not just the composite, precisely so the loss tree can be drilled.
 
 ---
 
@@ -241,6 +269,14 @@ correlates with production output, and identifies:
 
 1. **Load balancing:** Distribute jobs to minimize peak demand across lines
 2. **Idle shutdown:** Auto-standby after 10 minutes of no production
+
+### Why Energy per Unit, Not Just kWh
+
+Tracking raw kWh tells you what the plant spent; tracking energy *per good unit* tells you whether it spent it well. The distinction matters because the two can move in opposite directions — a machine running worn tooling draws more current per cut and produces more scrap, so its total kWh might look flat while its energy-per-good-unit climbs steeply. That metric is also where energy optimization stops being a facilities concern and becomes a production one: the same current-draw signal that flags worn tooling for maintenance (a 2–5% weekly increase, per the degradation patterns) is the signal that energy efficiency is degrading. One sensor, two readings of the same physics — which is why the energy features come from the same Silver health aggregations as the maintenance model rather than from a separate metering system.
+
+### Demand Charges Are the Real Target
+
+For most industrial tariffs the expensive part is not total consumption but the peak-demand charge — the highest 15-minute draw in the billing period sets a charge that applies all month. That is why load balancing is listed first among the strategies: shaving a single coincident peak across lines can be worth more than a year of idle-shutdown savings. The lakehouse makes this visible by aligning the per-line demand curves on a common time axis, so the scheduler can see that Line 1 and Line 3 both spike at 10:15 and stagger them. This is a scheduling insight, not an equipment one, and it only emerges when the energy data is joined to the production schedule in Gold.
 3. **Tool change scheduling:** Replace tools before energy efficiency drops >15%
 
 ---
@@ -275,6 +311,14 @@ Manufacturing Plant (root)
 | Heatmap visualization | Temperature/vibration intensity across plant floor |
 | What-if simulation | Model impact of taking machine offline for maintenance |
 | Historical playback | Replay sensor data around failure events |
+
+### Why a Twin, Not Just a Dashboard
+
+The digital twin earns its place alongside the Power BI dashboards rather than instead of them because they answer spatial questions a chart cannot. A dashboard tells you CNC-004's vibration is elevated; the twin shows you that CNC-004 sits between two heat sources on Line 1, which reframes the reading entirely. The heatmap overlay turns a table of per-machine temperatures into a floor-wide thermal picture where a failing HVAC zone is visible as a gradient, not as a set of unrelated high readings. The what-if simulation is the operational payoff: before taking a machine offline for the maintenance the prediction model recommended, the twin models the throughput impact on the line — so the planner schedules the intervention at the moment it costs the least production, not just the moment the risk crosses a threshold.
+
+### Twin and Lakehouse Sharing One Truth
+
+The twin is not a separate data silo with its own copy of the sensor feed — it reads the same Eventhouse hot path and the same Gold health data the dashboards do. That matters because the failure mode of most twin implementations is divergence: the 3D model drifts from the analytical record until the two tell different stories. Here there is one pipeline and one set of conformed dimensions, so the machine a technician taps on in the twin is the same `machine_id` the OEE dashboard and the maintenance calendar are reporting on. The twin is a visualization and simulation surface over the medallion data, not a parallel system.
 
 ---
 
@@ -390,6 +434,110 @@ Sensor --> PLC --> OPC-UA Server --> IoT Edge (DMZ) --> IoT Hub --> Eventstream
 - Maintenance calendar integration
 - Stakeholder training
 - Production go-live
+
+---
+
+## Data Flow & Table Schemas
+
+The manufacturing pipeline is the most sensor-dense in the POC: continuous high-frequency telemetry from the plant floor, aggregated into health metrics, then into shift-level OEE and daily maintenance predictions. The latency budget is tight — a developing bearing fault has to surface in under a minute to be actionable.
+
+### Stream Path (Sensor Telemetry)
+
+Sensor readings arrive through IoT Hub into the Eventstream at roughly 100 readings per second per machine, then split: the Eventhouse holds the hot path for sub-minute KQL anomaly detection, and the Bronze lakehouse holds the durable append-only record. Bronze rows carry `machine_id`, `sensor_id`, `reading_timestamp`, `value`, `unit`, and the standard `batch_id` / `ingestion_timestamp` metadata. Because telemetry at this rate is too fine-grained to query directly for trends, the Silver layer aggregates to one-minute windows per sensor per machine — mean, min, max, and standard deviation per window — and attaches the anomaly flags the Eventhouse computed.
+
+### Aggregation Path (Health → OEE → Predictions)
+
+The Silver `silver_manufacturing_health` table is the pivot point: it is fine enough to catch a developing fault and coarse enough to query a shift at a glance. Gold builds two products on top of it. `gold_manufacturing_oee` rolls the minute-level health up to shift grain and computes the three OEE components — availability, performance, quality — per machine per shift. `gold_maintenance_predictions` scores each machine daily from the health trend and produces a ranked maintenance schedule. The grain progression — reading → minute → shift/day — is deliberate: each layer answers a different decision-maker's question at the cadence they act on it.
+
+### Conformed Dimensions
+
+Machines, lines, and plants are conformed dimensions shared across the OEE and prediction facts, so a plant manager and a reliability engineer filter the same hierarchy. The sensor-to-machine mapping is reference data maintained in Silver; a sensor re-assignment is an effective-dated change, not a rewrite of history.
+
+---
+
+## Operations & Monitoring
+
+### Pipeline Health
+
+The medallion notebooks log each run — row counts, duration, quarantine counts — to the pipeline execution log (see `notebooks/utils/pipeline_execution_log_setup.py`). For a streaming-adjacent workload the health signal that matters most is **lag**: if the Eventstream-to-Bronze landing falls behind, the durable record and the real-time position diverge, and the lag metric is the early warning. A failed Silver aggregation shows up as a schema-enforcement error with rejected readings preserved in quarantine for inspection.
+
+### Data Quality
+
+The Silver layer carries the quality gates, backed by the Great Expectations suites in `validation/great_expectations/`. For sensor telemetry the meaningful checks are:
+
+- **Range checks** on readings — a temperature or vibration value outside the sensor's physical range is a sensor fault, not a data point.
+- **Continuity** — a machine that stops reporting mid-shift is itself an event worth flagging, distinct from a machine reporting anomalous values.
+- **Referential integrity** — every `machine_id` and `sensor_id` must resolve against the conformed dimensions.
+
+A suite failure blocks the Gold build, so a conformance break (a new sensor type that doesn't map into the health schema) is caught before it reaches the OEE dashboard.
+
+### Refresh Cadence
+
+The real-time path is continuous; the batch path runs on the shift and daily cadence. Because the OEE dashboard is Direct Lake, there is no dataset refresh to schedule — it reflects new Gold data as soon as the Gold notebook commits it. The operational rhythm is: monitor stream lag continuously, run the Silver aggregation on the minute cadence, run Gold on the shift boundary, and score maintenance predictions daily.
+
+---
+
+## Troubleshooting
+
+### Eventstream lag growing
+
+**Symptom:** the durable Bronze record falls behind the real-time Eventhouse position.
+**Cause:** ingestion throughput exceeded at peak, or a downstream sink is backpressuring.
+**Fix:** check the Eventstream metrics for the bottleneck; the durable record will catch up once the peak passes, but sustained lag means the stream is under-provisioned for the machine count.
+
+### Anomaly flood after a maintenance event
+
+**Symptom:** a machine flags continuous anomalies right after servicing.
+**Cause:** the baseline the anomaly detector learned no longer matches the serviced machine's behavior.
+**Fix:** this is expected — the detector needs to re-baseline. Suppress alerts for a defined settling window after a maintenance event rather than tuning the threshold globally.
+
+### OEE dashboard suddenly slow
+
+**Symptom:** visuals that were instant now take seconds.
+**Cause:** the Direct Lake model has fallen back to DirectQuery, usually from a guardrail or an unsupported type in a Gold table.
+**Fix:** run the `StorageMode` check in DAX Studio; any table not reporting mode 3 is the culprit. See `docs/features/direct-lake.md`.
+
+### Prediction scores all identical
+
+**Symptom:** every machine gets the same maintenance score.
+**Cause:** the health-feature join produced a constant — usually a missing sensor feed collapsing a feature to a default.
+**Fix:** check the Silver health table for a sensor that stopped reporting; a continuity gap upstream propagates to a flat prediction downstream.
+
+---
+
+## Governance & Compliance
+
+### Data Classification
+
+Manufacturing telemetry is operational data, not personal data, so the regulatory posture is lighter than the customer-facing domains — but it is commercially sensitive. OEE and maintenance data reveal production capacity and reliability, which is competitive information. The IEC 62443 section covers the OT-security boundary; the governance point here is that plant-floor data is tagged in Purview as confidential operational data, and access is scoped to the operations and reliability teams.
+
+### Lineage
+
+End-to-end lineage is automatic: IoT Hub → Eventstream → Bronze → Silver → Gold → Direct Lake model → report, plus the Digital Twin overlay. For a maintenance decision, that lineage answers "why was this machine flagged?" back to the specific sensor readings that drove the score — which matters when the flag is the basis for taking a machine offline.
+
+### Retention
+
+Raw telemetry is high-volume, so retention is tiered: the Eventhouse holds the hot window for real-time detection, Bronze retains the durable record per the retention policy, and the Silver minute-level aggregations are the long-term analytical record. Gold OEE and prediction tables are rebuilt on each cycle. There is no personal-data erasure obligation in this domain.
+
+---
+
+## Limitations & Data Caveats
+
+- **Synthetic telemetry.** On the generator, sensor distributions and failure signatures are realistic but invented — good for demonstrating the architecture, not for tuning a real maintenance threshold.
+- **Anomaly detection is not diagnosis.** The Eventhouse flags that a machine is behaving unusually; it does not say why. A flagged bearing and a flagged misalignment can look identical in vibration until a reliability engineer interprets the spectrum.
+- **OEE is only as good as the reason codes.** The quality component depends on operators tagging defects correctly; a line that under-reports defects shows an inflated OEE.
+- **Prediction horizon.** Daily maintenance scoring catches developing faults days out, not minutes — the sub-minute Eventhouse path and the daily prediction path answer different questions and are not interchangeable.
+
+---
+
+## Extending the Use Case
+
+- **Prescriptive maintenance** — the current model ranks machines by failure risk; extending it to recommend the specific intervention (and parts to stage) moves from predictive to prescriptive.
+- **Spare-parts optimization** — joining the maintenance predictions to inventory would let the system pre-position parts for predicted failures, cutting mean-time-to-repair.
+- **Energy-demand response** — the energy-optimization data already lands; wiring it to a demand-response signal would let the plant shed load at peak pricing.
+- **Cross-domain enrichment** — the conformed plant/geography dimensions join against the energy and supply-chain domains for questions like energy-cost-per-unit across plants.
+
+Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild.
 
 ---
 
