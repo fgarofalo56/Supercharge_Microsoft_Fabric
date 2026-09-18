@@ -47,6 +47,12 @@ This use case demonstrates how the Supercharge Microsoft Fabric POC's PySpark no
 | ARMS Farm Financial Data | USDA-ERS | https://www.ers.usda.gov/data-products/arms-farm-financial-and-crop-production-practices | Farm income, expenses, and production practices survey |
 | FAS Global Trade Data | USDA-FAS | https://apps.fas.usda.gov/gats/default.aspx | U.S. agricultural export/import data for trade analysis |
 
+### Why These Sources, and Why Public Data Suffices
+
+The source list is built entirely on publicly available federal data, and that is a deliberate scoping decision rather than a constraint to work around. The questions this use case answers — where are yields declining, which establishments are repeat food-safety offenders, where is food insecurity concentrated — are all questions the federal government itself answers using exactly these datasets. NASS QuickStats is the same system USDA's own economists query; the FSIS recall archive is the same record FSIS publishes for public accountability; the FNS SNAP tables are the same figures Congress uses to appropriate the program. Building the analysis on the public record means every conclusion is reproducible by anyone with an internet connection, auditable against the agency's own publications, and free of the data-use agreements, privacy review, and access controls that proprietary or restricted farm-level data would carry.
+
+The split between primary and supporting sources reflects a division of analytical labor. The primary sources (NASS, FSIS, FNS, Census of Agriculture) are the *subject* of the analysis — they are what the use case is about. The supporting sources (NOAA, EPA, SBA, ERS) are the *context* — they exist to answer the cross-domain "why" questions that give the primary data its explanatory power. Keeping them distinct matters for governance: the primary sources define the medallion pipeline's core tables and refresh cadence, while the supporting sources are joined on demand for specific hypotheses. A reader who wants only the crop trends can ignore the supporting sources entirely; a reader who wants the runoff correlation knows exactly which additional dataset to pull. That separation is what keeps the core pipeline lean while leaving the door open to the cross-domain analysis that is the platform's real differentiator.
+
 ---
 
 ## Crop Production Trend Analysis
@@ -125,6 +131,12 @@ df_yield_analysis.write.format("delta").mode("overwrite").saveAsTable(
     "lh_silver.silver_usda_crop_yield_trends"
 )
 ```
+
+### Why Moving Averages, and Why Yield Rather Than Production
+
+The analysis tracks *yield* (bushels per acre) rather than total production, and that choice is what makes the trend interpretable. Total production conflates two things — how much land was planted and how well each acre performed — and acreage swings with prices, policy, and prevented-planting years in ways that have nothing to do with the underlying question of agricultural productivity. Yield isolates the per-acre signal, which is where technology adoption and climate stress actually show up. A state can plant fewer acres and produce less corn while its yield per acre quietly rises; only the yield series tells you whether the *practice* of farming is improving.
+
+The 3-year moving average exists for the same reason it does in any noisy annual series: a single year's yield is dominated by that year's weather, and weather is not the trend. Corn yield in a drought year can fall 20% below the trend line and recover fully the next; treating that dip as a decline in productivity would be a category error. The moving average separates the secular improvement (the roughly 1.5–2% annual gain from better seed, precision agriculture, and agronomy) from the interannual noise (drought, flood, heat). The declining-yield screen then looks at the *average year-over-year change since 2020* rather than any single year, which is the correct way to ask "is this state's productivity trend bending downward" — a question about the slope of the trend, not the level of any point on it. That distinction is what makes the output a credible early-warning indicator for climate stress rather than a restatement of which states had a bad harvest last year.
 
 ---
 
@@ -215,6 +227,12 @@ df_repeat_establishments.write.format("delta").mode("overwrite").saveAsTable(
 )
 ```
 
+### Why Repeat Offenders, and Why the Allergen/Pathogen Split
+
+The repeat-establishment screen is the most actionable output in this section, and the threshold of three recalls is doing real work. A single recall is often bad luck — a supplier substitution, a labeling printer fault, a one-off contamination event. A second recall at the same establishment starts to look like a process problem. A third is a pattern, and a pattern is what regulators can act on: it indicates a systemic failure in that facility's hazard controls rather than a series of unrelated accidents. The screen exists because FSIS inspection resources are finite, and the establishments most worth a targeted audit are the ones whose history says their controls are not working. Counting Class I recalls separately matters because severity is not interchangeable — an establishment with three Class III labeling recalls has a different problem than one with three Class I pathogen recalls, and the response should differ accordingly.
+
+The allergen-versus-pathogen split tracks a genuine structural shift in the food-safety system. Undeclared allergens have overtaken pathogen contamination as the leading recall cause, and the two failure modes point to completely different fixes. Pathogen recalls are a *process-control* problem — cook temperatures, sanitation, microbial testing — addressed through HACCP verification. Allergen recalls are overwhelmingly a *labeling and formulation-control* problem — the wrong label on the line, an ingredient change not propagated to the packaging — addressed through change management and label verification. Tracking them separately is what lets a regulator or a QA director see which system is failing; a single combined "recall rate" would hide the fact that the industry has gotten better at killing pathogens while getting worse at declaring allergens, which is the actual story in the data.
+
 ---
 
 ## SNAP Benefit Distribution Analysis
@@ -304,6 +322,12 @@ df_state_snap.write.format("delta").mode("overwrite").saveAsTable(
 )
 ```
 
+### Why Per-Capita Rates, and Why the Counter-Cyclical Baseline
+
+SNAP participation is analyzed as a rate per hundred residents rather than a raw headcount, and the normalization is what makes states comparable. California will always have more SNAP participants than Wyoming in absolute terms simply because it has more people; that tells a policymaker nothing. The participation rate — participants as a share of state population — is the figure that reveals where food insecurity is actually concentrated, and it is the figure that produces the central finding of this analysis: that some of the nation's most agriculturally productive states also have some of its highest SNAP participation rates. That paradox is invisible in raw counts and unmistakable in rates, which is why the rate is the primary output and the headcount is context.
+
+The trend is measured against a pre-pandemic baseline because SNAP is counter-cyclical, and failing to account for that turns every economic fluctuation into a false signal. Enrollment rose from 36 million to over 42 million during COVID not because food insecurity suddenly worsened by a sixth, but because the program is *designed* to expand during downturns — that is its function as an automatic stabilizer. Comparing 2023 participation to 2019 participation, rather than to the pandemic peak, separates the durable change in food insecurity from the emergency response. A state whose participation remains elevated after the emergency allotments ended is showing a real, persistent increase in need; a state whose participation returned to baseline experienced a temporary shock. The baseline choice is what distinguishes those two, and it is the difference between a trend that informs policy and one that merely describes a pandemic.
+
 ---
 
 ## Implementation in Fabric
@@ -344,6 +368,12 @@ df_state_snap.write.format("delta").mode("overwrite").saveAsTable(
 11. `11_gold_usda_snap_analysis.py` — State-level food insecurity analysis with participation trends
 12. `12_gold_usda_weather_crop_correlation.py` — Cross-domain weather impact on crop yields
 
+### Why the Cross-Domain Table Is Gold, and Why It Joins Silver
+
+The `gold_usda_weather_crop_correlation` table is the only Gold artifact built by joining across federal domains, and both its layer placement and its choice of inputs are deliberate. It lives in Gold because a cross-domain correlation is a *business answer*, not a cleaned dataset — it exists to feed a specific analytical question (does drought predict yield shortfall?) rather than to serve as a general-purpose source for other tables. Putting it in Gold signals that it is an endpoint, consumed by dashboards and reports, not an intermediate that other pipelines should build on.
+
+It joins the *Silver* crop-yield trends rather than the Bronze raw NASS records for a reason that goes to the heart of the medallion discipline. The Silver yield table has already been filtered to major field crops, cast to numeric, and smoothed with the moving averages that separate trend from weather noise — exactly the preparation a correlation against a climate index requires. Joining Bronze instead would force the correlation notebook to re-implement all of that cleaning, and any discrepancy between its version and the canonical Silver version would produce two different answers to the same question. By consuming Silver, the cross-domain analysis inherits the validated, deduplicated, unit-standardized data that everything else uses, so the correlation it reports is computed on the same numbers the crop dashboard reports. That consistency is the entire point: when the weather-yield correlation and the yield trend line are built from the same Silver table, they cannot disagree about the underlying data, and the analyst never has to reconcile them.
+
 ---
 
 ## Power BI Visualizations
@@ -361,6 +391,12 @@ df_state_snap.write.format("delta").mode("overwrite").saveAsTable(
 | SNAP Analysis | Combo chart (bar + line) | Participation vs. unemployment rate | Demonstrate SNAP counter-cyclicality |
 | Farm Structure | Grouped bar chart | Farm count by size class across census years | Consolidation trend visualization |
 | Cross-Domain | Scatter plot | Crop yield anomaly vs. weather deviation | Weather-crop yield relationship |
+
+### Why These Visuals Match Their Questions
+
+Each visual type is chosen to match the shape of the question it answers, and the mapping is not arbitrary. The crop-production line chart is multi-series because the analytical question is *comparative trend* — is corn's productivity gain outpacing wheat's, and where do they diverge? A line chart is the only common visual that shows slope and inflection cleanly across decades. The choropleth and filled maps appear wherever the question is *geographic* — where is productivity concentrated, where is food insecurity worst — because the spatial pattern is the finding, and a table of state values would force the reader to reconstruct a map in their head. The SNAP combo chart (participation bars against an unemployment line) exists specifically to make the counter-cyclical relationship visible: the two series moving in opposite directions is the entire point, and overlaying them is the most direct way to show it.
+
+The repeat-offender table uses conditional formatting rather than a chart because the output is a *worklist*, not a trend. A regulator does not need to see the distribution of recall counts; they need a ranked list of specific establishments to audit, with the worst highlighted. A chart would obscure the names; a formatted table surfaces them. The cross-domain scatter plot is the one visual that honestly represents a correlation — each point is a county or a state-year, and the eye can judge the strength of the relationship and spot the outliers that a single correlation coefficient would hide. Choosing the scatter over a summary statistic is a small act of analytical honesty: it shows the reader the data behind the number, including the spread that the coefficient alone would conceal from an uncritical reader scanning for a single, tidy, quotable headline number.
 
 ### DAX Measures
 
@@ -422,6 +458,12 @@ DIVIDE(
 ---
 
 ## Cross-Domain Analysis
+
+### Why Cross-Domain, and Why Correlation Is the Right Starting Point
+
+The three hypotheses below each join USDA agricultural data against a different federal domain — EPA water quality, NOAA climate, SBA lending — to test whether an outcome in one system is explained by a driver in another. This is the analytical payoff of the unified platform. These datasets are collected by different agencies, published at different geographic grains, and updated on different cadences; the reason the questions are rarely asked is not that they are unimportant but that assembling the data to ask them has historically been a research project. With USDA, EPA, NOAA, and SBA data already conformed into the same lakehouse, the join is a notebook cell, and a question that used to take a graduate student a semester becomes an afternoon's work.
+
+The method is correlation, and it is worth being precise about what that does and does not establish. A county-level correlation between fertilizer intensity and downstream nitrate does not prove that a specific farm polluted a specific waterway — the grain is too coarse, and confounders (urban runoff, septic systems, atmospheric deposition) are uncontrolled. What it establishes is a *prioritized hypothesis*: a county where high agricultural intensity and high nitrate coincide is a place where a targeted, possibly field-level, investigation is worth the cost. That is the correct epistemic status of these outputs — they are screening tools that tell a program officer where to point the next, deeper study, not evidence sufficient to assign blame or justify enforcement. The doc labels them "hypotheses" rather than "findings" for exactly this reason, and the weather-yield correlation carries the additional caveat that even a strong PDSI-yield relationship is associational until a causal model controls for the agronomic adaptations (irrigation, varietal choice, planting date shifts) that farmers make in response to drought.
 
 ### Hypothesis 1: Agricultural Runoff Correlates with Downstream Water Quality Degradation (USDA x EPA)
 
