@@ -117,6 +117,12 @@ This drives the architecture toward:
 - Immutable audit trails (per Wave 5 audit-trail-immutability doc) retained for 6 years minimum
 - A DSAR/right-of-access workflow that cascades across all medallion layers (per Wave 5 GDPR-deletion doc, with HIPAA-specific timing of 30-day initial response, 60-day extension)
 
+### Why Minimum Necessary Drives Workspace Separation
+
+The HIPAA minimum-necessary standard is the reason this architecture separates workspaces by function rather than consolidating everything into one. The rule is simple to state and hard to implement: each role may see only the PHI it needs to do its job, no more. A single monolithic lakehouse with table-level grants cannot express that — a revenue-cycle analyst and a bedside nurse both "need" the encounter table, but the nurse needs the clinical notes and the analyst needs the charges, and neither needs the other's columns. Row-level security on a shared table gets you partway, but it cannot cleanly express the patient-encounter-clinician relationship that determines whether a given caregiver may see a given record.
+
+Workspace separation solves this by making the boundary physical rather than logical. The clinical-operations workspace holds identified PHI behind OneLake Security row filters keyed to care-team membership; the population-health workspace holds de-identified extracts; the research workspace holds a limited dataset under a data-use agreement. Each workspace has its own access policy, its own audit scope, and its own breach blast radius. The cost is operational — three workspaces to govern instead of one — but the alternative is a single workspace whose access model is too coarse to satisfy minimum-necessary, which is not a compliance risk worth taking when the penalty for a willful-neglect violation starts at $50,000 per incident.
+
 ### Compliance Mappings to This Architecture
 
 | Compliance Requirement | Architectural Implementation |
@@ -383,6 +389,10 @@ Pattern:
 - Supply variation analytics: physician-level cost variation for the same procedure
 - Labor acuity analytics: nurse-to-patient ratio vs acuity score, agency labor consumption
 
+### Why Observed-over-Expected Is the Only Honest KPI
+
+The Gold layer's clinical KPIs are built on observed-to-expected ratios (O/E) rather than raw rates, and that choice is the difference between a metric that informs and one that misleads. A raw mortality rate punishes the hospital that takes the sickest patients; a raw readmission rate punishes the one that serves the most socially complex population. O/E ratios divide the observed outcome by the outcome a risk model predicts for that specific case mix, so a value above 1.0 means "we did worse than our patients' acuity predicts" and below 1.0 means better. This is the only form of the metric that survives contact with a medical staff meeting, because it is the only form that does not immediately invite the (correct) objection that the comparison is unfair. Case mix index is the same idea applied to resource intensity — it normalizes the DRG mix so that a tertiary referral center and a community hospital can be compared on efficiency rather than on how hard their patients are. Computing these in the Gold layer, from the same validated Silver encounters that feed everything else, means the risk model and the KPI never disagree about the underlying data — which is exactly the reconciliation argument that consumes analyst time when the numbers come from separate systems.
+
 ---
 
 ## Real-Time Operations Command Center
@@ -400,6 +410,12 @@ Implementation pattern:
 - Eventhouse (per Wave 9 / Wave 7 features) materializes 5-minute rolling windows
 - Real-Time Dashboard via KQL queries
 - Data Activator alerts trigger on capacity thresholds (e.g., census > 95% → page house supervisor)
+
+### Why 30-Second Refresh, and Why ADT Is the Backbone
+
+The command center exists to answer one question faster than the problem can compound: *where is the next bed coming from, and who needs it?* Hospital flow is a queuing problem, and queues are unforgiving of stale information — an ED that learns the house is full only when it tries to place a patient has already lost the hour it needed to divert, staff up, or open a flex unit. Thirty seconds is not a round number chosen for the demo; it is the interval at which the ADT (admit-discharge-transfer) stream changes state often enough to matter. A discharge entered in Epic is a bed that will be clean in 45 minutes; a pending transfer is a bed that will not. The dashboard that refreshes every 30 seconds turns those events into a forecast the house supervisor can act on, rather than a census report that describes a crisis already in progress.
+
+ADT is the backbone because it is the one feed every hospital already emits in real time. HL7v2 ADT messages fire on every registration, transfer, and discharge — they are the operational heartbeat of the facility, and they are free. The alternative (polling the EHR's reporting database) introduces minutes of latency and load on a system that clinicians are actively using. The Eventstream/Eventhouse pattern here is deliberately boring: ingest the ADT stream, materialize rolling windows, alert on thresholds. The sophistication is not in the technology but in knowing which thresholds page a human — census above 95% is the one that matters, because that is the point at which the ED starts boarding patients and the whole system's throughput degrades.
 
 ---
 
@@ -420,11 +436,23 @@ Implementation pattern:
 
 **Deployment**: Daily batch scoring of all currently-admitted patients; high-risk scores flagged for the case management team via Power BI.
 
+### Why Gradient-Boosted Trees, and Why These Feature Families
+
+Readmission risk is a tabular prediction problem with heterogeneous features — counts, categories, continuous labs, and zip-level indicators — and gradient-boosted trees are the right tool for exactly that shape of problem. They handle mixed types without scaling, they tolerate missing values natively, and they capture the interactions that dominate this domain (a high-risk drug count matters differently for a heart-failure DRG than for a surgical DRG). A deep model would need an order of magnitude more data to beat LightGBM on this table, and it would be harder to explain to a clinical audience that rightly distrusts black boxes.
+
+The feature families exist because each captures a different causal pathway to readmission. Prior utilization is the strongest single predictor — past behavior is the best proxy for the frailty and social complexity that drive returns — but it is also the most dangerous, because it encodes historical access patterns that differ by race and insurance. That is why the fairness audit is not optional garnish: a model that learns "patients like this one historically bounce back" can quietly learn "patients from this zip code bounce back," and acting on that score can systematically under-serve the populations with the greatest need. The SDOH features are included precisely to give the model a legitimate, non-proxy way to represent social risk — food access and housing stability are causally upstream of readmission in a way that raw utilization counts are not. The daily retrain matters because case-mix and capacity drift; a model trained on last year's census will miscalibrate as the post-acute network and staffing patterns shift underneath it.
+
 ### Denial Prediction Model
 
 **Task**: at the point of charge capture, predict probability that the resulting claim will be denied.
 
 **Approach**: Catboost with payer + service-line + provider + diagnosis combination features, trained on 18 months of denial history per Wave 2 feature store.
+
+### Why Predict Denials at Charge Capture
+
+The economics of denial management are dominated by timing. A denial caught at charge capture — before the claim is ever submitted — costs minutes of a coder's time to fix. The same denial caught after remittance costs weeks: appeal letters, medical-records pulls, payer phone queues, and a recovery rate that rarely exceeds 60%. The model's value is therefore not its raw accuracy but where in the workflow it sits; a mediocre model at charge capture beats a perfect model at remittance, because the cost asymmetry between prevention and recovery is that extreme.
+
+The combination features (payer × service-line × provider × diagnosis) exist because denials are not random — they are policy. Each payer publishes coverage rules, and those rules interact: a procedure that one payer covers for one diagnosis is investigational for another. A model that learned only "this procedure gets denied" would be useless; the signal lives in the specific combination, which is why the categorical-interaction handling of a boosting model matters here. Eighteen months of history is the window because payer policies turn over — a model trained on older data learns rules the payer has since retired, and its flags become noise that the coding team learns to ignore, which is the failure mode that kills these systems in production.
 
 ---
 
