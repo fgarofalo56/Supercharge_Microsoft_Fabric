@@ -1,0 +1,239 @@
+---
+name: use-case-demo-deployments
+status: backlog
+priority: P1
+order: 1
+depends_on: []
+review: none
+orchestrator_model: opus
+implementer_model: sonnet
+created: 2026-11-30
+execution: session
+max_lanes: 4
+---
+
+# PRP: Every use case deployable as a working Fabric demo
+
+## Goal
+Every use case on the docs site (`docs/use-cases/*.md`, 18 pages plus the casino core POC) becomes a **working, deployed Fabric demo** in the operator's demo tenant. Each one gets data, Bronze/Silver/Gold notebooks that actually run end to end, a Direct Lake semantic model, a Power BI report and a Fabric Data Agent, in its own workspace. All of it is reproducible from the repo with one command per use case. This matters now because the operator demos these to customers and a 2026-11-30 inventory found that almost no pipeline runs end to end. Notebook files exist for every layer, but generator outputs, bronze inputs and silver/gold table names drift at nearly every boundary. Nine industry generators aren't wired into `generate.py`, there's no `.py` → Fabric notebook converter, and no models, reports or agents exist.
+
+## Acceptance criteria
+- [ ] **AC1 One-command deploy.** `python -m scripts.demo_deploy deploy <use-case-id>` creates (or reuses) workspace `UC - <Title>` on the demo capacity, deploys and runs the pipeline, and builds the model, report and agent. Run twice, it's idempotent: no duplicate items and no duplicated fact rows.
+- [ ] **AC2 Data runs end to end.** For each of the 19 targets (18 use cases + casino), the deploy's pipeline run reaches `Completed`, and every gold table the model binds has `COUNT(*) > 0` through the gold lakehouse SQL endpoint.
+- [ ] **AC3 Model.** Each workspace has a Direct Lake semantic model (Direct Lake on SQL, gold lakehouse) whose refresh is `Completed`. A per-use-case DAX smoke query in the use case's manifest returns ≥1 row.
+- [ ] **AC4 Report.** Each workspace has a Power BI report bound to that model. It has at least a KPI card row, one chart and one table, all using model measures, and it renders. A Power BI REST `GET reports/{id}` returns 200, and the report's dataset id equals the model id.
+- [ ] **AC5 Agent.** Each workspace has a **published** Fabric Data Agent over the gold lakehouse tables, with use-case-specific AI instructions and ≥3 few-shot SQL examples. `getDefinition` round-trips with all model tables selected.
+- [ ] **AC6 Static contract test (CI).** A new pytest asserts, for every use case: (a) every Delta table a silver or gold notebook reads is written by an upstream notebook in the same chain, and (b) every bronze `Files/...` input matches a file that `generate.py` emits for that use case's keys. It runs in the existing unit-test CI job and passes.
+- [ ] **AC7 Generators wired.** `python data_generation/generate.py --dataset <key>` works for every industry generator key used by the manifests. Today that means pharma, retail, energy, insurance, media, manufacturing, commercial healthcare, financial and telecom. Output names match the bronze contracts. Existing generator unit tests still pass.
+- [ ] **AC8 Docs.** Each use-case page gains a short "Deploy this demo" section with the command and what gets created, and dead notebook links are fixed (known: `agricultural-analytics.md:528-530`, `transportation-safety-analytics.md:506-507`). `mkdocs build` passes with no new warnings.
+- [ ] **AC9 Validation report.** `python -m scripts.demo_deploy validate --all` prints a table (use case | pipeline | gold rows | model refresh | DAX | report | agent), and every row is green. Commit the output to `validation/use_case_deploy_report.md`.
+- [ ] **AC10 Capacity hygiene.** At close-out, the demo capacity is back at **F16**, the operator's standing instruction.
+
+## Clarifications (decided)
+| # | Question | Options offered | Decision |
+|---|----------|-----------------|----------|
+| 1 | How to run the use-case program | PRP + fresh session / pilot 3 now / all in one session | **PRP, fresh session** (operator, 2026-11-30) |
+| 2 | Where demos deploy | Operator demo tenant, one workspace per use case | **The operator's demo tenant and its dev Fabric capacity** (IDs in operator memory `azure_subscriptions.md` / `healthcare_demo_workspaces.md`, supplied at runtime through `DEMO_TENANT_ID` / `DEMO_CAPACITY_ID`), one `UC - <Title>` workspace each |
+| 3 | Capacity during build | — | Scale to **F64** for the build (Direct Lake + Spark headroom), back to **F16** at close-out. Operator instruction: "scale sku down to 16 once done and everything is setup and working" |
+| 4 | Fix broken notebooks vs rewrite | — | **Fix in place** (keep file names and numbering, minimal diffs). Rewrite only a notebook that can't be repaired, and record why in the completion note |
+| 5 | Data source per use case | synthetic / open data | **Synthetic via `generate.py`** for deterministic, offline demos. Open-data downloads stay optional and aren't part of the ACs |
+| 6 | Public docs | — | Use-case pages get the deploy section (AC8). Tenant IDs, workspace IDs and URLs **never** go in public docs |
+
+## Context manifest (curated codebase intelligence)
+
+Source: codebase-analyst inventory run 2026-11-30 against `origin/main` @ `06afc87`. Line numbers are from that commit, so re-verify before editing.
+
+### Per-use-case inventory (what's broken)
+| Use case (id) | Generator → wired? | Notebooks B / S / G | Known breaks |
+|---|---|---|---|
+| federal-justice-analytics | `DOJGenerator` `data_generation/generators/federal/doj_generator.py:613`, **not wired** | `bronze/18_bronze_doj.py` / `silver/18_silver_doj.py` / `gold/19_gold_doj_analytics.py` | gold reads `silver_doj_crime_statistics, _federal_sentencing, _antitrust_cases, _drug_seizures` (`gold/19:96-99`); silver writes `_crime_stats, _federal_cases, _antitrust, _drug_enforcement` (`silver/18:95-98`). Bronze expects `Files/output/doj_*.parquet` (`bronze/18:56-59`) |
+| antitrust-analytics | same DOJ (antitrust subset `doj_generator.py:243`) | same 18/18/19 | same as above; the doc has no notebook links |
+| transportation-safety-analytics | `DOTFAAGenerator` `federal/dot_faa_generator.py:360`, wired `dot_faa` → `bronze_dot_flight_ops` (`generate.py:60-69`) | `bronze/08_bronze_dot_faa.py` / `silver/08_silver_dot_faa.py` / `gold/08_gold_dot_faa_analytics.py` | bronze reads `Files/landing/dot_faa/`, not generator output; targets lack the `lh_bronze.` prefix (`bronze/08:66-70`); dead doc links |
+| agricultural-analytics | `USDAGenerator` `federal/usda_generator.py:212`, wired → `bronze_usda_crop_production` | `bronze/12_bronze_usda.py` / `silver/12_…` / `gold/12_…` | bronze expects `usda_crop_production.parquet` + `usda_food_safety.parquet` (`bronze/12:52-53`); no food-safety key |
+| small-business-lending-analytics | `SBAGenerator` `federal/sba_generator.py:281`, wired → `bronze_sba_loans` | `bronze/13_…` / `silver/13_…` / `gold/13_…` | gold reads `silver_sba_lender_activity` (`gold/13:97`), never written; bronze expects `sba_ppp_loans` + `sba_7a_504_loans` |
+| weather-climate-analytics | `NOAAGenerator` `federal/noaa_generator.py:294`, wired → `bronze_noaa_climate` | `bronze/14_…` / `silver/14_…` / `gold/14_…` (+ `ml/03`) | gold reads `silver_noaa_weather_observations`, `_station_metadata` (`gold/14:99,101`); silver writes `silver_noaa_weather`; `ml/03:101` reads a casino table |
+| environmental-compliance-analytics | `EPAGenerator` `federal/epa_generator.py:280`, wired → `bronze_epa_air_quality` | `bronze/15_…` / `silver/15_…` / `gold/15_…` | gold reads `silver_epa_tri_releases, _water_systems, _water_violations`; silver writes `_toxic_releases, _water_quality`; bronze expects 3 files |
+| natural-resources-analytics | `DOIGenerator` `federal/doi_generator.py:406`, wired → `bronze_doi_earthquakes` | `bronze/16_…` / `silver/16_…` / `gold/16_…` | gold reads `silver_doi_water_sites, _streamflow`; silver writes `silver_doi_water_data` |
+| tribal-health-analytics | `TribalHealthcareGenerator` `federal/tribal_healthcare_generator.py:593`, wired | `bronze/07_bronze_tribal_health.py` / `silver/07_…` / `gold/07_gold_tribal_health_360.py` | bronze reads `Files/landing/tribal_health/`; duplicate gold `07_` numbering |
+| commercial-healthcare-operations | `HospitalOperationsGenerator` `healthcare/hospital_operations_generator.py:147`, **not wired**; `__main__` only prints; hardcoded salt `:324` | `bronze/50_healthcare_admissions.py` / `silver/50_…` / `gold/50_healthcare_kpis.py` | no producer for `Files/landing/healthcare/` |
+| pharma-clinical-trials | `TrialGenerator` `pharma/trial_generator.py:110`, **not wired** | `bronze/57_pharma_trials.py` / `silver/57_…` / `gold/57_…` | gold reads `silver_pharma_study_ae, _dm, _vs`; silver writes only `silver_pharma_study` |
+| financial-fraud-detection | `TransactionGenerator` `financial/transaction_generator.py:56`, **not wired**; CLI `:235` | `bronze/51_…` / `silver/51_…` / `gold/51_financial_fraud_scoring.py` (+ `ml/02`) | bronze reads `Files/landing/financial/`; hardcoded abfss checkpoint `bronze/51:58` |
+| insurance-claims-analytics | `InsuranceClaimsGenerator` `insurance/claims_generator.py:121`, **not wired** | `bronze/52_…` / `silver/52_…` / `gold/52_…` | chain consistent; no producer for `Files/landing/insurance/` |
+| manufacturing-predictive-maintenance | `ManufacturingSensorGenerator` `manufacturing/sensor_generator.py:71`, **not wired** | `bronze/54_…` / `silver/54_…` / `gold/54_manufacturing_oee.py` | silver reads `bronze_manufacturing_work_orders` (`silver/54:45`), never written (`generate_work_orders` exists at `:243`) |
+| energy-grid-analytics | `MeterReadingGenerator` `energy/meter_generator.py:50`, **not wired** | `bronze/55_…` / `silver/55_…` / `gold/55_…` | gold reads `bronze_energy_outage_events`, never written; malformed abfss `bronze/55:54` |
+| retail-demand-forecasting | `RetailSalesGenerator` `retail/sales_generator.py:112`, **not wired** | `bronze/53_retail_pos.py` / `silver/53_…` / `gold/53_…` | silver reads `bronze_product_master`, `bronze_store_master`, never written; abfss `retail@` paths `bronze/53:191`, `silver/53:256`, `gold/53:303` |
+| telecom-churn-network | `TelecomCDRGenerator` `telecom/cdr_generator.py:30`, CLI `:225`, **not wired** | `bronze/56_…` / `silver/56_…` / `gold/56_telecom_churn.py` | silver reads `bronze_telecom_cell_sites`, `_subscribers`, never written; malformed abfss `bronze/56:57` |
+| media-audience-analytics | `MediaEventGenerator` `media/event_generator.py:68`, **not wired** | `bronze/58_…` / `silver/58_…` / `gold/58_…` | missing producer only (expects `Files/output/bronze_media_events.parquet`) |
+| casino (core) | 6 casino keys `generate.py:224-262` → `bronze_{name}.parquet` | `bronze/01-06` / `silver/01-06` / `gold/00-08` | bronze writes `lh_bronze.bronze_x`, silver reads `lh_bronze.dbo.bronze_x` (`silver/01:96`); `powerbi/semantic-models/casino_analytics_model.tmdl:20-22` has placeholders and binds `fact_daily_slot_performance` (not produced); `ml/04:67`, `ml/05:64` read `fact_daily_slot_revenue` (not produced) |
+
+### Files that matter
+- `data_generation/generate.py` holds the generator CLI: casino `bronze_{name}` emit at `:224-262`, federal/analytics `_emit` at `:284`, parquet default `:98`, `--output ./output` `:91`, placeholder salt fallback `:210-212`.
+- `notebooks/{bronze,silver,gold,ml}/*.py` use Databricks source format (`# Databricks notebook source`, `# COMMAND ----------`, `# MAGIC %md`). Parameters go through the `try: import notebookutils` / `getArgument` helper (`bronze/02:37-44`).
+- `notebooks/utils/bronze_utils.py` is a shared helper that **nothing imports**; don't build on it unless you wire it in deliberately.
+- `scripts/fabric-cicd-deploy.py` expects `notebooks/`, `lakehouses/`, `semantic-models/` and `pipelines/` at the root. Only `notebooks/` exists, and the raw `.py` files aren't Fabric item folders. It **can't** deploy these demos as-is. Leave it alone (out of scope) unless a deliberate item wires it.
+- `scripts/validate_notebook_metadata.py` passes 117/117 today (substring `dbutils.` check).
+- `validation/unit_tests/**` (per-domain generator tests) and `tests/test_documentation_contracts.py` (doc contracts).
+- **Prior art that works (gitignored, on the operator's machine):** `temp/demo-deploy-prior-art/`
+  - `fabapi.py` is a Fabric REST helper using the `az` CLI token, with `lro()` for long-running ops, `ensure_item`, `notebook_with_lakehouse()` (sets an ipynb default lakehouse) and `run_job`.
+  - `deploy_cms.py` creates notebooks, a pipeline (TridentNotebook activities), a Direct Lake model (rewrites the `Sql.Database(...)` expression) and a report (rebinds `pbiModelDatabaseName`), then runs the pipeline and builds Data Agents.
+  - `deploy_cms_wh.py` covers warehouse T-SQL via pyodbc + an access token, SPROC pipeline activities, and the lakehouse→warehouse Data Agent conversion plus publishing (draft→published copy + `publish_info.json`).
+  - `deploy_fda.py` hand-authors a Direct Lake TMDL model (database/model/expressions/tables/relationships).
+  - `validate.py` covers SQL counts, `POST …/refreshes`, polling, and DAX `executeQueries`.
+  - `waitjob.sh` / `fab.sh` are curl helpers.
+  - **Port these into the repo as `scripts/demo_deploy/`** rather than reinventing them. They're proven against this tenant.
+
+### Patterns to match
+- Notebook style: `notebooks/bronze/01_bronze_slot_telemetry.py` (the primary Bronze pattern per `CLAUDE.md`).
+- Generator style: `data_generation/generators/base_generator.py` (inherit, `generate_record` / `generate_batch`).
+- Fabric item definitions (proven): `temp/demo-deploy-prior-art/deploy_cms.py` (pipeline JSON, TMDL edits, PBIR rebind) and `deploy_fda.py` (TMDL from scratch).
+- Data Agent definition: `Files/Config/data_agent.json`, `draft/stage_config.json` (`aiInstructions`), `draft/lakehouse-tables-<lh>/datasource.json` (`type: lakehouse_tables`, element tree `schema_grouping → lakehouse_tables.schema → table_grouping → lakehouse_tables.table → lakehouse_tables.column`), and `fewshots.json`. Publishing means copying draft → `published/` plus adding `Files/Config/publish_info.json`. A working example lives in the deployed CMS workspace (see Live smoke).
+
+### Conventions
+- Python: snake_case, type hints, PEP 8, ruff and mypy clean (`Makefile` `lint`, `typecheck`). Commits use Conventional Commits. Add a CHANGELOG line under Unreleased.
+- Lakehouses: `lh_bronze`, `lh_silver`, `lh_gold`, created **without** schemas (the API default here). Notebooks use two-part `lh_x.table` names, so normalize the stray `lh_bronze.dbo.` three-part references to two-part.
+- Table names: `[layer]_[domain]_…` (for example `bronze_usda_crop_production`).
+- Salt: always set `FABRIC_POC_HASH_SALT` explicitly for generation. Never rely on the `generate.py:211` placeholder, and never commit a salt value.
+
+### Gotchas
+1. **Tenant-level Private Link is ON** (`AllowAccessOverPrivateLinks`). Spark notebooks **can't call the Fabric REST API** (403 `RequestDeniedByInboundPolicy`), and starter pools are unavailable, so each Spark session takes about 3–6 minutes to start. All orchestration (item creation, model, report, agent, refresh) must run **from the operator machine via REST** (prior art), never from a notebook. Notebooks may only touch OneLake and Spark.
+2. **Getting data into the lakehouse**: generate locally, then upload to `lh_bronze` `Files/output/` through the OneLake DFS API (`https://onelake.dfs.fabric.microsoft.com/{ws}/{lhId}/Files/...`, an `az` token for `https://storage.azure.com/`, create → append → flush). Or have a bronze-generation notebook run the generator in Spark. Prefer the upload, since it's deterministic and avoids pip installs inside Spark.
+3. **Converter needed**: Databricks `.py` → `.ipynb` (split on `# COMMAND ----------`, `# MAGIC %md` → markdown cell, `# MAGIC %sql` → sql magic) plus a default-lakehouse binding through `metadata.dependencies.lakehouse` (see `fabapi.notebook_with_lakehouse`). Silver notebooks need `lh_bronze` as a known lakehouse, and gold needs silver, so bind the default to the layer's own lakehouse and list the others in `known_lakehouses`. Cross-lakehouse two-part names work within one workspace.
+4. **Direct Lake on SQL** expression: `Sql.Database("<sql endpoint connection string>", "<sql endpoint id>")`. Get both from `GET workspaces/{ws}/lakehouses/{id}` → `properties.sqlEndpointProperties`. **Refresh the SQL endpoint metadata** (`POST sqlEndpoints/{id}/refreshMetadata`) after the pipeline and before the model refresh, or tables may be missing.
+5. **Data Agents** need the tenant setting `EnableAOAI` (ON) and a paid capacity (not trial). Create from definition with `POST workspaces/{ws}/dataAgents`. A datasource whose tables don't exist yet may fail, so create agents **after** the gold tables exist.
+6. **Long-running ops**: item creates return 202 + `Location`; poll it, then fetch `…/result`. Pipeline runs use `POST items/{id}/jobs/instances?jobType=Pipeline`. Status lives at the returned job URL, and per-activity status at `POST datapipelines/pipelineruns/{jobId}/queryactivityruns`. Spark driver logs come from `GET notebooks/{id}/livySessions/{livyId}/applications/{appId}/logs?type=driver&fileName=stdout&isDownload=true` (output is buffered per cell).
+7. **Direct Lake guardrails**: F16 allows 300M rows/table, 1,000 files/row groups. Synthetic volumes are far below that, but keep generator sizes moderate (≤10M fact rows) so demos are fast on F16 after scale-down.
+8. **Fact idempotency**: SPROC-style `INSERT` without truncate duplicates on rerun. Notebooks should use `mode("overwrite")` for silver/gold so reruns are safe (AC1).
+9. Malformed or hardcoded abfss paths (`bronze/51:58`, `bronze/53:191`, `silver/53:256`, `gold/53:303`, `bronze/55:54`, `bronze/56:57`): replace them with lakehouse-relative paths (`Files/checkpoints/...`).
+10. `ml/*` notebooks aren't in the ACs; `ml/03`, `ml/04` and `ml/05` read non-existent casino tables. Leave them unless they're cheap to fix, and record the decision.
+11. Don't commit tenant IDs, workspace IDs, capacity IDs or URLs. Read them from environment variables (`DEMO_TENANT_ID`, `DEMO_CAPACITY_ID`) with no defaults in code. The values live in operator memory (`azure_subscriptions.md`).
+12. `scripts/demo_deploy` must not need secrets. It uses the operator's interactive `az login`. The tenant's deploy service principal has **no** Fabric API access, so don't use it.
+
+### External references
+- Fabric item definitions: https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/notebook-definition, `…/semantic-model-definition`, `…/report-definition`, `…/data-pipeline-definition`, `…/data-agent-definition`
+- Data Agent REST (create): https://learn.microsoft.com/rest/api/fabric/dataagent/items/create-data-agent
+- Direct Lake guardrails table: https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview#fabric-capacity-requirements
+- OneLake DFS API: https://learn.microsoft.com/fabric/onelake/onelake-access-api
+- Power BI executeQueries: https://learn.microsoft.com/rest/api/power-bi/datasets/execute-queries-in-group
+- Job scheduler: https://learn.microsoft.com/rest/api/fabric/core/job-scheduler/run-on-demand-item-job
+
+## Implementation blueprint
+
+Wave 1: items 1 and 2 run in parallel. Wave 2: items 3–8 run in parallel, max 4 lanes at a time; the orchestrator sequences live deploys so ≤2 pipelines run on the capacity at once. Wave 3: item 9.
+
+### Item 1 — `scripts/demo_deploy` toolkit + converter + manifest schema  [P]
+- Deliverable: package `scripts/demo_deploy/` with:
+  - `fabric.py` (ported from `fabapi.py`)
+  - `convert.py` (Databricks `.py` → ipynb + lakehouse binding)
+  - `onelake.py` (DFS upload)
+  - `model.py` (generate Direct Lake TMDL from gold-table schemas read through `INFORMATION_SCHEMA.COLUMNS` on the SQL endpoint, plus manifest-declared measures and relationships)
+  - `report.py` (minimal PBIR report from a template: card row + bar chart + table bound to the model)
+  - `agent.py` (lakehouse Data Agent from manifest instructions and few-shots, published)
+  - `__main__.py` with `deploy <id>` / `validate <id|--all>`
+  - Manifest schema `scripts/demo_deploy/usecases/_schema.yaml` and one example manifest (`casino.yaml`). Each manifest declares: id, title, generator keys + record counts, upload map (generator file → `Files/output/...`), ordered notebooks per layer, gold tables for the model, measures, relationships, DAX smoke query, agent instructions and few-shots.
+  - Pipeline: one DataPipeline with TridentNotebook activities chained B→S→G.
+- Owned files: `scripts/demo_deploy/**`, `tests/test_demo_deploy_*.py`
+- Must NOT touch: `notebooks/**`, `data_generation/**`, `scripts/fabric-cicd-deploy.py`
+- Depends on: none
+- Acceptance criteria: unit tests for `convert.py` (cell splitting, `%md`/`%sql` magics, lakehouse metadata), the manifest schema validation, TMDL generation (snapshot) and PBIR generation (valid JSON, `byConnection` rebinding). No network in unit tests. `--dry-run` prints the plan without calling Azure.
+- Pattern references: `temp/demo-deploy-prior-art/*.py`, notebook style `notebooks/bronze/01_bronze_slot_telemetry.py`
+
+### Item 2 — Wire generators + static chain contract test  [P]
+- Deliverable: `generate.py` keys for every industry generator (pharma, retail incl. product/store masters, energy incl. outage events, insurance, media, manufacturing incl. work orders, commercial healthcare, financial, telecom incl. cell sites/subscribers, DOJ, plus USDA food safety / SBA 7a / NOAA stations / EPA multi-file where bronze expects them). Output file names follow what bronze reads after item 3–8 fixes; agree the canonical name `Files/output/bronze_<domain>_<entity>.parquet` and record it in this PRP's Clarifications when decided. Also `tests/test_use_case_contracts.py` (AC6): parse notebooks statically (regex over `saveAsTable`/`.save("Tables/…")`/`spark.table(`/`read.format("delta").load(`/`Files/output/...`) and the generate key → file map. It is marked **xfail per use case** until that use case's item lands, and the xfail is removed as each lands.
+- Owned files: `data_generation/generate.py`, `data_generation/generators/**` (only to add `__main__` and output helpers, plus to remove the hardcoded salt at `healthcare/hospital_operations_generator.py:324`), `tests/test_use_case_contracts.py`, `validation/unit_tests/**` (new generator-key tests only)
+- Must NOT touch: `notebooks/**`, `scripts/**`
+- Depends on: none
+- Acceptance criteria: AC7. Existing `pytest validation/unit_tests/ -q` stays green. The contract test runs and xfails are explicit per use case.
+- Pattern references: `generate.py:224-284`, `base_generator.py`
+
+### Item 3 — Casino core end to end  [P]
+- Deliverable: fix the schema-name mix (`lh_bronze.dbo.` → two-part), make sure gold produces the facts the model needs, write `scripts/demo_deploy/usecases/casino.yaml`, deploy and validate. Replace or retire `powerbi/semantic-models/casino_analytics_model.tmdl` placeholders by pointing docs at the generated model; record which.
+- Owned files: `notebooks/{bronze,silver,gold}/0[0-6]_*.py` (casino only, not `07_gold_tribal*`/`08_*dot*`), `scripts/demo_deploy/usecases/casino.yaml`, `powerbi/semantic-models/**`
+- Depends on: 1, 2
+- Acceptance criteria: AC2–AC5 for casino; contract-test xfail removed for casino.
+
+### Item 4 — Federal A: DOJ (justice + antitrust), SBA, USDA  [P]
+- Owned files: `notebooks/*/1[2-3]_*usda*.py`, `notebooks/*/1[3]_*sba*.py`, `notebooks/*/1[89]_*doj*.py`, `scripts/demo_deploy/usecases/{federal-justice-analytics,antitrust-analytics,small-business-lending-analytics,agricultural-analytics}.yaml`
+- Deliverable: fix the silver↔gold table names (pick one name set per chain and change the minority side), bronze inputs to the canonical generator files, manifests, deploy and validate. Antitrust may share the DOJ workspace's pipeline only if its model/report/agent are antitrust-specific; otherwise give it its own workspace.
+- Depends on: 1, 2
+- Acceptance criteria: AC2–AC5 for the 4 use cases; xfails removed.
+
+### Item 5 — Federal B: NOAA, EPA, DOI  [P]
+- Owned files: `notebooks/*/14_*noaa*.py`, `notebooks/*/15_*epa*.py`, `notebooks/*/16_*doi*.py`, `scripts/demo_deploy/usecases/{weather-climate-analytics,environmental-compliance-analytics,natural-resources-analytics}.yaml`
+- Depends on: 1, 2
+- Acceptance criteria: AC2–AC5 for the 3; xfails removed.
+
+### Item 6 — Federal C + healthcare: DOT/FAA, Tribal Health, Commercial Healthcare, Pharma  [P]
+- Owned files: `notebooks/*/08_*dot_faa*.py`, `notebooks/*/07_*tribal*.py`, `notebooks/*/50_*.py`, `notebooks/*/57_*.py`, `scripts/demo_deploy/usecases/{transportation-safety-analytics,tribal-health-analytics,commercial-healthcare-operations,pharma-clinical-trials}.yaml`
+- Depends on: 1, 2
+- Acceptance criteria: AC2–AC5 for the 4; xfails removed. Pharma silver must write `silver_pharma_study_ae/_dm/_vs` (or gold is changed to match).
+
+### Item 7 — Financial + insurance + manufacturing + energy  [P]
+- Owned files: `notebooks/*/5[1245]_*.py`, `scripts/demo_deploy/usecases/{financial-fraud-detection,insurance-claims-analytics,manufacturing-predictive-maintenance,energy-grid-analytics}.yaml`
+- Depends on: 1, 2
+- Acceptance criteria: AC2–AC5 for the 4; abfss paths fixed; xfails removed.
+
+### Item 8 — Retail + telecom + media  [P]
+- Owned files: `notebooks/*/5[368]_*.py`, `scripts/demo_deploy/usecases/{retail-demand-forecasting,telecom-churn-network,media-audience-analytics}.yaml`
+- Depends on: 1, 2
+- Acceptance criteria: AC2–AC5 for the 3; abfss paths fixed; xfails removed.
+
+### Item 9 — Docs, validation report, capacity close-out
+- Owned files: `docs/use-cases/*.md`, `docs/demo-resources.md` (add a "Repo use-case demos" section linking the deploy command), `validation/use_case_deploy_report.md`, `CHANGELOG.md`
+- Depends on: 3–8
+- Deliverable: AC8 and AC9. Run `validate --all` and commit its output. Scale the capacity to F16 (`az resource update --ids <capacity resource id> --set sku.name=F16`, with `MSYS_NO_PATHCONV=1` in Git Bash) and verify it reports `F16`/`Active` (AC10).
+
+## Validation gates
+- `PYTHONPATH=. python -m pytest validation/unit_tests/ tests/ -q` (the repo needs `PYTHONPATH=.`; set `FABRIC_POC_HASH_SALT` to any non-empty local value)
+- `ruff check data_generation/ validation/ scripts/demo_deploy/` and `mypy data_generation/generators/ scripts/demo_deploy/`
+- `python scripts/validate_notebook_metadata.py` (must stay 117/117 or more)
+- `mkdocs build` (no new warnings; compare against main)
+- Per deployed use case: `python -m scripts.demo_deploy validate <id>` (green row)
+
+## Live smoke
+Required, because this touches an external service. The **orchestrator** runs `deploy` + `validate` for each use case against the operator's demo tenant as the operator (`az login --tenant "$DEMO_TENANT_ID"`; values in operator memory). Budget: capacity at F64 during the run (pay-as-you-go), ≤2 concurrent pipelines, and the whole program ideally within one working day of wall clock. Lock: one deploy per workspace at a time. Reference workspaces already live from 2026-11-30 (don't modify them): "CMS Medicare Part D Demo", "CMS Medicare Part D Demo - Warehouse Gold", "FDA Drug Adverse Events Demo", and the `JS - *` Jumpstart workspaces. IDs are in operator memory `healthcare_demo_workspaces.md`.
+
+## CI parity
+CI runs Python 3.11/3.12 on `ubuntu-latest`; locally it's Python 3.13. Unit and contract tests must not import pyspark (CI unit jobs don't install it for these paths) and must not hit the network. The docs e2e job is pinned to `ubuntu-24.04` (Playwright 1.58).
+- Draft PR opened at first item merge: yes
+
+## Constants mirroring ACs
+| Constant (file) | AC | Test that asserts it |
+|-----------------|----|----------------------|
+| `MAX_FACT_ROWS = 10_000_000` (`scripts/demo_deploy/manifest.py`) | Gotcha 7 / AC2 sizing | `tests/test_demo_deploy_manifest.py::test_record_counts_within_cap` |
+| `MIN_FEWSHOTS = 3` (`scripts/demo_deploy/agent.py`) | AC5 | `tests/test_demo_deploy_agent.py::test_min_fewshots` |
+| `TARGET_SKU_AT_CLOSE = "F16"` (`scripts/demo_deploy/capacity.py`) | AC10 | `tests/test_demo_deploy_capacity.py::test_close_sku` |
+
+## Definition of Ready check
+- [x] Every item has owned files declared
+- [x] Every item has acceptance criteria and pattern references
+- [x] Gates are executable commands, not intentions
+- [x] All clarification questions are decided, not guessed (canonical bronze file naming is decided in item 2 and recorded here)
+- [ ] Owned files are glob-precise. Notebook globs by number prefix: **verify there's no overlap at plan approval**, especially gold `07_`/`08_` duplicates, which belong to items 6 and 3 respectively by domain name
+- [ ] No other live claim overlaps the owned files (run `prp_index.py next --json` at execute time)
+- [x] The live smoke is decided
+- [x] A constants-mirror test is listed for each numeric AC
+
+## Execution state
+| Item | Status | Branch | Model | Evidence | Updated |
+|------|--------|--------|-------|----------|---------|
+| 1 | todo | | | | |
+| 2 | todo | | | | |
+| 3 | todo | | | | |
+| 4 | todo | | | | |
+| 5 | todo | | | | |
+| 6 | todo | | | | |
+| 7 | todo | | | | |
+| 8 | todo | | | | |
+| 9 | todo | | | | |
+
+## Close-out checklist
+- [ ] AC table: each AC met or not met, with the decision for every not-met one
+- [ ] CI green, with evidence
+- [ ] Claim released
+- [ ] Worktrees removed
+- [ ] CHANGELOG line
+- [ ] TOOL_REGISTRY entry (n/a unless the repo adds one)
+- [ ] Kit deploy needed? (no)
+- [ ] Capacity scaled to F16 and verified (AC10)
+
+## Completion note (filled at ship)
