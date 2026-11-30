@@ -35,7 +35,9 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.58 can't install
+    # browser deps for ("does not support chromium on ubuntu26.04-x64").
+    runs-on: ubuntu-24.04
     # Only run if deployment succeeded or manual/PR trigger
     if: |
       github.event_name != 'workflow_run' ||
