@@ -221,6 +221,14 @@ This reference covers casino/gaming regulations (NIGC MICS, Title 31/BSA, IRS Ga
 
     [:octicons-arrow-right-24: View infra](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/infra)
 
+-   :material-play-box-multiple:{ .lg .middle } __Demos & Samples__
+
+    ---
+
+    One-click Fabric demos and real-data samples for customer conversations — Fabric Jumpstart, Fabric Demo Gallery, CMS Part D
+
+    [:octicons-arrow-right-24: Browse demos](demo-resources.md)
+
 -   :material-currency-usd:{ .lg .middle } __Cost Estimation__
 
     ---

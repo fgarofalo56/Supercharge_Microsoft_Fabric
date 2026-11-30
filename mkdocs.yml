@@ -230,6 +230,7 @@ nav:
     - Prerequisites: prerequisites.md
     - Deployment: deployment.md
     - Cost Estimation: cost-estimation.md
+    - Demos, Samples & Accelerators: demo-resources.md
     - AI Copilot Chat: chat.md
     - Role-Based Quickstarts:
       - Overview: quickstarts/index.md
