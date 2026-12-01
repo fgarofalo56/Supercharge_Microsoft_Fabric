@@ -79,9 +79,9 @@ def _notebook_exit(status: str) -> None:
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Sources and target (three-part names for schema-enabled Lakehouses)
-financial_table = "lh_silver.dbo.silver_financial_reconciled"
-compliance_table = "lh_silver.dbo.silver_compliance_validated"
-target_table = "lh_gold.dbo.gold_financial_summary"
+financial_table = "lh_silver.silver_financial_reconciled"
+compliance_table = "lh_silver.silver_compliance_validated"
+target_table = "lh_gold.gold_financial_summary"
 
 print(f"Processing batch: {batch_id}")
 
@@ -117,10 +117,10 @@ if financial_exists:
             countDistinct("player_id").alias("unique_customers"),
 
             # By transaction type
-            sum(when(col("transaction_type") == "BUY_IN", col("amount")).otherwise(0)).alias("total_buy_ins"),
-            sum(when(col("transaction_type") == "CASH_OUT", col("amount")).otherwise(0)).alias("total_cash_outs"),
-            sum(when(col("transaction_type") == "MARKER", col("amount")).otherwise(0)).alias("total_markers"),
-            sum(when(col("transaction_type") == "CHECK_CASH", col("amount")).otherwise(0)).alias("total_check_cashing"),
+            sum(when(col("transaction_type").isin("BUY_IN", "CASH_IN", "CHIP_PURCHASE"), col("amount")).otherwise(0)).alias("total_buy_ins"),
+            sum(when(col("transaction_type").isin("CASH_OUT", "CHIP_REDEMPTION"), col("amount")).otherwise(0)).alias("total_cash_outs"),
+            sum(when(col("transaction_type").isin("MARKER", "MARKER_ISSUE"), col("amount")).otherwise(0)).alias("total_markers"),
+            sum(when(col("transaction_type").isin("CHECK_CASH", "CHECK_CASHING"), col("amount")).otherwise(0)).alias("total_check_cashing"),
 
             # Totals
             sum("amount").alias("total_volume"),
@@ -283,21 +283,12 @@ df_gold = df_with_status \
 # COMMAND ----------
 
 try:
-    # Write to Gold — incremental MERGE on report_date natural key
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_gold.alias("source"),
-            "target.report_date = source.report_date"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_gold.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("report_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_gold.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("report_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     print(f"Merged {spark.table(target_table).count():,} records into {target_table}")
 except Exception as e:

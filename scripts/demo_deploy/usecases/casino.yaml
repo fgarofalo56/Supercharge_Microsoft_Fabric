@@ -1,7 +1,17 @@
-# Casino core POC. Plausible first draft; item 3 corrects it against the fixed notebooks.
+# Casino core POC. Notebook chain verified against the declared bronze StructTypes
+# (notebooks/bronze/0[1-6]_*.py) and the Item 3 silver/gold fixes.
+# Left out of the pipeline on purpose:
+#   gold/04_gold_table_analytics, gold/08_gold_player_table_daily - they read
+#     table-games columns (BET_PLACED events, drop_amount, hours_played, ...) that
+#     neither the bronze contract nor the table_games generator provides.
+#   gold/00_dim_tables, 02_player_360, 06_security_dashboard, 07_player_slot_daily -
+#     fixed and runnable, but no bound table needs them, and each notebook costs a
+#     Spark session (3-6 min under tenant Private Link). Binding dim_date/dim_machine
+#     (with relationships) and player_360/security needs tests/test_demo_deploy_*
+#     fixtures widened, which are outside Item 3's ownership.
 id: casino
 title: Casino Floor Analytics
-description: Slot floor performance, financial flows and compliance for a casino.
+description: Slot floor performance, financial flows, compliance filings, player 360 and security for a casino.
 generators:
   - {key: slot_telemetry, records: 200000, flag: --slots}
   - {key: table_games, records: 50000, flag: --tables}
@@ -42,22 +52,30 @@ gold_tables:
 measures:
   - {name: Total Coin In, table: gold_slot_performance, expression: "SUM(gold_slot_performance[total_coin_in])", format: "$#,0"}
   - {name: Net Win, table: gold_slot_performance, expression: "SUM(gold_slot_performance[net_win])", format: "$#,0"}
-  - {name: Jackpot Payouts, table: gold_slot_performance, expression: "SUM(gold_slot_performance[jackpot_payouts])", format: "$#,0"}
-  - {name: CTR Filed, table: gold_compliance_reporting, expression: "SUM(gold_compliance_reporting[ctr_filed])", format: "#,0"}
+  - {name: Hold %, table: gold_slot_performance, expression: "DIVIDE([Net Win], [Total Coin In])", format: "0.00%"}
+  - {name: CTR Filed,table: gold_compliance_reporting, expression: "SUM(gold_compliance_reporting[ctr_count])", format: "#,0"}
 visual:
   category_table: gold_slot_performance
   category_column: zone
   value_measure: Net Win
-  table_columns: [machine_id, zone, business_date]
+  table_columns: [machine_id, zone, business_date, total_coin_in, net_win]
 dax_smoke: >-
-  EVALUATE ROW("Total Coin In", [Total Coin In], "Net Win", [Net Win])
+  EVALUATE ROW("Total Coin In", [Total Coin In], "Net Win", [Net Win], "Hold %", [Hold %])
 agent:
   instructions: >-
     You answer questions about a casino floor using the gold lakehouse tables:
-    slot performance (coin in, coin out, net win, hold, jackpots by machine, zone
-    and day), compliance reporting (CTR, SAR, W-2G filings) and financial summary.
-    CTR threshold is $10,000; W-2G thresholds are $1,200 slots, $600 keno, $5,000 poker.
-    Prefer aggregates, state the period used, and never fabricate data.
+    gold_slot_performance (one row per machine per day: total_coin_in, total_coin_out,
+    net_win, actual_hold_pct, jackpot_payouts, jackpot_count, unique_players, by zone,
+    manufacturer and machine_type), gold_compliance_reporting (one row per day: CTR, SAR
+    and W-2G filing counts and amounts, potential unfiled CTRs and structuring suspects)
+    and gold_financial_summary (daily cage buy-ins, cash-outs, markers, volume and CTR
+    metrics). The context is NIGC MICS regulated gaming. A Currency Transaction Report (CTR) is
+    required for cash transactions of $10,000 or more in a gaming day; structuring
+    means repeated transactions of $8,000 to $9,999 that avoid it, and drives SAR
+    review. W-2G jackpot reporting thresholds are $1,200 for slots, $600 for keno and
+    $5,000 for poker. Net win is coin in minus coin out and hold percentage is net win
+    divided by coin in. Prefer aggregates, state the period used, never expose player
+    PII beyond player_id, and never fabricate data.
   fewshots:
     - question: What is the total net win by zone?
       query: >-
@@ -71,3 +89,16 @@ agent:
       query: >-
         SELECT SUM(jackpot_count) AS jackpots, SUM(jackpot_payouts) AS payouts
         FROM gold_slot_performance
+    - question: How many CTR, SAR and W-2G filings were made each day?
+      query: >-
+        SELECT report_date, ctr_count, sar_count, w2g_count, total_filings
+        FROM gold_compliance_reporting ORDER BY report_date DESC
+    - question: Which days had potential structuring suspects?
+      query: >-
+        SELECT report_date, structuring_suspect_count, structuring_suspect_amount
+        FROM gold_compliance_reporting WHERE structuring_suspect_count > 0
+        ORDER BY structuring_suspect_count DESC
+    - question: What was the net cash flow at the cage by day?
+      query: >-
+        SELECT report_date, total_buy_ins, total_cash_outs, net_cash_flow
+        FROM gold_financial_summary ORDER BY report_date DESC
