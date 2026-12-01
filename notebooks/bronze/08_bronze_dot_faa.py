@@ -7,14 +7,14 @@
 # MAGIC traffic statistics, and airport infrastructure.
 # MAGIC
 # MAGIC ## Data Sources
-# MAGIC - **Type:** CSV, Parquet, and API response files
-# MAGIC - **Location:** Files/landing/dot_faa/
+# MAGIC - **Type:** Parquet (from `generate.py --dataset dot_faa`)
+# MAGIC - **Location:** Files/output/bronze_dot_*.parquet
 # MAGIC - **Domains:** Flight Operations, Safety Incidents, Traffic Statistics, Infrastructure
 # MAGIC
 # MAGIC ## Targets
-# MAGIC - **bronze_dot_flight_ops** - Flight operation records
-# MAGIC - **bronze_dot_safety** - Safety incident reports
-# MAGIC - **bronze_dot_traffic_stats** - Airport traffic statistics
+# MAGIC - **lh_bronze.bronze_dot_flight_ops** - Flight operation records
+# MAGIC - **lh_bronze.bronze_dot_safety** - Safety incident reports
+# MAGIC - **lh_bronze.bronze_dot_traffic_stats** - Airport traffic statistics
 # MAGIC - **Format:** Delta Lake (Append)
 
 # MAGIC ## Related Docs
@@ -36,7 +36,6 @@ from pyspark.sql.functions import (
     coalesce,
     col,
     current_timestamp,
-    input_file_name,
     lit,
     to_timestamp,
     trim,
@@ -55,18 +54,17 @@ from pyspark.sql.types import (
 )
 
 # Configuration
-LANDING_BASE_PATH = "Files/landing/dot_faa"
+LANDING_BASE_PATH = "Files/output"
 SOURCE_PATHS = {
-    "flight_operations": f"{LANDING_BASE_PATH}/flight_operations/",
-    "safety_incidents": f"{LANDING_BASE_PATH}/safety_incidents/",
-    "traffic_statistics": f"{LANDING_BASE_PATH}/traffic_statistics/",
-    "infrastructure": f"{LANDING_BASE_PATH}/infrastructure/"
+    "flight_operations": f"{LANDING_BASE_PATH}/bronze_dot_flight_operations.parquet",
+    "safety_incidents": f"{LANDING_BASE_PATH}/bronze_dot_safety_incidents.parquet",
+    "traffic_statistics": f"{LANDING_BASE_PATH}/bronze_dot_traffic_statistics.parquet",
 }
 
 TARGET_TABLES = {
-    "flight_operations": "bronze_dot_flight_ops",
-    "safety_incidents": "bronze_dot_safety",
-    "traffic_statistics": "bronze_dot_traffic_stats",
+    "flight_operations": "lh_bronze.bronze_dot_flight_ops",
+    "safety_incidents": "lh_bronze.bronze_dot_safety",
+    "traffic_statistics": "lh_bronze.bronze_dot_traffic_stats",
 }
 
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -161,6 +159,134 @@ traffic_schema = StructType([
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Map Generator Output to the Bronze Contract
+# MAGIC
+# MAGIC `generate.py --dataset dot_faa` emits one flat record shape (`record_id`,
+# MAGIC `origin_airport`, `delay_minutes`, ...). These mappers rename that shape onto the
+# MAGIC Bronze schemas above. Fields the generator does not emit (distance, taxi times,
+# MAGIC injury counts, cargo tonnage, ...) are derived **deterministically** from
+# MAGIC `record_id`, so the demo is reproducible and carries no real aviation data.
+
+# COMMAND ----------
+
+import pyspark.sql.functions as F
+
+
+def _h(salt):
+    """Deterministic non-negative pseudo-random int derived from record_id."""
+    return F.abs(F.hash(F.col("record_id"), F.lit(salt)))
+
+
+def _null(dtype="string"):
+    return F.lit(None).cast(dtype)
+
+
+def map_flights(df):
+    dep_date = F.col("departure_date")
+    sched = F.to_timestamp(
+        F.concat(dep_date, F.lit(" "), F.col("scheduled_departure")), "yyyy-MM-dd HH:mm"
+    )
+    actual = F.to_timestamp(
+        F.concat(dep_date, F.lit(" "), F.col("actual_departure")), "yyyy-MM-dd HH:mm"
+    )
+    out = (
+        df.withColumn("flight_id", F.col("record_id"))
+        .withColumn("flight_date", dep_date)
+        .withColumn("scheduled_departure", sched)
+        .withColumn("actual_departure", actual)
+        .withColumn("departure_delay_minutes", F.col("delay_minutes").cast("int"))
+        .withColumn("arrival_delay_minutes", F.col("delay_minutes").cast("int"))
+        .withColumn(
+            "delay_cause",
+            F.when(F.lower(F.col("delay_cause")) == "none", _null())
+            .otherwise(F.upper(F.col("delay_cause"))),
+        )
+        .withColumn("cancellation_code", F.when(F.col("cancelled"), F.lit("B")))
+        .withColumn("distance_miles", (F.lit(200) + (_h("dist") % 2600)).cast("int"))
+        .withColumn("air_time_minutes", (F.col("distance_miles") / 7.5).cast("int"))
+        .withColumn("taxi_out_minutes", (F.lit(8) + (_h("txo") % 15)).cast("int"))
+        .withColumn("taxi_in_minutes", (F.lit(4) + (_h("txi") % 10)).cast("int"))
+        .withColumn(
+            "scheduled_arrival",
+            (F.col("scheduled_departure").cast("long") + F.col("air_time_minutes") * 60).cast("timestamp"),
+        )
+        .withColumn(
+            "actual_arrival",
+            (
+                F.col("actual_departure").cast("long")
+                + (F.col("air_time_minutes") + F.coalesce(F.col("arrival_delay_minutes"), F.lit(0))) * 60
+            ).cast("timestamp"),
+        )
+    )
+    return out
+
+
+def map_safety(df):
+    sev = F.lower(F.col("incident_severity"))
+    return (
+        df.withColumn("incident_id", F.col("record_id"))
+        .withColumn("incident_date", F.col("departure_date"))
+        .withColumn("incident_type", F.upper(F.col("incident_type")))
+        .withColumn("severity", F.upper(F.col("incident_severity")))
+        .withColumn("airport_code", F.col("origin_airport"))
+        .withColumn("phase_of_flight", _null())
+        .withColumn(
+            "injury_count",
+            F.when(sev == "critical", F.lit(1) + (_h("inj") % 5))
+            .when(sev == "serious", _h("inj") % 3)
+            .otherwise(F.lit(0)).cast("int"),
+        )
+        .withColumn(
+            "fatality_count",
+            F.when((sev == "critical") & ((_h("fat") % 7) == 0), F.lit(1)).otherwise(F.lit(0)).cast("int"),
+        )
+        .withColumn(
+            "damage_level",
+            F.when(sev.isin("critical", "serious"), F.lit("SUBSTANTIAL")).otherwise(F.lit("MINOR")),
+        )
+        .withColumn(
+            "weather_condition",
+            F.when(F.col("visibility_miles") < 5, F.lit("IFR")).otherwise(F.lit("VFR")),
+        )
+        .withColumn(
+            "description",
+            F.concat(F.lit("Synthetic "), F.lower(F.col("incident_type")), F.lit(" at "), F.col("origin_airport")),
+        )
+        .withColumn(
+            "investigation_status",
+            F.when((_h("inv") % 3) == 0, F.lit("CLOSED")).otherwise(F.lit("OPEN")),
+        )
+        .withColumn("latitude", _null("double"))
+        .withColumn("longitude", _null("double"))
+    )
+
+
+def map_traffic(df):
+    return (
+        df.withColumn("airport_code", F.col("origin_airport"))
+        .withColumn("airport_name", F.concat(F.col("origin_airport"), F.lit(" Airport")))
+        .withColumn("report_month", F.substring(F.col("departure_date"), 1, 7))
+        .withColumn("total_passengers", F.col("passengers").cast("long"))
+        .withColumn("domestic_departures", (F.col("passengers") / 110).cast("int"))
+        .withColumn("international_departures", (F.col("passengers") / 1100).cast("int"))
+        .withColumn("domestic_arrivals", (F.col("passengers") / 110).cast("int"))
+        .withColumn("international_arrivals", (F.col("passengers") / 1100).cast("int"))
+        .withColumn("total_cargo_tons", F.col("passengers") * F.lit(0.02))
+        .withColumn("total_mail_tons", F.col("passengers") * F.lit(0.002))
+        .withColumn("state_code", _null())
+        .withColumn("city", _null())
+    )
+
+
+MAPPERS = {
+    "flight_operations": map_flights,
+    "safety_incidents": map_safety,
+    "traffic_statistics": map_traffic,
+}
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Ingestion Helper Function
 
 # COMMAND ----------
@@ -174,17 +300,12 @@ def ingest_domain(domain_name, source_path, schema, target_table):
     print(f"{'='*60}")
 
     try:
-        # Attempt Parquet first, fall back to CSV
-        try:
-            df_raw = spark.read.schema(schema).parquet(source_path)
-            file_format = "parquet"
-        except Exception:
-            df_raw = spark.read \
-                .schema(schema) \
-                .option("header", "true") \
-                .option("inferSchema", "false") \
-                .csv(source_path)
-            file_format = "csv"
+        # Read physical types, map to the Bronze contract, then enforce the schema by cast
+        df_mapped = MAPPERS[domain_name](spark.read.parquet(source_path))
+        df_raw = df_mapped.select(
+            [F.col(f.name).cast(f.dataType).alias(f.name) for f in schema.fields]
+        )
+        file_format = "parquet"
 
         record_count = df_raw.count()
         print(f"  Format: {file_format}")
@@ -197,7 +318,7 @@ def ingest_domain(domain_name, source_path, schema, target_table):
         # Add Bronze ingestion metadata
         df_bronze = df_raw \
             .withColumn("_ingested_at", current_timestamp()) \
-            .withColumn("_source_file", input_file_name()) \
+            .withColumn("_source_file", lit(source_path)) \
             .withColumn("_batch_id", lit(BATCH_ID)) \
             .withColumn("_domain", lit(domain_name)) \
             .withColumn("_load_date", current_timestamp().cast("date"))
@@ -216,7 +337,7 @@ def ingest_domain(domain_name, source_path, schema, target_table):
 
     except Exception as e:
         print(f"  ERROR ingesting {domain_name}: {e!s}")
-        return -1
+        raise
 
 # COMMAND ----------
 

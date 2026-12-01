@@ -111,7 +111,8 @@ print(f"Targets: {TARGET_CARRIER_PERF}, {TARGET_SAFETY_ANALYTICS}, {TARGET_AIRPO
 
 df_flights = spark.table(SOURCE_FLIGHT_PERF)
 df_safety = spark.table(SOURCE_SAFETY)
-df_traffic = spark.table(SOURCE_TRAFFIC)
+# Bronze is append-only; keep one row per source record
+df_traffic = spark.table(SOURCE_TRAFFIC).dropDuplicates(["record_id"])
 
 print(f"Silver flight performance: {df_flights.count():,} records")
 print(f"Silver safety enriched:    {df_safety.count():,} records")
@@ -289,22 +290,12 @@ df_carrier_final = df_carrier_perf \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_CARRIER_PERF):
-        deltaTable = DeltaTable.forName(spark, TARGET_CARRIER_PERF)
-        deltaTable.alias("target").merge(
-            df_carrier_final.alias("source"),
-            "target.carrier_code = source.carrier_code AND target.report_year = source.report_year AND target.report_month = source.report_month"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_carrier_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("report_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_CARRIER_PERF)
+    df_carrier_final.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_CARRIER_PERF)
 
-    print(f"Merged {spark.table(TARGET_CARRIER_PERF).count():,} records into {TARGET_CARRIER_PERF}")
+    print(f"Wrote {spark.table(TARGET_CARRIER_PERF).count():,} records into {TARGET_CARRIER_PERF}")
 except Exception as e:
     print(f"ERROR in unknown (batch_id={batch_id}): {e}")
     raise
@@ -334,10 +325,10 @@ df_safety_agg = df_incident_monthly \
     .groupBy("incident_period", "incident_year", "incident_month") \
     .agg(
         count("*").alias("total_incidents"),
-        sum(when(col("severity") == "FATAL", 1).otherwise(0)).alias("fatal_incidents"),
+        sum(when(col("severity") == "CRITICAL", 1).otherwise(0)).alias("critical_incidents"),
         sum(when(col("severity") == "SERIOUS", 1).otherwise(0)).alias("serious_incidents"),
+        sum(when(col("severity") == "MODERATE", 1).otherwise(0)).alias("moderate_incidents"),
         sum(when(col("severity") == "MINOR", 1).otherwise(0)).alias("minor_incidents"),
-        sum(when(col("severity") == "NONE", 1).otherwise(0)).alias("no_injury_incidents"),
 
         sum("injury_count").alias("total_injuries"),
         sum("fatality_count").alias("total_fatalities"),
@@ -347,7 +338,7 @@ df_safety_agg = df_incident_monthly \
         sum(when(col("incident_type") == "RUNWAY_INCURSION", 1).otherwise(0)).alias("runway_incursions"),
         sum(when(col("incident_type") == "TURBULENCE", 1).otherwise(0)).alias("turbulence_events"),
         sum(when(col("incident_type") == "MECHANICAL", 1).otherwise(0)).alias("mechanical_failures"),
-        sum(when(col("incident_type") == "GROUND_INCIDENT", 1).otherwise(0)).alias("ground_incidents"),
+        sum(when(col("incident_type") == "FUEL_ISSUE", 1).otherwise(0)).alias("fuel_issues"),
 
         countDistinct("airport_code").alias("airports_affected"),
         countDistinct("carrier_code").alias("carriers_involved"),
@@ -375,8 +366,8 @@ df_safety_rates = df_safety_agg.alias("s") \
     .withColumn("incident_rate_per_100k",
         round(col("total_incidents") / col("total_departures") * 100000, 4)
     ) \
-    .withColumn("fatal_rate_per_100k",
-        round(col("fatal_incidents") / col("total_departures") * 100000, 6)
+    .withColumn("critical_rate_per_100k",
+        round(col("critical_incidents") / col("total_departures") * 100000, 6)
     ) \
     .drop("report_period")
 
@@ -443,22 +434,12 @@ df_safety_final = df_safety_trends \
     .withColumn("_gold_timestamp", current_timestamp()) \
     .withColumn("_batch_id", lit(batch_id))
 
-if spark.catalog.tableExists(TARGET_SAFETY_ANALYTICS):
-    deltaTable = DeltaTable.forName(spark, TARGET_SAFETY_ANALYTICS)
-    deltaTable.alias("target").merge(
-        df_safety_final.alias("source"),
-        "target.incident_period = source.incident_period AND target.incident_year = source.incident_year AND target.incident_month = source.incident_month"
-    ).whenMatchedUpdateAll(
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_safety_final.write.format("delta") \
-        .mode("overwrite") \
-        .partitionBy("incident_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_SAFETY_ANALYTICS)
+df_safety_final.write.format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_SAFETY_ANALYTICS)
 
-print(f"Merged {df_safety_final.count():,} records into {TARGET_SAFETY_ANALYTICS}")
+print(f"Wrote {df_safety_final.count():,} records into {TARGET_SAFETY_ANALYTICS}")
 
 # COMMAND ----------
 
@@ -559,7 +540,7 @@ df_airport_safety = df_safety \
     .groupBy(col("airport_code").alias("safety_airport_code")) \
     .agg(
         count("*").alias("safety_incidents"),
-        sum(when(col("severity") == "FATAL", 1).otherwise(0)).alias("fatal_incidents"),
+        sum(when(col("severity") == "CRITICAL", 1).otherwise(0)).alias("critical_incidents"),
         sum(when(upper(col("incident_type")) == "BIRD_STRIKE", 1).otherwise(0)).alias("bird_strikes"),
         sum("injury_count").alias("total_injuries"),
     )
@@ -571,7 +552,7 @@ df_airport_with_safety = df_airport_enriched.alias("a") \
         "left"
     ) \
     .drop("safety_airport_code") \
-    .na.fill(0, ["safety_incidents", "fatal_incidents", "bird_strikes", "total_injuries"])
+    .na.fill(0, ["safety_incidents", "critical_incidents", "bird_strikes", "total_injuries"])
 
 # COMMAND ----------
 
@@ -589,7 +570,9 @@ df_airport_final = df_airport_with_safety \
         row_number().over(Window.orderBy(col("total_operations").desc()))
     ) \
     .withColumn("airport_size_tier",
-        when(col("total_passengers") >= 30000000, lit("LARGE_HUB"))
+        # Prefer the FAA hub category carried by the source data
+        when(upper(col("airport_category")).isin("LARGE_HUB", "MEDIUM_HUB", "SMALL_HUB"), upper(col("airport_category")))
+        .when(col("total_passengers") >= 30000000, lit("LARGE_HUB"))
         .when(col("total_passengers") >= 10000000, lit("MEDIUM_HUB"))
         .when(col("total_passengers") >= 2500000, lit("SMALL_HUB"))
         .when(col("total_passengers") >= 100000, lit("NON_HUB"))
@@ -615,21 +598,12 @@ df_airport_final = df_airport_with_safety \
 
 # COMMAND ----------
 
-if spark.catalog.tableExists(TARGET_AIRPORT_METRICS):
-    deltaTable = DeltaTable.forName(spark, TARGET_AIRPORT_METRICS)
-    deltaTable.alias("target").merge(
-        df_airport_final.alias("source"),
-        "target.airport_code = source.airport_code"
-    ).whenMatchedUpdateAll(
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_airport_final.write.format("delta") \
-        .mode("overwrite") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_AIRPORT_METRICS)
+df_airport_final.write.format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_AIRPORT_METRICS)
 
-print(f"Merged {df_airport_final.count():,} records into {TARGET_AIRPORT_METRICS}")
+print(f"Wrote {df_airport_final.count():,} records into {TARGET_AIRPORT_METRICS}")
 
 # COMMAND ----------
 

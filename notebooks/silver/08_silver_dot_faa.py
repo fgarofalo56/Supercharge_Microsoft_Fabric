@@ -170,7 +170,9 @@ print(f"Bronze traffic stats:    {df_traffic.count():,} records")
 # COMMAND ----------
 
 # Step 1: Filter records with null required fields
+# Bronze is append-only, so keep one row per flight_id (re-runs are idempotent)
 df_flights_clean = df_flights \
+    .dropDuplicates(["flight_id"]) \
     .filter(col("flight_id").isNotNull()) \
     .filter(col("flight_number").isNotNull()) \
     .filter(col("carrier_code").isNotNull()) \
@@ -361,6 +363,7 @@ df_flights_final = df_flights_dq.drop(
 
 # Clean and validate safety data
 df_safety_clean = df_safety \
+    .dropDuplicates(["incident_id"]) \
     .filter(col("incident_id").isNotNull()) \
     .filter(col("incident_date").isNotNull()) \
     .filter(col("incident_type").isNotNull()) \
@@ -400,6 +403,9 @@ df_safety_correlated = df_safety_clean.alias("s") \
         col("f.aircraft_type").alias("flight_aircraft_type"),
         col("f.route").alias("flight_route"),
     )
+
+# A flight_number can repeat on a date; keep one row per incident
+df_safety_correlated = df_safety_correlated.dropDuplicates(["incident_id"])
 
 matched = df_safety_correlated.filter(col("flight_origin").isNotNull()).count()
 total = df_safety_correlated.count()
@@ -475,25 +481,14 @@ try:
         [col(c) for c in flight_perf_columns if c in df_flights_silver.columns]
     )
 
-    # Write to Silver layer using Delta MERGE (incremental upsert)
-    if spark.catalog.tableExists(TARGET_FLIGHT_PERF):
-        deltaTable = DeltaTable.forName(spark, TARGET_FLIGHT_PERF)
-        deltaTable.alias("target").merge(
-            df_flight_out.alias("source"),
-            "target.flight_id = source.flight_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_flight_out.write \
-            .format("delta") \
-            .mode("overwrite") \
-            .partitionBy("flight_date_parsed") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_FLIGHT_PERF)
+    # Full overwrite keeps reruns idempotent (deduplicated above)
+    df_flight_out.write \
+        .format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_FLIGHT_PERF)
 
-    print(f"Written/merged records to {TARGET_FLIGHT_PERF} (total: {spark.table(TARGET_FLIGHT_PERF).count():,})")
+    print(f"Written records to {TARGET_FLIGHT_PERF} (total: {spark.table(TARGET_FLIGHT_PERF).count():,})")
 except Exception as e:
     print(f"ERROR in unknown (batch_id={batch_id}): {e}")
     raise
@@ -520,25 +515,14 @@ df_safety_out = df_safety_enriched.select(
     [col(c) for c in safety_columns if c in df_safety_enriched.columns]
 )
 
-# Write to Silver layer using Delta MERGE (incremental upsert)
-if spark.catalog.tableExists(TARGET_SAFETY):
-    deltaTable = DeltaTable.forName(spark, TARGET_SAFETY)
-    deltaTable.alias("target").merge(
-        df_safety_out.alias("source"),
-        "target.incident_id = source.incident_id"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_safety_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("incident_date_parsed") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_SAFETY)
+# Full overwrite keeps reruns idempotent (deduplicated above)
+df_safety_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_SAFETY)
 
-print(f"Written/merged records to {TARGET_SAFETY} (total: {spark.table(TARGET_SAFETY).count():,})")
+print(f"Written records to {TARGET_SAFETY} (total: {spark.table(TARGET_SAFETY).count():,})")
 
 # COMMAND ----------
 
