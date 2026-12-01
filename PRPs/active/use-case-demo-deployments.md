@@ -1,6 +1,8 @@
 ---
 name: use-case-demo-deployments
-status: backlog
+status: active
+started: 2026-12-01
+branch: prp/use-case-demo-deployments
 priority: P1
 order: 1
 depends_on: []
@@ -148,7 +150,7 @@ Wave 1: items 1 and 2 run in parallel. Wave 2: items 3–8 run in parallel, max 
 
 ### Item 3 — Casino core end to end  [P]
 - Deliverable: fix the schema-name mix (`lh_bronze.dbo.` → two-part), make sure gold produces the facts the model needs, write `scripts/demo_deploy/usecases/casino.yaml`, deploy and validate. Replace or retire `powerbi/semantic-models/casino_analytics_model.tmdl` placeholders by pointing docs at the generated model; record which.
-- Owned files: `notebooks/{bronze,silver,gold}/0[0-6]_*.py` (casino only, not `07_gold_tribal*`/`08_*dot*`), `scripts/demo_deploy/usecases/casino.yaml`, `powerbi/semantic-models/**`
+- Owned files: `notebooks/{bronze,silver,gold}/0[0-6]_*.py`, `notebooks/gold/07_gold_player_slot_daily.py`, `notebooks/gold/08_gold_player_table_daily.py` (casino only; `*07_*tribal*` / `*08_*dot_faa*` belong to item 6. Glob gap resolved at plan approval 2026-12-01), `scripts/demo_deploy/usecases/casino.yaml`, `powerbi/semantic-models/**`
 - Depends on: 1, 2
 - Acceptance criteria: AC2–AC5 for casino; contract-test xfail removed for casino.
 
@@ -209,8 +211,8 @@ CI runs Python 3.11/3.12 on `ubuntu-latest`; locally it's Python 3.13. Unit and 
 - [x] Every item has acceptance criteria and pattern references
 - [x] Gates are executable commands, not intentions
 - [x] All clarification questions are decided, not guessed (canonical bronze file naming is decided in item 2 and recorded here)
-- [ ] Owned files are glob-precise. Notebook globs by number prefix: **verify there's no overlap at plan approval**, especially gold `07_`/`08_` duplicates, which belong to items 6 and 3 respectively by domain name
-- [ ] No other live claim overlaps the owned files (run `prp_index.py next --json` at execute time)
+- [x] Owned files are glob-precise. Notebook globs by number prefix: **verify there's no overlap at plan approval**, especially gold `07_`/`08_` duplicates, which belong to items 6 and 3 respectively by domain name
+- [x] No other live claim overlaps the owned files (run `prp_index.py next --json` at execute time)
 - [x] The live smoke is decided
 - [x] A constants-mirror test is listed for each numeric AC
 
