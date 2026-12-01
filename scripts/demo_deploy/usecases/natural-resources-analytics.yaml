@@ -1,0 +1,62 @@
+id: natural-resources-analytics
+title: Natural Resources Analytics
+description: DOI seismic risk, USGS streamflow and national park visitation with a combined natural resources dashboard.
+generators:
+  - {key: doi, records: 5000}
+uploads:
+  - {source: bronze_doi_earthquakes.parquet, target: Files/output/bronze_doi_earthquakes.parquet}
+  - {source: bronze_doi_water_sites.parquet, target: Files/output/bronze_doi_water_sites.parquet}
+  - {source: bronze_doi_streamflow.parquet, target: Files/output/bronze_doi_streamflow.parquet}
+  - {source: bronze_doi_park_visitation.parquet, target: Files/output/bronze_doi_park_visitation.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/16_bronze_doi.py
+  silver:
+    - notebooks/silver/16_silver_doi.py
+  gold:
+    - notebooks/gold/16_gold_doi_analytics.py
+gold_tables:
+  - gold_doi_seismic_risk
+  - gold_doi_water_resources
+  - gold_doi_park_performance
+  - gold_doi_natural_resources_dashboard
+measures:
+  - {name: Earthquakes, table: gold_doi_seismic_risk, expression: "SUM(gold_doi_seismic_risk[total_earthquakes])", format: "#,0"}
+  - {name: Significant Earthquakes, table: gold_doi_seismic_risk, expression: "SUM(gold_doi_seismic_risk[significant_events])", format: "#,0"}
+  - {name: Avg Streamflow Cfs, table: gold_doi_water_resources, expression: "AVERAGE(gold_doi_water_resources[avg_streamflow])", format: "#,0.0"}
+  - {name: Park Visitors, table: gold_doi_park_performance, expression: "SUM(gold_doi_park_performance[total_visitors])", format: "#,0"}
+visual:
+  category_table: gold_doi_park_performance
+  category_column: park_name
+  value_measure: Park Visitors
+  table_columns: [park_name, region, visit_year]
+dax_smoke: >-
+  EVALUATE ROW("Earthquakes", [Earthquakes], "Avg Streamflow Cfs", [Avg Streamflow Cfs], "Park Visitors", [Park Visitors])
+agent:
+  instructions: >-
+    You answer questions about Department of the Interior natural resources data using the
+    gold lakehouse tables: gold_doi_seismic_risk (USGS earthquakes by region and event_year:
+    total_earthquakes, significant_events at magnitude 4.5 and above, max_magnitude,
+    tsunami_events, seismic_risk_tier), gold_doi_water_resources (USGS streamflow by
+    site_state and measurement_year: avg_streamflow in cfs, monitoring_sites,
+    drought_indicator), gold_doi_park_performance (national park visitation by park_name,
+    region and visit_year: total_visitors, peak_month, yoy_change, growth_category) and
+    gold_doi_natural_resources_dashboard (national totals by report_year). Data is
+    synthetic. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: Which regions had the most significant earthquakes?
+      query: >-
+        SELECT region, SUM(total_earthquakes) AS earthquakes, SUM(significant_events) AS significant, MAX(max_magnitude) AS max_magnitude
+        FROM gold_doi_seismic_risk GROUP BY region ORDER BY significant DESC
+    - question: Which states have the highest average streamflow?
+      query: >-
+        SELECT TOP 5 site_state, AVG(avg_streamflow) AS avg_streamflow_cfs, SUM(monitoring_sites) AS monitoring_sites
+        FROM gold_doi_water_resources GROUP BY site_state ORDER BY avg_streamflow_cfs DESC
+    - question: Which parks had the most visitors?
+      query: >-
+        SELECT TOP 5 park_name, SUM(total_visitors) AS visitors
+        FROM gold_doi_park_performance GROUP BY park_name ORDER BY visitors DESC
+    - question: How are national park visits and earthquakes trending by year?
+      query: >-
+        SELECT report_year, national_park_visitors, national_earthquakes, national_significant_quakes
+        FROM gold_doi_natural_resources_dashboard ORDER BY report_year
