@@ -93,8 +93,8 @@ def _notebook_exit(status: str) -> None:
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source and target
-source_table = "lh_bronze.dbo.bronze_slot_telemetry"
-target_table = "lh_silver.dbo.silver_slot_cleansed"
+source_table = "lh_bronze.bronze_slot_telemetry"
+target_table = "lh_silver.silver_slot_cleansed"
 
 print(f"Processing batch: {batch_id}")
 print(f"Source: {source_table}")
@@ -279,7 +279,7 @@ df_with_kpis = df_with_dq \
 
 # Deduplicate on natural key — deterministic: keep latest Bronze ingestion
 dedup_window = Window.partitionBy("machine_id", "event_timestamp", "event_type") \
-    .orderBy(col("_silver_timestamp").desc())  # latest wins
+    .orderBy(col("_ingested_at").desc())  # latest Bronze ingestion wins
 df_deduped = df_with_kpis.withColumn("_rn", row_number().over(dedup_window)) \
     .filter(col("_rn") == 1) \
     .drop("_rn")
@@ -318,25 +318,12 @@ try:
 
     df_final = df_silver.select([col(c) for c in final_columns if c in df_silver.columns])
 
-    # Delta MERGE upsert — deduplicate on natural composite key
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_final.alias("source"),
-            "target.machine_id = source.machine_id "
-            "AND target.event_timestamp = source.event_timestamp "
-            "AND target.event_type = source.event_type"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        # First run — create the table
-        df_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("event_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("event_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     record_count = spark.table(target_table).count()
     print(f"Merged {spark.table(target_table).count():,} source records into {target_table} (total: {record_count:,})")

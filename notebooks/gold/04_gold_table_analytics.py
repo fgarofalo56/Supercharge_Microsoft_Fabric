@@ -90,8 +90,8 @@ def _notebook_exit(status: str) -> None:
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source and target (three-part names for schema-enabled Lakehouses)
-source_table = "lh_silver.dbo.silver_table_enriched"
-target_table = "lh_gold.dbo.gold_table_analytics"
+source_table = "lh_silver.silver_table_enriched"
+target_table = "lh_gold.gold_table_analytics"
 
 print(f"Processing batch: {batch_id}")
 
@@ -254,23 +254,12 @@ else:
 # COMMAND ----------
 
 try:
-    # Write to Gold — incremental MERGE on aggregation natural key
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_gold.alias("source"),
-            "target.event_date = source.event_date "
-            "AND target.game_type = source.game_type "
-            "AND target.game_category = source.game_category"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_gold.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("event_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_gold.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("event_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     print(f"Merged {spark.table(target_table).count():,} records into {target_table}")
 except Exception as e:

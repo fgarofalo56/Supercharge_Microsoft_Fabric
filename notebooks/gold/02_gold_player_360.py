@@ -93,12 +93,12 @@ def _notebook_exit(status: str) -> None:
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source tables (three-part names for schema-enabled Lakehouses)
-player_table = "lh_silver.dbo.silver_player_master"
-slot_table = "lh_silver.dbo.silver_slot_cleansed"
-financial_table = "lh_silver.dbo.silver_financial_reconciled"
+player_table = "lh_silver.silver_player_master"
+slot_table = "lh_silver.silver_slot_cleansed"
+financial_table = "lh_silver.silver_financial_reconciled"
 
 # Target
-target_table = "lh_gold.dbo.gold_player_360"
+target_table = "lh_gold.gold_player_360"
 
 # Business parameters
 THEO_SLOT_PCT = 0.08  # 8% slot theoretical
@@ -162,17 +162,18 @@ print(f"Players with slot activity: {df_slot_activity.count():,}")
 # COMMAND ----------
 
 # Check if table games Silver exists
-if spark.catalog.tableExists("lh_silver.dbo.silver_table_enriched"):
-    # Column mapping: silver_table_enriched has drop_amount (= buy-in) and
-    # actual_win_loss (= house win). Cash out is derived from these. Session
-    # windows derive from event_timestamp since no explicit session columns exist.
-    df_table_activity = spark.table("lh_silver.dbo.silver_table_enriched") \
+if spark.catalog.tableExists("lh_silver.silver_table_enriched"):
+    # Column mapping: silver_table_enriched carries the bronze-declared bet_amount
+    # (= buy-in) and win_amount (= paid back to the player). Session windows
+    # derive from event_timestamp since no explicit session columns exist.
+    df_table_activity = spark.table("lh_silver.silver_table_enriched") \
         .filter(col("player_id").isNotNull()) \
         .groupBy("player_id") \
         .agg(
-            sum("drop_amount").alias("table_buy_in"),
-            sum(col("drop_amount") - col("actual_win_loss")).alias("table_cash_out"),
-            sum("hours_played").alias("table_hours_played"),
+            sum("bet_amount").alias("table_buy_in"),
+            sum("win_amount").alias("table_cash_out"),
+            # bronze_table_games declares no hours column; hours are not available
+            lit(0).cast("decimal(10,2)").alias("table_hours_played"),
             countDistinct("table_id").alias("tables_played"),
             countDistinct(to_date("event_timestamp")).alias("table_visit_days"),
             min("event_timestamp").alias("first_table_play"),
@@ -445,20 +446,11 @@ try:
 
     df_final = df_gold.select([col(c) for c in final_columns if c in df_gold.columns])
 
-    # Write to Gold — incremental MERGE on player natural key
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_final.alias("source"),
-            "target.player_id = source.player_id"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_final.write.format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_final.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     print(f"Merged {spark.table(target_table).count():,} records into {target_table}")
 except Exception as e:

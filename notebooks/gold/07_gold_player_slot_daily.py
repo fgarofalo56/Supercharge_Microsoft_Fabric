@@ -84,8 +84,8 @@ def _notebook_exit(status: str) -> None:
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source and target (three-part names for schema-enabled Lakehouses)
-source_table = "lh_silver.dbo.silver_slot_cleansed"
-target_table = "lh_gold.dbo.gold_player_slot_daily"
+source_table = "lh_silver.silver_slot_cleansed"
+target_table = "lh_gold.gold_player_slot_daily"
 
 print(f"Processing batch: {batch_id}")
 print(f"Source: {source_table}")
@@ -149,20 +149,12 @@ df_gold = (
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_gold.alias("source"),
-            "target.player_id = source.player_id AND target.business_date = source.business_date"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_gold.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("business_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_gold.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("business_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     count_out = spark.table(target_table).count()
     print(f"Written {count_out:,} rows to {target_table}")
