@@ -7,6 +7,16 @@ type: feature
 
 > Leveraging Microsoft Fabric to analyze crop production trends, food safety recall patterns, SNAP benefit distribution, and Census of Agriculture data using publicly available USDA datasets.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy agricultural-analytics
+    python -m scripts.demo_deploy validate agricultural-analytics
+    python -m scripts.demo_deploy local-run agricultural-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Agricultural Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_usda_crop_summary`, `gold_usda_state_agriculture`, `gold_usda_food_safety_dashboard`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary
@@ -525,9 +535,9 @@ Rural counties with higher SNAP participation rates may show lower SBA loan appr
 - [Federal Justice Analytics](federal-justice-analytics.md) — DOJ enforcement analytics patterns
 - [Antitrust Analytics](antitrust-analytics.md) — DOJ market concentration and enforcement analysis
 - [Transportation Safety Analytics](transportation-safety-analytics.md) — DOT/FAA safety analytics for cross-domain weather correlation
-- [NOAA Weather Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/12_bronze_noaa_storm_events.py) — Weather data for crop yield correlation
-- [EPA Air Quality Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/14_bronze_epa_air_quality.py) — Environmental data for runoff analysis
-- [SBA Lending Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/11_bronze_sba_loan_data.py) — Small business lending data for rural economy analysis
+- [NOAA Weather Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/14_bronze_noaa.py) — Weather data for crop yield correlation
+- [EPA Air Quality Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/15_bronze_epa.py) — Environmental data for runoff analysis
+- [SBA Lending Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/13_bronze_sba.py) — Small business lending data for rural economy analysis
 - [Medallion Architecture Deep Dive](../best-practices/medallion-architecture-deep-dive.md) — Bronze/Silver/Gold layering patterns
 - [Data Sharing and Federation](../best-practices/data-sharing-federation.md) — Cross-agency data sharing patterns
 

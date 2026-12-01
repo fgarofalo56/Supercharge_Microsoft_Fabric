@@ -42,6 +42,7 @@ from pyspark.sql.functions import (
     regexp_replace,
     row_number,
     sha2,
+    to_date,
     trim,
     when,
 )
@@ -110,6 +111,9 @@ df_validated = df_validated.filter(col("_policy_valid")).drop("_policy_valid")
 
 df_enriched = (
     df_validated
+    # Bronze keeps the raw ISO date strings emitted by the generator
+    .withColumn("loss_dt", to_date(col("loss_dt")))
+    .withColumn("report_dt", to_date(col("report_dt")))
     .withColumn(
         "report_lag_days",
         datediff(col("report_dt"), col("loss_dt")),

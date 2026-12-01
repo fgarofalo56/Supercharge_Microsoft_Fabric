@@ -1,0 +1,59 @@
+# USDA agriculture: NASS crop production plus FSIS food safety recalls.
+id: agricultural-analytics
+title: Agricultural Analytics
+description: USDA crop production and yield, state agriculture profile and food safety recalls.
+generators:
+  - {key: usda, records: 2000}
+uploads:
+  - {source: bronze_usda_crop_production.parquet, target: Files/output/bronze_usda_crop_production.parquet}
+  - {source: bronze_usda_food_safety.parquet, target: Files/output/bronze_usda_food_safety.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/12_bronze_usda.py
+  silver:
+    - notebooks/silver/12_silver_usda.py
+  gold:
+    - notebooks/gold/12_gold_usda_analytics.py
+gold_tables:
+  - gold_usda_crop_summary
+  - gold_usda_state_agriculture
+  - gold_usda_food_safety_dashboard
+measures:
+  - {name: Crop Production, table: gold_usda_crop_summary, expression: "CALCULATE(SUM(gold_usda_crop_summary[total_production]), gold_usda_crop_summary[agg_level_desc] = \"STATE\")", format: "#,0"}
+  - {name: Average Yield, table: gold_usda_crop_summary, expression: "AVERAGE(gold_usda_crop_summary[avg_yield])", format: "#,0.0"}
+  - {name: Production Value, table: gold_usda_state_agriculture, expression: "SUM(gold_usda_state_agriculture[total_production_value])", format: "$#,0"}
+  - {name: Total Recalls, table: gold_usda_food_safety_dashboard, expression: "SUM(gold_usda_food_safety_dashboard[total_recalls])", format: "#,0"}
+visual:
+  category_table: gold_usda_crop_summary
+  category_column: commodity
+  value_measure: Crop Production
+  table_columns: [commodity, state_name, year, total_production]
+dax_smoke: >-
+  EVALUATE ROW("Crop Production", [Crop Production], "Production Value", [Production Value], "Total Recalls", [Total Recalls])
+agent:
+  instructions: >-
+    You answer questions about US agriculture using the gold lakehouse tables:
+    gold_usda_crop_summary (NASS crop metrics by commodity, year, state and aggregation level: production,
+    yield, area planted and harvested, price received), gold_usda_state_agriculture (per-state production
+    value and dominant commodity by year) and gold_usda_food_safety_dashboard (FSIS recalls by year,
+    quarter, recall class and product type). Crop rows exist at STATE, COUNTY and NATIONAL levels, so
+    filter agg_level_desc = 'STATE' before summing production. The data is synthetic. Prefer
+    aggregates, state the year used, and never fabricate data.
+  fewshots:
+    - question: Which commodities have the highest total production at the state level?
+      query: >-
+        SELECT commodity, SUM(total_production) AS production
+        FROM gold_usda_crop_summary WHERE agg_level_desc = 'STATE'
+        GROUP BY commodity ORDER BY production DESC
+    - question: Which 10 states have the highest production value?
+      query: >-
+        SELECT TOP 10 state_name, SUM(total_production_value) AS production_value
+        FROM gold_usda_state_agriculture GROUP BY state_name ORDER BY production_value DESC
+    - question: How many food recalls were there by recall class?
+      query: >-
+        SELECT recall_class, SUM(total_recalls) AS recalls, SUM(total_pounds_recalled) AS pounds
+        FROM gold_usda_food_safety_dashboard GROUP BY recall_class ORDER BY recalls DESC
+    - question: What is the average yield by commodity?
+      query: >-
+        SELECT commodity, AVG(avg_yield) AS avg_yield
+        FROM gold_usda_crop_summary GROUP BY commodity ORDER BY avg_yield DESC

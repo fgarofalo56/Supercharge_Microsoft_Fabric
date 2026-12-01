@@ -66,9 +66,9 @@ def _get_arg(name: str, default=None):
 
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
-source_table = "lh_silver.dbo.silver_healthcare_encounters"
-target_kpis = "lh_gold.dbo.gold_healthcare_kpis"
-target_readmit = "lh_gold.dbo.gold_healthcare_readmission_risk"
+source_table = "lh_silver.silver_healthcare_encounters"
+target_kpis = "lh_gold.gold_healthcare_kpis"
+target_readmit = "lh_gold.gold_healthcare_readmission_risk"
 
 # CMS DRG weights (simplified top-10 for CMI calculation)
 DRG_WEIGHTS = {
@@ -80,6 +80,22 @@ DEFAULT_DRG_WEIGHT = 1.00
 TOTAL_BEDS = 350  # configurable hospital bed count
 
 print(f"Batch: {batch_id}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
 
 # COMMAND ----------
 
@@ -183,17 +199,10 @@ df_kpi_combined = df_by_drg \
     .withColumn("_batch_id", lit(batch_id))
 
 try:
-    if spark.catalog.tableExists(target_kpis):
-        deltaTable = DeltaTable.forName(spark, target_kpis)
-        deltaTable.alias("target").merge(
-            df_kpi_combined.alias("source"),
-            "target.drg_code = source.drg_code AND target.metric_type = source.metric_type"
-        ).whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()
-    else:
-        df_kpi_combined.write.format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_kpis)
+    df_kpi_combined.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_kpis)
 
     print(f"Wrote KPIs to {target_kpis}")
 except Exception as e:
@@ -229,17 +238,10 @@ df_risk = df \
     .withColumn("_batch_id", lit(batch_id))
 
 try:
-    if spark.catalog.tableExists(target_readmit):
-        deltaTable = DeltaTable.forName(spark, target_readmit)
-        deltaTable.alias("target").merge(
-            df_risk.alias("source"),
-            "target.encounter_id = source.encounter_id"
-        ).whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()
-    else:
-        df_risk.write.format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_readmit)
+    df_risk.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_readmit)
 
     print(f"Wrote readmission risk to {target_readmit}")
 except Exception as e:
@@ -253,8 +255,8 @@ except Exception as e:
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {target_kpis} ZORDER BY (drg_code)")
-spark.sql(f"OPTIMIZE {target_readmit} ZORDER BY (mrn_hash, risk_tier)")
+optimize_table(target_kpis, ["drg_code"])
+optimize_table(target_readmit, ["mrn_hash", "risk_tier"])
 print("Gold tables optimized")
 
 # COMMAND ----------

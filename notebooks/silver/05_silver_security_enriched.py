@@ -62,6 +62,7 @@ from pyspark.sql.functions import (
     least,
     lit,
     sum,
+    to_date,
     unix_timestamp,
     when,
     window,
@@ -70,8 +71,8 @@ from pyspark.sql.window import Window
 
 # Parameters
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
-source_table = "lh_bronze.dbo.bronze_security_events"
-target_table = "lh_silver.dbo.silver_security_enriched"
+source_table = "lh_bronze.bronze_security_events"
+target_table = "lh_silver.silver_security_enriched"
 
 print(f"Processing batch: {batch_id}")
 
@@ -97,6 +98,7 @@ print(f"Bronze records: {df_bronze.count():,}")
 
 # Validate security events
 df_validated = df_bronze \
+    .withColumn("event_date", to_date(col("event_timestamp"))) \
     .withColumn("is_valid_event_type",
         col("event_type").isNotNull() & (col("event_type") != "")) \
     .withColumn("is_valid_timestamp",
@@ -242,23 +244,12 @@ df_silver = df_with_response \
 # COMMAND ----------
 
 try:
-    # Delta MERGE upsert — deduplicate on event_id
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_silver.alias("source"),
-            "target.event_id = source.event_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        # First run — create the table
-        df_silver.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("event_date", "severity_level") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_silver.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("event_date", "severity_level") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     record_count = spark.table(target_table).count()
     print(f"Merged {spark.table(target_table).count():,} source records into {target_table} (total: {record_count:,})")

@@ -1,0 +1,61 @@
+id: energy-grid-analytics
+title: Energy Grid Analytics
+description: Smart meter load, IEEE 1366 reliability indices and revenue protection.
+generators:
+  - {key: energy, records: 20000}
+uploads:
+  - {source: bronze_energy_meters.parquet, target: Files/output/bronze_energy_meters.parquet}
+  - {source: bronze_energy_meter_assets.parquet, target: Files/output/bronze_energy_meter_assets.parquet}
+  - {source: bronze_energy_outage_events.parquet, target: Files/output/bronze_energy_outage_events.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/55_energy_meters.py
+  silver:
+    - notebooks/silver/55_energy_validated.py
+  gold:
+    - notebooks/gold/55_energy_grid_kpis.py
+gold_tables:
+  - gold_grid_reliability
+  - gold_energy_forecasts
+  - gold_revenue_protection
+measures:
+  - {name: Total kWh, table: gold_energy_forecasts, expression: "SUM(gold_energy_forecasts[total_kwh])", format: "#,0"}
+  - {name: Peak Demand MW, table: gold_energy_forecasts, expression: "MAX(gold_energy_forecasts[predicted_mw])", format: "#,0.00"}
+  - {name: District Outages, table: gold_grid_reliability, expression: "CALCULATE(SUM(gold_grid_reliability[outage_count]), ISBLANK(gold_grid_reliability[feeder_id]))", format: "#,0"}
+  - {name: Estimated Revenue Loss, table: gold_revenue_protection, expression: "SUM(gold_revenue_protection[estimated_loss_usd])", format: "$#,0"}
+visual:
+  category_table: gold_energy_forecasts
+  category_column: district
+  value_measure: Total kWh
+  table_columns: [forecast_date, district, predicted_mw, load_factor, total_kwh]
+dax_smoke: >-
+  EVALUATE ROW("Total kWh", [Total kWh], "Peak Demand MW", [Peak Demand MW])
+agent:
+  instructions: >-
+    You answer questions about an electric utility using the gold lakehouse
+    tables: gold_energy_forecasts (daily peak demand in MW, load factor, total kWh,
+    active meters and demand-response eligible MW by district), gold_grid_reliability
+    (IEEE 1366 SAIDI, SAIFI, CAIDI and ASAI per day and district; rows with a NULL
+    feeder_id are district level and rows with a feeder_id are feeder level, so
+    filter on feeder_id IS NULL to avoid double counting; major events are excluded)
+    and gold_revenue_protection (per-meter daily theft score, anomaly type, estimated
+    loss and investigation priority). Districts are NORTH, SOUTH, EAST, WEST and
+    CENTRAL. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: What is the total energy delivered by district?
+      query: >-
+        SELECT district, SUM(total_kwh) AS total_kwh FROM gold_energy_forecasts
+        GROUP BY district ORDER BY total_kwh DESC
+    - question: Which days had the highest peak demand?
+      query: >-
+        SELECT TOP 10 forecast_date, district, predicted_mw FROM gold_energy_forecasts
+        ORDER BY predicted_mw DESC
+    - question: What is the average SAIDI by district?
+      query: >-
+        SELECT district, AVG(saidi) AS avg_saidi FROM gold_grid_reliability
+        WHERE feeder_id IS NULL GROUP BY district ORDER BY avg_saidi DESC
+    - question: How many high priority revenue protection cases are there by anomaly type?
+      query: >-
+        SELECT anomaly_type, COUNT(*) AS cases, SUM(estimated_loss_usd) AS est_loss_usd
+        FROM gold_revenue_protection WHERE priority = 'HIGH'
+        GROUP BY anomaly_type ORDER BY cases DESC

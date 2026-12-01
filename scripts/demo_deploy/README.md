@@ -1,0 +1,78 @@
+# demo_deploy
+
+Deploys a use case as a working Fabric demo from the operator machine, entirely
+through REST (never from inside a notebook; the tenant's Private Link blocks
+Spark-to-Fabric-API calls). It creates workspace `UC - <Title>`, three
+lakehouses, notebooks, a bronze -> silver -> gold pipeline, a Direct Lake (on
+SQL) semantic model, a PBIR report and a published lakehouse Data Agent. Re-runs
+update definitions in place.
+
+## Setup
+
+```bash
+export DEMO_TENANT_ID=<tenant guid>
+export DEMO_CAPACITY_ID=<Fabric capacity guid>            # workspace assignment
+export DEMO_CAPACITY_RESOURCE_ID=<ARM resource id>        # scale / resume only
+export FABRIC_POC_HASH_SALT=<any non-empty local value>   # required for generation
+az login --tenant "$DEMO_TENANT_ID"
+```
+
+No secrets are used; auth is the interactive `az` login. Validation and model
+column discovery need `pyodbc` plus ODBC Driver 18 (imported lazily; CI does not
+need them). No IDs are stored in the repo.
+
+## Usage
+
+```bash
+python -m scripts.demo_deploy list
+python -m scripts.demo_deploy deploy casino --dry-run   # plan only, no Azure calls
+python -m scripts.demo_deploy deploy casino
+python -m scripts.demo_deploy validate casino           # or: validate --all
+```
+
+`validate` prints: use case | pipeline | gold rows | model refresh | DAX | report | agent.
+
+## Local notebook run (no Fabric)
+
+```bash
+FABRIC_POC_HASH_SALT=local python -m scripts.demo_deploy local-run financial-fraud-detection
+python -m scripts.demo_deploy local-run <id> [--count 2000] [--keep] [--only bronze|silver|gold]
+```
+
+Generates a small dataset on the host (`--count` records per generator key, into
+`temp/demo-deploy-local/<id>/output`), then runs the manifest's bronze -> silver ->
+gold notebooks inside a pinned container (Spark 3.5.3 + Delta 3.2.1 + Python 3.11,
+the Fabric runtime 1.3 equivalent; `local/Dockerfile`) and checks every
+`gold_tables` entry is non-empty. It stops at the first failing cell and prints the
+notebook, cell index, the first 15 lines of the cell and the traceback. This catches
+Spark-only bugs (unresolved or duplicate columns, shadowed builtins, Delta ZORDER
+rules) in about 30-60 seconds instead of a 15-25 minute F64 cycle.
+
+- Prerequisite: Docker. No Java or pyspark on the host. The first run builds the
+  image (~1-2 GB download, a few minutes); it is tagged
+  `demo-deploy-local:<hash of Dockerfile>` and rebuilt only when the Dockerfile
+  changes. Delta jars are baked in and the container runs with `--network none`.
+- The repo is mounted read-only; lakehouses live in `temp/demo-deploy-local/<id>/lakehouses`
+  and are deleted after the run unless `--keep`. `--only <layer>` re-runs one layer on
+  top of a previous `--keep` run (Delta tables on disk are re-registered).
+- `--rerun` checks redeploy idempotency (AC1): after the first full run it rewrites every
+  bronze/silver/gold table as an unpartitioned Delta table with one extra column (the
+  layout a stale earlier deploy would leave), runs the chain again, and asserts the gold
+  row counts equal the first run's. Every overwrite write in a manifest notebook needs
+  `.option("overwriteSchema", "true")`; `tests/test_write_idempotency_contract.py` guards it.
+  Not combinable with `--only`.
+- Fidelity: each notebook runs with its layer lakehouse as default database, cwd and
+  Hadoop working dir (so `Files/...`/`Tables/...` resolve), default table format Delta.
+  `notebookutils`/`mssparkutils` are stubs (`fs`, `notebook.exit`/`getArgument` returning
+  defaults, `runtime.context`; `credentials` raises "not available locally"). `%pip` and
+  other magics are skipped with a warning. Not modelled: V-Order, Fabric-only Spark
+  configs, OneLake/ABFS paths, Fabric AI functions.
+
+## Manifests
+
+One YAML per use case in `usecases/`, documented in `usecases/_schema.yaml` and
+validated by `manifest.py` (record counts are capped at `MAX_FACT_ROWS`, at least
+`MIN_FEWSHOTS` agent few-shots are required).
+
+Capacity: build at `F64`; close out with `capacity.close_out()` which scales to
+`TARGET_SKU_AT_CLOSE` (`F16`).

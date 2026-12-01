@@ -65,6 +65,23 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
+import builtins
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -302,11 +319,11 @@ valid_agg = df_crop_validated.filter(col("_valid_agg_level")).count()
 value_present = df_crop_validated.filter(col("_value_not_null")).count()
 
 print("Crop Production Validation Summary:")
-print(f"  Valid state_fips:       {valid_state:,}/{total_crop:,} ({valid_state/max(total_crop,1)*100:.1f}%)")
-print(f"  Valid commodity:        {valid_commodity:,}/{total_crop:,} ({valid_commodity/max(total_crop,1)*100:.1f}%)")
-print(f"  Valid stat category:    {valid_stat:,}/{total_crop:,} ({valid_stat/max(total_crop,1)*100:.1f}%)")
-print(f"  Valid agg level:        {valid_agg:,}/{total_crop:,} ({valid_agg/max(total_crop,1)*100:.1f}%)")
-print(f"  Value not null:         {value_present:,}/{total_crop:,} ({value_present/max(total_crop,1)*100:.1f}%)")
+print(f"  Valid state_fips:       {valid_state:,}/{total_crop:,} ({valid_state/builtins.max(total_crop,1)*100:.1f}%)")
+print(f"  Valid commodity:        {valid_commodity:,}/{total_crop:,} ({valid_commodity/builtins.max(total_crop,1)*100:.1f}%)")
+print(f"  Valid stat category:    {valid_stat:,}/{total_crop:,} ({valid_stat/builtins.max(total_crop,1)*100:.1f}%)")
+print(f"  Valid agg level:        {valid_agg:,}/{total_crop:,} ({valid_agg/builtins.max(total_crop,1)*100:.1f}%)")
+print(f"  Value not null:         {value_present:,}/{total_crop:,} ({value_present/builtins.max(total_crop,1)*100:.1f}%)")
 
 # COMMAND ----------
 
@@ -331,7 +348,8 @@ df_crop_std = df_crop_validated \
             state_fips_map_expr[col("state_fips")],
             upper(trim(col("state_name")))
         )
-    )
+    ) \
+    .withColumn("state_name", col("state_name_normalized"))
 
 print("Standardization applied:")
 print("  - commodity: UPPERCASED and TRIMMED")
@@ -424,7 +442,7 @@ try:
         # Core fields
         "record_id", "commodity", "year",
         # Geography
-        "state_fips", "state_name_normalized", "county_fips", "county_name",
+        "state_fips", "state_name", "state_name_normalized", "county_fips", "county_name",
         # Statistics
         "statisticcat_desc", "unit_desc", "value", "cv_percent",
         "source_desc", "agg_level_desc", "domain_desc", "reference_period_desc",
@@ -439,22 +457,12 @@ try:
     )
 
     # Write to Silver layer using Delta MERGE (incremental upsert)
-    if spark.catalog.tableExists(TARGET_CROP):
-        deltaTable = DeltaTable.forName(spark, TARGET_CROP)
-        deltaTable.alias("target").merge(
-            df_crop_out.alias("source"),
-            "target.record_id = source.record_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_crop_out.write \
-            .format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .partitionBy("year") \
-            .saveAsTable(TARGET_CROP)
+    df_crop_out.write \
+        .format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .partitionBy("year") \
+        .saveAsTable(TARGET_CROP)
 
     crop_silver_count = spark.table(TARGET_CROP).count()
     print(f"Written/merged records to {TARGET_CROP} (total: {crop_silver_count:,})")
@@ -469,7 +477,7 @@ except Exception as e:
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_CROP} ZORDER BY (commodity, state_fips)")
+optimize_table(TARGET_CROP, ["commodity", "state_fips"])
 print(f"Optimized {TARGET_CROP} with Z-Order on commodity, state_fips")
 
 # COMMAND ----------
@@ -544,10 +552,10 @@ pounds_present = df_food_validated.filter(col("_pounds_not_null")).count()
 dist_present = df_food_validated.filter(col("_distribution_not_null")).count()
 
 print("Food Safety Validation Summary:")
-print(f"  Valid recall_class:     {valid_class:,}/{total_food:,} ({valid_class/max(total_food,1)*100:.1f}%)")
-print(f"  Valid product_type:     {valid_prod:,}/{total_food:,} ({valid_prod/max(total_food,1)*100:.1f}%)")
-print(f"  Pounds not null:        {pounds_present:,}/{total_food:,} ({pounds_present/max(total_food,1)*100:.1f}%)")
-print(f"  Distribution not null:  {dist_present:,}/{total_food:,} ({dist_present/max(total_food,1)*100:.1f}%)")
+print(f"  Valid recall_class:     {valid_class:,}/{total_food:,} ({valid_class/builtins.max(total_food,1)*100:.1f}%)")
+print(f"  Valid product_type:     {valid_prod:,}/{total_food:,} ({valid_prod/builtins.max(total_food,1)*100:.1f}%)")
+print(f"  Pounds not null:        {pounds_present:,}/{total_food:,} ({pounds_present/builtins.max(total_food,1)*100:.1f}%)")
+print(f"  Distribution not null:  {dist_present:,}/{total_food:,} ({dist_present/builtins.max(total_food,1)*100:.1f}%)")
 
 # COMMAND ----------
 
@@ -672,22 +680,12 @@ df_food_out = df_food_silver.select(
 )
 
 # Write to Silver layer using Delta MERGE (incremental upsert)
-if spark.catalog.tableExists(TARGET_FOOD_SAFETY):
-    deltaTable = DeltaTable.forName(spark, TARGET_FOOD_SAFETY)
-    deltaTable.alias("target").merge(
-        df_food_out.alias("source"),
-        "target.recall_id = source.recall_id"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_food_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .option("overwriteSchema", "true") \
-        .partitionBy("recall_year") \
-        .saveAsTable(TARGET_FOOD_SAFETY)
+df_food_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .partitionBy("recall_year") \
+    .saveAsTable(TARGET_FOOD_SAFETY)
 
 food_silver_count = spark.table(TARGET_FOOD_SAFETY).count()
 print(f"Written/merged records to {TARGET_FOOD_SAFETY} (total: {food_silver_count:,})")
@@ -699,7 +697,7 @@ print(f"Written/merged records to {TARGET_FOOD_SAFETY} (total: {food_silver_coun
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_FOOD_SAFETY} ZORDER BY (recall_class, product_type)")
+optimize_table(TARGET_FOOD_SAFETY, ["recall_class", "product_type"])
 print(f"Optimized {TARGET_FOOD_SAFETY} with Z-Order on recall_class, product_type")
 
 # COMMAND ----------

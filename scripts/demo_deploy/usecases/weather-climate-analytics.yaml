@@ -1,0 +1,68 @@
+id: weather-climate-analytics
+title: Weather and Climate Analytics
+description: NOAA surface observations, storm impact, climate trends and county severe-weather risk across US stations.
+generators:
+  - {key: noaa, records: 20000}
+uploads:
+  - {source: bronze_noaa_weather.parquet, target: Files/output/bronze_noaa_weather.parquet}
+  - {source: bronze_noaa_storm_events.parquet, target: Files/output/bronze_noaa_storm_events.parquet}
+  - {source: bronze_noaa_stations.parquet, target: Files/output/bronze_noaa_stations.parquet}
+  - {source: bronze_noaa_climate.parquet, target: Files/output/bronze_noaa_climate.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/14_bronze_noaa.py
+  silver:
+    - notebooks/silver/14_silver_noaa.py
+  gold:
+    - notebooks/gold/14_gold_noaa_analytics.py
+gold_tables:
+  - gold_noaa_weather_summary
+  - gold_noaa_storm_impact
+  - gold_noaa_climate_trends
+  - gold_noaa_severe_weather_risk
+measures:
+  - {name: Avg Temperature F, table: gold_noaa_weather_summary, expression: "AVERAGE(gold_noaa_weather_summary[avg_temp])", format: "0.0"}
+  - {name: Total Precipitation In, table: gold_noaa_weather_summary, expression: "SUM(gold_noaa_weather_summary[total_precip])", format: "0.00"}
+  - {name: Storm Events, table: gold_noaa_storm_impact, expression: "SUM(gold_noaa_storm_impact[total_events])", format: "#,0"}
+  - {name: Total Storm Damage, table: gold_noaa_storm_impact, expression: "SUM(gold_noaa_storm_impact[total_damage_usd])", format: "$#,0"}
+visual:
+  category_table: gold_noaa_storm_impact
+  category_column: event_type
+  value_measure: Storm Events
+  table_columns: [state, event_type, event_year]
+dax_smoke: >-
+  EVALUATE ROW("Storm Events", [Storm Events], "Avg Temperature F", [Avg Temperature F])
+agent:
+  instructions: >-
+    You answer questions about NOAA weather and climate data using the gold lakehouse
+    tables: gold_noaa_weather_summary (daily per-station weather: avg_temp, max_temp and
+    min_temp in F, total_precip in inches, avg_humidity %, avg_wind and max_wind_gust in mph,
+    extreme_weather_events and weather_severity), gold_noaa_storm_impact (storm events by
+    state, event_type and event_year with total_events, total_deaths, total_injuries,
+    total_casualties and total_damage_usd), gold_noaa_climate_trends (annual per-station
+    temperature, precipitation, heating and cooling degree days, trend_direction) and
+    gold_noaa_severe_weather_risk (county-level risk_score and risk_tier from storm history;
+    county_name is the FIPS code). Weather and climate rows are station-day means, and the
+    station state is derived from the station id. Data is synthetic. Prefer aggregates, state
+    the period used, and never fabricate data.
+  fewshots:
+    - question: Which storm event types caused the most damage?
+      query: >-
+        SELECT event_type, SUM(total_damage_usd) AS total_damage, SUM(total_events) AS events
+        FROM gold_noaa_storm_impact GROUP BY event_type ORDER BY total_damage DESC
+    - question: What is the average temperature by station?
+      query: >-
+        SELECT station_name, AVG(avg_temp) AS avg_temp_f
+        FROM gold_noaa_weather_summary GROUP BY station_name ORDER BY avg_temp_f DESC
+    - question: Which 5 states had the most storm events?
+      query: >-
+        SELECT TOP 5 state, SUM(total_events) AS events, SUM(total_deaths) AS deaths
+        FROM gold_noaa_storm_impact GROUP BY state ORDER BY events DESC
+    - question: Which stations recorded the highest wind gusts?
+      query: >-
+        SELECT TOP 5 station_name, MAX(max_wind_gust) AS max_wind_mph
+        FROM gold_noaa_weather_summary GROUP BY station_name ORDER BY max_wind_mph DESC
+    - question: Which counties carry the highest severe weather risk?
+      query: >-
+        SELECT TOP 5 state, county_name, risk_score, risk_tier
+        FROM gold_noaa_severe_weather_risk ORDER BY risk_score DESC

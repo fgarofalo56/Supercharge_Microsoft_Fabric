@@ -3,7 +3,8 @@
 # MAGIC # Bronze Layer: EPA Data Ingestion
 # MAGIC
 # MAGIC This notebook ingests raw EPA (Environmental Protection Agency) data into the Bronze layer
-# MAGIC across three domains: air quality measurements, toxic release inventory, and water quality.
+# MAGIC across five domains: air quality measurements, toxic release inventory, water quality samples,
+# MAGIC public water system reference data, and water violations.
 # MAGIC
 # MAGIC ## Data Sources
 # MAGIC - **Air Quality (AQS):** AQI measurements and criteria pollutant concentrations
@@ -15,7 +16,9 @@
 # MAGIC - **bronze_epa_air_quality** - Air quality measurement records
 # MAGIC - **bronze_epa_toxic_releases** - TRI release records
 # MAGIC - **bronze_epa_water_quality** - Water quality sample records
-# MAGIC - **Format:** Delta Lake (Append)
+# MAGIC - **bronze_epa_water_systems** - Public water system reference data
+# MAGIC - **bronze_epa_water_violations** - Drinking water violation records
+# MAGIC - **Format:** Delta Lake (Overwrite, idempotent reruns)
 # MAGIC - **Partitioned By:** _bronze_load_date
 
 # MAGIC ## Related Docs
@@ -52,9 +55,11 @@ from pyspark.sql.types import (
 
 # Source paths - data generator parquet output (primary)
 SOURCE_PATHS = {
-    "air_quality": "Files/output/epa_air_quality.parquet",
-    "toxic_releases": "Files/output/epa_toxic_releases.parquet",
-    "water_quality": "Files/output/epa_water_quality.parquet",
+    "air_quality": "Files/output/bronze_epa_air_quality.parquet",
+    "toxic_releases": "Files/output/bronze_epa_toxic_releases.parquet",
+    "water_quality": "Files/output/bronze_epa_water_quality.parquet",
+    "water_systems": "Files/output/bronze_epa_water_systems.parquet",
+    "water_violations": "Files/output/bronze_epa_water_violations.parquet",
 }
 
 # CSV fallback paths - open data downloads
@@ -62,6 +67,8 @@ CSV_FALLBACK_PATHS = {
     "air_quality": "Files/open_data/epa/air_quality/",
     "toxic_releases": "Files/open_data/epa/toxic_releases/",
     "water_quality": "Files/open_data/epa/water_quality/",
+    "water_systems": "Files/open_data/epa/water_systems/",
+    "water_violations": "Files/open_data/epa/water_violations/",
 }
 
 # Target Delta tables
@@ -69,9 +76,30 @@ TARGET_TABLES = {
     "air_quality": "lh_bronze.bronze_epa_air_quality",
     "toxic_releases": "lh_bronze.bronze_epa_toxic_releases",
     "water_quality": "lh_bronze.bronze_epa_water_quality",
+    "water_systems": "lh_bronze.bronze_epa_water_systems",
+    "water_violations": "lh_bronze.bronze_epa_water_violations",
 }
 
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+
+def conform(df, schema):
+    """Conform a parquet DataFrame (read with its own physical schema) to the declared schema.
+
+    pandas writes INT64/DOUBLE/ISO-string columns, and Spark refuses to narrow them when a
+    schema is applied at read time. So: read as-is, then select each declared field in order
+    with a cast, add NULLs for absent columns, and drop undeclared ones (this also removes
+    pandas all-null, null-typed columns).
+    """
+    present = set(df.columns)
+    absent = [f.name for f in schema.fields if f.name not in present]
+    if absent:
+        print(f"  conform: columns absent from source, filled with NULL: {absent}")
+    return df.select([
+        (col(f.name) if f.name in present else lit(None)).cast(f.dataType).alias(f.name)
+        for f in schema.fields
+    ])
+
 
 print(f"Batch ID: {BATCH_ID}")
 print(f"\nSource Paths (Parquet):")
@@ -95,20 +123,25 @@ for domain, table in TARGET_TABLES.items():
 
 # Air Quality (AQS) schema
 air_quality_schema = StructType([
-    StructField("measurement_id", StringType(), False),
-    StructField("station_id", StringType(), False),
-    StructField("parameter_name", StringType(), False),
+    StructField("record_id", StringType(), False),
+    StructField("site_id", StringType(), False),
+    StructField("site_name", StringType(), True),
+    StructField("parameter", StringType(), False),
+    StructField("parameter_code", StringType(), True),
+    StructField("date_local", StringType(), True),
+    StructField("time_local", StringType(), True),
     StructField("aqi_value", IntegerType(), True),
+    StructField("aqi_category", StringType(), True),
     StructField("concentration", DoubleType(), True),
     StructField("units", StringType(), True),
-    StructField("measurement_date", StringType(), True),
-    StructField("measurement_hour", IntegerType(), True),
+    StructField("sample_duration", StringType(), True),
     StructField("latitude", DoubleType(), True),
     StructField("longitude", DoubleType(), True),
     StructField("state_code", StringType(), True),
     StructField("county_code", StringType(), True),
-    StructField("site_number", StringType(), True),
-    StructField("category", StringType(), True),
+    StructField("state_name", StringType(), True),
+    StructField("county_name", StringType(), True),
+    StructField("cbsa_name", StringType(), True),
 ])
 
 print(f"Air Quality schema fields: {len(air_quality_schema.fields)}")
@@ -120,24 +153,16 @@ for field in air_quality_schema.fields:
 
 # Toxic Release Inventory (TRI) schema
 toxic_releases_schema = StructType([
-    StructField("release_id", StringType(), False),
+    StructField("tri_facility_id", StringType(), False),
     StructField("facility_name", StringType(), False),
-    StructField("facility_id", StringType(), False),
-    StructField("street_address", StringType(), True),
-    StructField("city", StringType(), True),
-    StructField("state", StringType(), True),
-    StructField("zip_code", StringType(), True),
+    StructField("state_code", StringType(), True),
+    StructField("chemical", StringType(), True),
+    StructField("release_type", StringType(), True),
+    StructField("release_lbs", DoubleType(), True),
+    StructField("carcinogen_flag", BooleanType(), True),
+    StructField("reporting_year", IntegerType(), True),
     StructField("latitude", DoubleType(), True),
     StructField("longitude", DoubleType(), True),
-    StructField("chemical_name", StringType(), True),
-    StructField("cas_number", StringType(), True),
-    StructField("total_releases_lbs", DoubleType(), True),
-    StructField("air_releases", DoubleType(), True),
-    StructField("water_releases", DoubleType(), True),
-    StructField("land_releases", DoubleType(), True),
-    StructField("reporting_year", IntegerType(), True),
-    StructField("industry_sector", StringType(), True),
-    StructField("naics_code", StringType(), True),
 ])
 
 print(f"\nToxic Releases schema fields: {len(toxic_releases_schema.fields)}")
@@ -149,14 +174,19 @@ for field in toxic_releases_schema.fields:
 
 # Water Quality (SDWIS) schema
 water_quality_schema = StructType([
-    StructField("sample_id", StringType(), False),
+    StructField("record_id", StringType(), False),
     StructField("system_id", StringType(), False),
     StructField("system_name", StringType(), True),
-    StructField("state", StringType(), True),
-    StructField("contaminant", StringType(), True),
-    StructField("concentration", DoubleType(), True),
-    StructField("mcl_violation", BooleanType(), True),
+    StructField("system_type", StringType(), True),
     StructField("sample_date", StringType(), True),
+    StructField("contaminant", StringType(), True),
+    StructField("result_value", DoubleType(), True),
+    StructField("unit", StringType(), True),
+    StructField("mcl", DoubleType(), True),
+    StructField("mcl_violation", BooleanType(), True),
+    StructField("violation_type", StringType(), True),
+    StructField("state_code", StringType(), True),
+    StructField("population_served", IntegerType(), True),
     StructField("source_type", StringType(), True),
 ])
 
@@ -164,6 +194,36 @@ print(f"\nWater Quality schema fields: {len(water_quality_schema.fields)}")
 for field in water_quality_schema.fields:
     nullable = "nullable" if field.nullable else "required"
     print(f"  {field.name}: {field.dataType.simpleString()} ({nullable})")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Reference and Violation Schemas
+# MAGIC
+# MAGIC Public water system reference data and the (sparse) drinking water violations feed.
+
+# COMMAND ----------
+
+# Public Water Systems schema
+water_systems_schema = StructType([
+    StructField("system_id", StringType(), False),
+    StructField("system_name", StringType(), True),
+    StructField("system_type", StringType(), True),
+    StructField("state_code", StringType(), True),
+    StructField("population_served", IntegerType(), True),
+    StructField("source_type", StringType(), True),
+])
+
+# Water Violations schema
+water_violations_schema = StructType([
+    StructField("violation_id", StringType(), False),
+    StructField("system_id", StringType(), False),
+    StructField("violation_type", StringType(), True),
+    StructField("contaminant", StringType(), True),
+    StructField("result_value", DoubleType(), True),
+    StructField("mcl", DoubleType(), True),
+    StructField("sample_date", StringType(), True),
+])
 
 # COMMAND ----------
 
@@ -176,9 +236,7 @@ for field in water_quality_schema.fields:
 
 # Read air quality data: try parquet first, fallback to CSV
 try:
-    df_air_raw = spark.read \
-        .schema(air_quality_schema) \
-        .parquet(SOURCE_PATHS["air_quality"])
+    df_air_raw = conform(spark.read.parquet(SOURCE_PATHS["air_quality"]), air_quality_schema)
     air_source_format = "Parquet"
     print(f"Air Quality: loaded from Parquet ({SOURCE_PATHS['air_quality']})")
 except Exception as e:
@@ -214,9 +272,7 @@ df_air_raw.printSchema()
 
 # Read toxic releases data: try parquet first, fallback to CSV
 try:
-    df_tri_raw = spark.read \
-        .schema(toxic_releases_schema) \
-        .parquet(SOURCE_PATHS["toxic_releases"])
+    df_tri_raw = conform(spark.read.parquet(SOURCE_PATHS["toxic_releases"]), toxic_releases_schema)
     tri_source_format = "Parquet"
     print(f"Toxic Releases: loaded from Parquet ({SOURCE_PATHS['toxic_releases']})")
 except Exception as e:
@@ -252,9 +308,7 @@ df_tri_raw.printSchema()
 
 # Read water quality data: try parquet first, fallback to CSV
 try:
-    df_water_raw = spark.read \
-        .schema(water_quality_schema) \
-        .parquet(SOURCE_PATHS["water_quality"])
+    df_water_raw = conform(spark.read.parquet(SOURCE_PATHS["water_quality"]), water_quality_schema)
     water_source_format = "Parquet"
     print(f"Water Quality: loaded from Parquet ({SOURCE_PATHS['water_quality']})")
 except Exception as e:
@@ -282,6 +336,38 @@ df_water_raw.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Read Source Data - Water Systems and Violations
+# MAGIC
+# MAGIC Reads reference and violation data from parquet first, falls back to CSV from open data downloads.
+
+# COMMAND ----------
+
+# Read water systems and violations: try parquet first, fallback to CSV
+df_systems_raw = None
+df_viol_raw = None
+for key, schema in [("water_systems", water_systems_schema), ("water_violations", water_violations_schema)]:
+    try:
+        df = conform(spark.read.parquet(SOURCE_PATHS[key]), schema)
+        fmt = "Parquet"
+    except Exception as e:
+        print(f"Parquet read failed for {key}: {e}")
+        print(f"Falling back to CSV: {CSV_FALLBACK_PATHS[key]}")
+        df = spark.read \
+            .schema(schema) \
+            .option("header", "true") \
+            .option("inferSchema", "false") \
+            .option("mode", "PERMISSIVE") \
+            .csv(CSV_FALLBACK_PATHS[key])
+        fmt = "CSV"
+    print(f"{key}: {fmt}, {df.count():,} records")
+    if key == "water_systems":
+        df_systems_raw = df
+    else:
+        df_viol_raw = df
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Bronze Data Quality Checks
 # MAGIC
 # MAGIC Minimal validation at Bronze layer - verify critical fields are populated.
@@ -289,7 +375,7 @@ df_water_raw.printSchema()
 # COMMAND ----------
 
 # Air Quality critical field null checks
-air_critical_fields = ["measurement_id", "station_id", "parameter_name"]
+air_critical_fields = ["record_id", "site_id", "parameter"]
 
 print("Air Quality - Critical Field Null Check:")
 for field in air_critical_fields:
@@ -299,13 +385,13 @@ for field in air_critical_fields:
 
 # AQI category distribution check
 print("\nAir Quality - AQI Category Distribution:")
-aqi_categories = df_air_raw.filter(col("category").isNotNull()) \
-    .groupBy("category").count().collect()
+aqi_categories = df_air_raw.filter(col("aqi_category").isNotNull()) \
+    .groupBy("aqi_category").count().collect()
 for row in aqi_categories:
-    print(f"  {row['category']}: {row['count']:,}")
+    print(f"  {row['aqi_category']}: {row['count']:,}")
 
 # Toxic Releases critical field null checks
-tri_critical_fields = ["release_id", "facility_name", "facility_id"]
+tri_critical_fields = ["tri_facility_id", "facility_name"]
 
 print("\nToxic Releases - Critical Field Null Check:")
 for field in tri_critical_fields:
@@ -314,7 +400,7 @@ for field in tri_critical_fields:
     print(f"  {field}: {status}")
 
 # Water Quality critical field null checks
-water_critical_fields = ["sample_id", "system_id"]
+water_critical_fields = ["record_id", "system_id"]
 
 print("\nWater Quality - Critical Field Null Check:")
 for field in water_critical_fields:
@@ -385,6 +471,28 @@ print("  - _bronze_load_date")
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Add Bronze Metadata and Write - Water Systems and Violations
+
+# COMMAND ----------
+
+# Add Bronze layer metadata columns and write the reference/violation tables
+for key, df_src in [("water_systems", df_systems_raw), ("water_violations", df_viol_raw)]:
+    df_out = df_src \
+        .withColumn("_bronze_ingested_at", current_timestamp()) \
+        .withColumn("_bronze_source_file", input_file_name()) \
+        .withColumn("_bronze_batch_id", lit(BATCH_ID)) \
+        .withColumn("_bronze_load_date", current_timestamp().cast("date"))
+    df_out.write \
+        .format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .partitionBy("_bronze_load_date") \
+        .saveAsTable(TARGET_TABLES[key])
+    print(f"{key}: wrote {spark.table(TARGET_TABLES[key]).count():,} records to {TARGET_TABLES[key]}")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Write to Delta Table - Air Quality
 
 # COMMAND ----------
@@ -392,8 +500,8 @@ print("  - _bronze_load_date")
 # Write air quality to Bronze Delta table
 df_air_bronze.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["air_quality"])
 
@@ -410,8 +518,8 @@ print(f"Successfully wrote {air_final_count:,} records to {TARGET_TABLES['air_qu
 # Write toxic releases to Bronze Delta table
 df_tri_bronze.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["toxic_releases"])
 
@@ -428,8 +536,8 @@ print(f"Successfully wrote {tri_final_count:,} records to {TARGET_TABLES['toxic_
 # Write water quality to Bronze Delta table
 df_water_bronze.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["water_quality"])
 
@@ -453,8 +561,8 @@ print(f"  Partitions: {df_air_verify.select('_bronze_load_date').distinct().coun
 print("\nAir Quality Sample Records:")
 display(
     df_air_verify.select(
-        "measurement_id", "station_id", "parameter_name",
-        "aqi_value", "concentration", "category",
+        "record_id", "site_id", "parameter",
+        "aqi_value", "concentration", "aqi_category",
         "latitude", "longitude", "_bronze_ingested_at"
     ).limit(10)
 )
@@ -471,8 +579,8 @@ print(f"  Partitions: {df_tri_verify.select('_bronze_load_date').distinct().coun
 print("\nToxic Releases Sample Records:")
 display(
     df_tri_verify.select(
-        "release_id", "facility_name", "chemical_name",
-        "total_releases_lbs", "state", "reporting_year",
+        "tri_facility_id", "facility_name", "chemical",
+        "release_lbs", "state_code", "reporting_year",
         "_bronze_ingested_at"
     ).limit(10)
 )
@@ -489,8 +597,8 @@ print(f"  Partitions: {df_water_verify.select('_bronze_load_date').distinct().co
 print("\nWater Quality Sample Records:")
 display(
     df_water_verify.select(
-        "sample_id", "system_id", "system_name",
-        "contaminant", "concentration", "mcl_violation",
+        "record_id", "system_id", "system_name",
+        "contaminant", "result_value", "mcl_violation",
         "sample_date", "_bronze_ingested_at"
     ).limit(10)
 )
@@ -506,7 +614,7 @@ display(
 print("Air Quality - Parameter Distribution:")
 display(
     df_air_verify
-    .groupBy("parameter_name")
+    .groupBy("parameter")
     .count()
     .orderBy(col("count").desc())
 )
@@ -517,7 +625,7 @@ display(
 print("Air Quality - AQI Category Distribution:")
 display(
     df_air_verify
-    .groupBy("category")
+    .groupBy("aqi_category")
     .count()
     .orderBy(col("count").desc())
 )
@@ -528,9 +636,9 @@ display(
 print("Toxic Releases - Top 20 Chemicals by Total Releases:")
 display(
     df_tri_verify
-    .groupBy("chemical_name")
-    .agg({"total_releases_lbs": "sum", "*": "count"})
-    .withColumnRenamed("sum(total_releases_lbs)", "total_lbs")
+    .groupBy("chemical")
+    .agg({"release_lbs": "sum", "*": "count"})
+    .withColumnRenamed("sum(release_lbs)", "total_lbs")
     .withColumnRenamed("count(1)", "facility_count")
     .orderBy(col("total_lbs").desc())
     .limit(20)
@@ -542,7 +650,7 @@ display(
 print("Toxic Releases - State Distribution (Top 20):")
 display(
     df_tri_verify
-    .groupBy("state")
+    .groupBy("state_code")
     .count()
     .orderBy(col("count").desc())
     .limit(20)
@@ -621,6 +729,8 @@ display(
 # MAGIC | Air Quality | bronze_epa_air_quality | Parquet/CSV | See above | _bronze_load_date |
 # MAGIC | Toxic Releases | bronze_epa_toxic_releases | Parquet/CSV | See above | _bronze_load_date |
 # MAGIC | Water Quality | bronze_epa_water_quality | Parquet/CSV | See above | _bronze_load_date |
+# MAGIC | Water Systems | bronze_epa_water_systems | Parquet/CSV | See above | _bronze_load_date |
+# MAGIC | Water Violations | bronze_epa_water_violations | Parquet/CSV | See above | _bronze_load_date |
 # MAGIC
 # MAGIC ### Data Sources
 # MAGIC - **Air Quality (AQS):** https://aqs.epa.gov/aqsweb/documents/data_api.html (AQS API)

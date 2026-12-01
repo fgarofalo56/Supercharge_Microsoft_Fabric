@@ -265,7 +265,7 @@ display(
     .agg(
         avg("vibration_avg").alias("avg_vibration"),
         avg("temperature_avg").alias("avg_temperature"),
-        avg("is_anomaly".cast("int")).alias("anomaly_rate"),
+        avg(col("is_anomaly").cast("int")).alias("anomaly_rate"),
     )
 )
 

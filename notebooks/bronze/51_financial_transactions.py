@@ -6,13 +6,13 @@
 # MAGIC
 # MAGIC ## Data Source
 # MAGIC - **Type:** Parquet / JSON files
-# MAGIC - **Location:** Files/landing/financial/
+# MAGIC - **Location:** Files/output/bronze_financial_transactions.parquet
 # MAGIC - **Compliance:** PCI DSS v4.0 (PAN pre-tokenized), SOX (append-only)
 # MAGIC
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_financial_transactions
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append (immutable audit trail)
+# MAGIC - **Mode:** Overwrite (full refresh per run so demo reruns are idempotent)
 
 # MAGIC ## Related Docs
 # MAGIC
@@ -53,9 +53,9 @@ spark = SparkSession.builder.getOrCreate()
 
 # COMMAND ----------
 
-LANDING_PATH = "Files/landing/financial/"
+SOURCE_PATH = "Files/output/bronze_financial_transactions.parquet"
 BRONZE_TABLE = "lh_bronze.bronze_financial_transactions"
-CHECKPOINT_PATH = "abfss://onelake@onelake.dfs.fabric.microsoft.com/checkpoints/bronze_financial_txns"
+CHECKPOINT_PATH = "Files/checkpoints/bronze_financial_txns"
 
 # COMMAND ----------
 
@@ -85,18 +85,38 @@ txn_schema = StructType([
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Conform Helper
+# MAGIC
+# MAGIC The generators write parquet via pandas (int64, double, ISO-string dates), and Spark refuses to
+# MAGIC narrow those with a read schema. So we read the file's own schema, then select and cast to the
+# MAGIC declared StructType (the contract). Missing declared columns become typed nulls with a warning.
+
+# COMMAND ----------
+
+def conform(df, schema):
+    """Select and cast columns of df to the declared schema, in order."""
+    missing = [f.name for f in schema.fields if f.name not in df.columns]
+    if missing:
+        print(f"WARNING: declared columns absent from source, filled with NULL: {missing}")
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Landing Files
 
 # COMMAND ----------
 
 df_raw = (
-    spark.read
-    .format("parquet")
-    .schema(txn_schema)
-    .load(LANDING_PATH)
+    conform(spark.read.parquet(SOURCE_PATH), txn_schema)
 )
 
-print(f"Records read from landing: {df_raw.count()}")
+print(f"Records read from source: {df_raw.count()}")
 
 # COMMAND ----------
 
@@ -159,7 +179,8 @@ assert pan_check.count() == 0, "PCI VIOLATION: Raw PAN detected in card_hash col
     valid_records
     .write
     .format("delta")
-    .mode("append")
+    .mode("overwrite")
+    .option("overwriteSchema", "true")
     .option("mergeSchema", "true")
     .saveAsTable(BRONZE_TABLE)
 )

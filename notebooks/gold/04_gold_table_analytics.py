@@ -35,6 +35,7 @@ from pyspark.sql.functions import (
     array,
     array_compact,
     avg,
+    coalesce,
     col,
     count,
     countDistinct,
@@ -90,10 +91,26 @@ def _notebook_exit(status: str) -> None:
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source and target (three-part names for schema-enabled Lakehouses)
-source_table = "lh_silver.dbo.silver_table_enriched"
-target_table = "lh_gold.dbo.gold_table_analytics"
+source_table = "lh_silver.silver_table_enriched"
+target_table = "lh_gold.gold_table_analytics"
 
 print(f"Processing batch: {batch_id}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
 
 # COMMAND ----------
 
@@ -119,22 +136,25 @@ if table_exists:
 if table_exists:
     # Daily aggregation by game type
     df_daily = df_silver \
-        .filter(col("event_type").isin("BET_PLACED", "WIN", "LOSS", "PUSH")) \
+        .filter(col("event_type").isin("BUY_IN", "MARKER_ISSUED", "CASH_OUT", "RATING_END")) \
         .groupBy("event_date", "game_type", "game_category") \
         .agg(
             # Volume metrics
             countDistinct("table_id").alias("active_tables"),
             countDistinct("session_id").alias("total_sessions"),
             countDistinct("player_id").alias("unique_players"),
-            count("*").alias("total_hands"),
+            # hands come from player-rating events (hands_played); buy-ins/cash-outs add none
+            sum(coalesce(col("hands_played"), lit(0))).alias("total_hands"),
 
             # Financial metrics
             sum("bet_amount").alias("total_drop"),
             sum("win_amount").alias("total_payouts"),
-            sum("net_result").alias("table_win"),
+            # House perspective: drop (buy-ins) minus payouts (cash-outs). net_result is
+            # player-side (win - bet), so the house win is its negation.
+            (-sum("net_result")).alias("table_win"),
 
             # Average metrics
-            avg("bet_amount").alias("avg_bet"),
+            avg("average_bet").alias("avg_bet"),
             max("bet_amount").alias("max_bet"),
 
             # Quality metrics
@@ -207,8 +227,8 @@ if table_exists:
             array_compact(array(
                 when(col("hold_variance_status") == "LOW_HOLD", lit("LOW_HOLD_ALERT")),
                 when(col("hold_variance_status") == "HIGH_HOLD", lit("HIGH_HOLD_ALERT")),
-                when(col("large_bet_count") / col("total_hands") > 0.1, lit("HIGH_ROLLER_ACTIVITY")),
-                when(col("big_swing_count") / col("total_hands") > 0.05, lit("VOLATILITY_ALERT")),
+                when((col("total_hands") > 0) & (col("large_bet_count") / col("total_hands") > 0.1), lit("HIGH_ROLLER_ACTIVITY")),
+                when((col("total_hands") > 0) & (col("big_swing_count") / col("total_hands") > 0.05), lit("VOLATILITY_ALERT")),
                 when(col("avg_dq_score") < 80, lit("DATA_QUALITY_CONCERN"))
             ))) \
         .withColumn("alert_count", size(col("performance_alerts")))
@@ -254,23 +274,12 @@ else:
 # COMMAND ----------
 
 try:
-    # Write to Gold — incremental MERGE on aggregation natural key
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_gold.alias("source"),
-            "target.event_date = source.event_date "
-            "AND target.game_type = source.game_type "
-            "AND target.game_category = source.game_category"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_gold.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("event_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_gold.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("event_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     print(f"Merged {spark.table(target_table).count():,} records into {target_table}")
 except Exception as e:
@@ -286,7 +295,7 @@ except Exception as e:
 
 # event_date is the partition column, so it can't appear in ZORDER. game_type
 # alone still clusters row-groups within each date partition for faster filters.
-spark.sql(f"OPTIMIZE {target_table} ZORDER BY (game_type)")
+optimize_table(target_table, ["game_type"])
 print("Table optimized with Z-Order on event_date, game_type")
 
 # COMMAND ----------

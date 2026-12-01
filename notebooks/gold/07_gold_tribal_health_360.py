@@ -61,6 +61,22 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -320,24 +336,15 @@ print(f"Patient 360 records: {df_patient_360.count():,}")
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(patient_360_table):
-        deltaTable = DeltaTable.forName(spark, patient_360_table)
-        deltaTable.alias("target").merge(
-            df_patient_360.alias("source"),
-            "target.patient_id_hash = source.patient_id_hash"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_patient_360.write.format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(patient_360_table)
+    df_patient_360.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(patient_360_table)
 
-    print(f"Merged {spark.table(patient_360_table).count():,} records into {patient_360_table}")
+    print(f"Wrote {spark.table(patient_360_table).count():,} records into {patient_360_table}")
 
     # Optimize for Direct Lake
-    spark.sql(f"OPTIMIZE {patient_360_table} ZORDER BY (patient_id_hash, primary_area_office)")
+    optimize_table(patient_360_table, ["patient_id_hash", "primary_area_office"])
     print("Patient 360 table optimized")
 except Exception as e:
     print(f"ERROR in unknown (batch_id={batch_id}): {e}")
@@ -484,24 +491,15 @@ print(f"Population health records: {df_pop_health.count():,}")
 
 # COMMAND ----------
 
-if spark.catalog.tableExists(population_health_table):
-    deltaTable = DeltaTable.forName(spark, population_health_table)
-    deltaTable.alias("target").merge(
-        df_pop_health.alias("source"),
-        "target.service_unit_std = source.service_unit_std"
-    ).whenMatchedUpdateAll(
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_pop_health.write.format("delta") \
-        .mode("overwrite") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(population_health_table)
+df_pop_health.write.format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(population_health_table)
 
-print(f"Merged {df_pop_health.count():,} records into {population_health_table}")
+print(f"Wrote {df_pop_health.count():,} records into {population_health_table}")
 
 # Optimize
-spark.sql(f"OPTIMIZE {population_health_table} ZORDER BY (service_unit_std, area_office_std)")
+optimize_table(population_health_table, ["service_unit_std", "area_office_std"])
 print("Population health table optimized")
 
 # COMMAND ----------
@@ -690,24 +688,15 @@ print(f"Community KPI records: {df_area_kpis.count():,}")
 
 # COMMAND ----------
 
-if spark.catalog.tableExists(community_kpi_table):
-    deltaTable = DeltaTable.forName(spark, community_kpi_table)
-    deltaTable.alias("target").merge(
-        df_area_kpis.alias("source"),
-        "target.area_office_std = source.area_office_std"
-    ).whenMatchedUpdateAll(
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_area_kpis.write.format("delta") \
-        .mode("overwrite") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(community_kpi_table)
+df_area_kpis.write.format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(community_kpi_table)
 
-print(f"Merged {df_area_kpis.count():,} records into {community_kpi_table}")
+print(f"Wrote {df_area_kpis.count():,} records into {community_kpi_table}")
 
 # Optimize
-spark.sql(f"OPTIMIZE {community_kpi_table} ZORDER BY (area_office_std)")
+optimize_table(community_kpi_table, ["area_office_std"])
 print("Community KPIs table optimized")
 
 # COMMAND ----------

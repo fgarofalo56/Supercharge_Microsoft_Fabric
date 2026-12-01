@@ -6,6 +6,7 @@
 # MAGIC and enriched Silver layer tables.
 # MAGIC
 # MAGIC ## Transformations Applied:
+# MAGIC - State normalization (FIPS state codes -> USPS abbreviations) so air, TRI and water join on one key
 # MAGIC - AQI validation (0-500) and category mapping
 # MAGIC - EPA standard parameter name validation
 # MAGIC - CAS number format validation for toxic releases
@@ -57,6 +58,22 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -83,6 +100,7 @@ from pyspark.sql.functions import (
     when,
     year,
 )
+from pyspark.sql import functions as F
 from pyspark.sql.types import DoubleType, IntegerType
 
 # Parameters (set by pipeline or manual)
@@ -92,15 +110,19 @@ batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 SOURCE_AIR = "lh_bronze.bronze_epa_air_quality"
 SOURCE_TRI = "lh_bronze.bronze_epa_toxic_releases"
 SOURCE_WATER = "lh_bronze.bronze_epa_water_quality"
+SOURCE_SYSTEMS = "lh_bronze.bronze_epa_water_systems"
+SOURCE_VIOLATIONS = "lh_bronze.bronze_epa_water_violations"
 
 # Target tables (Silver)
 TARGET_AIR = "lh_silver.silver_epa_air_quality"
 TARGET_TRI = "lh_silver.silver_epa_toxic_releases"
 TARGET_WATER = "lh_silver.silver_epa_water_quality"
+TARGET_SYSTEMS = "lh_silver.silver_epa_water_systems"
+TARGET_VIOLATIONS = "lh_silver.silver_epa_water_violations"
 
 print(f"Processing batch: {batch_id}")
-print(f"Sources: {SOURCE_AIR}, {SOURCE_TRI}, {SOURCE_WATER}")
-print(f"Targets: {TARGET_AIR}, {TARGET_TRI}, {TARGET_WATER}")
+print(f"Sources: {SOURCE_AIR}, {SOURCE_TRI}, {SOURCE_WATER}, {SOURCE_SYSTEMS}, {SOURCE_VIOLATIONS}")
+print(f"Targets: {TARGET_AIR}, {TARGET_TRI}, {TARGET_WATER}, {TARGET_SYSTEMS}, {TARGET_VIOLATIONS}")
 
 # COMMAND ----------
 
@@ -167,6 +189,25 @@ CHEMICAL_NAME_MAP = {
 
 chemical_name_expr = create_map([lit(x) for pair in CHEMICAL_NAME_MAP.items() for x in pair])
 
+# CAS registry numbers for the chemicals the TRI feed reports (the generator carries no CAS column)
+CAS_BY_CHEMICAL = {
+    "LEAD": "7439-92-1", "MERCURY": "7439-97-6", "BENZENE": "71-43-2", "TOLUENE": "108-88-3",
+    "AMMONIA": "7664-41-7", "XYLENE": "1330-20-7", "CHROMIUM": "7440-47-3", "ZINC": "7440-66-6",
+}
+cas_expr = create_map([lit(x) for pair in CAS_BY_CHEMICAL.items() for x in pair])
+
+# FIPS state code -> USPS abbreviation (air and water feeds carry FIPS codes, TRI carries USPS)
+FIPS_TO_USPS = {
+    "01": "AL", "02": "AK", "04": "AZ", "05": "AR", "06": "CA", "08": "CO", "09": "CT", "10": "DE",
+    "11": "DC", "12": "FL", "13": "GA", "15": "HI", "16": "ID", "17": "IL", "18": "IN", "19": "IA",
+    "20": "KS", "21": "KY", "22": "LA", "23": "ME", "24": "MD", "25": "MA", "26": "MI", "27": "MN",
+    "28": "MS", "29": "MO", "30": "MT", "31": "NE", "32": "NV", "33": "NH", "34": "NJ", "35": "NM",
+    "36": "NY", "37": "NC", "38": "ND", "39": "OH", "40": "OK", "41": "OR", "42": "PA", "44": "RI",
+    "45": "SC", "46": "SD", "47": "TN", "48": "TX", "49": "UT", "50": "VT", "51": "VA", "53": "WA",
+    "54": "WV", "55": "WI", "56": "WY",
+}
+fips_expr = create_map([lit(x) for pair in FIPS_TO_USPS.items() for x in pair])
+
 # NAICS pattern for TRI facilities
 NAICS_PATTERN = r"^\d{2,6}$"
 
@@ -208,7 +249,7 @@ df_air_bronze.printSchema()
 
 df_air_validated = df_air_bronze \
     .withColumn("aqi_value",
-        col("aqi").cast(IntegerType())) \
+        col("aqi_value").cast(IntegerType())) \
     .withColumn("aqi_valid",
         col("aqi_value").isNotNull() &
         (col("aqi_value") >= AQI_MIN) &
@@ -223,9 +264,11 @@ df_air_validated = df_air_bronze \
         .otherwise(lit("Unknown"))
     ) \
     .withColumn("aqi_category_final",
-        coalesce(col("aqi_category"), col("aqi_category_derived")))
+        # derived label first: the generator emits upper-case labels, the standard spelling is title case
+        when(col("aqi_category_derived") != "Unknown", col("aqi_category_derived"))
+        .otherwise(col("aqi_category")))
 
-invalid_aqi = df_air_validated.filter(~col("aqi_valid") & col("aqi").isNotNull()).count()
+invalid_aqi = df_air_validated.filter(~col("aqi_valid") & col("aqi_value").isNotNull()).count()
 print(f"Records with invalid AQI (should be 0): {invalid_aqi:,}")
 
 # COMMAND ----------
@@ -236,11 +279,13 @@ print(f"Records with invalid AQI (should be 0): {invalid_aqi:,}")
 # COMMAND ----------
 
 df_air_param = df_air_validated \
-    .withColumn("parameter_name_clean", upper(trim(col("parameter_name")))) \
+    .withColumn("parameter_name_clean", upper(trim(col("parameter")))) \
+    .withColumn("pollutant",
+        when(upper(trim(col("parameter"))) == "OZONE", lit("O3")).otherwise(upper(trim(col("parameter"))))) \
     .withColumn("parameter_valid",
         col("parameter_name_clean").isin(VALID_AIR_PARAMETERS))
 
-invalid_params = df_air_param.filter(~col("parameter_valid") & col("parameter_name").isNotNull()).count()
+invalid_params = df_air_param.filter(~col("parameter_valid") & col("parameter").isNotNull()).count()
 print(f"Records with invalid parameter names: {invalid_params:,}")
 
 print("\nParameter Distribution:")
@@ -259,6 +304,7 @@ display(
 # COMMAND ----------
 
 df_air_coords = df_air_param \
+    .withColumn("station_id", col("site_id")) \
     .withColumn("latitude", col("latitude").cast(DoubleType())) \
     .withColumn("longitude", col("longitude").cast(DoubleType())) \
     .withColumn("coords_valid",
@@ -267,9 +313,10 @@ df_air_coords = df_air_param \
         (col("latitude") >= LAT_MIN) & (col("latitude") <= LAT_MAX) &
         (col("longitude") >= LON_MIN) & (col("longitude") <= LON_MAX)) \
     .withColumn("measurement_date",
-        to_date(col("measurement_date"))) \
+        to_date(col("date_local"))) \
     .withColumn("measurement_hour",
-        col("measurement_hour").cast(IntegerType())) \
+        # time_local is not populated by the generator (daily samples): default to hour 0
+        coalesce(F.substring(col("time_local"), 1, 2).cast(IntegerType()), lit(0))) \
     .withColumn("timestamp_complete",
         col("measurement_date").isNotNull() &
         col("measurement_hour").isNotNull() &
@@ -339,20 +386,30 @@ df_air_dq = df_air_deduped \
 
 try:
     df_air_silver = df_air_dq \
+        .withColumn("station_name", col("site_name")) \
+        .withColumn("measurement_value", col("concentration")) \
+        .withColumn("units_of_measure", col("units")) \
+        .withColumn("aqi_category", col("aqi_category_final")) \
+        .withColumn("date", col("measurement_date")) \
+        .withColumn("state", fips_expr[col("state_code")]) \
+        .withColumn("county", col("county_name")) \
+        .withColumn("county_fips", F.concat(col("state_code"), col("county_code"))) \
+        .withColumn("hours_measured",
+            coalesce(F.regexp_extract(col("sample_duration"), r"(\d+)", 1).cast(IntegerType()), lit(1))) \
         .withColumn("_silver_timestamp", current_timestamp()) \
         .withColumn("_batch_id", lit(batch_id))
 
     air_columns = [
         # Identifiers
-        "station_id", "station_name", "site_number",
+        "record_id", "station_id", "station_name", "site_id",
         # Measurement
-        "parameter_name_clean", "parameter_valid",
-        "aqi_value", "aqi_valid", "aqi_category_final",
-        "measurement_value", "units_of_measure",
-        "measurement_date", "measurement_hour", "timestamp_complete",
+        "parameter_name_clean", "pollutant", "parameter_valid",
+        "aqi_value", "aqi_valid", "aqi_category_final", "aqi_category",
+        "measurement_value", "units_of_measure", "hours_measured",
+        "measurement_date", "date", "measurement_hour", "timestamp_complete",
         # Location
         "latitude", "longitude", "coords_valid",
-        "state_code", "county_code", "city", "state",
+        "state_code", "county_code", "county_fips", "county", "state",
         # Quality & metadata
         "_dq_score", "_dq_flags", "_silver_timestamp", "_batch_id",
     ]
@@ -361,26 +418,16 @@ try:
         [col(c) for c in air_columns if c in df_air_silver.columns]
     )
 
-    # Write to Silver layer using Delta MERGE (incremental upsert)
-    if spark.catalog.tableExists(TARGET_AIR):
-        deltaTable = DeltaTable.forName(spark, TARGET_AIR)
-        deltaTable.alias("target").merge(
-            df_air_out.alias("source"),
-            "target.station_id = source.station_id AND target.parameter_name_clean = source.parameter_name_clean AND target.measurement_date = source.measurement_date AND target.measurement_hour = source.measurement_hour"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_air_out.write \
-            .format("delta") \
-            .mode("overwrite") \
-            .partitionBy("measurement_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_AIR)
+    # Write to Silver layer (overwrite keeps reruns idempotent)
+    df_air_out.write \
+        .format("delta") \
+        .mode("overwrite") \
+        .partitionBy("measurement_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_AIR)
 
     air_silver_count = spark.table(TARGET_AIR).count()
-    print(f"Written/merged records to {TARGET_AIR} (total: {air_silver_count:,})")
+    print(f"Wrote records to {TARGET_AIR} (total: {air_silver_count:,})")
 except Exception as e:
     print(f"ERROR in unknown (batch_id={batch_id}): {e}")
     raise
@@ -412,7 +459,23 @@ df_tri_bronze.printSchema()
 
 # COMMAND ----------
 
-df_tri_validated = df_tri_bronze \
+# Map the generator's one-row-per-release layout (chemical, release_type, release_lbs) onto the
+# release-media columns this notebook validates
+df_tri_mapped = df_tri_bronze \
+    .withColumn("facility_id", col("tri_facility_id")) \
+    .withColumn("state", col("state_code")) \
+    .withColumn("chemical_name", col("chemical")) \
+    .withColumn("cas_number", cas_expr[upper(trim(col("chemical")))]) \
+    .withColumn("naics_code", lit(None).cast("string")) \
+    .withColumn("fugitive_air_releases", lit(0.0)) \
+    .withColumn("stack_air_releases", when(col("release_type") == "AIR", col("release_lbs")).otherwise(lit(0.0))) \
+    .withColumn("water_releases", when(col("release_type") == "WATER", col("release_lbs")).otherwise(lit(0.0))) \
+    .withColumn("underground_releases",
+        when(col("release_type") == "UNDERGROUND_INJECTION", col("release_lbs")).otherwise(lit(0.0))) \
+    .withColumn("land_releases", when(col("release_type") == "LAND", col("release_lbs")).otherwise(lit(0.0))) \
+    .withColumn("total_releases", col("release_lbs"))
+
+df_tri_validated = df_tri_mapped \
     .withColumn("cas_number_clean", trim(col("cas_number"))) \
     .withColumn("cas_valid",
         col("cas_number_clean").rlike(CAS_PATTERN)) \
@@ -429,7 +492,7 @@ invalid_cas = df_tri_validated.filter(col("cas_valid") == False).count()
 print("CAS Number Validation:")
 print(f"  Valid CAS numbers: {valid_cas:,}")
 print(f"  Invalid CAS numbers: {invalid_cas:,}")
-print(f"  Validation rate: {valid_cas / max(valid_cas + invalid_cas, 1) * 100:.1f}%")
+print(f"  Validation rate: {valid_cas / ((valid_cas + invalid_cas) or 1) * 100:.1f}%")
 
 # COMMAND ----------
 
@@ -568,6 +631,15 @@ df_tri_dq = df_tri_deduped \
 # COMMAND ----------
 
 df_tri_silver = df_tri_dq \
+    .withColumn("chemical_name", col("chemical_name_std")) \
+    .withColumn("total_releases_lbs", col("total_calculated_releases")) \
+    .withColumn("fugitive_air_lbs", col("fugitive_air")) \
+    .withColumn("stack_air_lbs", col("stack_air")) \
+    .withColumn("water_releases_lbs", col("water_releases_val")) \
+    .withColumn("land_releases_lbs", col("land_releases_val")) \
+    .withColumn("offsite_releases_lbs", col("underground_releases_val")) \
+    .withColumn("industry_sector", lit(None).cast("string")) \
+    .withColumn("county", lit(None).cast("string")) \
     .withColumn("_silver_timestamp", current_timestamp()) \
     .withColumn("_batch_id", lit(batch_id))
 
@@ -575,14 +647,16 @@ tri_columns = [
     # Identifiers
     "facility_id", "facility_name", "tri_facility_id",
     # Chemical
-    "chemical_name_std", "cas_number_clean", "cas_valid",
-    "chemical_classification",
+    "chemical_name", "chemical_name_std", "cas_number_clean", "cas_valid",
+    "release_type", "carcinogen_flag",
     # NAICS
-    "naics_code_clean", "naics_valid",
+    "naics_code", "industry_sector", "naics_code_clean", "naics_valid",
     # Releases (raw)
     "fugitive_air", "stack_air",
     "water_releases_val", "underground_releases_val", "land_releases_val",
     "total_releases_reported", "total_calculated_releases", "totals_balanced",
+    "total_releases_lbs", "fugitive_air_lbs", "stack_air_lbs",
+    "water_releases_lbs", "land_releases_lbs", "offsite_releases_lbs",
     # Releases (percentages)
     "pct_fugitive_air", "pct_stack_air", "pct_water", "pct_land",
     # Location
@@ -598,26 +672,16 @@ df_tri_out = df_tri_silver.select(
     [col(c) for c in tri_columns if c in df_tri_silver.columns]
 )
 
-# Write to Silver layer using Delta MERGE (incremental upsert)
-if spark.catalog.tableExists(TARGET_TRI):
-    deltaTable = DeltaTable.forName(spark, TARGET_TRI)
-    deltaTable.alias("target").merge(
-        df_tri_out.alias("source"),
-        "target.facility_id = source.facility_id AND target.chemical_name_std = source.chemical_name_std AND target.reporting_year = source.reporting_year"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_tri_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("reporting_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_TRI)
+# Write to Silver layer (overwrite keeps reruns idempotent)
+df_tri_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("reporting_year") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_TRI)
 
 tri_silver_count = spark.table(TARGET_TRI).count()
-print(f"Written/merged records to {TARGET_TRI} (total: {tri_silver_count:,})")
+print(f"Wrote records to {TARGET_TRI} (total: {tri_silver_count:,})")
 
 # COMMAND ----------
 
@@ -654,7 +718,7 @@ df_water_validated = df_water_bronze \
     .withColumn("contaminant_valid",
         col("contaminant_clean").isNotNull() & (length(col("contaminant_clean")) > 0)) \
     .withColumn("measurement_value",
-        col("measurement_value").cast(DoubleType())) \
+        col("result_value").cast(DoubleType())) \
     .withColumn("mcl_value",
         col("mcl").cast(DoubleType())) \
     .withColumn("sample_date_parsed",
@@ -735,13 +799,15 @@ df_water_dq = df_water_deduped \
 # COMMAND ----------
 
 df_water_silver = df_water_dq \
+    .withColumn("units", col("unit")) \
+    .withColumn("state", fips_expr[col("state_code")]) \
     .withColumn("_silver_timestamp", current_timestamp()) \
     .withColumn("_batch_id", lit(batch_id)) \
     .withColumn("sample_year", year(col("sample_date_parsed")))
 
 water_columns = [
     # Identifiers
-    "system_id", "system_name", "facility_id",
+    "record_id", "system_id", "system_name",
     # Contaminant
     "contaminant_clean", "contaminant_valid",
     "measurement_value", "measurement_valid",
@@ -761,26 +827,101 @@ df_water_out = df_water_silver.select(
     [col(c) for c in water_columns if c in df_water_silver.columns]
 )
 
-# Write to Silver layer using Delta MERGE (incremental upsert)
-if spark.catalog.tableExists(TARGET_WATER):
-    deltaTable = DeltaTable.forName(spark, TARGET_WATER)
-    deltaTable.alias("target").merge(
-        df_water_out.alias("source"),
-        "target.system_id = source.system_id AND target.contaminant_clean = source.contaminant_clean AND target.sample_date_parsed = source.sample_date_parsed"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_water_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("sample_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_WATER)
+# Write to Silver layer (overwrite keeps reruns idempotent)
+df_water_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("sample_year") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_WATER)
 
 water_silver_count = spark.table(TARGET_WATER).count()
-print(f"Written/merged records to {TARGET_WATER} (total: {water_silver_count:,})")
+print(f"Wrote records to {TARGET_WATER} (total: {water_silver_count:,})")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ---
+# MAGIC ## Part 4: Water Systems (bronze_epa_water_systems -> silver_epa_water_systems)
+# MAGIC
+# MAGIC Public water system reference data, with the number of samples taken per system.
+
+# COMMAND ----------
+
+df_systems_bronze = spark.table(SOURCE_SYSTEMS)
+print(f"Bronze water system records: {df_systems_bronze.count():,}")
+
+df_sample_counts = spark.table(TARGET_WATER).groupBy("system_id").agg(F.count("*").alias("sample_count"))
+
+df_systems_silver = df_systems_bronze \
+    .dropDuplicates(["system_id"]) \
+    .join(df_sample_counts, "system_id", "left") \
+    .withColumn("pwsid", col("system_id")) \
+    .withColumn("pws_name", trim(col("system_name"))) \
+    .withColumn("pws_type", upper(trim(col("system_type")))) \
+    .withColumn("state", fips_expr[col("state_code")]) \
+    .withColumn("county", lit(None).cast("string")) \
+    .withColumn("sample_count", coalesce(col("sample_count"), lit(0))) \
+    .withColumn("_silver_timestamp", current_timestamp()) \
+    .withColumn("_batch_id", lit(batch_id))
+
+systems_columns = [
+    "pwsid", "pws_name", "pws_type", "state", "county", "population_served", "source_type",
+    "sample_count", "_silver_timestamp", "_batch_id",
+]
+
+df_systems_silver.select(systems_columns).write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_SYSTEMS)
+
+print(f"Wrote records to {TARGET_SYSTEMS} (total: {spark.table(TARGET_SYSTEMS).count():,})")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ---
+# MAGIC ## Part 5: Water Violations (bronze_epa_water_violations -> silver_epa_water_violations)
+# MAGIC
+# MAGIC Severity is derived from how far the result exceeds the MCL (>=2x CRITICAL, >=1.5x MAJOR, else MINOR).
+
+# COMMAND ----------
+
+df_viol_bronze = spark.table(SOURCE_VIOLATIONS)
+print(f"Bronze water violation records: {df_viol_bronze.count():,}")
+
+df_viol_silver = df_viol_bronze \
+    .dropDuplicates(["violation_id"]) \
+    .withColumn("pwsid", col("system_id")) \
+    .withColumn("violation_date", to_date(col("sample_date"))) \
+    .withColumn("contaminant_name", trim(col("contaminant"))) \
+    .withColumn("contaminant_code", upper(trim(col("contaminant")))) \
+    .withColumn("exceedance_ratio",
+        when(col("mcl") > 0, round(col("result_value") / col("mcl"), 3)).otherwise(lit(None).cast("double"))) \
+    .withColumn("violation_severity",
+        when(col("exceedance_ratio") >= 2.0, lit("CRITICAL"))
+        .when(col("exceedance_ratio") >= 1.5, lit("MAJOR"))
+        .otherwise(lit("MINOR"))) \
+    .withColumn("is_health_based", col("violation_type") == "MCL") \
+    .withColumn("enforcement_action", lit(None).cast("string")) \
+    .withColumn("returned_to_compliance", lit(None).cast("boolean")) \
+    .withColumn("_silver_timestamp", current_timestamp()) \
+    .withColumn("_batch_id", lit(batch_id))
+
+violations_columns = [
+    "violation_id", "pwsid", "violation_type", "violation_severity", "is_health_based",
+    "contaminant_code", "contaminant_name", "result_value", "mcl", "exceedance_ratio",
+    "violation_date", "enforcement_action", "returned_to_compliance", "_silver_timestamp", "_batch_id",
+]
+
+df_viol_silver.select(violations_columns).write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_VIOLATIONS)
+
+print(f"Wrote records to {TARGET_VIOLATIONS} (total: {spark.table(TARGET_VIOLATIONS).count():,})")
 
 # COMMAND ----------
 
@@ -878,13 +1019,13 @@ spark.sql(f"""
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_AIR} ZORDER BY (station_id, parameter_name_clean)")
+optimize_table(TARGET_AIR, ["station_id", "parameter_name_clean"])
 print(f"Optimized {TARGET_AIR} with Z-Order on station_id, parameter_name_clean")
 
-spark.sql(f"OPTIMIZE {TARGET_TRI} ZORDER BY (facility_id, chemical_name_std)")
+optimize_table(TARGET_TRI, ["facility_id", "chemical_name_std"])
 print(f"Optimized {TARGET_TRI} with Z-Order on facility_id, chemical_name_std")
 
-spark.sql(f"OPTIMIZE {TARGET_WATER} ZORDER BY (system_id, contaminant_clean)")
+optimize_table(TARGET_WATER, ["system_id", "contaminant_clean"])
 print(f"Optimized {TARGET_WATER} with Z-Order on system_id, contaminant_clean")
 
 # COMMAND ----------
@@ -939,5 +1080,7 @@ print(f"Air quality records with out-of-range AQI: {aqi_out_of_range}")
 # MAGIC | bronze_epa_air_quality | silver_epa_air_quality | AQI validation 0-500, parameter name validation, AQI category mapping, DQ scoring |
 # MAGIC | bronze_epa_toxic_releases | silver_epa_toxic_releases | CAS number validation, release total balancing, chemical standardization, media breakdown % |
 # MAGIC | bronze_epa_water_quality | silver_epa_water_quality | Contaminant validation, MCL violation logic, completeness-based DQ scoring |
+# MAGIC | bronze_epa_water_systems | silver_epa_water_systems | De-duplication, USPS state, sample counts per system |
+# MAGIC | bronze_epa_water_violations | silver_epa_water_violations | Severity derived from MCL exceedance ratio, health-based flag |
 # MAGIC
 # MAGIC **Next Step:** Continue to Gold layer for EPA environmental analytics.
