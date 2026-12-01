@@ -151,7 +151,7 @@ Wave 1: items 1 and 2 run in parallel. Wave 2: items 3–8 run in parallel, max 
 
 ### Item 3 — Casino core end to end  [P]
 - Deliverable: fix the schema-name mix (`lh_bronze.dbo.` → two-part), make sure gold produces the facts the model needs, write `scripts/demo_deploy/usecases/casino.yaml`, deploy and validate. Replace or retire `powerbi/semantic-models/casino_analytics_model.tmdl` placeholders by pointing docs at the generated model; record which.
-- Owned files: `notebooks/{bronze,silver,gold}/0[0-6]_*.py`, `notebooks/gold/07_gold_player_slot_daily.py`, `notebooks/gold/08_gold_player_table_daily.py` (casino only; `*07_*tribal*` / `*08_*dot_faa*` belong to item 6. Glob gap resolved at plan approval 2026-12-01), `scripts/demo_deploy/usecases/casino.yaml`, `powerbi/semantic-models/**`
+- Owned files: `notebooks/{silver,gold}/0[0-6]_*.py` (casino bronze moved to item 10 on 2026-12-01), `notebooks/gold/07_gold_player_slot_daily.py`, `notebooks/gold/08_gold_player_table_daily.py` (casino only; `*07_*tribal*` / `*08_*dot_faa*` belong to item 6. Glob gap resolved at plan approval 2026-12-01), `scripts/demo_deploy/usecases/casino.yaml`, `powerbi/semantic-models/**`
 - Depends on: 1, 2
 - Acceptance criteria: AC2–AC5 for casino; contract-test xfail removed for casino.
 
@@ -180,6 +180,12 @@ Wave 1: items 1 and 2 run in parallel. Wave 2: items 3–8 run in parallel, max 
 - Owned files: `notebooks/*/5[368]_*.py`, `scripts/demo_deploy/usecases/{retail-demand-forecasting,telecom-churn-network,media-audience-analytics}.yaml`
 - Depends on: 1, 2
 - Acceptance criteria: AC2–AC5 for the 3; abfss paths fixed; xfails removed.
+
+### Item 10 — Fix-forward: bronze parquet read-then-cast + generate PYTHONPATH + guard test  [added 2026-12-01]
+- Why: the casino live shakedown (2026-12-01) got the toolkit through the workspace, lakehouses, generation, OneLake upload, notebooks and pipeline. The pipeline then failed in `bronze/01` with `[PARQUET_COLUMN_DATA_TYPE_MISMATCH] games_played: Expected int, actual INT64`. pandas writes int64/double/ISO-string columns, and `spark.read.schema(X).parquet(...)` refuses to narrow them. The same pattern is in casino bronze 01–06 and bronze 51–58. Separately, item 6 found that the toolkit's generate subprocess omits `PYTHONPATH`, so `healthcare` and `pharma` fail with `No module named 'data_generation'`.
+- Deliverable: every use-case bronze notebook reads parquet with the file's own schema, then casts/selects to its declared schema (`conform`). The fix is in `scripts/demo_deploy/__main__.py`'s generate subprocess env. Add a static guard `tests/test_bronze_read_contract.py`: no use-case bronze notebook applies `.schema(...)` to a parquet read (CSV reads are allowed).
+- Owned files: `notebooks/bronze/0[1-6]_*.py`, `notebooks/bronze/5[0-8]_*.py`, `notebooks/bronze/0[78]_*.py`, `notebooks/bronze/1[238]_*.py`, `scripts/demo_deploy/__main__.py`, `tests/test_bronze_read_contract.py`, `tests/test_demo_deploy_cli.py`
+- Depends on: 4, 6, 7, 8 merged. Item 5 rework applies the same rule to 14–16 itself.
 
 ### Item 9 — Docs, validation report, Demo Hub, capacity close-out
 - Owned files: `docs/use-cases/*.md`, `docs/demo-resources.md` (add a "Repo use-case demos" section linking the deploy command), `validation/use_case_deploy_report.md`, `CHANGELOG.md`; plus the out-of-repo, operator-side hub source `temp/demo-apps/fabric-demo-hub/**` (gitignored, never committed)
@@ -222,13 +228,14 @@ CI runs Python 3.11/3.12 on `ubuntu-latest`; locally it's Python 3.13. Unit and 
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | worktree-agent-ad28949365103ac36 | sonnet | orchestrator re-run: pytest 473 passed/1 skipped; ruff clean; mypy clean (11 files); `deploy casino --dry-run` OK. ff-merge 6c96338. Snyk not run (CLI unauthenticated). Live paths unverified until Wave 2 | 2026-12-01 |
 | 2 | merged | worktree-agent-acf95896691ac55fd | sonnet | orchestrator re-run after merge: pytest 625 passed / 25 xfailed / 11 xpassed / 3 errors. The 3 errors are pre-existing: `test_gx_local_integration` errors identically in the full suite at baseline 6c96338 (it skips when run alone). ruff clean. mypy shows the 73 pre-existing errors, none new. CLI spot-check of energy+media emits the canonical files. Merge a5de154 | 2026-12-01 |
-| 3 | todo | | | | |
-| 4 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
-| 5 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
-| 6 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
+| 3 | in-progress | (agent worktree) | sonnet | dispatched after casino shakedown (bronze now in item 10) | 2026-12-01 |
+| 4 | merged (live pending) | worktree-agent-a52c29f1585399d8f | sonnet | static gates re-run by orchestrator (see item 8 row). Merge b03eeec | 2026-12-01 |
+| 5 | in-progress (rework) | worktree-agent-a37cc76b01cab385c (rejected), rework agent | sonnet | First pass passed the static gates, but it compact-rewrote all 9 notebooks (−6,899 lines; md cells 17–35 down to 5–7). Operator chose rework that preserves narrative (2026-12-01). The first-pass branch is kept as the schema/table-name reference | 2026-12-01 |
+| 6 | merged (live pending) | worktree-agent-a1f2b57ff11503fef | sonnet | static gates re-run by orchestrator (see item 8 row). Merge 9b6b63a | 2026-12-01 |
 | 7 | merged (live pending) | worktree-agent-a88f85678e0c88362 | sonnet | orchestrator re-run: contract 51 passed (4 ids real-pass); full suite 633 passed / 3 pre-existing GX errors; notebook metadata PASSED; no abfss; 4 dry-runs rc=0; no out-of-ownership files. Merge 86756fc. AC2–5 await live deploy | 2026-12-01 |
-| 8 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
+| 8 | merged (live pending) | worktree-agent-a5a0140114d8987d8 | sonnet | orchestrator re-run after serial merges 4→6→8: contract 73 passed / 6 xfailed (NOAA/EPA/DOI only); full suite 655 passed / 3 pre-existing GX errors; notebook metadata PASSED; all manifests dry-run OK; abfss only in out-of-scope 19_variable_library_demo. Merge bc2202a | 2026-12-01 |
 | 9 | todo | | | | |
+| 10 | in-progress | (agent worktree) | sonnet | fix-forward from casino live shakedown (see Item 10) | 2026-12-01 |
 
 ## Close-out checklist
 - [ ] AC table: each AC met or not met, with the decision for every not-met one
