@@ -73,6 +73,7 @@ def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
 
 # COMMAND ----------
 
+import builtins
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -425,7 +426,7 @@ df_safety_correlated = df_safety_correlated.dropDuplicates(["incident_id"])
 
 matched = df_safety_correlated.filter(col("flight_origin").isNotNull()).count()
 total = df_safety_correlated.count()
-print(f"Safety incidents matched to flights: {matched}/{total} ({matched/max(total,1)*100:.1f}%)")
+print(f"Safety incidents matched to flights: {matched}/{total} ({matched/builtins.max(total,1)*100:.1f}%)")
 
 # COMMAND ----------
 
