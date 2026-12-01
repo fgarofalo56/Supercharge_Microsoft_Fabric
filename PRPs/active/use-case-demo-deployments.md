@@ -219,8 +219,8 @@ CI runs Python 3.11/3.12 on `ubuntu-latest`; locally it's Python 3.13. Unit and 
 ## Execution state
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | | | |
-| 2 | todo | | | | |
+| 1 | merged | worktree-agent-ad28949365103ac36 | sonnet | orchestrator re-run: pytest 473 passed/1 skipped; ruff clean; mypy clean (11 files); `deploy casino --dry-run` OK. ff-merge 6c96338. Snyk not run (CLI unauthenticated). Live paths unverified until Wave 2 | 2026-12-01 |
+| 2 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
 | 3 | todo | | | | |
 | 4 | todo | | | | |
 | 5 | todo | | | | |
