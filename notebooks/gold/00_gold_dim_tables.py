@@ -146,7 +146,7 @@ df_dim_date = (
     )
 )
 
-df_dim_date.write.format("delta").mode("overwrite").saveAsTable(dim_date_table)
+df_dim_date.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(dim_date_table)
 print(f"{dim_date_table} written: {df_dim_date.count():,} rows")
 
 # COMMAND ----------
@@ -175,7 +175,7 @@ df_dim_machine = (
     )
 )
 
-df_dim_machine.write.format("delta").mode("overwrite").saveAsTable(dim_machine_table)
+df_dim_machine.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(dim_machine_table)
 print(f"{dim_machine_table} written: {df_dim_machine.count():,} rows")
 
 # COMMAND ----------

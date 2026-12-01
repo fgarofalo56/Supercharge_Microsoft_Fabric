@@ -13,13 +13,13 @@
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_financial_txn
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** overwrite (full reload; idempotent reruns)
 # MAGIC
 # MAGIC ## Key Features
 # MAGIC - CTR threshold detection ($10,000+)
 # MAGIC - Near-CTR detection ($8,000 - $9,999.99) for structuring alerts
 # MAGIC - Partitioned by transaction date
-# MAGIC - Append-only pattern for audit trail
+# MAGIC - Overwrite (full reload; idempotent reruns) pattern
 
 # MAGIC ## Related Docs
 # MAGIC
@@ -347,7 +347,8 @@ print("  - _bronze_schema_version")
 # Write to Bronze Delta table with date partitioning
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("transaction_date") \
     .saveAsTable(TARGET_TABLE)
@@ -463,7 +464,7 @@ display(
 # MAGIC |--------|-------|
 # MAGIC | Source | Parquet files |
 # MAGIC | Target | bronze_financial_txn |
-# MAGIC | Load Pattern | Append |
+# MAGIC | Load Pattern | Overwrite (full reload; idempotent reruns) |
 # MAGIC | Format | Delta Lake |
 # MAGIC | Partitioned By | transaction_date |
 # MAGIC | CTR Threshold | $10,000 |

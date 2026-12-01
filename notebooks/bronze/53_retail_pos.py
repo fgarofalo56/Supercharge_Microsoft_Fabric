@@ -179,6 +179,7 @@ df_bronze = (
 df_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .saveAsTable(TARGET_TABLE)
 

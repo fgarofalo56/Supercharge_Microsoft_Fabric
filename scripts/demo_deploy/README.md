@@ -55,6 +55,12 @@ rules) in about 30-60 seconds instead of a 15-25 minute F64 cycle.
 - The repo is mounted read-only; lakehouses live in `temp/demo-deploy-local/<id>/lakehouses`
   and are deleted after the run unless `--keep`. `--only <layer>` re-runs one layer on
   top of a previous `--keep` run (Delta tables on disk are re-registered).
+- `--rerun` checks redeploy idempotency (AC1): after the first full run it rewrites every
+  bronze/silver/gold table as an unpartitioned Delta table with one extra column (the
+  layout a stale earlier deploy would leave), runs the chain again, and asserts the gold
+  row counts equal the first run's. Every overwrite write in a manifest notebook needs
+  `.option("overwriteSchema", "true")`; `tests/test_write_idempotency_contract.py` guards it.
+  Not combinable with `--only`.
 - Fidelity: each notebook runs with its layer lakehouse as default database, cwd and
   Hadoop working dir (so `Files/...`/`Tables/...` resolve), default table format Delta.
   `notebookutils`/`mssparkutils` are stubs (`fs`, `notebook.exit`/`getArgument` returning

@@ -12,7 +12,7 @@
 # MAGIC
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_pharma_trials
-# MAGIC - **Format:** Delta Lake (append-only for 21 CFR Part 11 audit trail)
+# MAGIC - **Format:** Delta Lake (overwrite (full reload; idempotent reruns))
 # MAGIC - **Compliance:** 21 CFR Part 11, GxP ALCOA+
 
 # MAGIC ## Related Docs
@@ -151,7 +151,7 @@ for _d in SOURCE_FILES:
 # MAGIC %md
 # MAGIC ## Add Bronze Metadata
 # MAGIC
-# MAGIC Append-only ingestion with audit trail columns for 21 CFR Part 11.
+# MAGIC Overwrite (full reload; idempotent reruns) ingestion with audit trail columns for 21 CFR Part 11.
 
 # COMMAND ----------
 
@@ -165,23 +165,25 @@ def to_bronze(domain):
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Write to Bronze (Append-Only)
+# MAGIC ## Write to Bronze (Overwrite (full reload; idempotent reruns))
 # MAGIC
-# MAGIC Append mode preserves every version for audit trail compliance.
+# MAGIC Each reload rewrites the table with its audit trail columns.
 
 # COMMAND ----------
 
-# Silver deduplicates on the business key (latest _bronze_ingested_at wins),
-# so re-running this append-only notebook is safe.
+# One overwrite for all domains: a per-domain overwrite would replace the
+# previous domain's rows in the shared table.
+df_bronze = None
 for DOMAIN in SOURCE_FILES:
-    df_bronze = to_bronze(DOMAIN)
-    record_count = df_bronze.count()
-    df_bronze.write \
-        .format("delta") \
-        .mode("append") \
-        .option("mergeSchema", "true") \
-        .saveAsTable(TARGET_TABLE)
-    print(f"Batch '{BATCH_ID}' appended {record_count:,} {DOMAIN} records")
+    df_domain = to_bronze(DOMAIN)
+    df_bronze = df_domain if df_bronze is None else df_bronze.unionByName(df_domain, allowMissingColumns=True)
+df_bronze.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .option("mergeSchema", "true") \
+    .saveAsTable(TARGET_TABLE)
+print(f"Batch '{BATCH_ID}' wrote {len(SOURCE_FILES)} domains to {TARGET_TABLE}")
 
 final_count = spark.table(TARGET_TABLE).count()
 print(f"Bronze table '{TARGET_TABLE}' total records: {final_count:,}")

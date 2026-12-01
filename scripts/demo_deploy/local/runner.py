@@ -28,6 +28,7 @@ from ..convert import py_to_cells
 LAYERS = ("bronze", "silver", "gold")
 LAKEHOUSES = tuple(f"lh_{x}" for x in LAYERS)
 CELL_HEAD_LINES = 15
+STALE_COLUMN = "_stale_layout_probe"
 
 
 # --------------------------------------------------------------------------- planning
@@ -368,12 +369,40 @@ def gold_counts(spark: Any, tables: list[str]) -> bool:
     return ok
 
 
-def run(plan_file: Path, scratch: Path, repo: Path, only: str | None) -> int:
-    plan = json.loads(plan_file.read_text(encoding="utf-8"))
-    spark = make_spark(scratch)
-    setup_lakehouses(spark, scratch)
-    if only in (None, "bronze"):
-        stage_uploads(plan["uploads"], scratch.parent / "output", scratch)
+def count_tables(spark: Any, lh: str, tables: list[str]) -> dict[str, int]:
+    return {t: spark.sql(f"SELECT COUNT(*) FROM {lh}.{t}").collect()[0][0] for t in tables}
+
+
+def make_layout_stale(spark: Any) -> list[str]:
+    """Rewrite every table as an unpartitioned Delta table with one extra column.
+
+    Imitates a lakehouse left by an earlier deploy with a different layout: Delta
+    rejects a later write whose partitioning or schema differs unless it is an
+    overwrite that sets ``overwriteSchema``. Returns the ``lh.table`` names rewritten.
+    """
+    from pyspark.sql.functions import lit
+
+    done: list[str] = []
+    for lh in LAKEHOUSES:
+        for t in spark.catalog.listTables(lh):
+            if t.isTemporary or t.tableType == "VIEW":
+                continue
+            name = f"{lh}.{t.name}"
+            (
+                spark.table(name)
+                .withColumn(STALE_COLUMN, lit("stale"))
+                .write.format("delta")
+                .mode("overwrite")
+                .option("overwriteSchema", "true")
+                .saveAsTable(name)
+            )
+            done.append(name)
+    return done
+
+
+def run_chain(
+    spark: Any, scratch: Path, repo: Path, plan: dict[str, Any], only: str | None
+) -> int:
     for layer in LAYERS:
         if only and layer != only:
             continue
@@ -383,11 +412,38 @@ def run(plan_file: Path, scratch: Path, repo: Path, only: str | None) -> int:
             except CellFailureError as f:
                 report_failure(f)
                 return 1
+    return 0
+
+
+def run(
+    plan_file: Path, scratch: Path, repo: Path, only: str | None, rerun: bool = False
+) -> int:
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
+    spark = make_spark(scratch)
+    setup_lakehouses(spark, scratch)
+    if only in (None, "bronze"):
+        stage_uploads(plan["uploads"], scratch.parent / "output", scratch)
+    if run_chain(spark, scratch, repo, plan, only):
+        return 1
     if only not in (None, "gold"):
         return 0
     if not gold_counts(spark, plan["gold_tables"]):
         print("\nFAILED: gold tables missing or empty")
         return 1
+    if rerun:
+        first = count_tables(spark, "lh_gold", plan["gold_tables"])
+        stale = make_layout_stale(spark)
+        print(f"\n=== rerun: {len(stale)} tables given a stale layout; running again ===")
+        if run_chain(spark, scratch, repo, plan, None):
+            print("\nFAILED: rerun over a stale table layout")
+            return 1
+        second = count_tables(spark, "lh_gold", plan["gold_tables"])
+        gold_counts(spark, plan["gold_tables"])
+        if first != second:
+            diff = {t: (first[t], second[t]) for t in first if first[t] != second[t]}
+            print(f"\nFAILED: rerun changed gold row counts (first, second): {diff}")
+            return 1
+        print("rerun: gold row counts identical to the first run")
     print("\nPASSED")
     return 0
 
@@ -398,8 +454,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--scratch", required=True, type=Path)
     p.add_argument("--repo", default=Path("/repo"), type=Path)
     p.add_argument("--only", choices=LAYERS)
+    p.add_argument("--rerun", action="store_true")
     a = p.parse_args(argv)
-    return run(a.plan, a.scratch, a.repo, a.only)
+    if a.rerun and a.only:
+        p.error("--rerun runs the whole chain; it cannot be combined with --only")
+    return run(a.plan, a.scratch, a.repo, a.only, a.rerun)
 
 
 if __name__ == "__main__":

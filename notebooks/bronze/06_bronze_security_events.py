@@ -13,7 +13,7 @@
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_security_events
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** overwrite (full reload; idempotent reruns)
 # MAGIC
 # MAGIC ## Event Categories
 # MAGIC - Access control (door entries, badge swipes)
@@ -406,7 +406,8 @@ print("  - _bronze_schema_version")
 # Write to Bronze with date and severity partitioning
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("event_date", "severity_level") \
     .saveAsTable(TARGET_TABLE)
@@ -563,7 +564,7 @@ display(
 # MAGIC |--------|-------|
 # MAGIC | Source | Parquet files |
 # MAGIC | Target | bronze_security_events |
-# MAGIC | Load Pattern | Append |
+# MAGIC | Load Pattern | Overwrite (full reload; idempotent reruns) |
 # MAGIC | Format | Delta Lake |
 # MAGIC | Partitioned By | event_date, severity_level |
 # MAGIC | Event Types | 20 distinct types |

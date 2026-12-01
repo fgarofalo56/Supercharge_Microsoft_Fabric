@@ -113,6 +113,7 @@ if quarantine_count > 0:
     df_quarantine.write \
         .format("delta") \
         .mode("overwrite") \
+        .option("overwriteSchema", "true") \
         .saveAsTable("lh_silver.silver_retail_quarantine")
     print(f"Quarantined {quarantine_count:,} rows")
 

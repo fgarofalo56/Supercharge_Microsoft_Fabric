@@ -235,6 +235,7 @@ df_silver = df_clean \
 df_silver.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_silver_load_date") \
     .saveAsTable(TARGET_TABLE)

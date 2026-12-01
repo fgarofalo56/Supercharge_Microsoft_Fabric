@@ -13,7 +13,7 @@
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_tribal_health_encounters
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** overwrite (full reload; idempotent reruns)
 # MAGIC
 # MAGIC ## HIPAA Compliance
 # MAGIC - PHI masking verification before ingestion
@@ -296,7 +296,8 @@ print("  - _load_date")
 
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_load_date") \
     .saveAsTable(TARGET_TABLE)

@@ -99,6 +99,47 @@ def test_docker_run_command_mounts_and_env() -> None:
     assert not any(a.startswith("FABRIC_POC_HASH_SALT=") for a in cmd)
 
 
+def test_docker_run_command_rerun_flag() -> None:
+    repo, work = Path("E:/repo"), Path("E:/repo/temp/w")
+    assert "--rerun" not in local_run.docker_run_command("t", repo, work)
+    assert "--rerun" in local_run.docker_run_command("t", repo, work, rerun=True)
+
+
+def test_rerun_cannot_combine_with_only() -> None:
+    with pytest.raises(SystemExit):
+        local_run.run_local(load_by_id("casino"), only="gold", rerun=True)
+
+
+def test_cli_wires_rerun(monkeypatch: pytest.MonkeyPatch) -> None:
+    from scripts.demo_deploy import __main__ as cli
+
+    seen: dict[str, object] = {}
+
+    def fake(uc: object, count: int, keep: bool, only: object, rerun: bool = False) -> int:
+        seen.update(rerun=rerun, only=only)
+        return 0
+
+    monkeypatch.setattr(local_run, "run_local", fake)
+    assert cli.main(["local-run", "casino", "--rerun"]) == 0
+    assert seen["rerun"] is True
+    assert cli.main(["local-run", "casino"]) == 0
+    assert seen["rerun"] is False
+
+
+def test_runner_rerun_arg_parsing(monkeypatch: pytest.MonkeyPatch) -> None:
+    got: dict[str, object] = {}
+
+    def fake_run(plan: Path, scratch: Path, repo: Path, only: object, rerun: bool) -> int:
+        got["rerun"] = rerun
+        return 0
+
+    monkeypatch.setattr(runner, "run", fake_run)
+    assert runner.main(["--plan", "p", "--scratch", "s", "--rerun"]) == 0
+    assert got["rerun"] is True
+    with pytest.raises(SystemExit):
+        runner.main(["--plan", "p", "--scratch", "s", "--rerun", "--only", "gold"])
+
+
 def test_generate_commands_override_count_and_output(tmp_path: Path) -> None:
     uc = load_by_id("casino")
     cmds = local_run.local_generate_commands(uc, 123, tmp_path)
