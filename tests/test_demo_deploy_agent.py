@@ -15,15 +15,53 @@ COLUMNS = {
 }
 
 
+def _manifest() -> manifest.UseCase:
+    """Inline fixture manifest, independent of the shipped use-case YAMLs."""
+    return manifest.parse(
+        {
+            "id": "casino",
+            "title": "Casino Fixture",
+            "generators": [{"key": "slot_telemetry", "records": 100}],
+            "uploads": [{"source": "a.parquet", "target": "Files/output/a.parquet"}],
+            "notebooks": {
+                "bronze": ["notebooks/bronze/01_bronze_slot_telemetry.py"],
+                "silver": ["notebooks/silver/01_silver_slot_cleansed.py"],
+                "gold": ["notebooks/gold/01_gold_slot_performance.py"],
+            },
+            "gold_tables": [
+                "gold_slot_performance",
+                "gold_compliance_reporting",
+                "gold_financial_summary",
+            ],
+            "measures": [
+                {
+                    "name": "Net Win",
+                    "table": "gold_slot_performance",
+                    "expression": "SUM(gold_slot_performance[net_win])",
+                }
+            ],
+            "dax_smoke": 'EVALUATE ROW("Net Win", [Net Win])',
+            "agent": {
+                "instructions": "You answer questions about a casino floor.",
+                "fewshots": [
+                    {"question": f"Question {i}?", "query": f"SELECT {i} FROM gold_slot_performance"}
+                    for i in range(3)
+                ],
+            },
+        },
+        "inline-casino",
+    )
+
+
 def _parts() -> dict[str, Any]:
-    uc = manifest.load_by_id("casino")
+    uc = _manifest()
     d = agent.build_definition(uc, "ws", "lh", "lh_gold", COLUMNS)
     return {p["path"]: json.loads(base64.b64decode(p["payload"])) for p in d["parts"]}
 
 
 def test_min_fewshots() -> None:
     assert agent.MIN_FEWSHOTS == 3
-    uc = manifest.load_by_id("casino")
+    uc = _manifest()
     uc.fewshots = uc.fewshots[:2]
     with pytest.raises(ValueError, match="few-shots"):
         agent.build_definition(uc, "ws", "lh", "lh_gold", COLUMNS)
@@ -64,6 +102,6 @@ def test_published_copy_and_publish_info() -> None:
 
 
 def test_unpublished_has_no_published_parts() -> None:
-    uc = manifest.load_by_id("casino")
+    uc = _manifest()
     d = agent.build_definition(uc, "ws", "lh", "lh_gold", COLUMNS, publish=False)
     assert not any("/published/" in p["path"] for p in d["parts"])

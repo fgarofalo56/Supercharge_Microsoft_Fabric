@@ -98,18 +98,24 @@ if not spark.catalog.tableExists(source_table):
 df_bronze = spark.table(source_table)
 
 # Columns the downstream checks need that bronze does not declare are derived here:
-#  - ssn_hash comes from the bronze player profile (join on player_id)
+#  - ssn_hash: the filing's own ssn_hash when present, else the bronze player profile's (join on player_id)
 #  - filing_date is the calendar date of filing_timestamp
-#  - status is the normalised filing_status (defaults to SUBMITTED: every row here is a filed record)
+#  - status is the normalised filing_status (bronze maps the generator's status to PENDING/SUBMITTED/REJECTED;
+#    rows with no status default to SUBMITTED)
 #  - transaction_date is parsed to a DATE so the deadline arithmetic is type safe
 df_players_ssn = (
     spark.table("lh_bronze.bronze_player_profile")
-    .select("player_id", "ssn_hash")
+    .select("player_id", col("ssn_hash").alias("_profile_ssn_hash"))
     .dropDuplicates(["player_id"])
 )
 df_bronze = (
     df_bronze
     .join(df_players_ssn, "player_id", "left")
+    .withColumn(
+        "ssn_hash",
+        coalesce(col("ssn_hash"), col("_profile_ssn_hash")) if "ssn_hash" in df_bronze.columns
+        else col("_profile_ssn_hash"))
+    .drop("_profile_ssn_hash")
     .withColumn("filing_date", to_date(col("filing_timestamp")))
     .withColumn("status", coalesce(upper(trim(col("filing_status"))), lit("SUBMITTED")))
     .withColumn("transaction_date", to_date(col("transaction_date")))

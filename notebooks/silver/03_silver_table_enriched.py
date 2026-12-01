@@ -118,7 +118,7 @@ df_validated = df_bronze \
         (col("event_timestamp") >= "2020-01-01") &
         (col("event_timestamp") <= current_timestamp())) \
     .withColumn("has_player_for_bet",
-        (col("event_type") != "BET_PLACED") | col("player_id").isNotNull())
+        (~col("event_type").isin("BET_PLACED", "BUY_IN", "CASH_OUT")) | col("player_id").isNotNull())
 
 # COMMAND ----------
 

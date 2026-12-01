@@ -23,9 +23,53 @@ COLUMNS = {
 }
 
 
+def _manifest() -> manifest.UseCase:
+    """Inline fixture manifest, independent of the shipped use-case YAMLs."""
+    return manifest.parse(
+        {
+            "id": "casino",
+            "title": "Casino Fixture",
+            "generators": [{"key": "slot_telemetry", "records": 100}],
+            "uploads": [{"source": "a.parquet", "target": "Files/output/a.parquet"}],
+            "notebooks": {
+                "bronze": ["notebooks/bronze/01_bronze_slot_telemetry.py"],
+                "silver": ["notebooks/silver/01_silver_slot_cleansed.py"],
+                "gold": ["notebooks/gold/01_gold_slot_performance.py"],
+            },
+            "gold_tables": [
+                "gold_slot_performance",
+                "gold_compliance_reporting",
+                "gold_financial_summary",
+            ],
+            "measures": [
+                {
+                    "name": "Net Win",
+                    "table": "gold_slot_performance",
+                    "expression": "SUM(gold_slot_performance[net_win])",
+                    "format": "$#,0",
+                },
+                {
+                    "name": "CTR Filed",
+                    "table": "gold_compliance_reporting",
+                    "expression": "SUM(gold_compliance_reporting[ctr_filed])",
+                },
+            ],
+            "dax_smoke": 'EVALUATE ROW("Net Win", [Net Win])',
+            "agent": {
+                "instructions": "You answer questions about a casino floor.",
+                "fewshots": [
+                    {"question": f"Question {i}?", "query": f"SELECT {i} FROM gold_slot_performance"}
+                    for i in range(3)
+                ],
+            },
+        },
+        "inline-casino",
+    )
+
+
 @pytest.fixture
 def files() -> dict[str, str]:
-    uc = manifest.load_by_id("casino")
+    uc = _manifest()
     return model.build_tmdl(uc, SQL, COLUMNS)
 
 
@@ -68,7 +112,7 @@ def test_measures(files) -> None:  # type: ignore[no-untyped-def]
 
 
 def test_relationships() -> None:
-    uc = manifest.load_by_id("casino")
+    uc = _manifest()
     uc.relationships = [
         manifest.Relationship(
             "gold_slot_performance", "machine_id", "gold_financial_summary", "total_volume"
@@ -80,7 +124,7 @@ def test_relationships() -> None:
 
 
 def test_missing_columns_raise() -> None:
-    uc = manifest.load_by_id("casino")
+    uc = _manifest()
     with pytest.raises(ValueError, match="gold_financial_summary"):
         model.build_tmdl(uc, SQL, {k: v for k, v in COLUMNS.items() if k != "gold_financial_summary"})
 

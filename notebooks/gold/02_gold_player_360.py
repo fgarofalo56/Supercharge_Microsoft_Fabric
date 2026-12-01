@@ -164,16 +164,18 @@ print(f"Players with slot activity: {df_slot_activity.count():,}")
 # Check if table games Silver exists
 if spark.catalog.tableExists("lh_silver.silver_table_enriched"):
     # Column mapping: silver_table_enriched carries the bronze-declared bet_amount
-    # (= buy-in) and win_amount (= paid back to the player). Session windows
-    # derive from event_timestamp since no explicit session columns exist.
+    # (= buy-in) and win_amount (= paid back to the player). hours_played comes from
+    # the generator's RATING_END events, which bronze preserves.
+    _tbl_cols = spark.table("lh_silver.silver_table_enriched").columns
+    _hours = (sum("hours_played").cast("decimal(10,2)") if "hours_played" in _tbl_cols
+              else lit(0).cast("decimal(10,2)"))
     df_table_activity = spark.table("lh_silver.silver_table_enriched") \
         .filter(col("player_id").isNotNull()) \
         .groupBy("player_id") \
         .agg(
             sum("bet_amount").alias("table_buy_in"),
             sum("win_amount").alias("table_cash_out"),
-            # bronze_table_games declares no hours column; hours are not available
-            lit(0).cast("decimal(10,2)").alias("table_hours_played"),
+            _hours.alias("table_hours_played"),
             countDistinct("table_id").alias("tables_played"),
             countDistinct(to_date("event_timestamp")).alias("table_visit_days"),
             min("event_timestamp").alias("first_table_play"),
