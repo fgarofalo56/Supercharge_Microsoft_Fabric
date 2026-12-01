@@ -187,6 +187,12 @@ Wave 1: items 1 and 2 run in parallel. Wave 2: items 3–8 run in parallel, max 
 - Owned files: `notebooks/bronze/0[1-6]_*.py`, `notebooks/bronze/5[0-8]_*.py`, `notebooks/bronze/0[78]_*.py`, `notebooks/bronze/1[238]_*.py`, `scripts/demo_deploy/__main__.py`, `tests/test_bronze_read_contract.py`, `tests/test_demo_deploy_cli.py`
 - Depends on: 4, 6, 7, 8 merged. Item 5 rework applies the same rule to 14–16 itself.
 
+### Item 11 — Fix-forward: casino data fidelity + richer casino model  [added 2026-12-01]
+- Why: item 3 found demo-visible gaps. The table-games generator emits `amount`, `drop_amount` and others, but not bronze 05's `bet_amount`/`win_amount`, so table money is null. Compliance `filing_status` is always null (the generator has `status`), so pending filings show 0. SAR `suspicious_activity_type`/`narrative` are never populated, so every SAR is flagged incomplete. Casino could also bind only 3 gold tables, because `tests/test_demo_deploy_{agent,model}.py` hardcode `casino.yaml` as their fixture.
+- Deliverable: bronze 04/05 map the real generator columns onto the declared contract. Silver 03/06 and gold 02/04 then show real values. Decouple the two toolkit tests from `casino.yaml` (inline fixture manifest). Casino binds its dims (`gold/00`) with relationships, plus gold 02/04 if they run.
+- Owned files: `notebooks/bronze/0[45]_*.py`, `notebooks/silver/0[36]_*.py`, `notebooks/gold/0[0-6]_*.py`, `scripts/demo_deploy/usecases/casino.yaml`, `tests/test_demo_deploy_agent.py`, `tests/test_demo_deploy_model.py`
+- Depends on: 3, 10.
+
 ### Item 9 — Docs, validation report, Demo Hub, capacity close-out
 - Owned files: `docs/use-cases/*.md`, `docs/demo-resources.md` (add a "Repo use-case demos" section linking the deploy command), `validation/use_case_deploy_report.md`, `CHANGELOG.md`; plus the out-of-repo, operator-side hub source `temp/demo-apps/fabric-demo-hub/**` (gitignored, never committed)
 - Depends on: 3–8
@@ -228,13 +234,14 @@ CI runs Python 3.11/3.12 on `ubuntu-latest`; locally it's Python 3.13. Unit and 
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | worktree-agent-ad28949365103ac36 | sonnet | orchestrator re-run: pytest 473 passed/1 skipped; ruff clean; mypy clean (11 files); `deploy casino --dry-run` OK. ff-merge 6c96338. Snyk not run (CLI unauthenticated). Live paths unverified until Wave 2 | 2026-12-01 |
 | 2 | merged | worktree-agent-acf95896691ac55fd | sonnet | orchestrator re-run after merge: pytest 625 passed / 25 xfailed / 11 xpassed / 3 errors. The 3 errors are pre-existing: `test_gx_local_integration` errors identically in the full suite at baseline 6c96338 (it skips when run alone). ruff clean. mypy shows the 73 pre-existing errors, none new. CLI spot-check of energy+media emits the canonical files. Merge a5de154 | 2026-12-01 |
-| 3 | in-progress | (agent worktree) | sonnet | dispatched after casino shakedown (bronze now in item 10) | 2026-12-01 |
+| 3 | merged (live pending) | worktree-agent-ac18b98cb273471bb | sonnet | Two-part names everywhere; overwrite; 6 silver bugs fixed (undefined/missing columns). Manifest uses gold 01/03/05. The placeholder TMDL is retired, replaced by a README (no references found). Orchestrator re-run: 679 passed / 6 xfailed / 3 pre-existing GX errors; metadata PASSED; md cells unchanged. Merge 1e2b8e0. Data-fidelity gaps → item 11 | 2026-12-01 |
 | 4 | merged (live pending) | worktree-agent-a52c29f1585399d8f | sonnet | static gates re-run by orchestrator (see item 8 row). Merge b03eeec | 2026-12-01 |
 | 5 | in-progress (rework) | worktree-agent-a37cc76b01cab385c (rejected), rework agent | sonnet | First pass passed the static gates, but it compact-rewrote all 9 notebooks (−6,899 lines; md cells 17–35 down to 5–7). Operator chose rework that preserves narrative (2026-12-01). The first-pass branch is kept as the schema/table-name reference | 2026-12-01 |
 | 6 | merged (live pending) | worktree-agent-a1f2b57ff11503fef | sonnet | static gates re-run by orchestrator (see item 8 row). Merge 9b6b63a | 2026-12-01 |
 | 7 | merged (live pending) | worktree-agent-a88f85678e0c88362 | sonnet | orchestrator re-run: contract 51 passed (4 ids real-pass); full suite 633 passed / 3 pre-existing GX errors; notebook metadata PASSED; no abfss; 4 dry-runs rc=0; no out-of-ownership files. Merge 86756fc. AC2–5 await live deploy | 2026-12-01 |
 | 8 | merged (live pending) | worktree-agent-a5a0140114d8987d8 | sonnet | orchestrator re-run after serial merges 4→6→8: contract 73 passed / 6 xfailed (NOAA/EPA/DOI only); full suite 655 passed / 3 pre-existing GX errors; notebook metadata PASSED; all manifests dry-run OK; abfss only in out-of-scope 19_variable_library_demo. Merge bc2202a | 2026-12-01 |
 | 9 | todo | | | | |
+| 11 | in-progress | (agent worktree) | sonnet | casino data fidelity + dims (see Item 11) | 2026-12-01 |
 | 10 | merged | worktree-agent-aea798ea7bf7c1e50 | sonnet | Read-then-cast added to bronze 01, 51–56 and 58; generate PYTHONPATH fixed; guard test added. Orchestrator re-run: 679 passed / 6 xfailed / 3 pre-existing GX errors; ruff and mypy clean; metadata PASSED; md cells kept (+1 each). Merge 1a8791b. Toolkit model/report/agent stages proven live on a scratch workspace: refresh Completed, DAX returns rows, report GET 200 with dataset==model, agent getDefinition round-trip | 2026-12-01 |
 
 ## Close-out checklist
