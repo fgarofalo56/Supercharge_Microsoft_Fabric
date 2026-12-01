@@ -1,0 +1,216 @@
+"""Direct Lake (on SQL) TMDL semantic model generation, refresh and DAX queries."""
+
+from __future__ import annotations
+
+import json
+import struct
+import time
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
+from . import fabric as f
+
+if TYPE_CHECKING:
+    from .manifest import UseCase
+
+Columns = dict[str, list[tuple[str, str]]]  # table -> [(column, sql data type)]
+ColumnFetcher = Callable[[], Columns]
+
+_INTS = {"bigint", "int", "smallint", "tinyint"}
+_DECS = {"decimal", "numeric", "money", "smallmoney"}
+_FLOATS = {"float", "real"}
+_DATES = {"date", "datetime", "datetime2", "smalldatetime", "datetimeoffset"}
+
+
+def tmdl_type(sql_type: str) -> str:
+    """Map an INFORMATION_SCHEMA DATA_TYPE to a TMDL dataType."""
+    t = sql_type.lower()
+    if t in _INTS:
+        return "int64"
+    if t in _DECS:
+        return "decimal"
+    if t in _FLOATS:
+        return "double"
+    if t == "bit":
+        return "boolean"
+    if t in _DATES:
+        return "dateTime"
+    return "string"
+
+
+def quote(name: str) -> str:
+    """TMDL object name, single-quoted when it has anything but word characters."""
+    if name.replace("_", "").isalnum():
+        return name
+    return "'" + name.replace("'", "''") + "'"
+
+
+def fetch_columns_sql(server: str, database: str, tables: list[str]) -> Columns:
+    """Read column schemas from the gold lakehouse SQL endpoint.
+
+    pyodbc is imported lazily: CI does not install it.
+    """
+    import pyodbc
+
+    tok = f.token(f.RES_SQL).encode("utf-16-le")
+    attrs = {1256: struct.pack("=i", len(tok)) + tok}  # SQL_COPT_SS_ACCESS_TOKEN
+    cn = pyodbc.connect(
+        f"Driver={{ODBC Driver 18 for SQL Server}};Server={server},1433;"
+        f"Database={database};Encrypt=yes;",
+        attrs_before=attrs,
+        autocommit=True,
+        timeout=60,
+    )
+    try:
+        cur = cn.cursor()
+        cur.execute(
+            "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS "
+            "WHERE TABLE_SCHEMA = 'dbo' ORDER BY TABLE_NAME, ORDINAL_POSITION"
+        )
+        wanted = set(tables)
+        out: Columns = {}
+        for table, column, dtype in cur.fetchall():
+            if table in wanted:
+                out.setdefault(table, []).append((column, dtype))
+        return out
+    finally:
+        cn.close()
+
+
+def count_rows_sql(server: str, database: str, tables: list[str]) -> dict[str, int]:
+    """COUNT(*) per gold table through the SQL endpoint (pyodbc imported lazily)."""
+    import pyodbc
+
+    tok = f.token(f.RES_SQL).encode("utf-16-le")
+    attrs = {1256: struct.pack("=i", len(tok)) + tok}
+    cn = pyodbc.connect(
+        f"Driver={{ODBC Driver 18 for SQL Server}};Server={server},1433;"
+        f"Database={database};Encrypt=yes;",
+        attrs_before=attrs,
+        timeout=60,
+    )
+    try:
+        out: dict[str, int] = {}
+        for t in tables:
+            row = cn.cursor().execute(f"SELECT COUNT_BIG(*) FROM dbo.[{t}]").fetchone()
+            out[t] = int(row[0]) if row else 0
+        return out
+    finally:
+        cn.close()
+
+
+def _table_tmdl(uc: UseCase, table: str, columns: list[tuple[str, str]]) -> str:
+    lines = [f"table {quote(table)}", ""]
+    for m in uc.measures:
+        if m.table == table:
+            lines += [
+                f"\tmeasure {quote(m.name)} = {m.expression}",
+                f"\t\tformatString: {m.format}",
+                "",
+            ]
+    for col, dtype in columns:
+        lines += [
+            f"\tcolumn {quote(col)}",
+            f"\t\tdataType: {tmdl_type(dtype)}",
+            "\t\tsummarizeBy: none",
+            f"\t\tsourceColumn: {col}",
+            "",
+        ]
+    lines += [
+        f"\tpartition {quote(table)} = entity",
+        "\t\tmode: directLake",
+        "\t\tsource",
+        f"\t\t\tentityName: {table}",
+        "\t\t\tschemaName: dbo",
+        "\t\t\texpressionSource: DatabaseQuery",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def build_tmdl(
+    uc: UseCase, sql_endpoint: dict[str, str], columns: Columns
+) -> dict[str, str]:
+    """Return ``{definition path: text}`` for the whole model."""
+    missing = [t for t in uc.gold_tables if not columns.get(t)]
+    if missing:
+        raise ValueError(f"no columns for gold tables (not built yet?): {missing}")
+    conn, sid = sql_endpoint["connectionString"], sql_endpoint["id"]
+    refs = "\n".join(f"ref table {quote(t)}" for t in uc.gold_tables)
+    files: dict[str, str] = {
+        "definition.pbism": json.dumps({"version": "4.0", "settings": {}}),
+        "definition/database.tmdl": "database\n\tcompatibilityLevel: 1604\n",
+        "definition/model.tmdl": (
+            "model Model\n\tculture: en-US\n"
+            "\tdefaultPowerBIDataSourceVersion: powerBI_V3\n"
+            "\tsourceQueryCulture: en-US\n\tdataAccessOptions\n"
+            "\t\tlegacyRedirects\n\t\treturnErrorValuesAsNull\n\n" + refs + "\n"
+        ),
+        "definition/expressions.tmdl": (
+            "expression DatabaseQuery =\n\t\tlet\n"
+            f'\t\t    database = Sql.Database("{conn}", "{sid}")\n'
+            "\t\tin\n\t\t    database\n"
+            "\tannotation PBI_IncludeFutureArtifacts = False\n"
+        ),
+    }
+    for table in uc.gold_tables:
+        files[f"definition/tables/{table}.tmdl"] = _table_tmdl(uc, table, columns[table])
+    if uc.relationships:
+        rel_lines = []
+        for r in uc.relationships:
+            rel_lines += [
+                f"relationship {r.from_table}_{r.from_column}_{r.to_table}",
+                f"\tfromColumn: {quote(r.from_table)}.{quote(r.from_column)}",
+                f"\ttoColumn: {quote(r.to_table)}.{quote(r.to_column)}",
+                "",
+            ]
+        files["definition/relationships.tmdl"] = "\n".join(rel_lines)
+    return files
+
+
+def model_definition(files: dict[str, str]) -> dict[str, Any]:
+    return {"parts": [f.part(path, text) for path, text in files.items()]}
+
+
+def deploy_model(
+    ws: str, uc: UseCase, sql_endpoint: dict[str, str], fetcher: ColumnFetcher
+) -> str:
+    files = build_tmdl(uc, sql_endpoint, fetcher())
+    return f.ensure_item(
+        ws,
+        model_name(uc),
+        "SemanticModel",
+        model_definition(files),
+        f"Direct Lake model for {uc.title}",
+    )
+
+
+def model_name(uc: UseCase) -> str:
+    return f"{uc.id}_model"
+
+
+def refresh_model(ws: str, model_id: str, timeout_s: int = 900) -> str:
+    """Full refresh (framing) and poll; returns the final status string."""
+    status, res = f.pbi("POST", f"groups/{ws}/datasets/{model_id}/refreshes", {"type": "full"})
+    if status not in (200, 202):
+        return f"SubmitFailed({status}: {res})"
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        time.sleep(10)
+        _, hist = f.pbi("GET", f"groups/{ws}/datasets/{model_id}/refreshes?$top=1")
+        values = hist.get("value", []) if isinstance(hist, dict) else []
+        if values and values[0].get("status") != "Unknown":
+            return str(values[0]["status"])
+    return "Timeout"
+
+
+def execute_dax(ws: str, model_id: str, query: str) -> list[dict[str, Any]]:
+    """Run a DAX query via executeQueries; returns the rows of the first table."""
+    status, res = f.pbi(
+        "POST",
+        f"groups/{ws}/datasets/{model_id}/executeQueries",
+        {"queries": [{"query": query}], "serializerSettings": {"includeNulls": True}},
+    )
+    if status != 200:
+        raise RuntimeError(f"DAX failed: {status} {res}")
+    return list(res["results"][0]["tables"][0]["rows"])

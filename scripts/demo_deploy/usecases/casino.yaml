@@ -1,0 +1,73 @@
+# Casino core POC. Plausible first draft; item 3 corrects it against the fixed notebooks.
+id: casino
+title: Casino Floor Analytics
+description: Slot floor performance, financial flows and compliance for a casino.
+generators:
+  - {key: slot_telemetry, records: 200000, flag: --slots}
+  - {key: table_games, records: 50000, flag: --tables}
+  - {key: player_profile, records: 10000, flag: --players}
+  - {key: financial_txn, records: 50000, flag: --financial}
+  - {key: security_events, records: 25000, flag: --security}
+  - {key: compliance_filings, records: 10000, flag: --compliance}
+uploads:
+  - {source: bronze_slot_telemetry.parquet, target: Files/output/bronze_slot_telemetry.parquet}
+  - {source: bronze_table_games.parquet, target: Files/output/bronze_table_games.parquet}
+  - {source: bronze_player_profile.parquet, target: Files/output/bronze_player_profile.parquet}
+  - {source: bronze_financial_txn.parquet, target: Files/output/bronze_financial_txn.parquet}
+  - {source: bronze_security_events.parquet, target: Files/output/bronze_security_events.parquet}
+  - {source: bronze_compliance_filings.parquet, target: Files/output/bronze_compliance_filings.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/01_bronze_slot_telemetry.py
+    - notebooks/bronze/02_bronze_player_profile.py
+    - notebooks/bronze/03_bronze_financial_txn.py
+    - notebooks/bronze/04_bronze_compliance.py
+    - notebooks/bronze/05_bronze_table_games.py
+    - notebooks/bronze/06_bronze_security_events.py
+  silver:
+    - notebooks/silver/01_silver_slot_cleansed.py
+    - notebooks/silver/02_silver_player_master.py
+    - notebooks/silver/03_silver_table_enriched.py
+    - notebooks/silver/04_silver_financial_reconciled.py
+    - notebooks/silver/05_silver_security_enriched.py
+    - notebooks/silver/06_silver_compliance_validated.py
+  gold:
+    - notebooks/gold/01_gold_slot_performance.py
+    - notebooks/gold/03_gold_compliance_reporting.py
+    - notebooks/gold/05_gold_financial_summary.py
+gold_tables:
+  - gold_slot_performance
+  - gold_compliance_reporting
+  - gold_financial_summary
+measures:
+  - {name: Total Coin In, table: gold_slot_performance, expression: "SUM(gold_slot_performance[total_coin_in])", format: "$#,0"}
+  - {name: Net Win, table: gold_slot_performance, expression: "SUM(gold_slot_performance[net_win])", format: "$#,0"}
+  - {name: Jackpot Payouts, table: gold_slot_performance, expression: "SUM(gold_slot_performance[jackpot_payouts])", format: "$#,0"}
+  - {name: CTR Filed, table: gold_compliance_reporting, expression: "SUM(gold_compliance_reporting[ctr_filed])", format: "#,0"}
+visual:
+  category_table: gold_slot_performance
+  category_column: zone
+  value_measure: Net Win
+  table_columns: [machine_id, zone, business_date]
+dax_smoke: >-
+  EVALUATE ROW("Total Coin In", [Total Coin In], "Net Win", [Net Win])
+agent:
+  instructions: >-
+    You answer questions about a casino floor using the gold lakehouse tables:
+    slot performance (coin in, coin out, net win, hold, jackpots by machine, zone
+    and day), compliance reporting (CTR, SAR, W-2G filings) and financial summary.
+    CTR threshold is $10,000; W-2G thresholds are $1,200 slots, $600 keno, $5,000 poker.
+    Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: What is the total net win by zone?
+      query: >-
+        SELECT zone, SUM(net_win) AS net_win FROM gold_slot_performance
+        GROUP BY zone ORDER BY net_win DESC
+    - question: Which 10 machines had the highest coin in?
+      query: >-
+        SELECT TOP 10 machine_id, SUM(total_coin_in) AS coin_in
+        FROM gold_slot_performance GROUP BY machine_id ORDER BY coin_in DESC
+    - question: How many jackpots were paid and for how much?
+      query: >-
+        SELECT SUM(jackpot_count) AS jackpots, SUM(jackpot_payouts) AS payouts
+        FROM gold_slot_performance

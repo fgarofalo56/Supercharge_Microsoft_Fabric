@@ -1,0 +1,262 @@
+"""CLI: ``python -m scripts.demo_deploy deploy|validate|list``."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from . import agent as agent_mod
+from . import fabric as f
+from . import model as model_mod
+from . import onelake, pipeline, report
+from .convert import Lakehouse, notebook_definition
+from .manifest import REPO_ROOT, ManifestError, UseCase, list_ids, load_by_id
+
+LAYERS = ("bronze", "silver", "gold")
+SCRATCH = REPO_ROOT / "temp" / "demo-deploy"
+ENV_TENANT = "DEMO_TENANT_ID"
+ENV_CAPACITY = "DEMO_CAPACITY_ID"
+ENV_SALT = "FABRIC_POC_HASH_SALT"
+HEADERS = ["use case", "pipeline", "gold rows", "model refresh", "DAX", "report", "agent"]
+
+
+def _out(path_dir: Path) -> Path:
+    return path_dir / "output"
+
+
+def generate_commands(uc: UseCase) -> list[list[str]]:
+    """Local generator invocations (one per manifest generator)."""
+    out = str(_out(SCRATCH / uc.id))
+    cmds = []
+    for g in uc.generators:
+        base = [sys.executable, "data_generation/generate.py", "--output", out]
+        if g.flag:
+            cmds.append([*base, g.flag, str(g.records)])
+        else:
+            cmds.append([*base, "--dataset", g.key, "--records", str(g.records)])
+    return cmds
+
+
+def notebook_name(layer: str, path: str) -> str:
+    """Notebook display name: the file stem (repo stems already carry the layer)."""
+    stem = Path(path).stem
+    return stem if layer in stem else f"{layer}_{stem}"
+
+
+def plan(uc: UseCase) -> list[str]:
+    steps = [f"use case: {uc.id} ({uc.title})", f"workspace: {uc.workspace_name}"]
+    steps += ["generate: python " + " ".join(c[1:]) for c in generate_commands(uc)]
+    steps.append("ensure lakehouses: lh_bronze, lh_silver, lh_gold")
+    steps += [f"upload {u.source} -> lh_bronze/{u.target}" for u in uc.uploads]
+    for layer in LAYERS:
+        steps += [f"notebook [{layer}]: {p}" for p in uc.notebooks[layer]]
+    steps.append(f"pipeline: {uc.id}_pipeline (bronze -> silver -> gold), run and wait")
+    steps.append("refresh SQL endpoint metadata (lh_gold)")
+    steps.append(f"model: {model_mod.model_name(uc)} tables={uc.gold_tables}")
+    steps.append("model refresh + DAX smoke query")
+    steps.append(f"report: {report.report_name(uc)}")
+    steps.append(f"agent: {agent_mod.agent_name(uc)} (published)")
+    return steps
+
+
+def _require_env(*names: str) -> dict[str, str]:
+    missing = [n for n in names if not os.environ.get(n)]
+    if missing:
+        raise SystemExit(f"error: set environment variable(s): {', '.join(missing)}")
+    return {n: os.environ[n] for n in names}
+
+
+def _generate(uc: UseCase) -> Path:
+    out = _out(SCRATCH / uc.id)
+    out.mkdir(parents=True, exist_ok=True)
+    for cmd in generate_commands(uc):
+        subprocess.run(cmd, check=True, cwd=REPO_ROOT, env=dict(os.environ))
+    return out
+
+
+def deploy(uc: UseCase, dry_run: bool = False) -> int:
+    if dry_run:
+        print("DRY RUN - no Azure or subprocess calls will be made")
+        for i, step in enumerate(plan(uc), 1):
+            print(f"{i:2d}. {step}")
+        return 0
+
+    env = _require_env(ENV_SALT, ENV_CAPACITY)
+    out_dir = _generate(uc)
+
+    ws = f.ensure_workspace(uc.workspace_name, env[ENV_CAPACITY])
+    lh = {layer: f.ensure_lakehouse(ws, f"lh_{layer}") for layer in LAYERS}
+    for u in uc.uploads:
+        n = onelake.upload_file(ws, lh["bronze"], out_dir / u.source, u.target)
+        print(f"  uploaded {u.source} ({n:,} bytes)")
+
+    lakehouses = {
+        layer: Lakehouse(lh[layer], f"lh_{layer}", ws) for layer in LAYERS
+    }
+    known = {
+        "bronze": [lakehouses["bronze"]],
+        "silver": [lakehouses["bronze"], lakehouses["silver"]],
+        "gold": [lakehouses[x] for x in LAYERS],
+    }
+    ordered: list[tuple[str, str, str]] = []
+    for layer in LAYERS:
+        for rel in uc.notebooks[layer]:
+            name = notebook_name(layer, rel)
+            text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+            definition = notebook_definition(text, lakehouses[layer], known[layer])
+            nb_id = f.ensure_item(ws, name, "Notebook", definition)
+            ordered.append((layer, name, nb_id))
+
+    content = pipeline.build_pipeline(ws, ordered)
+    pl_name = f"{uc.id}_pipeline"
+    pl_id = f.ensure_item(
+        ws, pl_name, "DataPipeline", pipeline.pipeline_definition(content)
+    )
+    job = f.run_job(ws, pl_id, "Pipeline")
+    doc = f.wait_job(ws, pl_id, job)
+    print(f"  pipeline: {doc.get('status')}")
+    if doc.get("status") != "Completed":
+        for act in f.pipeline_activity_runs(ws, job):
+            print(f"    {act.get('activityName')}: {act.get('status')}")
+        return 1
+
+    sql = f.lakehouse_sql_endpoint(ws, lh["gold"])
+    f.refresh_sql_metadata(ws, sql["id"])
+    fetch = lambda: model_mod.fetch_columns_sql(  # noqa: E731
+        sql["connectionString"], "lh_gold", uc.gold_tables
+    )
+    columns = fetch()
+    model_id = model_mod.deploy_model(ws, uc, sql, lambda: columns)
+    print(f"  model refresh: {model_mod.refresh_model(ws, model_id)}")
+    rows = model_mod.execute_dax(ws, model_id, uc.dax_smoke)
+    print(f"  DAX smoke rows: {len(rows)}")
+    report.deploy_report(ws, uc, model_id)
+    agent_mod.deploy_agent(ws, uc, lh["gold"], "lh_gold", columns)
+    print(f"deployed {uc.id}")
+    return 0
+
+
+def validate_one(uc: UseCase) -> list[str]:
+    """One result row; every cell is 'OK ...' or a failure description."""
+    row = [uc.id] + ["-"] * (len(HEADERS) - 1)
+    ws = f.find_workspace(uc.workspace_name)
+    if not ws:
+        row[1] = "no workspace"
+        return row
+
+    def attempt(idx: int, fn) -> None:  # type: ignore[no-untyped-def]
+        try:
+            row[idx] = fn()
+        except Exception as exc:
+            row[idx] = f"FAIL {type(exc).__name__}: {str(exc)[:60]}"
+
+    def pipeline_cell() -> str:
+        pl = f.find(ws, f"{uc.id}_pipeline", "DataPipeline")
+        if not pl:
+            return "FAIL missing"
+        _, _, res = f.call("GET", f"workspaces/{ws}/items/{pl}/jobs/instances")
+        runs = res.get("value", []) if isinstance(res, dict) else []
+        status = runs[0]["status"] if runs else "never run"
+        return "OK Completed" if status == "Completed" else f"FAIL {status}"
+
+    def rows_cell() -> str:
+        gold = f.find(ws, "lh_gold", "Lakehouse")
+        if not gold:
+            return "FAIL no lh_gold"
+        sql = f.lakehouse_sql_endpoint(ws, gold)
+        counts = model_mod.count_rows_sql(
+            sql["connectionString"], "lh_gold", uc.gold_tables
+        )
+        empty = [t for t, n in counts.items() if n <= 0]
+        return f"FAIL empty: {empty}" if empty else f"OK {sum(counts.values()):,}"
+
+    model_id = f.find(ws, model_mod.model_name(uc), "SemanticModel")
+
+    def refresh_cell() -> str:
+        if not model_id:
+            return "FAIL no model"
+        _, hist = f.pbi("GET", f"groups/{ws}/datasets/{model_id}/refreshes?$top=1")
+        values = hist.get("value", []) if isinstance(hist, dict) else []
+        status = values[0]["status"] if values else "never refreshed"
+        return "OK Completed" if status == "Completed" else f"FAIL {status}"
+
+    def dax_cell() -> str:
+        if not model_id:
+            return "FAIL no model"
+        n = len(model_mod.execute_dax(ws, model_id, uc.dax_smoke))
+        return f"OK {n} rows" if n >= 1 else "FAIL 0 rows"
+
+    def report_cell() -> str:
+        rid = f.find(ws, report.report_name(uc), "Report")
+        if not rid:
+            return "FAIL missing"
+        status, doc = f.pbi("GET", f"groups/{ws}/reports/{rid}")
+        if status != 200:
+            return f"FAIL HTTP {status}"
+        if model_id and doc.get("datasetId") != model_id:
+            return "FAIL dataset mismatch"
+        return "OK"
+
+    def agent_cell() -> str:
+        aid = f.find(ws, agent_mod.agent_name(uc), "DataAgent")
+        if not aid:
+            return "FAIL missing"
+        selected = set(agent_mod.get_selected_tables(ws, aid))
+        missing = set(uc.gold_tables) - selected
+        return f"FAIL unselected: {sorted(missing)}" if missing else "OK"
+
+    attempt(1, pipeline_cell)
+    attempt(2, rows_cell)
+    attempt(3, refresh_cell)
+    attempt(4, dax_cell)
+    attempt(5, report_cell)
+    attempt(6, agent_cell)
+    return row
+
+
+def format_table(rows: list[list[str]]) -> str:
+    widths = [max(len(r[i]) for r in [HEADERS, *rows]) for i in range(len(HEADERS))]
+
+    def line(cells: list[str]) -> str:
+        return "| " + " | ".join(c.ljust(w) for c, w in zip(cells, widths, strict=True)) + " |"
+
+    sep = "|" + "|".join("-" * (w + 2) for w in widths) + "|"
+    return "\n".join([line(HEADERS), sep, *[line(r) for r in rows]])
+
+
+def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
+    p = argparse.ArgumentParser(prog="python -m scripts.demo_deploy")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    d = sub.add_parser("deploy", help="deploy a use case as a Fabric demo")
+    d.add_argument("use_case")
+    d.add_argument("--dry-run", action="store_true", help="print the plan only")
+    v = sub.add_parser("validate", help="print the validation table")
+    v.add_argument("use_case", nargs="?")
+    v.add_argument("--all", action="store_true")
+    sub.add_parser("list", help="list known use cases")
+    args = p.parse_args(argv)
+
+    try:
+        if args.cmd == "list":
+            print("\n".join(list_ids()))
+            return 0
+        if args.cmd == "deploy":
+            return deploy(load_by_id(args.use_case), args.dry_run)
+        ids = list_ids() if args.all else ([args.use_case] if args.use_case else [])
+        if not ids:
+            p.error("validate needs a use case id or --all")
+        rows = [validate_one(load_by_id(i)) for i in ids]
+        print(format_table(rows))
+        return 0 if all(c.startswith("OK") for r in rows for c in r[1:]) else 1
+    except ManifestError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
