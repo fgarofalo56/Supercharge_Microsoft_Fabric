@@ -32,6 +32,36 @@ python -m scripts.demo_deploy validate casino           # or: validate --all
 
 `validate` prints: use case | pipeline | gold rows | model refresh | DAX | report | agent.
 
+## Local notebook run (no Fabric)
+
+```bash
+FABRIC_POC_HASH_SALT=local python -m scripts.demo_deploy local-run financial-fraud-detection
+python -m scripts.demo_deploy local-run <id> [--count 2000] [--keep] [--only bronze|silver|gold]
+```
+
+Generates a small dataset on the host (`--count` records per generator key, into
+`temp/demo-deploy-local/<id>/output`), then runs the manifest's bronze -> silver ->
+gold notebooks inside a pinned container (Spark 3.5.3 + Delta 3.2.1 + Python 3.11,
+the Fabric runtime 1.3 equivalent; `local/Dockerfile`) and checks every
+`gold_tables` entry is non-empty. It stops at the first failing cell and prints the
+notebook, cell index, the first 15 lines of the cell and the traceback. This catches
+Spark-only bugs (unresolved or duplicate columns, shadowed builtins, Delta ZORDER
+rules) in about 30-60 seconds instead of a 15-25 minute F64 cycle.
+
+- Prerequisite: Docker. No Java or pyspark on the host. The first run builds the
+  image (~1-2 GB download, a few minutes); it is tagged
+  `demo-deploy-local:<hash of Dockerfile>` and rebuilt only when the Dockerfile
+  changes. Delta jars are baked in and the container runs with `--network none`.
+- The repo is mounted read-only; lakehouses live in `temp/demo-deploy-local/<id>/lakehouses`
+  and are deleted after the run unless `--keep`. `--only <layer>` re-runs one layer on
+  top of a previous `--keep` run (Delta tables on disk are re-registered).
+- Fidelity: each notebook runs with its layer lakehouse as default database, cwd and
+  Hadoop working dir (so `Files/...`/`Tables/...` resolve), default table format Delta.
+  `notebookutils`/`mssparkutils` are stubs (`fs`, `notebook.exit`/`getArgument` returning
+  defaults, `runtime.context`; `credentials` raises "not available locally"). `%pip` and
+  other magics are skipped with a warning. Not modelled: V-Order, Fabric-only Spark
+  configs, OneLake/ABFS paths, Fabric AI functions.
+
 ## Manifests
 
 One YAML per use case in `usecases/`, documented in `usecases/_schema.yaml` and
