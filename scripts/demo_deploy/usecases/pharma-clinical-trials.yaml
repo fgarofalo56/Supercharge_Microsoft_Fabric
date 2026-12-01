@@ -1,0 +1,66 @@
+# Pharma clinical trials demo. Synthetic subjects, adverse events and visits only.
+id: pharma-clinical-trials
+title: Pharma Clinical Trials
+description: Trial enrollment, site performance and adverse-event safety signals from synthetic SDTM-style data.
+generators:
+  - {key: pharma, records: 1000}
+uploads:
+  - {source: bronze_pharma_subjects.parquet, target: Files/output/bronze_pharma_subjects.parquet}
+  - {source: bronze_pharma_adverse_events.parquet, target: Files/output/bronze_pharma_adverse_events.parquet}
+  - {source: bronze_pharma_visits.parquet, target: Files/output/bronze_pharma_visits.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/57_pharma_trials.py
+  silver:
+    - notebooks/silver/57_pharma_validated.py
+  gold:
+    - notebooks/gold/57_pharma_outcomes.py
+gold_tables:
+  - gold_pharma_enrollment_study_summary
+  - gold_pharma_enrollment_site_ranking
+  - gold_pharma_safety_signals
+  - gold_pharma_safety_sae_compliance
+measures:
+  - {name: Total Subjects, table: gold_pharma_enrollment_study_summary, expression: "SUM(gold_pharma_enrollment_study_summary[total_subjects])", format: "#,0"}
+  - {name: Dropout Rate, table: gold_pharma_enrollment_study_summary, expression: "DIVIDE(SUM(gold_pharma_enrollment_study_summary[withdrawn]), SUM(gold_pharma_enrollment_study_summary[total_subjects]))", format: "0.0%"}
+  - {name: Adverse Events, table: gold_pharma_safety_signals, expression: "SUM(gold_pharma_safety_signals[ae_count])", format: "#,0"}
+  - {name: Serious Adverse Events, table: gold_pharma_safety_signals, expression: "SUM(gold_pharma_safety_signals[sae_count])", format: "#,0"}
+relationships:
+  - {from_table: gold_pharma_enrollment_site_ranking, from_column: study_id, to_table: gold_pharma_enrollment_study_summary, to_column: study_id}
+  - {from_table: gold_pharma_safety_signals, from_column: study_id, to_table: gold_pharma_enrollment_study_summary, to_column: study_id}
+  - {from_table: gold_pharma_safety_sae_compliance, from_column: study_id, to_table: gold_pharma_enrollment_study_summary, to_column: study_id}
+visual:
+  category_table: gold_pharma_enrollment_study_summary
+  category_column: therapeutic_area
+  value_measure: Total Subjects
+  table_columns: [study_id, phase, therapeutic_area, total_subjects, dropout_rate]
+dax_smoke: >-
+  EVALUATE ROW("Subjects", [Total Subjects], "Dropout Rate", [Dropout Rate], "Adverse Events", [Adverse Events])
+agent:
+  instructions: >-
+    You answer questions about synthetic clinical trials using the gold lakehouse tables:
+    gold_pharma_enrollment_study_summary (per study: phase, therapeutic area, subjects by
+    status, screen failure and dropout rates), gold_pharma_enrollment_site_ranking (per
+    study and site: enrollment, retention and visit compliance, composite score),
+    gold_pharma_safety_signals (per study and MedDRA preferred term: AE and serious AE
+    counts, drug-related counts, PRR and signal_flag) and gold_pharma_safety_sae_compliance
+    (per study: serious and fatal AEs). Subject status values are screened, enrolled,
+    completed and withdrawn. All data is synthetic and subjects are identified only by
+    study ids. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: Which 10 adverse event terms are most common across all studies?
+      query: >-
+        SELECT TOP 10 meddra_pt, SUM(ae_count) AS ae_count, SUM(sae_count) AS serious
+        FROM gold_pharma_safety_signals GROUP BY meddra_pt ORDER BY ae_count DESC
+    - question: Which studies have the highest dropout rate?
+      query: >-
+        SELECT TOP 10 study_id, phase, therapeutic_area, total_subjects, dropout_rate
+        FROM gold_pharma_enrollment_study_summary ORDER BY dropout_rate DESC
+    - question: Which safety signals were flagged and in which studies?
+      query: >-
+        SELECT TOP 20 study_id, meddra_pt, ae_count, prr FROM gold_pharma_safety_signals
+        WHERE signal_flag = 1 ORDER BY prr DESC
+    - question: Which studies reported the most serious adverse events?
+      query: >-
+        SELECT TOP 10 study_id, total_saes, fatal_saes FROM gold_pharma_safety_sae_compliance
+        ORDER BY total_saes DESC

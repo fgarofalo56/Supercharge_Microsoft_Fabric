@@ -62,8 +62,8 @@ def _get_arg(name: str, default=None):
 
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
-source_table = "lh_bronze.dbo.bronze_healthcare_admissions"
-target_table = "lh_silver.dbo.silver_healthcare_encounters"
+source_table = "lh_bronze.bronze_healthcare_admissions"
+target_table = "lh_silver.silver_healthcare_encounters"
 
 print(f"Processing batch: {batch_id}")
 print(f"Source: {source_table}")
@@ -165,7 +165,11 @@ df_readmit = df_clean \
             (col("days_since_last_discharge") <= 30) &
             (col("days_since_last_discharge") >= 0),
             lit(1)
-        ).otherwise(lit(0))) \
+        )
+        # Synthetic MRNs are mostly unique per encounter, so also honour the
+        # source system's own readmission indicator.
+        .when(col("readmit_flag") == 1, lit(1))
+        .otherwise(lit(0))) \
     .drop("prev_discharge_dt")
 
 # COMMAND ----------
@@ -221,21 +225,11 @@ final_columns = [
 df_final = df_silver.select([col(c) for c in final_columns if c in df_silver.columns])
 
 try:
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_final.alias("source"),
-            "target.encounter_id = source.encounter_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("admit_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (deduplicated above).
+    df_final.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     print(f"Wrote to {target_table} ({spark.table(target_table).count():,} total)")
 except Exception as e:

@@ -523,23 +523,12 @@ try:
 
     df_final = df_silver.select([col(c) for c in final_columns if c in df_silver.columns])
 
-    # Write to Silver layer using Delta MERGE (incremental upsert)
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_final.alias("source"),
-            "target.encounter_id = source.encounter_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_final.write \
-            .format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .partitionBy("encounter_date") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (deduplicated above).
+    df_final.write \
+        .format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     silver_count = spark.table(target_table).count()
     print(f"Written/merged records to {target_table} (total: {silver_count:,})")

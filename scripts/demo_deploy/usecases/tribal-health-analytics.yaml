@@ -1,0 +1,62 @@
+# Tribal health demo. Synthetic data only; patient ids are hashed in silver (HIPAA-style masking).
+id: tribal-health-analytics
+title: Tribal Health Analytics
+description: Population health, patient 360 and community KPIs from synthetic tribal healthcare encounters.
+generators:
+  - {key: tribal_health, records: 5000}
+uploads:
+  - {source: bronze_tribal_health_encounters.parquet, target: Files/output/bronze_tribal_health_encounters.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/07_bronze_tribal_health.py
+  silver:
+    - notebooks/silver/07_silver_tribal_health.py
+  gold:
+    - notebooks/gold/07_gold_tribal_health_360.py
+gold_tables:
+  - gold_tribal_community_kpis
+  - gold_tribal_population_health
+  - gold_tribal_patient_360
+measures:
+  - {name: Total Patients, table: gold_tribal_community_kpis, expression: "SUM(gold_tribal_community_kpis[total_patients])", format: "#,0"}
+  - {name: Total Encounters, table: gold_tribal_community_kpis, expression: "SUM(gold_tribal_community_kpis[total_encounters])", format: "#,0"}
+  - {name: Diabetes Prevalence Pct, table: gold_tribal_community_kpis, expression: "DIVIDE(SUMX(gold_tribal_community_kpis, gold_tribal_community_kpis[diabetes_prevalence_pct] * gold_tribal_community_kpis[total_patients]), SUM(gold_tribal_community_kpis[total_patients]))", format: "0.0"}
+  - {name: Telehealth Encounters, table: gold_tribal_population_health, expression: "SUM(gold_tribal_population_health[telehealth_encounters])", format: "#,0"}
+relationships:
+  - {from_table: gold_tribal_population_health, from_column: area_office_std, to_table: gold_tribal_community_kpis, to_column: area_office_std}
+  - {from_table: gold_tribal_patient_360, from_column: primary_area_office, to_table: gold_tribal_community_kpis, to_column: area_office_std}
+visual:
+  category_table: gold_tribal_community_kpis
+  category_column: area_office_std
+  value_measure: Total Encounters
+  table_columns: [area_office_std, total_patients, total_encounters, diabetes_prevalence_pct, telehealth_rate_pct]
+dax_smoke: >-
+  EVALUATE ROW("Patients", [Total Patients], "Encounters", [Total Encounters], "Diabetes Prevalence", [Diabetes Prevalence Pct])
+agent:
+  instructions: >-
+    You answer questions about synthetic tribal community health using the gold lakehouse
+    tables: gold_tribal_community_kpis (one row per IHS area office: patients, encounters,
+    chronic disease prevalence, ED, telehealth, referral and uninsured rates),
+    gold_tribal_population_health (per service unit: diabetes, behavioral health, ED,
+    immunization, substance use and telehealth rates) and gold_tribal_patient_360 (one row
+    per hashed patient: encounter counts by type, chronic conditions, care complexity).
+    Patients are identified only by a hash; never try to re-identify anyone. Rates ending
+    in _pct or _rate are percentages (0-100). All data is synthetic. Prefer aggregates,
+    state the period used, and never fabricate data.
+  fewshots:
+    - question: Which area offices have the highest diabetes prevalence?
+      query: >-
+        SELECT area_office_std, diabetes_prevalence_pct, total_patients
+        FROM gold_tribal_community_kpis ORDER BY diabetes_prevalence_pct DESC
+    - question: Which 10 service units have the highest emergency department visit rate?
+      query: >-
+        SELECT TOP 10 service_unit_std, area_office_std, ed_visit_rate
+        FROM gold_tribal_population_health ORDER BY ed_visit_rate DESC
+    - question: How many patients fall into each care complexity level?
+      query: >-
+        SELECT care_complexity, COUNT(*) AS patients FROM gold_tribal_patient_360
+        GROUP BY care_complexity ORDER BY patients DESC
+    - question: What is the telehealth rate and uninsured rate by area office?
+      query: >-
+        SELECT area_office_std, telehealth_rate_pct, uninsured_rate_pct
+        FROM gold_tribal_community_kpis ORDER BY telehealth_rate_pct DESC
