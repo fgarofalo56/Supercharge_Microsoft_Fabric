@@ -1,0 +1,60 @@
+# Federal justice analytics (DOJ): crime statistics, federal sentencing and drug enforcement.
+# Shares the DOJ notebooks with antitrust-analytics; this model binds the non-antitrust gold tables.
+id: federal-justice-analytics
+title: Federal Justice Analytics
+description: DOJ crime incidents, federal sentencing patterns and DEA drug enforcement.
+generators:
+  - {key: doj, records: 2000}
+uploads:
+  - {source: bronze_doj_crime_stats.parquet, target: Files/output/bronze_doj_crime_stats.parquet}
+  - {source: bronze_doj_federal_cases.parquet, target: Files/output/bronze_doj_federal_cases.parquet}
+  - {source: bronze_doj_antitrust.parquet, target: Files/output/bronze_doj_antitrust.parquet}
+  - {source: bronze_doj_drug_enforcement.parquet, target: Files/output/bronze_doj_drug_enforcement.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/18_bronze_doj.py
+  silver:
+    - notebooks/silver/18_silver_doj.py
+  gold:
+    - notebooks/gold/19_gold_doj_analytics.py
+gold_tables:
+  - gold_doj_crime_trends
+  - gold_doj_sentencing_analytics
+  - gold_doj_drug_enforcement
+measures:
+  - {name: Total Incidents, table: gold_doj_crime_trends, expression: "SUM(gold_doj_crime_trends[total_incidents])", format: "#,0"}
+  - {name: Total Arrests, table: gold_doj_crime_trends, expression: "SUM(gold_doj_crime_trends[total_arrests])", format: "#,0"}
+  - {name: Sentenced Cases, table: gold_doj_sentencing_analytics, expression: "SUM(gold_doj_sentencing_analytics[total_cases])", format: "#,0"}
+  - {name: Drug Street Value, table: gold_doj_drug_enforcement, expression: "SUM(gold_doj_drug_enforcement[total_street_value])", format: "$#,0"}
+visual:
+  category_table: gold_doj_crime_trends
+  category_column: state_code
+  value_measure: Total Incidents
+  table_columns: [state_code, offense_category, total_incidents]
+dax_smoke: >-
+  EVALUATE ROW("Total Incidents", [Total Incidents], "Sentenced Cases", [Sentenced Cases], "Drug Street Value", [Drug Street Value])
+agent:
+  instructions: >-
+    You answer questions about federal justice data using the gold lakehouse tables:
+    gold_doj_crime_trends (FBI NIBRS-style incidents by state, offense category and year, with
+    clearance and arrest rates), gold_doj_sentencing_analytics (federal sentencing by district court,
+    offense category and fiscal year, including guideline compliance and plea rates) and
+    gold_doj_drug_enforcement (DEA seizures by region, drug type and fiscal year). Rates are percentages.
+    The data is synthetic. Prefer aggregates, state the year used, and never fabricate data.
+  fewshots:
+    - question: Which 10 states have the most reported incidents?
+      query: >-
+        SELECT TOP 10 state_code, SUM(total_incidents) AS incidents
+        FROM gold_doj_crime_trends GROUP BY state_code ORDER BY incidents DESC
+    - question: What is the average clearance rate by offense category?
+      query: >-
+        SELECT offense_category, AVG(clearance_rate) AS avg_clearance_rate
+        FROM gold_doj_crime_trends GROUP BY offense_category ORDER BY avg_clearance_rate DESC
+    - question: Which district courts have the longest average federal sentences?
+      query: >-
+        SELECT TOP 10 district_court, AVG(avg_sentence_months) AS avg_sentence_months, SUM(total_cases) AS cases
+        FROM gold_doj_sentencing_analytics GROUP BY district_court ORDER BY avg_sentence_months DESC
+    - question: What is the total street value of drugs seized by drug type?
+      query: >-
+        SELECT drug_type, SUM(total_street_value) AS street_value, SUM(total_quantity_kg) AS kg
+        FROM gold_doj_drug_enforcement GROUP BY drug_type ORDER BY street_value DESC
