@@ -7,6 +7,16 @@ type: feature
 
 > Leveraging Microsoft Fabric to unify EPA air quality monitoring, toxic release tracking, enforcement compliance, and greenhouse gas reporting into a single analytical platform for environmental risk assessment and regulatory intelligence.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy environmental-compliance-analytics
+    python -m scripts.demo_deploy validate environmental-compliance-analytics
+    python -m scripts.demo_deploy local-run environmental-compliance-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Environmental Compliance Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_epa_air_quality_index`, `gold_epa_facility_risk`, `gold_epa_water_compliance`, `gold_epa_environmental_scorecard`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary
@@ -301,7 +311,7 @@ df_facility_risk = (
 
 df_facility_risk.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).saveAsTable("lh_gold.gold_epa_facility_risk_scores")
+).saveAsTable("lh_gold.gold_epa_facility_risk")
 
 critical = df_facility_risk.filter(F.col("risk_category") == "CRITICAL").count()
 print(f"Critical-risk facilities: {critical}")
@@ -326,9 +336,9 @@ print(f"Critical-risk facilities: {critical}")
 | Silver | `silver_epa_echo_compliance` | ECHO Bronze | Standardized multi-program compliance records |
 | Silver | `silver_epa_sdwis_violations` | SDWIS Bronze | Validated water system violation records |
 | Silver | `silver_epa_ghgrp_normalized` | GHGRP Bronze | Emissions normalized by industry sector |
-| Gold | `gold_epa_aqi_daily_summary` | AQI Silver | Daily AQI summaries by county with trends |
+| Gold | `gold_epa_air_quality_index` | AQI Silver | Daily AQI summaries by county with trends |
 | Gold | `gold_epa_tri_facility_trends` | TRI Silver | Multi-year facility release trends with risk tiers |
-| Gold | `gold_epa_facility_risk_scores` | ECHO Silver | Composite compliance risk scores 0–100 |
+| Gold | `gold_epa_facility_risk` | ECHO Silver | Composite compliance risk scores 0–100 |
 | Gold | `gold_epa_emissions_intensity` | GHGRP Silver | Emissions intensity by sector and facility |
 | Gold | `gold_epa_environmental_justice` | All Silver | Environmental burden index by census tract |
 
@@ -358,12 +368,12 @@ print(f"Critical-risk facilities: {critical}")
 
 | Page | Visual Type | Data | Purpose |
 |------|-------------|------|---------|
-| Air Quality Overview | Azure Map with heat layer | `gold_epa_aqi_daily_summary` | Geographic AQI distribution with color-coded severity |
-| Air Quality Trends | Line chart + slicer | `gold_epa_aqi_daily_summary` | Multi-year AQI trends by county with pollutant filter |
+| Air Quality Overview | Azure Map with heat layer | `gold_epa_air_quality_index` | Geographic AQI distribution with color-coded severity |
+| Air Quality Trends | Line chart + slicer | `gold_epa_air_quality_index` | Multi-year AQI trends by county with pollutant filter |
 | TRI Facility Dashboard | Scatter plot (bubble) | `gold_epa_tri_facility_trends` | Release volume vs. chemical count by risk tier |
 | TRI Chemical Trends | Stacked area chart | `gold_epa_tri_facility_trends` | Annual release trends by media type (air/water/land) |
-| Compliance Risk Map | Filled map with drill-through | `gold_epa_facility_risk_scores` | Facility risk scores by state with drill-through to detail |
-| Compliance Scorecard | KPI cards + table | `gold_epa_facility_risk_scores` | Summary metrics: critical/high/moderate counts |
+| Compliance Risk Map | Filled map with drill-through | `gold_epa_facility_risk` | Facility risk scores by state with drill-through to detail |
+| Compliance Scorecard | KPI cards + table | `gold_epa_facility_risk` | Summary metrics: critical/high/moderate counts |
 | Emissions Intensity | Clustered bar chart | `gold_epa_emissions_intensity` | Sector benchmarking of emissions per unit output |
 | Environmental Justice | Choropleth map | `gold_epa_environmental_justice` | Census tract environmental burden index overlay |
 
@@ -374,11 +384,11 @@ print(f"Critical-risk facilities: {critical}")
 Weighted Avg AQI =
 VAR _Total =
     SUMX(
-        gold_epa_aqi_daily_summary,
-        gold_epa_aqi_daily_summary[aqi_value]
+        gold_epa_air_quality_index,
+        gold_epa_air_quality_index[aqi_value]
         * RELATED(dim_county[population])
     )
-VAR _Pop = SUMX(gold_epa_aqi_daily_summary, RELATED(dim_county[population]))
+VAR _Pop = SUMX(gold_epa_air_quality_index, RELATED(dim_county[population]))
 RETURN
     DIVIDE(_Total, _Pop, BLANK())
 ```
@@ -388,10 +398,10 @@ RETURN
 SNC Rate =
 VAR _SNC =
     CALCULATE(
-        COUNTROWS(gold_epa_facility_risk_scores),
-        gold_epa_facility_risk_scores[high_priority_count] > 0
+        COUNTROWS(gold_epa_facility_risk),
+        gold_epa_facility_risk[high_priority_count] > 0
     )
-VAR _Total = COUNTROWS(gold_epa_facility_risk_scores)
+VAR _Total = COUNTROWS(gold_epa_facility_risk)
 RETURN
     DIVIDE(_SNC, _Total, 0)
 ```
@@ -494,10 +504,10 @@ SELECT
     j.sentence_months,
     j.fine_amount,
     post_compliance.composite_risk_score AS post_prosecution_risk
-FROM gold_epa_facility_risk_scores e
+FROM gold_epa_facility_risk e
 JOIN gold_doj_criminal_cases j
     ON e.registry_id = j.epa_registry_id
-LEFT JOIN gold_epa_facility_risk_scores post_compliance
+LEFT JOIN gold_epa_facility_risk post_compliance
     ON e.registry_id = post_compliance.registry_id
     AND post_compliance.assessment_year = YEAR(j.disposition_date) + 1
 WHERE j.division = 'ENRD'  -- Environment and Natural Resources Division

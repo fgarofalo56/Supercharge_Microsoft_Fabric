@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Every use case is deployable as a working Fabric demo (`scripts/demo_deploy`): generators wired, notebook chains fixed, Direct Lake model + report + Data Agent per use case, local Spark harness, CI contract guards. Each `docs/use-cases/*.md` page gains a "Deploy this demo" block; dead notebook links and renamed gold table references corrected.
 - `docs/field-questions.md` — §6.7 rewritten as "Where are the public SLA and compliance documents, and how do we raise a request with Microsoft?": links the public SLA for Online Services, how-to-read-an-SLA guidance, per-component SLA note, compliance offerings + Service Trust Portal + Trust Center, and the Azure support-request process. No longer recommends specific non-public items to request.
 - `docs/field-questions.md` — new §6 "Fabric Disaster Recovery — Enterprise DR Strategy for a Regional Outage": field Q&A covering all six customer concerns (conflicting guidance, post-failover state, customer recovery responsibilities, DR testing feasibility, failback, cost-vs-risk) plus a "what to confirm with Microsoft in writing" list. Australia East context; cross-links the DR authoritative-answers doc and both runbooks. Version → 1.1.0.
 - `docs/features/whats-new.md` — rolling "What's New in Microsoft Fabric" release tracker (Sept/Aug/Jul 2026 highlights), grounded in Microsoft Learn, with per-feature GA/preview status and links to where this repo already covers each capability. Registered in the Feature Catalog nav.
