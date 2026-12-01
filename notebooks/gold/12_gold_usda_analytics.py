@@ -290,19 +290,10 @@ try:
             "_gold_timestamp", "_batch_id"
         )
 
-    if spark.catalog.tableExists(TARGET_CROP_SUMMARY):
-        deltaTable = DeltaTable.forName(spark, TARGET_CROP_SUMMARY)
-        deltaTable.alias("target").merge(
-            df_crop_summary.alias("source"),
-            "target.commodity = source.commodity AND target.year = source.year AND target.state_name = source.state_name AND target.agg_level_desc = source.agg_level_desc"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_crop_summary.write.format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_CROP_SUMMARY)
+    df_crop_summary.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_CROP_SUMMARY)
 
     print(f"Merged {spark.table(TARGET_CROP_SUMMARY).count():,} records into {TARGET_CROP_SUMMARY}")
 except Exception as e:
@@ -460,20 +451,11 @@ df_state_agriculture = df_state_base.alias("b") \
     .withColumn("_batch_id", lit(batch_id))
 
 try:
-    if spark.catalog.tableExists(TARGET_STATE_AGRICULTURE):
-        deltaTable = DeltaTable.forName(spark, TARGET_STATE_AGRICULTURE)
-        deltaTable.alias("target").merge(
-            df_state_agriculture.alias("source"),
-            "target.state_name = source.state_name AND target.state_fips = source.state_fips AND target.year = source.year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_state_agriculture.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_STATE_AGRICULTURE)
+    df_state_agriculture.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_STATE_AGRICULTURE)
 
     print(f"Merged {df_state_agriculture.count():,} records into {TARGET_STATE_AGRICULTURE}")
 except Exception as e:
@@ -668,19 +650,10 @@ df_food_safety_dashboard = df_recall_trends \
     )
 
 try:
-    if spark.catalog.tableExists(TARGET_FOOD_SAFETY_DASHBOARD):
-        deltaTable = DeltaTable.forName(spark, TARGET_FOOD_SAFETY_DASHBOARD)
-        deltaTable.alias("target").merge(
-            df_food_safety_dashboard.alias("source"),
-            "target.recall_year = source.recall_year AND target.recall_quarter = source.recall_quarter AND target.recall_class = source.recall_class AND target.product_type = source.product_type"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_food_safety_dashboard.write.format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_FOOD_SAFETY_DASHBOARD)
+    df_food_safety_dashboard.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_FOOD_SAFETY_DASHBOARD)
 
     print(f"Merged {df_food_safety_dashboard.count():,} records into {TARGET_FOOD_SAFETY_DASHBOARD}")
 except Exception as e:
@@ -812,19 +785,10 @@ df_executive_summary = df_annual_crop.alias("c") \
     .withColumn("_batch_id", lit(batch_id))
 
 try:
-    if spark.catalog.tableExists(TARGET_EXECUTIVE_SUMMARY):
-        deltaTable = DeltaTable.forName(spark, TARGET_EXECUTIVE_SUMMARY)
-        deltaTable.alias("target").merge(
-            df_executive_summary.alias("source"),
-            "target.year = source.year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_executive_summary.write.format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_EXECUTIVE_SUMMARY)
+    df_executive_summary.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_EXECUTIVE_SUMMARY)
 
     print(f"Merged {df_executive_summary.count():,} records into {TARGET_EXECUTIVE_SUMMARY}")
 except Exception as e:

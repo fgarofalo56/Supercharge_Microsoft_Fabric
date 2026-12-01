@@ -159,6 +159,10 @@ CRIME_SEVERITY_MAP = {
     "FRAUD": "MEDIUM",
     "DRUG_OFFENSE": "MEDIUM",
     "OTHER": "LOW",
+    # generator (NIBRS group A) categories
+    "PERSONS": "HIGH",
+    "PROPERTY": "MEDIUM",
+    "SOCIETY": "LOW",
 }
 
 crime_severity_expr = create_map([lit(x) for pair in CRIME_SEVERITY_MAP.items() for x in pair])
@@ -222,16 +226,20 @@ print("  incident_date -> DateType")
 df_crime_validated = df_crime_typed \
     .withColumn("offense_code_clean", trim(col("offense_code"))) \
     .withColumn("offense_code_valid",
-        col("offense_code_clean").isin(VALID_NIBRS_CODES)) \
-    .withColumn("state_clean", upper(trim(col("state")))) \
+        col("offense_code_clean").rlike(r"^\d{2,3}[A-Z]?$")) \
+    .withColumn("state_clean", upper(trim(col("state_code")))) \
     .withColumn("state_valid",
         col("state_clean").isin(VALID_STATES)) \
-    .withColumn("clearance_status_clean", upper(trim(col("clearance_status")))) \
+    .withColumn("clearance_status_clean",
+        when(upper(trim(col("clearance_status"))) == "CLEARED BY ARREST", lit("CLEARED_ARREST"))
+        .when(upper(trim(col("clearance_status"))) == "EXCEPTIONALLY CLEARED", lit("CLEARED_EXCEPTIONAL"))
+        .when(upper(trim(col("clearance_status"))) == "NOT CLEARED", lit("NOT_CLEARED"))
+        .otherwise(upper(trim(col("clearance_status"))))) \
     .withColumn("clearance_status_valid",
         col("clearance_status_clean").isin(VALID_CLEARANCE_STATUS))
 
 invalid_offense = df_crime_validated.filter(~col("offense_code_valid") & col("offense_code").isNotNull()).count()
-invalid_state = df_crime_validated.filter(~col("state_valid") & col("state").isNotNull()).count()
+invalid_state = df_crime_validated.filter(~col("state_valid") & col("state_code").isNotNull()).count()
 invalid_clearance = df_crime_validated.filter(~col("clearance_status_valid") & col("clearance_status").isNotNull()).count()
 
 print("Crime Stats Validation:")
@@ -271,6 +279,9 @@ df_crime_derived = df_crime_deduped \
             col("clearance_status_clean") == "CLEARED_ARREST",
             lit(True)
         ).otherwise(lit(False)).cast("boolean")
+    ) \
+    .withColumn("case_cleared",
+        col("clearance_status_clean").isin("CLEARED_ARREST", "CLEARED_EXCEPTIONAL")
     ) \
     .withColumn("crime_severity",
         coalesce(
@@ -331,16 +342,17 @@ try:
 
     crime_columns = [
         # Identifiers
-        "incident_id", "agency_id",
+        "incident_id", "ori_code", "agency_name", "agency_type",
         # Location
-        "state_clean", "state_valid", "county", "city",
+        "state_code", "state_clean", "state_valid", "location_type", "population_group",
         # Offense details
-        "offense_code_clean", "offense_code_valid", "offense_category", "crime_severity",
+        "offense_code_clean", "offense_code_valid", "offense_category", "offense_description",
+        "crime_severity", "weapon_involved", "arrest_made",
         "incident_date", "reporting_year",
         # Participants
         "victim_count", "offender_count", "victim_offender_ratio",
         # Resolution
-        "clearance_status_clean", "clearance_status_valid", "arrest_rate",
+        "clearance_status_clean", "clearance_status_valid", "case_cleared", "arrest_rate",
         # Quality & metadata
         "_dq_score", "_dq_flags", "_silver_timestamp", "_batch_id",
     ]
@@ -350,22 +362,12 @@ try:
     )
 
     # Write to Silver layer using Delta MERGE (incremental upsert)
-    if spark.catalog.tableExists(TARGET_CRIME_STATS):
-        deltaTable = DeltaTable.forName(spark, TARGET_CRIME_STATS)
-        deltaTable.alias("target").merge(
-            df_crime_out.alias("source"),
-            "target.incident_id = source.incident_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_crime_out.write \
-            .format("delta") \
-            .mode("overwrite") \
-            .partitionBy("reporting_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_CRIME_STATS)
+    df_crime_out.write \
+        .format("delta") \
+        .mode("overwrite") \
+        .partitionBy("reporting_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_CRIME_STATS)
 
     crime_silver_count = spark.table(TARGET_CRIME_STATS).count()
     print(f"Written/merged records to {TARGET_CRIME_STATS} (total: {crime_silver_count:,})")
@@ -403,18 +405,18 @@ df_federal_bronze.printSchema()
 df_federal_typed = df_federal_bronze \
     .withColumn("sentence_months",
         col("sentence_months").cast(IntegerType())) \
-    .withColumn("guideline_min_months",
-        col("guideline_min_months").cast(IntegerType())) \
-    .withColumn("guideline_max_months",
-        col("guideline_max_months").cast(IntegerType())) \
+    .withColumn("guideline_range_min_months",
+        col("guideline_range_min_months").cast(IntegerType())) \
+    .withColumn("guideline_range_max_months",
+        col("guideline_range_max_months").cast(IntegerType())) \
     .withColumn("fine_amount",
         coalesce(col("fine_amount"), lit(0)).cast(DecimalType(18, 2))) \
     .withColumn("restitution_amount",
         coalesce(col("restitution_amount"), lit(0)).cast(DecimalType(18, 2))) \
     .withColumn("filing_date",
         to_date(col("filing_date"))) \
-    .withColumn("disposition_date",
-        to_date(col("disposition_date")))
+    .withColumn("sentencing_date",
+        to_date(col("sentencing_date")))
 
 print("Type casting applied to Federal Cases data")
 
@@ -426,17 +428,19 @@ print("Type casting applied to Federal Cases data")
 # COMMAND ----------
 
 df_federal_validated = df_federal_typed \
-    .withColumn("district_clean", upper(trim(col("district")))) \
+    .withColumn("district_clean", upper(trim(col("district_court")))) \
     .withColumn("district_valid",
-        col("district_clean").isin(FEDERAL_DISTRICTS)) \
+        (col("district_clean").isNotNull() & (col("district_clean") != ""))) \
     .withColumn("guideline_range_valid",
-        col("guideline_max_months").isNotNull() &
-        col("guideline_min_months").isNotNull() &
-        (col("guideline_max_months") >= col("guideline_min_months"))) \
+        col("guideline_range_max_months").isNotNull() &
+        col("guideline_range_min_months").isNotNull() &
+        (col("guideline_range_max_months") >= col("guideline_range_min_months"))) \
+    .withColumn("district_court", col("district_clean")) \
+    .withColumn("substantial_assistance", col("departure_type") == "Substantial Assistance") \
     .withColumn("sentence_valid",
         col("sentence_months").isNotNull() & (col("sentence_months") >= 0))
 
-invalid_district = df_federal_validated.filter(~col("district_valid") & col("district").isNotNull()).count()
+invalid_district = df_federal_validated.filter(~col("district_valid") & col("district_court").isNotNull()).count()
 invalid_guidelines = df_federal_validated.filter(~col("guideline_range_valid")).count()
 
 print("Federal Cases Validation:")
@@ -454,26 +458,26 @@ df_federal_derived = df_federal_validated \
     .withColumn("guideline_midpoint",
         when(
             col("guideline_range_valid"),
-            (col("guideline_min_months") + col("guideline_max_months")) / 2
+            (col("guideline_range_min_months") + col("guideline_range_max_months")) / 2
         ).otherwise(lit(None).cast(DecimalType(18, 2)))
     ) \
     .withColumn("within_guidelines",
         when(
             col("guideline_range_valid") & col("sentence_valid"),
-            (col("sentence_months") >= col("guideline_min_months")) &
-            (col("sentence_months") <= col("guideline_max_months"))
+            (col("sentence_months") >= col("guideline_range_min_months")) &
+            (col("sentence_months") <= col("guideline_range_max_months"))
         ).otherwise(lit(None)).cast("boolean")
     ) \
     .withColumn("above_guidelines",
         when(
             col("guideline_range_valid") & col("sentence_valid"),
-            col("sentence_months") > col("guideline_max_months")
+            col("sentence_months") > col("guideline_range_max_months")
         ).otherwise(lit(False)).cast("boolean")
     ) \
     .withColumn("below_guidelines",
         when(
             col("guideline_range_valid") & col("sentence_valid"),
-            col("sentence_months") < col("guideline_min_months")
+            col("sentence_months") < col("guideline_range_min_months")
         ).otherwise(lit(False)).cast("boolean")
     ) \
     .withColumn("departure_rate",
@@ -549,12 +553,13 @@ df_federal_silver = df_federal_dq \
 
 federal_columns = [
     # Identifiers
-    "case_id", "defendant_id", "district_clean", "district_valid",
+    "case_id", "district_court", "district_clean", "district_valid", "circuit",
     # Case details
-    "offense_type", "filing_date", "disposition_date", "filing_year",
+    "primary_offense", "offense_category", "filing_date", "sentencing_date", "filing_year", "fiscal_year",
+    "departure_type", "substantial_assistance", "plea_type", "trial_outcome",
     # Sentencing
     "sentence_months", "sentence_valid",
-    "guideline_min_months", "guideline_max_months", "guideline_midpoint", "guideline_range_valid",
+    "guideline_range_min_months", "guideline_range_max_months", "guideline_midpoint", "guideline_range_valid",
     "within_guidelines", "above_guidelines", "below_guidelines", "departure_rate",
     "fine_amount", "restitution_amount",
     # Quality & metadata
@@ -566,22 +571,12 @@ df_federal_out = df_federal_silver.select(
 )
 
 # Write to Silver layer using Delta MERGE
-if spark.catalog.tableExists(TARGET_FEDERAL_CASES):
-    deltaTable = DeltaTable.forName(spark, TARGET_FEDERAL_CASES)
-    deltaTable.alias("target").merge(
-        df_federal_out.alias("source"),
-        "target.case_id = source.case_id"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_federal_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("filing_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_FEDERAL_CASES)
+df_federal_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("filing_year") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_FEDERAL_CASES)
 
 federal_silver_count = spark.table(TARGET_FEDERAL_CASES).count()
 print(f"Written/merged records to {TARGET_FEDERAL_CASES} (total: {federal_silver_count:,})")
@@ -614,10 +609,10 @@ df_antitrust_bronze.printSchema()
 # COMMAND ----------
 
 df_antitrust_typed = df_antitrust_bronze \
-    .withColumn("transaction_value",
-        coalesce(col("transaction_value"), lit(0)).cast(DecimalType(18, 2))) \
-    .withColumn("penalty_amount",
-        coalesce(col("penalty_amount"), lit(0)).cast(DecimalType(18, 2))) \
+    .withColumn("transaction_value_usd",
+        coalesce(col("transaction_value_usd"), lit(0)).cast(DecimalType(18, 2))) \
+    .withColumn("penalty_amount_usd",
+        coalesce(col("penalty_amount_usd"), lit(0)).cast(DecimalType(18, 2))) \
     .withColumn("hhi_pre_merger",
         col("hhi_pre_merger").cast(IntegerType())) \
     .withColumn("hhi_post_merger",
@@ -697,7 +692,7 @@ df_antitrust_dq = df_antitrust_deduped \
         (
             when(col("hhi_calculation_valid") == True, lit(25)).otherwise(lit(0)) +
             when(col("naics_sector_valid") == True, lit(25)).otherwise(lit(0)) +
-            when(col("transaction_value").isNotNull() & (col("transaction_value") >= 0), lit(25)).otherwise(lit(0)) +
+            when(col("transaction_value_usd").isNotNull() & (col("transaction_value_usd") >= 0), lit(25)).otherwise(lit(0)) +
             when(col("filing_date").isNotNull(), lit(25)).otherwise(lit(0))
         )
     ) \
@@ -706,7 +701,7 @@ df_antitrust_dq = df_antitrust_deduped \
             array(
                 when(col("hhi_calculation_valid") == False, lit("INVALID_HHI_CALCULATION")),
                 when(col("naics_sector_valid") == False, lit("INVALID_NAICS_SECTOR")),
-                when(col("transaction_value").isNull() | (col("transaction_value") < 0), lit("INVALID_TRANSACTION_VALUE")),
+                when(col("transaction_value_usd").isNull() | (col("transaction_value_usd") < 0), lit("INVALID_TRANSACTION_VALUE")),
                 when(col("filing_date").isNull(), lit("MISSING_FILING_DATE"))
             )
         )
@@ -732,9 +727,11 @@ antitrust_columns = [
     # Industry
     "industry_sector", "naics_sector_clean", "naics_sector_valid",
     # Financial
-    "transaction_value", "penalty_amount",
+    "transaction_value_usd", "penalty_amount_usd", "affected_commerce_usd",
     # Case details
-    "case_type", "case_status",
+    "case_type", "case_status", "industry_name", "doj_action", "cartel_type",
+    "acquiring_party", "target_party", "defendant_count", "hsr_filing_flag", "second_request_flag",
+    "resolution_date", "fiscal_year",
     # Quality & metadata
     "_dq_score", "_dq_flags", "_silver_timestamp", "_batch_id",
 ]
@@ -744,22 +741,12 @@ df_antitrust_out = df_antitrust_silver.select(
 )
 
 # Write to Silver layer using Delta MERGE
-if spark.catalog.tableExists(TARGET_ANTITRUST):
-    deltaTable = DeltaTable.forName(spark, TARGET_ANTITRUST)
-    deltaTable.alias("target").merge(
-        df_antitrust_out.alias("source"),
-        "target.case_id = source.case_id"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_antitrust_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("filing_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_ANTITRUST)
+df_antitrust_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("filing_year") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_ANTITRUST)
 
 antitrust_silver_count = spark.table(TARGET_ANTITRUST).count()
 print(f"Written/merged records to {TARGET_ANTITRUST} (total: {antitrust_silver_count:,})")
@@ -794,8 +781,8 @@ df_drug_bronze.printSchema()
 df_drug_typed = df_drug_bronze \
     .withColumn("quantity_kg",
         col("quantity_kg").cast(DecimalType(18, 4))) \
-    .withColumn("street_value",
-        col("street_value").cast(DecimalType(18, 4))) \
+    .withColumn("estimated_street_value_usd",
+        col("estimated_street_value_usd").cast(DecimalType(18, 4))) \
     .withColumn("seizure_date",
         to_date(col("seizure_date"))) \
     .withColumn("seizure_year",
@@ -808,7 +795,7 @@ df_drug_typed = df_drug_bronze \
     .withColumn("quarter_valid",
         col("quarter").isNotNull() &
         (col("quarter") >= 1) & (col("quarter") <= 4)) \
-    .withColumn("state_clean", upper(trim(col("state")))) \
+    .withColumn("state_clean", upper(trim(col("state_code")))) \
     .withColumn("state_valid",
         col("state_clean").isin(VALID_STATES))
 
@@ -825,13 +812,13 @@ df_drug_derived = df_drug_typed \
     .withColumn("street_value_per_kg",
         when(
             col("quantity_kg").isNotNull() & (col("quantity_kg") > 0),
-            round(col("street_value") / col("quantity_kg"), 2)
+            round(col("estimated_street_value_usd") / col("quantity_kg"), 2)
         ).otherwise(lit(None).cast(DecimalType(18, 2)))
     ) \
     .withColumn("quantity_valid",
         col("quantity_kg").isNotNull() & (col("quantity_kg") > 0)) \
     .withColumn("street_value_valid",
-        col("street_value").isNotNull() & (col("street_value") >= 0))
+        col("estimated_street_value_usd").isNotNull() & (col("estimated_street_value_usd") >= 0))
 
 # Flag outliers (simplified approach - values > 10x median would be flagged in production)
 df_drug_derived = df_drug_derived \
@@ -905,14 +892,14 @@ df_drug_silver = df_drug_dq \
 
 drug_columns = [
     # Identifiers
-    "seizure_id", "agency_id",
+    "seizure_id", "operation_name",
     # Location & timing
-    "state_clean", "state_valid", "seizure_date", "seizure_year", "quarter", "quarter_valid",
+    "dea_region", "state_code", "state_clean", "state_valid", "fiscal_year", "seizure_date", "seizure_year", "quarter", "quarter_valid",
     # Drug details
-    "drug_type", "drug_schedule_clean", "drug_schedule_valid",
+    "drug_type", "seizure_type", "arrests_count", "drug_schedule_clean", "drug_schedule_valid",
     "quantity_kg", "quantity_valid",
     # Financial
-    "street_value", "street_value_valid", "street_value_per_kg", "street_value_outlier",
+    "estimated_street_value_usd", "street_value_valid", "street_value_per_kg", "street_value_outlier",
     # Quality & metadata
     "_dq_score", "_dq_flags", "_silver_timestamp", "_batch_id",
 ]
@@ -922,22 +909,12 @@ df_drug_out = df_drug_silver.select(
 )
 
 # Write to Silver layer using Delta MERGE
-if spark.catalog.tableExists(TARGET_DRUG_ENFORCEMENT):
-    deltaTable = DeltaTable.forName(spark, TARGET_DRUG_ENFORCEMENT)
-    deltaTable.alias("target").merge(
-        df_drug_out.alias("source"),
-        "target.seizure_id = source.seizure_id"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_drug_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("seizure_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_DRUG_ENFORCEMENT)
+df_drug_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("seizure_year") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_DRUG_ENFORCEMENT)
 
 drug_silver_count = spark.table(TARGET_DRUG_ENFORCEMENT).count()
 print(f"Written/merged records to {TARGET_DRUG_ENFORCEMENT} (total: {drug_silver_count:,})")
@@ -1037,7 +1014,7 @@ spark.sql(f"""
         ROUND(AVG(_dq_score), 2) as avg_quality_score,
         COUNT(CASE WHEN street_value_outlier = true THEN 1 END) as value_outliers,
         ROUND(SUM(quantity_kg), 2) as total_kg_seized,
-        ROUND(SUM(street_value), 2) as total_street_value
+        ROUND(SUM(estimated_street_value_usd), 2) as total_street_value
     FROM {TARGET_DRUG_ENFORCEMENT}
 """).show(truncate=False)
 

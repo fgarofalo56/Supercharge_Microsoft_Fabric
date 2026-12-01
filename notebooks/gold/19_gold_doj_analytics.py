@@ -93,10 +93,10 @@ from pyspark.sql.window import Window
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source tables (Silver)
-SOURCE_CRIME_STATS = "lh_silver.silver_doj_crime_statistics"
-SOURCE_FEDERAL_SENTENCING = "lh_silver.silver_doj_federal_sentencing"
-SOURCE_ANTITRUST = "lh_silver.silver_doj_antitrust_cases"
-SOURCE_DRUG_SEIZURES = "lh_silver.silver_doj_drug_seizures"
+SOURCE_CRIME_STATS = "lh_silver.silver_doj_crime_stats"
+SOURCE_FEDERAL_SENTENCING = "lh_silver.silver_doj_federal_cases"
+SOURCE_ANTITRUST = "lh_silver.silver_doj_antitrust"
+SOURCE_DRUG_SEIZURES = "lh_silver.silver_doj_drug_enforcement"
 
 # Target tables (Gold)
 TARGET_CRIME_TRENDS = "lh_gold.gold_doj_crime_trends"
@@ -159,8 +159,8 @@ df_crime_agg = df_crime \
         avg(coalesce(col("offender_count"), lit(1))).alias("avg_offenders_per_incident"),
 
         # Severity indicators
-        sum(when(col("severity_level") == "Felony", 1).otherwise(0)).alias("felony_incidents"),
-        sum(when(col("severity_level") == "Misdemeanor", 1).otherwise(0)).alias("misdemeanor_incidents"),
+        sum(when(col("crime_severity").isin("CRITICAL", "HIGH"), 1).otherwise(0)).alias("high_severity_incidents"),
+        sum(when(col("crime_severity").isin("MEDIUM", "LOW"), 1).otherwise(0)).alias("lower_severity_incidents"),
     )
 
 # COMMAND ----------
@@ -188,9 +188,9 @@ df_crime_trends = df_crime_agg \
             round(col("firearm_incidents") / col("total_incidents") * 100, 2))
         .otherwise(lit(0.0))
     ) \
-    .withColumn("felony_rate",
+    .withColumn("high_severity_rate",
         when(col("total_incidents") > 0,
-            round(col("felony_incidents") / col("total_incidents") * 100, 2))
+            round(col("high_severity_incidents") / col("total_incidents") * 100, 2))
         .otherwise(lit(0.0))
     ) \
     .withColumn("prev_year_incidents",
@@ -237,20 +237,11 @@ df_crime_flagged = df_crime_trends \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_CRIME_TRENDS):
-        deltaTable = DeltaTable.forName(spark, TARGET_CRIME_TRENDS)
-        deltaTable.alias("target").merge(
-            df_crime_flagged.alias("source"),
-            "target.state_code = source.state_code AND target.offense_category = source.offense_category AND target.reporting_year = source.reporting_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_crime_flagged.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("reporting_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_CRIME_TRENDS)
+    df_crime_flagged.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("reporting_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_CRIME_TRENDS)
 
     print(f"Merged {spark.table(TARGET_CRIME_TRENDS).count():,} records into {TARGET_CRIME_TRENDS}")
 except Exception as e:
@@ -294,8 +285,8 @@ df_sentencing_agg = df_sentencing \
         count(when(col("substantial_assistance") == True, True)).alias("substantial_assistance_count"),
 
         # Financial penalties
-        avg(when(col("fine_amount_usd") > 0, col("fine_amount_usd"))).alias("avg_fine_amount"),
-        avg(when(col("restitution_amount_usd") > 0, col("restitution_amount_usd"))).alias("avg_restitution"),
+        avg(when(col("fine_amount") > 0, col("fine_amount"))).alias("avg_fine_amount"),
+        avg(when(col("restitution_amount") > 0, col("restitution_amount"))).alias("avg_restitution"),
 
         # Case resolution
         count(when(col("plea_type") == "Guilty Plea", True)).alias("guilty_plea_count"),
@@ -356,20 +347,11 @@ df_sentencing_analytics = df_sentencing_agg \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_SENTENCING_ANALYTICS):
-        deltaTable = DeltaTable.forName(spark, TARGET_SENTENCING_ANALYTICS)
-        deltaTable.alias("target").merge(
-            df_sentencing_analytics.alias("source"),
-            "target.district_court = source.district_court AND target.offense_category = source.offense_category AND target.fiscal_year = source.fiscal_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_sentencing_analytics.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("fiscal_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_SENTENCING_ANALYTICS)
+    df_sentencing_analytics.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("fiscal_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_SENTENCING_ANALYTICS)
 
     print(f"Merged {spark.table(TARGET_SENTENCING_ANALYTICS).count():,} records into {TARGET_SENTENCING_ANALYTICS}")
 except Exception as e:
@@ -399,8 +381,8 @@ df_antitrust_agg = df_antitrust \
         count(when(col("case_type") == "Civil", True)).alias("civil_cases"),
 
         # Merger outcomes
-        count(when(col("merger_outcome").isin("Challenged", "Blocked"), True)).alias("challenged_blocked_count"),
-        count(when(col("merger_outcome") == "Consent Decree", True)).alias("consent_decree_count"),
+        count(when(col("doj_action").isin("Challenged", "Blocked"), True)).alias("challenged_blocked_count"),
+        count(when(col("doj_action") == "Consent Decree", True)).alias("consent_decree_count"),
 
         # Market concentration
         avg(when(col("hhi_delta").isNotNull(), col("hhi_delta"))).alias("avg_hhi_delta"),
@@ -412,7 +394,7 @@ df_antitrust_agg = df_antitrust \
         sum(coalesce(col("penalty_amount_usd"), lit(0))).alias("total_penalties"),
 
         # Investigation intensity
-        count(when(col("second_request_issued") == True, True)).alias("second_request_count"),
+        count(when(col("second_request_flag") == True, True)).alias("second_request_count"),
 
         # Cartel types
         count(when(col("cartel_type") == "Price-fixing", True)).alias("price_fixing_cases"),
@@ -473,20 +455,11 @@ df_antitrust_metrics = df_antitrust_agg \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_ANTITRUST_METRICS):
-        deltaTable = DeltaTable.forName(spark, TARGET_ANTITRUST_METRICS)
-        deltaTable.alias("target").merge(
-            df_antitrust_metrics.alias("source"),
-            "target.industry_sector = source.industry_sector AND target.industry_name = source.industry_name AND target.fiscal_year = source.fiscal_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_antitrust_metrics.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("fiscal_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_ANTITRUST_METRICS)
+    df_antitrust_metrics.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("fiscal_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_ANTITRUST_METRICS)
 
     print(f"Merged {spark.table(TARGET_ANTITRUST_METRICS).count():,} records into {TARGET_ANTITRUST_METRICS}")
 except Exception as e:
@@ -522,9 +495,9 @@ df_drug_agg = df_drug \
         sum(coalesce(col("arrests_count"), lit(0))).alias("total_arrests"),
 
         # Seizure methods
-        count(when(col("seizure_method") == "Land", True)).alias("land_seizures"),
-        count(when(col("seizure_method") == "Maritime", True)).alias("maritime_seizures"),
-        count(when(col("seizure_method") == "Air", True)).alias("air_seizures"),
+        count(when(col("seizure_type") == "Land", True)).alias("land_seizures"),
+        count(when(col("seizure_type") == "Maritime", True)).alias("maritime_seizures"),
+        count(when(col("seizure_type") == "Air", True)).alias("air_seizures"),
     )
 
 # COMMAND ----------
@@ -583,20 +556,11 @@ df_drug_enforcement = df_drug_agg \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_DRUG_ENFORCEMENT):
-        deltaTable = DeltaTable.forName(spark, TARGET_DRUG_ENFORCEMENT)
-        deltaTable.alias("target").merge(
-            df_drug_enforcement.alias("source"),
-            "target.dea_region = source.dea_region AND target.drug_type = source.drug_type AND target.fiscal_year = source.fiscal_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_drug_enforcement.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("fiscal_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_DRUG_ENFORCEMENT)
+    df_drug_enforcement.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("fiscal_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_DRUG_ENFORCEMENT)
 
     print(f"Merged {spark.table(TARGET_DRUG_ENFORCEMENT).count():,} records into {TARGET_DRUG_ENFORCEMENT}")
 except Exception as e:

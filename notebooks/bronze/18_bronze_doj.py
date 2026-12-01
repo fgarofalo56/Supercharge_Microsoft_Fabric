@@ -17,7 +17,7 @@
 # MAGIC - **bronze_doj_federal_cases** - Federal sentencing records
 # MAGIC - **bronze_doj_antitrust** - Antitrust case and merger records
 # MAGIC - **bronze_doj_drug_enforcement** - Drug seizure records
-# MAGIC - **Format:** Delta Lake (Append)
+# MAGIC - **Format:** Delta Lake (Overwrite - idempotent reruns)
 # MAGIC - **Partitioned By:** _bronze_load_date
 
 # MAGIC ## Related Docs
@@ -44,6 +44,7 @@ from pyspark.sql.functions import (
     when,
 )
 from pyspark.sql.types import (
+    BooleanType,
     DoubleType,
     IntegerType,
     StringType,
@@ -53,10 +54,10 @@ from pyspark.sql.types import (
 
 # Source paths - data generator parquet output (primary)
 SOURCE_PATHS = {
-    "crime_stats": "Files/output/doj_crime_stats.parquet",
-    "federal_cases": "Files/output/doj_federal_cases.parquet",
-    "antitrust": "Files/output/doj_antitrust.parquet",
-    "drug_enforcement": "Files/output/doj_drug_enforcement.parquet",
+    "crime_stats": "Files/output/bronze_doj_crime_stats.parquet",
+    "federal_cases": "Files/output/bronze_doj_federal_cases.parquet",
+    "antitrust": "Files/output/bronze_doj_antitrust.parquet",
+    "drug_enforcement": "Files/output/bronze_doj_drug_enforcement.parquet",
 }
 
 # CSV fallback paths - open data downloads
@@ -76,6 +77,16 @@ TARGET_TABLES = {
 }
 
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+
+def conform(df, schema):
+    """Select and cast parquet columns to the declared schema (tolerates float/bool drift)."""
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
 
 print(f"Batch ID: {BATCH_ID}")
 print(f"\nSource Paths (Parquet):")
@@ -110,7 +121,7 @@ crime_stats_schema = StructType([
     StructField("offense_description", StringType(), True),
     StructField("victim_count", IntegerType(), True),
     StructField("offender_count", IntegerType(), True),
-    StructField("arrest_made", StringType(), True),
+    StructField("arrest_made", BooleanType(), True),
     StructField("weapon_involved", StringType(), True),
     StructField("location_type", StringType(), True),
     StructField("clearance_status", StringType(), True),
@@ -178,8 +189,8 @@ antitrust_schema = StructType([
     StructField("cartel_type", StringType(), True),
     StructField("affected_commerce_usd", DoubleType(), True),
     StructField("defendant_count", IntegerType(), True),
-    StructField("hsr_filing_flag", StringType(), True),
-    StructField("second_request_flag", StringType(), True),
+    StructField("hsr_filing_flag", BooleanType(), True),
+    StructField("second_request_flag", BooleanType(), True),
     StructField("fiscal_year", IntegerType(), True),
 ])
 
@@ -223,9 +234,7 @@ for field in drug_enforcement_schema.fields:
 
 # Read Crime Statistics data: try parquet first, fallback to CSV
 try:
-    df_crime_raw = spark.read \
-        .schema(crime_stats_schema) \
-        .parquet(SOURCE_PATHS["crime_stats"])
+    df_crime_raw = conform(spark.read.parquet(SOURCE_PATHS["crime_stats"]), crime_stats_schema)
     crime_source_format = "Parquet"
     print(f"Crime Statistics: loaded from Parquet ({SOURCE_PATHS['crime_stats']})")
 except Exception as e:
@@ -261,9 +270,7 @@ df_crime_raw.printSchema()
 
 # Read Federal Cases data: try parquet first, fallback to CSV
 try:
-    df_federal_raw = spark.read \
-        .schema(federal_cases_schema) \
-        .parquet(SOURCE_PATHS["federal_cases"])
+    df_federal_raw = conform(spark.read.parquet(SOURCE_PATHS["federal_cases"]), federal_cases_schema)
     federal_source_format = "Parquet"
     print(f"Federal Cases: loaded from Parquet ({SOURCE_PATHS['federal_cases']})")
 except Exception as e:
@@ -299,9 +306,7 @@ df_federal_raw.printSchema()
 
 # Read Antitrust data: try parquet first, fallback to CSV
 try:
-    df_antitrust_raw = spark.read \
-        .schema(antitrust_schema) \
-        .parquet(SOURCE_PATHS["antitrust"])
+    df_antitrust_raw = conform(spark.read.parquet(SOURCE_PATHS["antitrust"]), antitrust_schema)
     antitrust_source_format = "Parquet"
     print(f"Antitrust: loaded from Parquet ({SOURCE_PATHS['antitrust']})")
 except Exception as e:
@@ -337,9 +342,7 @@ df_antitrust_raw.printSchema()
 
 # Read Drug Enforcement data: try parquet first, fallback to CSV
 try:
-    df_drug_raw = spark.read \
-        .schema(drug_enforcement_schema) \
-        .parquet(SOURCE_PATHS["drug_enforcement"])
+    df_drug_raw = conform(spark.read.parquet(SOURCE_PATHS["drug_enforcement"]), drug_enforcement_schema)
     drug_source_format = "Parquet"
     print(f"Drug Enforcement: loaded from Parquet ({SOURCE_PATHS['drug_enforcement']})")
 except Exception as e:
@@ -499,7 +502,7 @@ print("  - _bronze_load_date")
 # Write Crime Statistics to Bronze Delta table
 df_crime_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["crime_stats"])
@@ -517,7 +520,7 @@ print(f"Successfully wrote {crime_final_count:,} records to {TARGET_TABLES['crim
 # Write Federal Cases to Bronze Delta table
 df_federal_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["federal_cases"])
@@ -535,7 +538,7 @@ print(f"Successfully wrote {federal_final_count:,} records to {TARGET_TABLES['fe
 # Write Antitrust to Bronze Delta table
 df_antitrust_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["antitrust"])
@@ -553,7 +556,7 @@ print(f"Successfully wrote {antitrust_final_count:,} records to {TARGET_TABLES['
 # Write Drug Enforcement to Bronze Delta table
 df_drug_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["drug_enforcement"])
