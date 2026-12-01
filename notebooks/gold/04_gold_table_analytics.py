@@ -35,6 +35,7 @@ from pyspark.sql.functions import (
     array,
     array_compact,
     avg,
+    coalesce,
     col,
     count,
     countDistinct,
@@ -119,22 +120,25 @@ if table_exists:
 if table_exists:
     # Daily aggregation by game type
     df_daily = df_silver \
-        .filter(col("event_type").isin("BET_PLACED", "WIN", "LOSS", "PUSH")) \
+        .filter(col("event_type").isin("BUY_IN", "MARKER_ISSUED", "CASH_OUT", "RATING_END")) \
         .groupBy("event_date", "game_type", "game_category") \
         .agg(
             # Volume metrics
             countDistinct("table_id").alias("active_tables"),
             countDistinct("session_id").alias("total_sessions"),
             countDistinct("player_id").alias("unique_players"),
-            count("*").alias("total_hands"),
+            # hands come from player-rating events (hands_played); buy-ins/cash-outs add none
+            sum(coalesce(col("hands_played"), lit(0))).alias("total_hands"),
 
             # Financial metrics
             sum("bet_amount").alias("total_drop"),
             sum("win_amount").alias("total_payouts"),
-            sum("net_result").alias("table_win"),
+            # House perspective: drop (buy-ins) minus payouts (cash-outs). net_result is
+            # player-side (win - bet), so the house win is its negation.
+            (-sum("net_result")).alias("table_win"),
 
             # Average metrics
-            avg("bet_amount").alias("avg_bet"),
+            avg("average_bet").alias("avg_bet"),
             max("bet_amount").alias("max_bet"),
 
             # Quality metrics
@@ -207,8 +211,8 @@ if table_exists:
             array_compact(array(
                 when(col("hold_variance_status") == "LOW_HOLD", lit("LOW_HOLD_ALERT")),
                 when(col("hold_variance_status") == "HIGH_HOLD", lit("HIGH_HOLD_ALERT")),
-                when(col("large_bet_count") / col("total_hands") > 0.1, lit("HIGH_ROLLER_ACTIVITY")),
-                when(col("big_swing_count") / col("total_hands") > 0.05, lit("VOLATILITY_ALERT")),
+                when((col("total_hands") > 0) & (col("large_bet_count") / col("total_hands") > 0.1), lit("HIGH_ROLLER_ACTIVITY")),
+                when((col("total_hands") > 0) & (col("big_swing_count") / col("total_hands") > 0.05), lit("VOLATILITY_ALERT")),
                 when(col("avg_dq_score") < 80, lit("DATA_QUALITY_CONCERN"))
             ))) \
         .withColumn("alert_count", size(col("performance_alerts")))
