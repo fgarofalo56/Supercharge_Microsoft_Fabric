@@ -223,11 +223,11 @@ CI runs Python 3.11/3.12 on `ubuntu-latest`; locally it's Python 3.13. Unit and 
 | 1 | merged | worktree-agent-ad28949365103ac36 | sonnet | orchestrator re-run: pytest 473 passed/1 skipped; ruff clean; mypy clean (11 files); `deploy casino --dry-run` OK. ff-merge 6c96338. Snyk not run (CLI unauthenticated). Live paths unverified until Wave 2 | 2026-12-01 |
 | 2 | merged | worktree-agent-acf95896691ac55fd | sonnet | orchestrator re-run after merge: pytest 625 passed / 25 xfailed / 11 xpassed / 3 errors. The 3 errors are pre-existing: `test_gx_local_integration` errors identically in the full suite at baseline 6c96338 (it skips when run alone). ruff clean. mypy shows the 73 pre-existing errors, none new. CLI spot-check of energy+media emits the canonical files. Merge a5de154 | 2026-12-01 |
 | 3 | todo | | | | |
-| 4 | todo | | | | |
-| 5 | todo | | | | |
-| 6 | todo | | | | |
-| 7 | todo | | | | |
-| 8 | todo | | | | |
+| 4 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
+| 5 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
+| 6 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
+| 7 | merged (live pending) | worktree-agent-a88f85678e0c88362 | sonnet | orchestrator re-run: contract 51 passed (4 ids real-pass); full suite 633 passed / 3 pre-existing GX errors; notebook metadata PASSED; no abfss; 4 dry-runs rc=0; no out-of-ownership files. Merge 86756fc. AC2–5 await live deploy | 2026-12-01 |
+| 8 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
 | 9 | todo | | | | |
 
 ## Close-out checklist
