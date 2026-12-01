@@ -213,7 +213,7 @@ audit_record = Row(
     batch_id=BATCH_ID,
     record_count=record_count,
     timestamp=datetime.now().isoformat(),
-    user=mssparkutils.credentials.getCurrentUser() if hasattr(mssparkutils, 'credentials') else "notebook_user",
+    user="pipeline",
     contains_cpni=True,
 )
 print(f"CPNI Audit: {audit_record}")
