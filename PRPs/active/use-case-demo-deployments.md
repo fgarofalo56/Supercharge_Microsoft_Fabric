@@ -193,6 +193,20 @@ Wave 1: items 1 and 2 run in parallel. Wave 2: items 3–8 run in parallel, max 
 - Owned files: `notebooks/bronze/0[45]_*.py`, `notebooks/silver/0[36]_*.py`, `notebooks/gold/0[0-6]_*.py`, `scripts/demo_deploy/usecases/casino.yaml`, `tests/test_demo_deploy_agent.py`, `tests/test_demo_deploy_model.py`
 - Depends on: 3, 10.
 
+### Item 13 — Fix-forward: live failure batch 1  [added 2026-12-01]
+- Live failures:
+  - SBA bronze: `approval_amount` unresolved; the generator emits `loan_amount`.
+  - USDA silver and DOT/FAA silver: `max() takes 1 positional argument`, because a pyspark star import shadows the builtin.
+  - Retail silver: `COLUMN_ALREADY_EXISTS line_total`.
+- Deliverable: fix those three, sweep all manifest notebooks for builtin shadowing, audit the SBA and retail chains against generator output, and add the guard `tests/test_notebook_python_pitfalls.py`.
+- Owned files: every manifest-referenced notebook, `tests/test_notebook_python_pitfalls.py`.
+
+### Item 14 — Local Fabric-notebook harness (Docker Spark 3.5 + Delta)  [added 2026-12-01, operator-approved]
+- Why: every Spark-only bug cost a 15–25 minute F64 live cycle to find.
+- Deliverable: `python -m scripts.demo_deploy local-run <id>` generates small data, then runs the manifest's bronze→silver→gold notebooks in order inside a pinned Spark 3.5 + Delta container (Fabric runtime 1.3 equivalent, Python 3.11). It uses stubbed `notebookutils`/`mssparkutils`, and `lh_bronze`/`lh_silver`/`lh_gold` as databases with each notebook's working dir set to its default lakehouse (so `Files/...` resolves). It reports the first failing cell with its traceback, plus gold row counts.
+- Acceptance: it passes `financial-fraud-detection` (green live), and it reproduces retail's live `COLUMN_ALREADY_EXISTS line_total` on pre-item-13 code.
+- Owned files: `scripts/demo_deploy/local_run.py`, `scripts/demo_deploy/local/**`, `scripts/demo_deploy/__main__.py` (subcommand only), `scripts/demo_deploy/README.md`, `tests/test_demo_deploy_local.py`.
+
 ### Item 9 — Docs, validation report, Demo Hub, capacity close-out
 - Owned files: `docs/use-cases/*.md`, `docs/demo-resources.md` (add a "Repo use-case demos" section linking the deploy command), `validation/use_case_deploy_report.md`, `CHANGELOG.md`; plus the out-of-repo, operator-side hub source `temp/demo-apps/fabric-demo-hub/**` (gitignored, never committed)
 - Depends on: 3–8
@@ -242,6 +256,8 @@ CI runs Python 3.11/3.12 on `ubuntu-latest`; locally it's Python 3.13. Unit and 
 | 8 | merged (live pending) | worktree-agent-a5a0140114d8987d8 | sonnet | orchestrator re-run after serial merges 4→6→8: contract 73 passed / 6 xfailed (NOAA/EPA/DOI only); full suite 655 passed / 3 pre-existing GX errors; notebook metadata PASSED; all manifests dry-run OK; abfss only in out-of-scope 19_variable_library_demo. Merge bc2202a | 2026-12-01 |
 | 9 | todo | | | | |
 | 11 | merged (live pending) | worktree-agent-af46f5a727c975ea4 | sonnet | Bronze 04/05 map generator columns onto the contract (pandas simulation: table money non-null, 24 pending filings, SARs 30/30 complete). Casino binds 7 tables + 5 relationships (date→date keys, dim_date 2020–2030). Toolkit tests use an inline fixture. Orchestrator re-run: 688 passed / 3 pre-existing GX errors; ruff clean; metadata PASSED. Merge 54ea50e | 2026-12-01 |
+| 13 | in-progress | (agent worktree) | sonnet | fixing SBA/USDA/DOT/retail live failures + builtin-shadowing sweep | 2026-12-01 |
+| 14 | in-progress | (agent worktree) | sonnet | local Docker Spark harness (operator-approved) | 2026-12-01 |
 | 12 | merged | worktree-agent-a266c3dee6abebcc1 | sonnet | Fix-forward from the live DOJ failure: gold/19 failed in OPTIMIZE with `DELTA_ZORDERING_ON_PARTITION_COLUMN fiscal_year` (bronze and silver had succeeded). 58 OPTIMIZE sites in 24 manifest notebooks now go through a notebook-local `optimize_table()` that drops partition columns and never fails the run; guard `tests/test_maintenance_contract.py`. Orchestrator re-run: 761 passed / 3 pre-existing GX errors; metadata PASSED. Merge c564ada. Live so far: financial-fraud-detection and insurance-claims-analytics deployed end to end (pipeline Completed, model Completed, DAX ≥1 row, report, agent) | 2026-12-01 |
 | 10 | merged | worktree-agent-aea798ea7bf7c1e50 | sonnet | Read-then-cast added to bronze 01, 51–56 and 58; generate PYTHONPATH fixed; guard test added. Orchestrator re-run: 679 passed / 6 xfailed / 3 pre-existing GX errors; ruff and mypy clean; metadata PASSED; md cells kept (+1 each). Merge 1a8791b. Toolkit model/report/agent stages proven live on a scratch workspace: refresh Completed, DAX returns rows, report GET 200 with dataset==model, agent getDefinition round-trip | 2026-12-01 |
 
