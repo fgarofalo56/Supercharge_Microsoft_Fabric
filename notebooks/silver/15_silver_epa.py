@@ -58,6 +58,22 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -1003,13 +1019,13 @@ spark.sql(f"""
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_AIR} ZORDER BY (station_id, parameter_name_clean)")
+optimize_table(TARGET_AIR, ["station_id", "parameter_name_clean"])
 print(f"Optimized {TARGET_AIR} with Z-Order on station_id, parameter_name_clean")
 
-spark.sql(f"OPTIMIZE {TARGET_TRI} ZORDER BY (facility_id, chemical_name_std)")
+optimize_table(TARGET_TRI, ["facility_id", "chemical_name_std"])
 print(f"Optimized {TARGET_TRI} with Z-Order on facility_id, chemical_name_std")
 
-spark.sql(f"OPTIMIZE {TARGET_WATER} ZORDER BY (system_id, contaminant_clean)")
+optimize_table(TARGET_WATER, ["system_id", "contaminant_clean"])
 print(f"Optimized {TARGET_WATER} with Z-Order on system_id, contaminant_clean")
 
 # COMMAND ----------

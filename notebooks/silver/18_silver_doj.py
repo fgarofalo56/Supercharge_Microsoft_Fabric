@@ -56,6 +56,22 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -1025,16 +1041,16 @@ spark.sql(f"""
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_CRIME_STATS} ZORDER BY (incident_id, state_clean)")
+optimize_table(TARGET_CRIME_STATS, ["incident_id", "state_clean"])
 print(f"Optimized {TARGET_CRIME_STATS} with Z-Order on incident_id, state_clean")
 
-spark.sql(f"OPTIMIZE {TARGET_FEDERAL_CASES} ZORDER BY (case_id, district_clean)")
+optimize_table(TARGET_FEDERAL_CASES, ["case_id", "district_clean"])
 print(f"Optimized {TARGET_FEDERAL_CASES} with Z-Order on case_id, district_clean")
 
-spark.sql(f"OPTIMIZE {TARGET_ANTITRUST} ZORDER BY (case_id, concentration_level)")
+optimize_table(TARGET_ANTITRUST, ["case_id", "concentration_level"])
 print(f"Optimized {TARGET_ANTITRUST} with Z-Order on case_id, concentration_level")
 
-spark.sql(f"OPTIMIZE {TARGET_DRUG_ENFORCEMENT} ZORDER BY (seizure_id, state_clean)")
+optimize_table(TARGET_DRUG_ENFORCEMENT, ["seizure_id", "state_clean"])
 print(f"Optimized {TARGET_DRUG_ENFORCEMENT} with Z-Order on seizure_id, state_clean")
 
 # COMMAND ----------

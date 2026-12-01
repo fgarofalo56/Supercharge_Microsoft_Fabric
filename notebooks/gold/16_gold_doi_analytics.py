@@ -61,6 +61,22 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -707,16 +723,16 @@ except Exception as e:
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_SEISMIC_RISK} ZORDER BY (region)")
+optimize_table(TARGET_SEISMIC_RISK, ["region"])
 print(f"Optimized {TARGET_SEISMIC_RISK}")
 
-spark.sql(f"OPTIMIZE {TARGET_WATER_RESOURCES} ZORDER BY (site_state)")
+optimize_table(TARGET_WATER_RESOURCES, ["site_state"])
 print(f"Optimized {TARGET_WATER_RESOURCES}")
 
-spark.sql(f"OPTIMIZE {TARGET_PARK_PERFORMANCE} ZORDER BY (park_code, region)")
+optimize_table(TARGET_PARK_PERFORMANCE, ["park_code", "region"])
 print(f"Optimized {TARGET_PARK_PERFORMANCE}")
 
-spark.sql(f"OPTIMIZE {TARGET_NR_DASHBOARD} ZORDER BY (report_year)")
+optimize_table(TARGET_NR_DASHBOARD, ["report_year"])
 print(f"Optimized {TARGET_NR_DASHBOARD}")
 
 # COMMAND ----------
