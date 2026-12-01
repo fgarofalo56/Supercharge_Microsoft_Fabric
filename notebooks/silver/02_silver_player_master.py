@@ -181,7 +181,7 @@ if not table_exists:
         .withColumn("_batch_id", lit(batch_id))
     )
 
-    df_initial.write.format("delta").mode("overwrite").saveAsTable(TARGET_TABLE)
+    df_initial.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(TARGET_TABLE)
     record_count = spark.table(TARGET_TABLE).count()
     print(f"Initial load complete: {record_count:,} records")
 

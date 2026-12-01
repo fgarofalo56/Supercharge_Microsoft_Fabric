@@ -252,6 +252,11 @@ def main(argv: list[str] | None = None) -> int:
     lr.add_argument("--count", type=int, default=2000, help="records per generator key")
     lr.add_argument("--keep", action="store_true", help="keep the scratch lakehouses")
     lr.add_argument("--only", choices=LAYERS, help="run one layer (builds on a --keep run)")
+    lr.add_argument(
+        "--rerun",
+        action="store_true",
+        help="run the chain, fake a stale prior table layout, run it again (idempotency)",
+    )
     args = p.parse_args(argv)
 
     try:
@@ -261,7 +266,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "local-run":
             from .local_run import run_local
 
-            return run_local(load_by_id(args.use_case), args.count, args.keep, args.only)
+            return run_local(
+                load_by_id(args.use_case), args.count, args.keep, args.only, rerun=args.rerun
+            )
         if args.cmd == "deploy":
             return deploy(load_by_id(args.use_case), args.dry_run)
         ids = list_ids() if args.all else ([args.use_case] if args.use_case else [])

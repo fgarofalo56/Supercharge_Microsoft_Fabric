@@ -68,7 +68,7 @@ def local_generate_commands(uc: UseCase, count: int, out_dir: Path) -> list[list
 
 
 def docker_run_command(
-    tag: str, repo: Path, work: Path, only: str | None = None
+    tag: str, repo: Path, work: Path, only: str | None = None, rerun: bool = False
 ) -> list[str]:
     """Container invocation: repo read-only, work dir read-write, no network.
 
@@ -87,6 +87,8 @@ def docker_run_command(
         "--plan", "/scratch/plan.json",
         "--scratch", f"/scratch/{LAKEHOUSE_DIR}",
     ]
+    if rerun:
+        cmd.append("--rerun")
     if only:
         cmd += ["--only", only]
     return cmd
@@ -107,7 +109,10 @@ def run_local(
     keep: bool = False,
     only: str | None = None,
     work_root: Path = WORK_ROOT,
+    rerun: bool = False,
 ) -> int:
+    if rerun and only:
+        raise SystemExit("error: --rerun runs the whole chain; it cannot be combined with --only")
     if not os.environ.get(ENV_SALT):
         raise SystemExit(f"error: set environment variable(s): {ENV_SALT}")
     if shutil.which("docker") is None:
@@ -132,7 +137,7 @@ def run_local(
     tag = ensure_image()
     run_env = dict(os.environ, MSYS_NO_PATHCONV="1")
     rc = subprocess.run(
-        docker_run_command(tag, REPO_ROOT, work, only), env=run_env, check=False
+        docker_run_command(tag, REPO_ROOT, work, only, rerun), env=run_env, check=False
     ).returncode
     if not keep and lakes.exists():
         shutil.rmtree(lakes, ignore_errors=True)

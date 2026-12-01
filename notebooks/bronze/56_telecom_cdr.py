@@ -163,6 +163,7 @@ df_bronze.groupBy("call_type").count().orderBy("call_type").show()
 df_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .saveAsTable(TARGET_TABLE)
 

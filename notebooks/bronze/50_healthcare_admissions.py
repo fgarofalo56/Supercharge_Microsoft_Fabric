@@ -12,7 +12,7 @@
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_healthcare_admissions
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** overwrite (full reload; idempotent reruns)
 # MAGIC
 # MAGIC ## HIPAA Compliance
 # MAGIC - MRN is pre-hashed (HMAC-SHA-256) at generation time
@@ -158,7 +158,8 @@ print("Added Bronze metadata columns")
 
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLE)

@@ -114,6 +114,7 @@ df_content_scored = df_content \
 df_content_scored.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .saveAsTable(GOLD_CONTENT)
 
 print(f"Wrote {spark.table(GOLD_CONTENT).count():,} content records to {GOLD_CONTENT}")
@@ -187,6 +188,7 @@ df_segments = df_user_enriched \
 df_segments.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .saveAsTable(GOLD_SEGMENTS)
 
 seg_count = spark.table(GOLD_SEGMENTS).count()
@@ -238,6 +240,7 @@ df_affinity = df_adult.groupBy("user_id", "content_id") \
 df_affinity.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .saveAsTable(GOLD_AFFINITY)
 
 affinity_count = spark.table(GOLD_AFFINITY).count()

@@ -297,6 +297,7 @@ print("  - _bronze_load_date")
 df_ppp_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["ppp_loans"])
@@ -315,6 +316,7 @@ print(f"Successfully wrote {ppp_final_count:,} records to {TARGET_TABLES['ppp_lo
 df_7a_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["7a_504_loans"])

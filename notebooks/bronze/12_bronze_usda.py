@@ -295,6 +295,7 @@ print("  - _bronze_load_date")
 df_crop_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["crop_production"])
@@ -313,6 +314,7 @@ print(f"Successfully wrote {crop_final_count:,} records to {TARGET_TABLES['crop_
 df_safety_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["food_safety"])

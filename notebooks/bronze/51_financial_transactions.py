@@ -180,6 +180,7 @@ assert pan_check.count() == 0, "PCI VIOLATION: Raw PAN detected in card_hash col
     .write
     .format("delta")
     .mode("overwrite")
+    .option("overwriteSchema", "true")
     .option("mergeSchema", "true")
     .saveAsTable(BRONZE_TABLE)
 )

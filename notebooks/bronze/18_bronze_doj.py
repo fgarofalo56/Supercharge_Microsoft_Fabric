@@ -503,6 +503,7 @@ print("  - _bronze_load_date")
 df_crime_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["crime_stats"])
@@ -521,6 +522,7 @@ print(f"Successfully wrote {crime_final_count:,} records to {TARGET_TABLES['crim
 df_federal_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["federal_cases"])
@@ -539,6 +541,7 @@ print(f"Successfully wrote {federal_final_count:,} records to {TARGET_TABLES['fe
 df_antitrust_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["antitrust"])
@@ -557,6 +560,7 @@ print(f"Successfully wrote {antitrust_final_count:,} records to {TARGET_TABLES['
 df_drug_bronze.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["drug_enforcement"])

@@ -15,7 +15,7 @@
 # MAGIC - **lh_bronze.bronze_dot_flight_ops** - Flight operation records
 # MAGIC - **lh_bronze.bronze_dot_safety** - Safety incident reports
 # MAGIC - **lh_bronze.bronze_dot_traffic_stats** - Airport traffic statistics
-# MAGIC - **Format:** Delta Lake (Append)
+# MAGIC - **Format:** Delta Lake (overwrite (full reload; idempotent reruns))
 
 # MAGIC ## Related Docs
 # MAGIC
@@ -326,7 +326,8 @@ def ingest_domain(domain_name, source_path, schema, target_table):
         # Write to Delta table
         df_bronze.write \
             .format("delta") \
-            .mode("append") \
+            .mode("overwrite") \
+            .option("overwriteSchema", "true") \
             .option("mergeSchema", "true") \
             .partitionBy("_load_date") \
             .saveAsTable(target_table)
