@@ -1,0 +1,60 @@
+id: insurance-claims-analytics
+title: Insurance Claims Analytics
+description: P&C claims loss ratios, claim fraud scoring and closure KPIs.
+generators:
+  - {key: insurance, records: 5000}
+uploads:
+  - {source: bronze_insurance_claims.parquet, target: Files/output/bronze_insurance_claims.parquet}
+  - {source: bronze_insurance_policies.parquet, target: Files/output/bronze_insurance_policies.parquet}
+  - {source: bronze_insurance_adjusters.parquet, target: Files/output/bronze_insurance_adjusters.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/52_insurance_claims.py
+  silver:
+    - notebooks/silver/52_insurance_validated.py
+  gold:
+    - notebooks/gold/52_insurance_predictions.py
+gold_tables:
+  - gold_insurance_loss_ratios
+  - gold_insurance_fraud_scores
+  - gold_insurance_kpis
+measures:
+  - {name: Incurred Losses, table: gold_insurance_loss_ratios, expression: "SUM(gold_insurance_loss_ratios[incurred_losses])", format: "$#,0"}
+  - {name: Paid Losses, table: gold_insurance_loss_ratios, expression: "SUM(gold_insurance_loss_ratios[paid_losses])", format: "$#,0"}
+  - {name: Claim Count, table: gold_insurance_loss_ratios, expression: "SUM(gold_insurance_loss_ratios[claim_count])", format: "#,0"}
+  - {name: High Risk Claims, table: gold_insurance_fraud_scores, expression: "CALCULATE(COUNTROWS(gold_insurance_fraud_scores), gold_insurance_fraud_scores[fraud_score] > 75)", format: "#,0"}
+visual:
+  category_table: gold_insurance_loss_ratios
+  category_column: line_of_business
+  value_measure: Incurred Losses
+  table_columns: [line_of_business, state, accident_year, incurred_losses, loss_ratio_estimate]
+dax_smoke: >-
+  EVALUATE ROW("Incurred Losses", [Incurred Losses], "Claim Count", [Claim Count])
+agent:
+  instructions: >-
+    You answer questions about property and casualty insurance claims using the
+    gold lakehouse tables: gold_insurance_loss_ratios (incurred and paid losses,
+    claim and policy counts and an estimated loss ratio by line of business, state,
+    accident year and quarter), gold_insurance_fraud_scores (per-claim fraud score
+    from report lag, high reserve, reopened status and zero paid signals, where a
+    score above 75 is a high-risk SIU referral) and gold_insurance_kpis (closure
+    rate, subrogation recovery and average report lag). Incurred losses are the
+    claim reserve amounts. Lines of business are auto, home, commercial and
+    workers_comp. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: What are the incurred and paid losses by line of business?
+      query: >-
+        SELECT line_of_business, SUM(incurred_losses) AS incurred, SUM(paid_losses) AS paid
+        FROM gold_insurance_loss_ratios GROUP BY line_of_business ORDER BY incurred DESC
+    - question: Which 10 claims have the highest fraud score?
+      query: >-
+        SELECT TOP 10 claim_id, line_of_business, state, reserve_amt, fraud_score
+        FROM gold_insurance_fraud_scores ORDER BY fraud_score DESC, reserve_amt DESC
+    - question: What is the claim closure rate by line of business?
+      query: >-
+        SELECT line_of_business, SUM(closed_claims) * 1.0 / SUM(total_claims) AS closure_rate
+        FROM gold_insurance_kpis GROUP BY line_of_business ORDER BY closure_rate DESC
+    - question: How many claims were referred as high risk by state?
+      query: >-
+        SELECT state, COUNT(*) AS high_risk_claims FROM gold_insurance_fraud_scores
+        WHERE fraud_score > 75 GROUP BY state ORDER BY high_risk_claims DESC

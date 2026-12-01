@@ -6,13 +6,13 @@
 # MAGIC
 # MAGIC ## Data Source
 # MAGIC - **Type:** Parquet / CSV files
-# MAGIC - **Location:** Files/landing/insurance/
+# MAGIC - **Location:** Files/output/bronze_insurance_claims.parquet
 # MAGIC - **Domain:** P&C Insurance Claims (Auto, Home, Commercial, Workers' Comp)
 # MAGIC
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_insurance_claims
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** Overwrite (full refresh per run so demo reruns are idempotent)
 # MAGIC
 # MAGIC ## Compliance
 # MAGIC - NAIC Model Audit Rule: data lineage and ingestion audit trail
@@ -41,7 +41,6 @@ from pyspark.sql.functions import (
 )
 from pyspark.sql.types import (
     BooleanType,
-    DateType,
     DoubleType,
     StringType,
     StructField,
@@ -62,8 +61,8 @@ insurance_claims_schema = StructType([
     StructField("policy_id", StringType(), False),
     StructField("line_of_business", StringType(), True),
     StructField("state", StringType(), True),
-    StructField("loss_dt", DateType(), True),
-    StructField("report_dt", DateType(), True),
+    StructField("loss_dt", StringType(), True),
+    StructField("report_dt", StringType(), True),
     StructField("claimant_name", StringType(), True),
     StructField("loss_type", StringType(), True),
     StructField("reserve_amt", DoubleType(), True),
@@ -81,7 +80,7 @@ insurance_claims_schema = StructType([
 
 # COMMAND ----------
 
-LANDING_PATH = "Files/landing/insurance/"
+SOURCE_PATH = "Files/output/bronze_insurance_claims.parquet"
 BRONZE_TABLE = "lh_bronze.bronze_insurance_claims"
 
 # Use mssparkutils for Fabric-native file operations
@@ -89,12 +88,12 @@ from notebookutils import mssparkutils  # noqa: E402
 
 # List available files
 try:
-    files = mssparkutils.fs.ls(LANDING_PATH)
-    print(f"Found {len(files)} items in {LANDING_PATH}")
+    files = mssparkutils.fs.ls(SOURCE_PATH)
+    print(f"Found {len(files)} items in {SOURCE_PATH}")
     for f in files[:10]:
         print(f"  {f.name} ({f.size} bytes)")
 except Exception as e:
-    print(f"Warning: Could not list landing path: {e}")
+    print(f"Warning: Could not list source path: {e}")
     print("Continuing with read attempt...")
 
 # COMMAND ----------
@@ -107,7 +106,7 @@ except Exception as e:
 df_raw = (
     spark.read.format("parquet")
     .schema(insurance_claims_schema)
-    .load(LANDING_PATH)
+    .load(SOURCE_PATH)
 )
 
 record_count = df_raw.count()
@@ -167,7 +166,7 @@ print(f"  Fraud flagged:      {quality_summary['fraud_flagged_count']:,}")
 (
     df_bronze
     .write.format("delta")
-    .mode("append")
+    .mode("overwrite")
     .option("mergeSchema", "true")
     .saveAsTable(BRONZE_TABLE)
 )
