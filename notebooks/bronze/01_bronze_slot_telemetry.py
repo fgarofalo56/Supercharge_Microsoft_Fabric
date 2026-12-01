@@ -94,14 +94,35 @@ slot_schema = StructType([
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Conform Helper
+# MAGIC
+# MAGIC The generators write parquet via pandas (int64, double, ISO-string dates), and Spark refuses to
+# MAGIC narrow those with a read schema. So we read the file's own schema, then select and cast to the
+# MAGIC declared StructType (the contract). Missing declared columns become typed nulls with a warning.
+
+# COMMAND ----------
+
+def conform(df, schema):
+    """Select and cast columns of df to the declared schema, in order."""
+    missing = [f.name for f in schema.fields if f.name not in df.columns]
+    if missing:
+        print(f"WARNING: declared columns absent from source, filled with NULL: {missing}")
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Source Data
 
 # COMMAND ----------
 
 # Read parquet file
-df_raw = spark.read \
-    .schema(slot_schema) \
-    .parquet(SOURCE_PATH)
+df_raw = conform(spark.read.parquet(SOURCE_PATH), slot_schema)
 
 # Display statistics
 record_count = df_raw.count()

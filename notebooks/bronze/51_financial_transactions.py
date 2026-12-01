@@ -85,15 +85,35 @@ txn_schema = StructType([
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Conform Helper
+# MAGIC
+# MAGIC The generators write parquet via pandas (int64, double, ISO-string dates), and Spark refuses to
+# MAGIC narrow those with a read schema. So we read the file's own schema, then select and cast to the
+# MAGIC declared StructType (the contract). Missing declared columns become typed nulls with a warning.
+
+# COMMAND ----------
+
+def conform(df, schema):
+    """Select and cast columns of df to the declared schema, in order."""
+    missing = [f.name for f in schema.fields if f.name not in df.columns]
+    if missing:
+        print(f"WARNING: declared columns absent from source, filled with NULL: {missing}")
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Landing Files
 
 # COMMAND ----------
 
 df_raw = (
-    spark.read
-    .format("parquet")
-    .schema(txn_schema)
-    .load(SOURCE_PATH)
+    conform(spark.read.parquet(SOURCE_PATH), txn_schema)
 )
 
 print(f"Records read from source: {df_raw.count()}")

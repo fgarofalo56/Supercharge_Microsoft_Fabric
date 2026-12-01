@@ -80,13 +80,34 @@ sensor_schema = StructType([
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Conform Helper
+# MAGIC
+# MAGIC The generators write parquet via pandas (int64, double, ISO-string dates), and Spark refuses to
+# MAGIC narrow those with a read schema. So we read the file's own schema, then select and cast to the
+# MAGIC declared StructType (the contract). Missing declared columns become typed nulls with a warning.
+
+# COMMAND ----------
+
+def conform(df, schema):
+    """Select and cast columns of df to the declared schema, in order."""
+    missing = [f.name for f in schema.fields if f.name not in df.columns]
+    if missing:
+        print(f"WARNING: declared columns absent from source, filled with NULL: {missing}")
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Source Data
 
 # COMMAND ----------
 
-df_raw = spark.read \
-    .schema(sensor_schema) \
-    .parquet(SOURCE_PATH)
+df_raw = conform(spark.read.parquet(SOURCE_PATH), sensor_schema)
 
 record_count = df_raw.count()
 print(f"Source Statistics:")
@@ -168,9 +189,7 @@ work_order_schema = StructType([
 ])
 
 df_work_orders = (
-    spark.read
-    .schema(work_order_schema)
-    .parquet(WORK_ORDERS_PATH)
+    conform(spark.read.parquet(WORK_ORDERS_PATH), work_order_schema)
     .withColumn("_bronze_ingested_at", current_timestamp())
     .withColumn("_bronze_batch_id", lit(BATCH_ID))
 )
