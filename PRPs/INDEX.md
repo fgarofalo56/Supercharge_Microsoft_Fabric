@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [use-case-demo-deployments](active/use-case-demo-deployments.md) | P1 | 17/17 (100%) | merged 17 | opus / sonnet | none |
+_none_
 
 ## Backlog
 
@@ -18,7 +16,9 @@ _none_
 
 ## Shipped
 
-_none_
+| PRP | Shipped | PR |
+|---|---|---|
+| [use-case-demo-deployments](shipped/use-case-demo-deployments.md) | 2026-12-01 | #168 |
 
 ## Abandoned
 
