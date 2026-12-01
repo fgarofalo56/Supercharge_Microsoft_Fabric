@@ -1,5 +1,6 @@
 """CLI: dry-run makes no network and no az/subprocess calls."""
 
+import os
 import subprocess
 import urllib.request
 
@@ -52,3 +53,21 @@ def test_generate_commands_use_manifest_flags() -> None:
     cmds = cli.generate_commands(uc)
     assert len(cmds) == len(uc.generators)
     assert "--slots" in cmds[0]
+
+
+def test_generate_subprocess_has_pythonpath(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    calls: list[dict] = []  # type: ignore[type-arg]
+
+    def fake_run(cmd, **kwargs):  # type: ignore[no-untyped-def]
+        calls.append(kwargs)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setattr(cli, "SCRATCH", tmp_path)
+    monkeypatch.setenv("PYTHONPATH", "/existing/path")
+    cli._generate(manifest.load_by_id("casino"))
+    assert calls
+    for kw in calls:
+        assert kw["cwd"] == manifest.REPO_ROOT
+        parts = kw["env"]["PYTHONPATH"].split(os.pathsep)
+        assert parts[0] == str(manifest.REPO_ROOT)
+        assert "/existing/path" in parts

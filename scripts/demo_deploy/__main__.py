@@ -69,11 +69,19 @@ def _require_env(*names: str) -> dict[str, str]:
     return {n: os.environ[n] for n in names}
 
 
+def _generate_env() -> dict[str, str]:
+    """Environment for generate subprocesses: repo root first on PYTHONPATH."""
+    env = dict(os.environ)
+    existing = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = str(REPO_ROOT) + (os.pathsep + existing if existing else "")
+    return env
+
+
 def _generate(uc: UseCase) -> Path:
     out = _out(SCRATCH / uc.id)
     out.mkdir(parents=True, exist_ok=True)
     for cmd in generate_commands(uc):
-        subprocess.run(cmd, check=True, cwd=REPO_ROOT, env=dict(os.environ))
+        subprocess.run(cmd, check=True, cwd=REPO_ROOT, env=_generate_env())
     return out
 
 
