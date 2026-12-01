@@ -7,6 +7,16 @@ type: feature
 
 > End-to-end analytics across the federal criminal justice system — from crime reporting through prosecution, sentencing, and incarceration — using publicly available FBI, DOJ, USSC, and BOP data on Microsoft Fabric.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy federal-justice-analytics
+    python -m scripts.demo_deploy validate federal-justice-analytics
+    python -m scripts.demo_deploy local-run federal-justice-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Federal Justice Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doj_crime_trends`, `gold_doj_sentencing_analytics`, `gold_doj_drug_enforcement`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary

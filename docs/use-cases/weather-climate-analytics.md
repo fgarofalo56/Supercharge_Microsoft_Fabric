@@ -7,6 +7,16 @@ type: feature
 
 > Leveraging Microsoft Fabric to analyze severe weather patterns, detect climate anomalies, and correlate meteorological events with cross-domain impacts using NOAA public observation and forecast data.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy weather-climate-analytics
+    python -m scripts.demo_deploy validate weather-climate-analytics
+    python -m scripts.demo_deploy local-run weather-climate-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Weather and Climate Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_noaa_weather_summary`, `gold_noaa_storm_impact`, `gold_noaa_climate_trends`, `gold_noaa_severe_weather_risk`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary
@@ -477,7 +487,7 @@ SELECT
     CORR(n.event_count, f.total_cancellations)
         OVER (PARTITION BY n.state) AS weather_cancellation_correlation
 FROM gold_noaa_storm_decadal_trends n
-JOIN gold_dot_faa_airport_performance f
+JOIN gold_dot_airport_metrics f
     ON n.state = f.state
     AND n.event_year = f.year
 WHERE n.event_type IN ('Tornado', 'Thunderstorm Wind', 'Hail', 'Hurricane')

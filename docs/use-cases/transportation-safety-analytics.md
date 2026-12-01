@@ -7,6 +7,16 @@ type: feature
 
 > Leveraging Microsoft Fabric to analyze aviation incident patterns, airline on-time performance, and surface transportation crash data using publicly available DOT, FAA, NTSB, and NHTSA datasets.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy transportation-safety-analytics
+    python -m scripts.demo_deploy validate transportation-safety-analytics
+    python -m scripts.demo_deploy local-run transportation-safety-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Transportation Safety Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_dot_carrier_performance`, `gold_dot_safety_analytics`, `gold_dot_airport_metrics`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary
@@ -321,8 +331,8 @@ df_impairment.write.format("delta").mode("overwrite").saveAsTable(
 | Silver | `silver_dot_ntsb_accidents_enriched` | NTSB | Accident records joined with weather and airport data |
 | Gold | `gold_dot_crash_fatality_analysis` | NHTSA | Fatality analysis by state, time period, impairment factors |
 | Gold | `gold_dot_driver_impairment_analysis` | NHTSA | Driver impairment rates by state and year |
-| Gold | `gold_dot_carrier_reliability_scorecard` | BTS | Carrier reliability rankings with composite scoring |
-| Gold | `gold_dot_aviation_safety_dashboard` | ASRS/NTSB | Combined aviation safety metrics for executive reporting |
+| Gold | `gold_dot_carrier_performance` | BTS | Carrier reliability rankings with composite scoring |
+| Gold | `gold_dot_safety_analytics` | ASRS/NTSB | Combined aviation safety metrics for executive reporting |
 | Gold | `gold_dot_weather_safety_correlation` | Multi | Cross-domain weather impact on aviation and surface safety |
 
 ### Notebook Sequence
@@ -503,8 +513,8 @@ Chronic airline delays at hub airports may correlate with reduced business trave
 
 - [Federal Justice Analytics](federal-justice-analytics.md) — DOJ law enforcement analytics patterns
 - [Antitrust Analytics](antitrust-analytics.md) — DOJ market concentration and enforcement analysis
-- [NOAA Weather Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/12_bronze_noaa_storm_events.py) — Weather data ingestion for cross-domain correlation
-- [EPA Air Quality Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/14_bronze_epa_air_quality.py) — Air quality data for emissions analysis
+- [NOAA Weather Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/14_bronze_noaa.py) — Weather data ingestion for cross-domain correlation
+- [EPA Air Quality Notebooks](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/15_bronze_epa.py) — Air quality data for emissions analysis
 - [Medallion Architecture Deep Dive](../best-practices/medallion-architecture-deep-dive.md) — Bronze/Silver/Gold layering patterns
 - [Real-Time Intelligence](../features/real-time-intelligence.md) — Eventstream patterns for streaming transportation telemetry
 - [Network Security Best Practices](../best-practices/network-security.md) — Securing PII in crash victim data

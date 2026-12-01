@@ -5,6 +5,16 @@ type: feature
 ---
 # Pharma & Life Sciences: Clinical Trial Analytics on Microsoft Fabric
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy pharma-clinical-trials
+    python -m scripts.demo_deploy validate pharma-clinical-trials
+    python -m scripts.demo_deploy local-run pharma-clinical-trials
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Pharma Clinical Trials`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_pharma_enrollment_study_summary`, `gold_pharma_enrollment_site_ranking`, `gold_pharma_safety_signals`, `gold_pharma_safety_sae_compliance`, a report, and a published Data Agent.
+
 <div align="center" markdown>
 
 ![Industry](https://img.shields.io/badge/Industry-Pharma_%26_Life_Sciences-purple?style=for-the-badge)
