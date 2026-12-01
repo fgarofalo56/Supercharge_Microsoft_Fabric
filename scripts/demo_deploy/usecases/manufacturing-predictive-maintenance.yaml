@@ -1,0 +1,60 @@
+id: manufacturing-predictive-maintenance
+title: Manufacturing Predictive Maintenance
+description: Machine sensor health, OEE per shift and maintenance risk scoring.
+generators:
+  - {key: manufacturing, records: 20000}
+uploads:
+  - {source: bronze_manufacturing_sensors.parquet, target: Files/output/bronze_manufacturing_sensors.parquet}
+  - {source: bronze_manufacturing_work_orders.parquet, target: Files/output/bronze_manufacturing_work_orders.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/54_manufacturing_sensors.py
+  silver:
+    - notebooks/silver/54_manufacturing_aggregated.py
+  gold:
+    - notebooks/gold/54_manufacturing_oee.py
+gold_tables:
+  - gold_manufacturing_oee
+  - gold_maintenance_predictions
+measures:
+  - {name: Average OEE, table: gold_manufacturing_oee, expression: "AVERAGE(gold_manufacturing_oee[oee])", format: "0.0%"}
+  - {name: Average Availability, table: gold_manufacturing_oee, expression: "AVERAGE(gold_manufacturing_oee[availability])", format: "0.0%"}
+  - {name: Anomaly Minutes, table: gold_manufacturing_oee, expression: "SUM(gold_manufacturing_oee[anomaly_minutes])", format: "#,0"}
+  - {name: Machines At Risk, table: gold_maintenance_predictions, expression: "CALCULATE(COUNTROWS(gold_maintenance_predictions), gold_maintenance_predictions[maintenance_risk_score] > 60)", format: "#,0"}
+relationships:
+  - {from_table: gold_manufacturing_oee, from_column: machine_id, to_table: gold_maintenance_predictions, to_column: machine_id}
+visual:
+  category_table: gold_manufacturing_oee
+  category_column: machine_type
+  value_measure: Average OEE
+  table_columns: [machine_id, machine_type, shift_date, shift, oee]
+dax_smoke: >-
+  EVALUATE ROW("Average OEE", [Average OEE], "Anomaly Minutes", [Anomaly Minutes])
+agent:
+  instructions: >-
+    You answer questions about a manufacturing floor using the gold lakehouse
+    tables: gold_manufacturing_oee (OEE, availability, performance and quality per
+    machine, shift date and shift, plus average and peak vibration, temperature and
+    current, and anomaly minutes) and gold_maintenance_predictions (one row per
+    machine with a 0-100 maintenance_risk_score and a recommended_action of
+    IMMEDIATE, SOON, MONITOR or NORMAL). Machine types are CNC, press, robot and
+    conveyor. Shifts are Day, Swing and Night. OEE is availability x performance x
+    quality on a 0-1 scale. Prefer aggregates, state the period used, and never
+    fabricate data.
+  fewshots:
+    - question: What is the average OEE by machine type?
+      query: >-
+        SELECT machine_type, AVG(oee) AS avg_oee FROM gold_manufacturing_oee
+        GROUP BY machine_type ORDER BY avg_oee DESC
+    - question: Which 10 machines have the highest maintenance risk?
+      query: >-
+        SELECT TOP 10 machine_id, machine_type, maintenance_risk_score, recommended_action
+        FROM gold_maintenance_predictions ORDER BY maintenance_risk_score DESC
+    - question: How many machines fall in each recommended maintenance action?
+      query: >-
+        SELECT recommended_action, COUNT(*) AS machine_count FROM gold_maintenance_predictions
+        GROUP BY recommended_action ORDER BY machine_count DESC
+    - question: Which shift has the most anomaly minutes?
+      query: >-
+        SELECT shift, SUM(anomaly_minutes) AS anomaly_minutes FROM gold_manufacturing_oee
+        GROUP BY shift ORDER BY anomaly_minutes DESC
