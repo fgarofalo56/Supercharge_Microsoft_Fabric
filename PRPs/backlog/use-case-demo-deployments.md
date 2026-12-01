@@ -28,6 +28,7 @@ Every use case on the docs site (`docs/use-cases/*.md`, 18 pages plus the casino
 - [ ] **AC8 Docs.** Each use-case page gains a short "Deploy this demo" section with the command and what gets created, and dead notebook links are fixed (known: `agricultural-analytics.md:528-530`, `transportation-safety-analytics.md:506-507`). `mkdocs build` passes with no new warnings.
 - [ ] **AC9 Validation report.** `python -m scripts.demo_deploy validate --all` prints a table (use case | pipeline | gold rows | model refresh | DAX | report | agent), and every row is green. Commit the output to `validation/use_case_deploy_report.md`.
 - [ ] **AC10 Capacity hygiene.** At close-out, the demo capacity is back at **F16**, the operator's standing instruction.
+- [ ] **AC11 Demo Hub registration.** Every deployed use case shows up in the operator's **Fabric Demo Hub** (a Rayfin Fabric App; source on the operator machine at `temp/demo-apps/fabric-demo-hub`, gitignored). It gets a new left-nav section "Repo Use Cases", one card per use case, a status badge (Ready / Known gap), 3–5 talking points, ≥2 copyable sample questions that were actually run against its Data Agent, and deep-link buttons to its report, model, agent, lakehouse and workspace. The catalog is regenerated with `temp/demo-deploy-prior-art/build_catalog.py` (extend `SHOWCASE` to `UC - *` workspaces), and the hub is redeployed with `npx rayfin up --workspace-id <hub workspace id> --yes`. The workspace id lives in operator memory `healthcare_demo_workspaces.md`. Verified in a browser: the section renders and one deep link per use case opens the right item.
 
 ## Clarifications (decided)
 | # | Question | Options offered | Decision |
@@ -177,10 +178,10 @@ Wave 1: items 1 and 2 run in parallel. Wave 2: items 3–8 run in parallel, max 
 - Depends on: 1, 2
 - Acceptance criteria: AC2–AC5 for the 3; abfss paths fixed; xfails removed.
 
-### Item 9 — Docs, validation report, capacity close-out
-- Owned files: `docs/use-cases/*.md`, `docs/demo-resources.md` (add a "Repo use-case demos" section linking the deploy command), `validation/use_case_deploy_report.md`, `CHANGELOG.md`
+### Item 9 — Docs, validation report, Demo Hub, capacity close-out
+- Owned files: `docs/use-cases/*.md`, `docs/demo-resources.md` (add a "Repo use-case demos" section linking the deploy command), `validation/use_case_deploy_report.md`, `CHANGELOG.md`; plus the out-of-repo, operator-side hub source `temp/demo-apps/fabric-demo-hub/**` (gitignored, never committed)
 - Depends on: 3–8
-- Deliverable: AC8 and AC9. Run `validate --all` and commit its output. Scale the capacity to F16 (`az resource update --ids <capacity resource id> --set sku.name=F16`, with `MSYS_NO_PATHCONV=1` in Git Bash) and verify it reports `F16`/`Active` (AC10).
+- Deliverable: AC8, AC9 and **AC11** (register every use case in the Fabric Demo Hub and redeploy it; see `src/data/demos.ts` for the card schema and `src/data/demo-catalog.json` for links). Run `validate --all` and commit its output. Scale the capacity to F16 (`az resource update --ids <capacity resource id> --set sku.name=F16`, with `MSYS_NO_PATHCONV=1` in Git Bash) and verify it reports `F16`/`Active` (AC10).
 
 ## Validation gates
 - `PYTHONPATH=. python -m pytest validation/unit_tests/ tests/ -q` (the repo needs `PYTHONPATH=.`; set `FABRIC_POC_HASH_SALT` to any non-empty local value)
