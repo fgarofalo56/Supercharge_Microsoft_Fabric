@@ -30,6 +30,7 @@
 from pyspark.sql import SparkSession, Window
 from pyspark.sql.functions import (
     avg,
+    coalesce,
     col,
     count,
     current_timestamp,
@@ -41,6 +42,7 @@ from pyspark.sql.functions import (
     lit,
     max as spark_max,
     min as spark_min,
+    stddev,
     sum as spark_sum,
     when,
 )
@@ -92,7 +94,11 @@ df_shifted = df_silver.withColumn(
 # MAGIC ## OEE Calculation
 # MAGIC
 # MAGIC ### Availability
-# MAGIC Fraction of shift minutes where machine was running (non-anomaly).
+# MAGIC Fraction of observed (reported) minutes where the machine was running
+# MAGIC (non-anomaly). Sensors report sparsely, so the denominator is the minutes
+# MAGIC observed in the shift, not the 480 planned minutes.
+# MAGIC
+# MAGIC All OEE values (oee, availability, performance, quality) are 0-1 ratios.
 # MAGIC
 # MAGIC ### Performance
 # MAGIC Simulated from RPM consistency -- ratio of actual throughput to ideal.
@@ -115,15 +121,16 @@ df_oee_raw = (
         spark_max("temperature_max").alias("peak_temperature"),
         avg("rpm_avg").alias("avg_rpm"),
         avg("vibration_stddev").alias("avg_vib_stddev"),
+        stddev("vibration_avg").alias("vib_shift_stddev"),
         avg("days_since_maintenance").alias("days_since_maint"),
         spark_sum(when(col("is_anomaly"), 1).otherwise(0)).alias("anomaly_minutes"),
     )
 )
 
-# Availability = run_minutes / planned_minutes
+# Availability = run_minutes / observed minutes (0-1 ratio)
 df_oee = df_oee_raw.withColumn(
     "availability",
-    least(lit(1.0), col("run_minutes") / lit(PLANNED_MINUTES_PER_SHIFT)),
+    least(lit(1.0), col("run_minutes") / greatest(col("total_minutes"), lit(1))),
 )
 
 # Performance: simulate based on RPM stability
@@ -134,7 +141,9 @@ df_oee = df_oee.withColumn(
         lit(1.0),
         greatest(
             lit(0.3),
-            lit(0.95) - (col("avg_vib_stddev") * 0.05),
+            # avg_vib_stddev is NULL for single-reading windows; fall back to
+            # the shift-level spread of window means so the 0.3 floor is not hit.
+            lit(0.95) - (coalesce(col("avg_vib_stddev"), col("vib_shift_stddev"), lit(0.0)) * 0.05),
         ),
     ),
 )
