@@ -247,12 +247,21 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("use_case", nargs="?")
     v.add_argument("--all", action="store_true")
     sub.add_parser("list", help="list known use cases")
+    lr = sub.add_parser("local-run", help="run the notebooks locally in Docker Spark+Delta")
+    lr.add_argument("use_case")
+    lr.add_argument("--count", type=int, default=2000, help="records per generator key")
+    lr.add_argument("--keep", action="store_true", help="keep the scratch lakehouses")
+    lr.add_argument("--only", choices=LAYERS, help="run one layer (builds on a --keep run)")
     args = p.parse_args(argv)
 
     try:
         if args.cmd == "list":
             print("\n".join(list_ids()))
             return 0
+        if args.cmd == "local-run":
+            from .local_run import run_local
+
+            return run_local(load_by_id(args.use_case), args.count, args.keep, args.only)
         if args.cmd == "deploy":
             return deploy(load_by_id(args.use_case), args.dry_run)
         ids = list_ids() if args.all else ([args.use_case] if args.use_case else [])
