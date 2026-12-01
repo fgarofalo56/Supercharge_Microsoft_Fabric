@@ -40,6 +40,7 @@ Every use case on the docs site (`docs/use-cases/*.md`, 18 pages plus the casino
 | 3 | Capacity during build | — | Scale to **F64** for the build (Direct Lake + Spark headroom), back to **F16** at close-out. Operator instruction: "scale sku down to 16 once done and everything is setup and working" |
 | 4 | Fix broken notebooks vs rewrite | — | **Fix in place** (keep file names and numbering, minimal diffs). Rewrite only a notebook that can't be repaired, and record why in the completion note |
 | 5 | Data source per use case | synthetic / open data | **Synthetic via `generate.py`** for deterministic, offline demos. Open-data downloads stay optional and aren't part of the ACs |
+| 7 | Canonical bronze input naming (item 2) | — | Every generator file is `bronze_<domain>_<entity>.parquet`, uploaded to `lh_bronze` `Files/output/`. Casino keys keep `bronze_<name>.parquet`. The source of truth is `DATASET_OUTPUTS` in `data_generation/generators/dataset_catalog.py` (re-exported by `generate.py`). CLI: `generate.py --dataset k1,k2|all --count N` (alias `--records`). Contract-test xfail lifts automatically once `scripts/demo_deploy/usecases/<id>.yaml` exists (decided 2026-12-01) |
 | 6 | Public docs | — | Use-case pages get the deploy section (AC8). Tenant IDs, workspace IDs and URLs **never** go in public docs |
 
 ## Context manifest (curated codebase intelligence)
@@ -220,7 +221,7 @@ CI runs Python 3.11/3.12 on `ubuntu-latest`; locally it's Python 3.13. Unit and 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | worktree-agent-ad28949365103ac36 | sonnet | orchestrator re-run: pytest 473 passed/1 skipped; ruff clean; mypy clean (11 files); `deploy casino --dry-run` OK. ff-merge 6c96338. Snyk not run (CLI unauthenticated). Live paths unverified until Wave 2 | 2026-12-01 |
-| 2 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-01 |
+| 2 | merged | worktree-agent-acf95896691ac55fd | sonnet | orchestrator re-run after merge: pytest 625 passed / 25 xfailed / 11 xpassed / 3 errors. The 3 errors are pre-existing: `test_gx_local_integration` errors identically in the full suite at baseline 6c96338 (it skips when run alone). ruff clean. mypy shows the 73 pre-existing errors, none new. CLI spot-check of energy+media emits the canonical files. Merge a5de154 | 2026-12-01 |
 | 3 | todo | | | | |
 | 4 | todo | | | | |
 | 5 | todo | | | | |
