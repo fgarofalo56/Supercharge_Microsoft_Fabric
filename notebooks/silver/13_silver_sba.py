@@ -73,6 +73,7 @@ def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
 
 # COMMAND ----------
 
+import builtins
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -256,7 +257,7 @@ invalid_naics = df_ppp_naics.filter(col("naics_valid") == False).count()
 print("NAICS Code Validation:")
 print(f"  Valid codes: {valid_naics:,}")
 print(f"  Invalid codes: {invalid_naics:,}")
-print(f"  Validation rate: {valid_naics / max(valid_naics + invalid_naics, 1) * 100:.1f}%")
+print(f"  Validation rate: {valid_naics / builtins.max(valid_naics + invalid_naics, 1) * 100:.1f}%")
 
 # COMMAND ----------
 

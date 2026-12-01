@@ -81,6 +81,7 @@ def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
 
 # COMMAND ----------
 
+import builtins
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -318,11 +319,11 @@ valid_agg = df_crop_validated.filter(col("_valid_agg_level")).count()
 value_present = df_crop_validated.filter(col("_value_not_null")).count()
 
 print("Crop Production Validation Summary:")
-print(f"  Valid state_fips:       {valid_state:,}/{total_crop:,} ({valid_state/max(total_crop,1)*100:.1f}%)")
-print(f"  Valid commodity:        {valid_commodity:,}/{total_crop:,} ({valid_commodity/max(total_crop,1)*100:.1f}%)")
-print(f"  Valid stat category:    {valid_stat:,}/{total_crop:,} ({valid_stat/max(total_crop,1)*100:.1f}%)")
-print(f"  Valid agg level:        {valid_agg:,}/{total_crop:,} ({valid_agg/max(total_crop,1)*100:.1f}%)")
-print(f"  Value not null:         {value_present:,}/{total_crop:,} ({value_present/max(total_crop,1)*100:.1f}%)")
+print(f"  Valid state_fips:       {valid_state:,}/{total_crop:,} ({valid_state/builtins.max(total_crop,1)*100:.1f}%)")
+print(f"  Valid commodity:        {valid_commodity:,}/{total_crop:,} ({valid_commodity/builtins.max(total_crop,1)*100:.1f}%)")
+print(f"  Valid stat category:    {valid_stat:,}/{total_crop:,} ({valid_stat/builtins.max(total_crop,1)*100:.1f}%)")
+print(f"  Valid agg level:        {valid_agg:,}/{total_crop:,} ({valid_agg/builtins.max(total_crop,1)*100:.1f}%)")
+print(f"  Value not null:         {value_present:,}/{total_crop:,} ({value_present/builtins.max(total_crop,1)*100:.1f}%)")
 
 # COMMAND ----------
 
@@ -551,10 +552,10 @@ pounds_present = df_food_validated.filter(col("_pounds_not_null")).count()
 dist_present = df_food_validated.filter(col("_distribution_not_null")).count()
 
 print("Food Safety Validation Summary:")
-print(f"  Valid recall_class:     {valid_class:,}/{total_food:,} ({valid_class/max(total_food,1)*100:.1f}%)")
-print(f"  Valid product_type:     {valid_prod:,}/{total_food:,} ({valid_prod/max(total_food,1)*100:.1f}%)")
-print(f"  Pounds not null:        {pounds_present:,}/{total_food:,} ({pounds_present/max(total_food,1)*100:.1f}%)")
-print(f"  Distribution not null:  {dist_present:,}/{total_food:,} ({dist_present/max(total_food,1)*100:.1f}%)")
+print(f"  Valid recall_class:     {valid_class:,}/{total_food:,} ({valid_class/builtins.max(total_food,1)*100:.1f}%)")
+print(f"  Valid product_type:     {valid_prod:,}/{total_food:,} ({valid_prod/builtins.max(total_food,1)*100:.1f}%)")
+print(f"  Pounds not null:        {pounds_present:,}/{total_food:,} ({pounds_present/builtins.max(total_food,1)*100:.1f}%)")
+print(f"  Distribution not null:  {dist_present:,}/{total_food:,} ({dist_present/builtins.max(total_food,1)*100:.1f}%)")
 
 # COMMAND ----------
 

@@ -205,7 +205,7 @@ df_silver = (
     .withColumn("txn_date", to_timestamp(col("txn_timestamp")).cast("date"))
     .withColumn("_silver_processed_at", current_timestamp())
     # PCI-DSS: drop card_token — not needed in analytics layer
-    .drop("card_token", "_rn", "_ingested_at", "_source", "_batch_id")
+    .drop("card_token", "_rn", "_ingested_at", "_source", "_batch_id", "line_total")
     .withColumnRenamed("line_total_calc", "line_total")
 )
 

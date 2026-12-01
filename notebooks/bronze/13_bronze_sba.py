@@ -358,7 +358,7 @@ print("\n7(a)/504 Loans Sample Records:")
 display(
     df_7a_verify.select(
         "loan_id", "program_type", "borrower_name",
-        "borrower_state", "approval_amount", "loan_status",
+        "borrower_state", "loan_amount", "loan_status",
         "_bronze_ingested_at"
     ).limit(10)
 )
