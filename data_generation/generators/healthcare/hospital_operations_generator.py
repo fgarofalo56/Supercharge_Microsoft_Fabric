@@ -320,8 +320,10 @@ class HospitalOperationsGenerator(BaseGenerator):
 
 if __name__ == "__main__":
     import os
+    import sys
 
-    os.environ.setdefault("FABRIC_POC_HASH_SALT", "demo-salt-do-not-use-in-prod")
+    if not os.environ.get("FABRIC_POC_HASH_SALT"):
+        sys.exit("Set FABRIC_POC_HASH_SALT before running this generator.")
 
     gen = HospitalOperationsGenerator(seed=42)
     print("=== Admissions (5 rows) ===")

@@ -27,6 +27,7 @@ from generators import (
     SlotMachineGenerator,
     TableGameGenerator,
 )
+from generators.dataset_catalog import DATASET_OUTPUTS, DEFAULT_COUNTS
 
 # Federal and analytics generators are optional -- import lazily so the CLI
 # still runs with only the casino core installed.
@@ -162,6 +163,26 @@ def parse_args() -> argparse.Namespace:
         help="Records per analytics generator (default: 10000)",
     )
 
+    # Dataset keys (one or many files per key; see DATASET_OUTPUTS)
+    p.add_argument(
+        "--dataset",
+        type=str,
+        default="",
+        help=(
+            "Comma-separated dataset keys to generate, or 'all'. Each key emits the "
+            "files listed in DATASET_OUTPUTS as bronze_<domain>_<entity>.<format>. "
+            f"Available: {','.join(DATASET_OUTPUTS)}"
+        ),
+    )
+    p.add_argument(
+        "--count",
+        "--records",
+        dest="count",
+        type=int,
+        default=None,
+        help="Primary-entity record count for --dataset keys (default: per-key default)",
+    )
+
     return p.parse_args()
 
 
@@ -186,6 +207,13 @@ def _emit(
     df = gen.generate(count)
     _save(df, output_dir / f"{name}.{fmt}", fmt)
     summary.append((name, count, df.memory_usage(deep=True).sum() / 1e6))
+
+
+def _emit_frames(frames: dict, output_dir: Path, fmt: str, summary: list) -> None:
+    for stem, df in frames.items():
+        print(f"\nWriting {len(df):,} rows -> {stem}.{fmt}")
+        _save(df, output_dir / f"{stem}.{fmt}", fmt)
+        summary.append((stem, len(df), df.memory_usage(deep=True).sum() / 1e6))
 
 
 def _parse_subset(selection: str, universe: dict) -> list[str]:
@@ -264,6 +292,36 @@ def generate_data(args: argparse.Namespace) -> None:
         args.compliance,
         default_casino_volumes["compliance"],
     )
+
+    # Dataset keys (casino + industry + federal), see DATASET_OUTPUTS
+    dataset_keys = _parse_subset(args.dataset, DATASET_OUTPUTS)
+    unknown = [k for k in dataset_keys if k not in DATASET_OUTPUTS]
+    if unknown:
+        print(
+            f"ERROR: unknown --dataset key(s) {unknown}; "
+            f"available: {sorted(DATASET_OUTPUTS)}",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+    casino_dataset_gens = {
+        "slot_telemetry": (SlotMachineGenerator, None),
+        "table_games": (TableGameGenerator, None),
+        "player_profile": (PlayerGenerator, {"include_pii": args.include_pii}),
+        "financial_txn": (FinancialGenerator, None),
+        "security_events": (SecurityGenerator, None),
+        "compliance_filings": (ComplianceGenerator, None),
+    }
+    if dataset_keys:
+        from generators.dataset_builders import BUILDERS
+
+    for key in dataset_keys:
+        n = args.count or DEFAULT_COUNTS[key]
+        if key in casino_dataset_gens:
+            cls, extra = casino_dataset_gens[key]
+            gen_casino(key, cls, n, n, extra)
+        else:
+            frames = BUILDERS[key](n, args.seed, start_date, end_date)
+            _emit_frames(frames, output_dir, args.format, summary)
 
     # Federal
     federal_subset = _parse_subset(args.federal, FEDERAL_GENERATORS)
