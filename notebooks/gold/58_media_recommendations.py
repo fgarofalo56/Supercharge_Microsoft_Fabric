@@ -137,17 +137,8 @@ print(f"Wrote {spark.table(GOLD_CONTENT).count():,} content records to {GOLD_CON
 # Exclude child profiles from behavioral segmentation (COPPA)
 df_adult = df_sessions.filter(col("age_bucket") != "child")
 
-df_user_agg = df_adult.groupBy("user_id") \
-    .agg(
-        (spark_sum("watch_duration_sec") / 3600.0).alias("watch_hours_30d"),
-        count("session_id").alias("sessions_30d"),
-        countDistinct("content_id").alias("genres_watched"),
-        avg("completion_pct").alias("avg_completion"),
-        datediff(current_date(), spark_max("session_start").cast("date")).alias("days_since_last"),
-        coalesce(col("plan_tier"), lit("unknown")).alias("plan_tier"),
-    )
-
-# Fix: plan_tier from first() in group -- re-read
+# plan_tier is not a grouping column, so it is joined back below from the
+# most recent session rather than aggregated here.
 df_user_agg = df_adult.groupBy("user_id") \
     .agg(
         (spark_sum("watch_duration_sec") / 3600.0).alias("watch_hours_30d"),

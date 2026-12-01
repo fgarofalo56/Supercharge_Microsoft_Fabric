@@ -7,13 +7,13 @@
 # MAGIC
 # MAGIC ## Data Source
 # MAGIC - **Type:** Parquet files (CDR feed)
-# MAGIC - **Location:** Files/landing/telecom_cdr/
+# MAGIC - **Location:** Files/output/ (bronze_telecom_cdr, _cell_sites, _subscribers parquet)
 # MAGIC - **Volume:** ~50K events/sec peak
 # MAGIC
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_telecom_cdr
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** Overwrite (idempotent reruns)
 # MAGIC
 # MAGIC ## Compliance
 # MAGIC - CPNI (47 CFR 64.2001-2009): raw subscriber data, restricted access
@@ -51,10 +51,10 @@ from pyspark.sql.types import (
 )
 
 # Configuration
-SOURCE_PATH = "Files/output/telecom_cdr_sample.parquet"
+SOURCE_PATH = "Files/output/bronze_telecom_cdr.parquet"
 TARGET_TABLE = "lh_bronze.bronze_telecom_cdr"
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
-CHECKPOINT_PATH = "abfss://onelake/checkpoints/bronze_telecom_cdr"
+CHECKPOINT_PATH = "Files/checkpoints/bronze_telecom_cdr"
 
 print(f"Source: {SOURCE_PATH}")
 print(f"Target: {TARGET_TABLE}")
@@ -141,13 +141,39 @@ df_bronze.groupBy("call_type").count().orderBy("call_type").show()
 
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
     .option("mergeSchema", "true") \
     .saveAsTable(TARGET_TABLE)
 
 final_count = spark.table(TARGET_TABLE).count()
 print(f"Total records in {TARGET_TABLE}: {final_count:,}")
-print(f"Batch {BATCH_ID} complete: {record_count:,} records appended")
+print(f"Batch {BATCH_ID} complete: {record_count:,} records written")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Reference Data (subscribers + cell sites)
+# MAGIC
+# MAGIC Silver enriches CDRs with `bronze_telecom_subscribers` and `bronze_telecom_cell_sites`.
+
+# COMMAND ----------
+
+REFERENCE_SOURCES = {
+    "Files/output/bronze_telecom_subscribers.parquet": "lh_bronze.bronze_telecom_subscribers",
+    "Files/output/bronze_telecom_cell_sites.parquet": "lh_bronze.bronze_telecom_cell_sites",
+}
+
+for src, target in REFERENCE_SOURCES.items():
+    (
+        spark.read.parquet(src)
+        .withColumn("_bronze_ingested_at", current_timestamp())
+        .withColumn("_bronze_batch_id", lit(BATCH_ID))
+        .write.format("delta")
+        .mode("overwrite")
+        .option("overwriteSchema", "true")
+        .saveAsTable(target)
+    )
+    print(f"{target}: {spark.table(target).count():,} rows")
 
 # COMMAND ----------
 

@@ -1,0 +1,68 @@
+id: telecom-churn-network
+title: Telecom Churn and Network
+description: Subscriber churn propensity (GBT), network quality KPIs by cell and hour, and ARPU by plan.
+generators:
+  - {key: telecom, records: 40000}
+uploads:
+  - {source: bronze_telecom_cdr.parquet, target: Files/output/bronze_telecom_cdr.parquet}
+  - {source: bronze_telecom_cell_sites.parquet, target: Files/output/bronze_telecom_cell_sites.parquet}
+  - {source: bronze_telecom_subscribers.parquet, target: Files/output/bronze_telecom_subscribers.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/56_telecom_cdr.py
+  silver:
+    - notebooks/silver/56_telecom_enriched.py
+  gold:
+    - notebooks/gold/56_telecom_churn.py
+gold_tables:
+  - gold_telecom_churn
+  - gold_network_kpis
+  - gold_telecom_arpu
+measures:
+  - {name: Subscribers, table: gold_telecom_churn, expression: "COUNTROWS(gold_telecom_churn)", format: "#,0"}
+  - {name: Avg Churn Propensity, table: gold_telecom_churn, expression: "AVERAGE(gold_telecom_churn[churn_propensity])", format: "0.0%"}
+  - {name: High Risk Subscribers, table: gold_telecom_churn, expression: "CALCULATE(COUNTROWS(gold_telecom_churn), gold_telecom_churn[risk_tier] = \"high\")", format: "#,0"}
+  - {name: Dropped Call Rate, table: gold_network_kpis, expression: "DIVIDE(SUM(gold_network_kpis[dropped_calls]), SUM(gold_network_kpis[voice_attempts]))", format: "0.0%"}
+relationships:
+  - {from_table: gold_telecom_churn, from_column: plan_type, to_table: gold_telecom_arpu, to_column: plan_type}
+visual:
+  category_table: gold_telecom_churn
+  category_column: risk_tier
+  value_measure: Subscribers
+  table_columns: [subscriber_id, plan_type, tenure_months, monthly_charge, arpu, churn_propensity, risk_tier]
+dax_smoke: >-
+  EVALUATE ROW("Subscribers", [Subscribers], "Avg Churn Propensity", [Avg Churn Propensity])
+agent:
+  instructions: >-
+    You answer questions about a wireless carrier using the gold lakehouse tables:
+    gold_telecom_churn (one row per subscriber with plan_type, tenure_months,
+    monthly_charge, data_usage_gb, arpu, voice_minutes, total_sms_count,
+    mean_throughput_mbps, distinct_active_days, label which is 1 when the subscriber
+    churned, churn_propensity from 0 to 1 produced by a gradient boosted model and
+    risk_tier high, medium or low), gold_network_kpis (per cell_id, sector,
+    technology and event_hour with total_events, voice_attempts, dropped_calls,
+    dropped_call_rate in percent, avg_throughput_mbps, total_data_mb and
+    unique_subscribers) and gold_telecom_arpu (per plan_type with subscriber_count,
+    avg_arpu, avg_data_gb, avg_voice_min and avg_sms_count). Plan types include
+    prepaid and postpaid. Prefer aggregates, state the period used, and never
+    fabricate data.
+  fewshots:
+    - question: How many subscribers are in each churn risk tier?
+      query: >-
+        SELECT risk_tier, COUNT(*) AS subscribers, AVG(churn_propensity) AS avg_propensity
+        FROM gold_telecom_churn GROUP BY risk_tier ORDER BY avg_propensity DESC
+    - question: Which plan types have the highest average ARPU?
+      query: >-
+        SELECT plan_type, subscriber_count, avg_arpu FROM gold_telecom_arpu
+        ORDER BY avg_arpu DESC
+    - question: Which cells have the worst dropped call rate?
+      query: >-
+        SELECT TOP 10 cell_id, sector, SUM(dropped_calls) AS dropped_calls,
+        SUM(voice_attempts) AS voice_attempts
+        FROM gold_network_kpis GROUP BY cell_id, sector
+        HAVING SUM(voice_attempts) > 0
+        ORDER BY SUM(dropped_calls) * 1.0 / SUM(voice_attempts) DESC
+    - question: Which hours of the day carry the most network traffic?
+      query: >-
+        SELECT event_hour, SUM(total_data_mb) AS data_mb, SUM(total_events) AS events
+        FROM gold_network_kpis GROUP BY event_hour ORDER BY data_mb DESC

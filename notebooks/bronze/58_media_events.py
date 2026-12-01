@@ -11,7 +11,7 @@
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_media_events
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** Overwrite (idempotent reruns)
 # MAGIC
 # MAGIC ## Compliance
 # MAGIC - COPPA: age_bucket field for downstream filtering
@@ -141,7 +141,7 @@ print("Added Bronze metadata columns")
 
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLE)
