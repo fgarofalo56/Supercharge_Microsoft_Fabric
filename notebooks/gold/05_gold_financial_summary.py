@@ -88,6 +88,22 @@ print(f"Processing batch: {batch_id}")
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Check Source Tables
 
 # COMMAND ----------
@@ -305,7 +321,7 @@ except Exception as e:
 # Table is partitioned by report_date and aggregates to one row per date, so ZORDER
 # on report_date is both illegal (partition column) and pointless. Plain OPTIMIZE
 # still compacts parquet files for Direct Lake.
-spark.sql(f"OPTIMIZE {target_table}")
+optimize_table(target_table)
 print("Table optimized with Z-Order on report_date")
 
 # COMMAND ----------

@@ -84,6 +84,22 @@ print(f"Batch: {batch_id}")
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Silver Data
 
 # COMMAND ----------
@@ -239,8 +255,8 @@ except Exception as e:
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {target_kpis} ZORDER BY (drg_code)")
-spark.sql(f"OPTIMIZE {target_readmit} ZORDER BY (mrn_hash, risk_tier)")
+optimize_table(target_kpis, ["drg_code"])
+optimize_table(target_readmit, ["mrn_hash", "risk_tier"])
 print("Gold tables optimized")
 
 # COMMAND ----------

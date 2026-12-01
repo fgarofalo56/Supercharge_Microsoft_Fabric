@@ -57,6 +57,22 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -685,10 +701,10 @@ spark.sql(f"""
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_PPP} ZORDER BY (loan_id, state_clean)")
+optimize_table(TARGET_PPP, ["loan_id", "state_clean"])
 print(f"Optimized {TARGET_PPP} with Z-Order on loan_id, state_clean")
 
-spark.sql(f"OPTIMIZE {TARGET_7A_504} ZORDER BY (loan_id, program_type_clean)")
+optimize_table(TARGET_7A_504, ["loan_id", "program_type_clean"])
 print(f"Optimized {TARGET_7A_504} with Z-Order on loan_id, program_type_clean")
 
 # COMMAND ----------
