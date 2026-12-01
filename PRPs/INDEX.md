@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [use-case-demo-deployments](active/use-case-demo-deployments.md) | P1 | 16/17 (94%) | merged 16 | opus / sonnet | none |
+| [use-case-demo-deployments](active/use-case-demo-deployments.md) | P1 | 17/17 (100%) | merged 17 | opus / sonnet | none |
 
 ## Backlog
 
