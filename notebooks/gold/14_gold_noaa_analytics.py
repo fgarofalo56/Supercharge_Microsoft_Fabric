@@ -96,9 +96,9 @@ from pyspark.sql.window import Window
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source tables (Silver)
-SOURCE_WEATHER_OBS = "lh_silver.silver_noaa_weather_observations"
+SOURCE_WEATHER_OBS = "lh_silver.silver_noaa_weather"
 SOURCE_STORM_EVENTS = "lh_silver.silver_noaa_storm_events"
-SOURCE_STATION_META = "lh_silver.silver_noaa_station_metadata"
+SOURCE_STATION_META = "lh_silver.silver_noaa_stations"
 
 # Target tables (Gold)
 TARGET_WEATHER_SUMMARY = "lh_gold.gold_noaa_weather_summary"
@@ -150,14 +150,11 @@ print(f"Weather date range: {weather_date_range[0]} to {weather_date_range[1]}")
 # Enrich weather observations with station metadata
 df_weather_enriched = df_weather.alias("w") \
     .join(
+        # Silver weather already carries name, coordinates and elevation; stations add the state
+        # (the generator has no county, so county-level weather is rolled up to state)
         df_stations.select(
             col("station_id"),
-            col("station_name"),
             col("state").alias("station_state"),
-            col("county").alias("station_county"),
-            col("latitude"),
-            col("longitude"),
-            col("elevation_m"),
         ).alias("s"),
         col("w.station_id") == col("s.station_id"),
         "left"
@@ -169,7 +166,7 @@ df_weather_enriched = df_weather.alias("w") \
 df_weather_daily = df_weather_enriched \
     .groupBy(
         col("w.station_id").alias("station_id"),
-        "station_name", "station_state", "station_county",
+        "station_name", "station_state",
         col("observation_date").alias("date")
     ) \
     .agg(
@@ -197,7 +194,8 @@ df_weather_daily = df_weather_enriched \
         sum(when(col("precipitation_in") > 2, 1).otherwise(0)).alias("heavy_precip_obs"),
 
         # Observation count for data quality
-        count("*").alias("observation_count"),
+        # (silver rows are station-day means; obs_count is the number of raw observations behind each)
+        sum(coalesce(col("obs_count"), lit(1))).alias("observation_count"),
     )
 
 # COMMAND ----------
@@ -228,22 +226,13 @@ df_weather_summary = df_weather_daily \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_WEATHER_SUMMARY):
-        deltaTable = DeltaTable.forName(spark, TARGET_WEATHER_SUMMARY)
-        deltaTable.alias("target").merge(
-            df_weather_summary.alias("source"),
-            "target.station_id = source.station_id AND target.date = source.date"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_weather_summary.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("station_state") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_WEATHER_SUMMARY)
+    df_weather_summary.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("station_state") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_WEATHER_SUMMARY)
 
-    print(f"Merged {spark.table(TARGET_WEATHER_SUMMARY).count():,} records into {TARGET_WEATHER_SUMMARY}")
+    print(f"Wrote {spark.table(TARGET_WEATHER_SUMMARY).count():,} records into {TARGET_WEATHER_SUMMARY}")
 except Exception as e:
     print(f"ERROR writing weather summary (batch_id={batch_id}): {e}")
     raise
@@ -386,22 +375,13 @@ df_storm_final = df_storm_enriched \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_STORM_IMPACT):
-        deltaTable = DeltaTable.forName(spark, TARGET_STORM_IMPACT)
-        deltaTable.alias("target").merge(
-            df_storm_final.alias("source"),
-            "target.state = source.state AND target.event_year = source.event_year AND target.event_type = source.event_type"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_storm_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("event_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_STORM_IMPACT)
+    df_storm_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("event_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_STORM_IMPACT)
 
-    print(f"Merged {df_storm_final.count():,} records into {TARGET_STORM_IMPACT}")
+    print(f"Wrote {df_storm_final.count():,} records into {TARGET_STORM_IMPACT}")
 except Exception as e:
     print(f"ERROR writing storm impact (batch_id={batch_id}): {e}")
     raise
@@ -509,22 +489,13 @@ df_climate_trends = df_annual_climate \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_CLIMATE_TRENDS):
-        deltaTable = DeltaTable.forName(spark, TARGET_CLIMATE_TRENDS)
-        deltaTable.alias("target").merge(
-            df_climate_trends.alias("source"),
-            "target.station_id = source.station_id AND target.obs_year = source.obs_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_climate_trends.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("station_state") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_CLIMATE_TRENDS)
+    df_climate_trends.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("station_state") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_CLIMATE_TRENDS)
 
-    print(f"Merged {df_climate_trends.count():,} records into {TARGET_CLIMATE_TRENDS}")
+    print(f"Wrote {df_climate_trends.count():,} records into {TARGET_CLIMATE_TRENDS}")
 except Exception as e:
     print(f"ERROR writing climate trends (batch_id={batch_id}): {e}")
     raise
@@ -539,6 +510,8 @@ except Exception as e:
 
 # MAGIC %md
 # MAGIC ### Combine Storm and Weather Data by County
+# MAGIC
+# MAGIC Stations carry no county, so weather extremes are aggregated by state and joined to each county in that state.
 
 # COMMAND ----------
 
@@ -564,9 +537,8 @@ df_county_storms = df_storms \
 
 # County-level weather extremes
 df_county_weather = df_weather_enriched \
-    .filter(col("station_county").isNotNull()) \
-    .groupBy(col("station_state").alias("w_state"),
-             col("station_county").alias("w_county")) \
+    .filter(col("station_state").isNotNull()) \
+    .groupBy(col("station_state").alias("w_state")) \
     .agg(
         round(avg("temperature_f"), 1).alias("avg_temperature"),
         round(max("temperature_f"), 1).alias("record_high"),
@@ -588,11 +560,10 @@ df_county_weather = df_weather_enriched \
 df_county_risk = df_county_storms.alias("s") \
     .join(
         df_county_weather.alias("w"),
-        (col("s.state") == col("w.w_state")) &
-        (col("s.county_name") == col("w.w_county")),
+        col("s.state") == col("w.w_state"),
         "left"
     ) \
-    .drop("w_state", "w_county")
+    .drop("w_state")
 
 # COMMAND ----------
 
@@ -682,22 +653,13 @@ df_risk_final = df_risk_scored \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_SEVERE_WEATHER_RISK):
-        deltaTable = DeltaTable.forName(spark, TARGET_SEVERE_WEATHER_RISK)
-        deltaTable.alias("target").merge(
-            df_risk_final.alias("source"),
-            "target.state = source.state AND target.county_fips = source.county_fips"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_risk_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("state") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_SEVERE_WEATHER_RISK)
+    df_risk_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("state") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_SEVERE_WEATHER_RISK)
 
-    print(f"Merged {df_risk_final.count():,} records into {TARGET_SEVERE_WEATHER_RISK}")
+    print(f"Wrote {df_risk_final.count():,} records into {TARGET_SEVERE_WEATHER_RISK}")
 except Exception as e:
     print(f"ERROR writing severe weather risk (batch_id={batch_id}): {e}")
     raise

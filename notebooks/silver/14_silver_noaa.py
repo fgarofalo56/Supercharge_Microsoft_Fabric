@@ -6,6 +6,8 @@
 # MAGIC and enriched Silver layer tables.
 # MAGIC
 # MAGIC ## Transformations Applied:
+# MAGIC - Long-format weather observations (one `parameter`/`value` per row) pivoted to wide station-day rows,
+# MAGIC   imperial values converted to metric
 # MAGIC - Temperature casting to DoubleType with range validation (-90 to 60 C)
 # MAGIC - Humidity validation (0-100), pressure validation, coordinate validation
 # MAGIC - Weather condition code standardization
@@ -82,6 +84,7 @@ from pyspark.sql.functions import (
     when,
     year,
 )
+from pyspark.sql import functions as F
 from pyspark.sql.types import DoubleType, IntegerType
 
 # Parameters (set by pipeline or manual)
@@ -91,15 +94,17 @@ batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 SOURCE_WEATHER = "lh_bronze.bronze_noaa_weather"
 SOURCE_STORM = "lh_bronze.bronze_noaa_storm_events"
 SOURCE_CLIMATE = "lh_bronze.bronze_noaa_climate"
+SOURCE_STATIONS = "lh_bronze.bronze_noaa_stations"
 
 # Target tables (Silver)
 TARGET_WEATHER = "lh_silver.silver_noaa_weather"
 TARGET_STORM = "lh_silver.silver_noaa_storm_events"
 TARGET_CLIMATE = "lh_silver.silver_noaa_climate"
+TARGET_STATIONS = "lh_silver.silver_noaa_stations"
 
 print(f"Processing batch: {batch_id}")
-print(f"Sources: {SOURCE_WEATHER}, {SOURCE_STORM}, {SOURCE_CLIMATE}")
-print(f"Targets: {TARGET_WEATHER}, {TARGET_STORM}, {TARGET_CLIMATE}")
+print(f"Sources: {SOURCE_WEATHER}, {SOURCE_STORM}, {SOURCE_CLIMATE}, {SOURCE_STATIONS}")
+print(f"Targets: {TARGET_WEATHER}, {TARGET_STORM}, {TARGET_CLIMATE}, {TARGET_STATIONS}")
 
 # COMMAND ----------
 
@@ -181,6 +186,55 @@ df_weather_bronze = spark.table(SOURCE_WEATHER)
 weather_bronze_count = df_weather_bronze.count()
 print(f"Bronze weather records: {weather_bronze_count:,}")
 print(f"Columns: {len(df_weather_bronze.columns)}")
+df_weather_bronze.printSchema()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Pivot Long-Format Observations to Wide Station-Day Rows
+# MAGIC
+# MAGIC The generator emits one `parameter`/`value` pair per row in imperial units (F, MPH, IN_HG, MI, IN).
+# MAGIC Pivot to one row per station and day (mean of each parameter), keep the imperial columns
+# MAGIC (used by Gold) and derive metric columns (used by the validation below).
+
+# COMMAND ----------
+
+def _param(name):
+    return F.avg(F.when(F.col("parameter") == name, F.col("value")))
+
+
+df_weather_wide = df_weather_bronze \
+    .withColumn("observation_time", F.to_timestamp(F.to_date(F.to_timestamp(F.col("timestamp"))))) \
+    .groupBy("station_id", "station_name", "latitude", "longitude", "elevation_m", "observation_time") \
+    .agg(
+        _param("TEMPERATURE").alias("temperature_f"),
+        _param("HUMIDITY").alias("relative_humidity_pct"),
+        _param("PRESSURE").alias("pressure_inhg"),
+        _param("WIND_SPEED").alias("wind_speed_mph"),
+        _param("WIND_DIRECTION").alias("wind_direction_deg"),
+        _param("PRECIPITATION").alias("precipitation_in"),
+        _param("VISIBILITY").alias("visibility_mi"),
+        _param("CLOUD_COVER").alias("cloud_cover_pct"),
+        F.count("*").alias("obs_count"),
+    )
+
+df_weather_bronze = df_weather_wide \
+    .withColumn("temperature_c", (col("temperature_f") - 32) * 5.0 / 9.0) \
+    .withColumn("humidity", col("relative_humidity_pct")) \
+    .withColumn("pressure_hpa", col("pressure_inhg") * 33.8639) \
+    .withColumn("wind_speed_ms", col("wind_speed_mph") * 0.44704) \
+    .withColumn("precipitation_mm", col("precipitation_in") * 25.4) \
+    .withColumn("visibility_km", col("visibility_mi") * 1.609344) \
+    .withColumn("weather_condition",
+        when(col("cloud_cover_pct").isNull(), lit(None).cast("string"))
+        .when(col("precipitation_in") > 0.25,
+              when(col("temperature_c") < 0, lit("SNOW")).otherwise(lit("RAIN")))
+        .when(col("cloud_cover_pct") < 25, lit("CLEAR"))
+        .when(col("cloud_cover_pct") < 50, lit("PARTLY_CLOUDY"))
+        .when(col("cloud_cover_pct") < 85, lit("CLOUDY"))
+        .otherwise(lit("OVERCAST")))
+
+print(f"Wide station-day weather rows: {df_weather_bronze.count():,}")
 df_weather_bronze.printSchema()
 
 # COMMAND ----------
@@ -345,11 +399,12 @@ try:
         # Observation
         "observation_time", "observation_date",
         # Weather values
-        "temperature_c", "temp_valid",
-        "humidity", "humidity_valid",
+        "temperature_c", "temperature_f", "temp_valid",
+        "humidity", "relative_humidity_pct", "humidity_valid",
         "pressure_hpa", "pressure_valid",
-        "wind_speed_ms", "wind_direction_deg",
-        "precipitation_mm", "visibility_km",
+        "wind_speed_ms", "wind_speed_mph", "wind_direction_deg",
+        "precipitation_mm", "precipitation_in", "visibility_km",
+        "cloud_cover_pct", "obs_count",
         "weather_condition_std",
         # Location
         "latitude", "longitude", "coords_valid",
@@ -362,26 +417,16 @@ try:
         [col(c) for c in weather_columns if c in df_weather_silver.columns]
     )
 
-    # Write to Silver layer using Delta MERGE (incremental upsert)
-    if spark.catalog.tableExists(TARGET_WEATHER):
-        deltaTable = DeltaTable.forName(spark, TARGET_WEATHER)
-        deltaTable.alias("target").merge(
-            df_weather_out.alias("source"),
-            "target.station_id = source.station_id AND target.observation_time = source.observation_time"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_weather_out.write \
-            .format("delta") \
-            .mode("overwrite") \
-            .partitionBy("observation_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_WEATHER)
+    # Write to Silver layer (overwrite keeps reruns idempotent)
+    df_weather_out.write \
+        .format("delta") \
+        .mode("overwrite") \
+        .partitionBy("observation_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_WEATHER)
 
     weather_silver_count = spark.table(TARGET_WEATHER).count()
-    print(f"Written/merged records to {TARGET_WEATHER} (total: {weather_silver_count:,})")
+    print(f"Wrote records to {TARGET_WEATHER} (total: {weather_silver_count:,})")
 except Exception as e:
     print(f"ERROR in unknown (batch_id={batch_id}): {e}")
     raise
@@ -418,7 +463,7 @@ df_storm_bronze.printSchema()
 
 def parse_damage_expr(col_name):
     """Create expression to parse NOAA damage values with K/M/B suffixes."""
-    c = col(col_name)
+    c = col(col_name).cast("string")  # generator emits plain doubles; real NOAA data uses K/M/B strings
     cleaned = upper(trim(c))
     return (
         when(cleaned.isNull() | (cleaned == ""), lit(0.0))
@@ -432,6 +477,8 @@ def parse_damage_expr(col_name):
     )
 
 df_storm_parsed = df_storm_bronze \
+    .withColumn("latitude", col("begin_lat")) \
+    .withColumn("longitude", col("begin_lon")) \
     .withColumn("damage_property_amt", parse_damage_expr("damage_property")) \
     .withColumn("damage_crops_amt", parse_damage_expr("damage_crops"))
 
@@ -536,7 +583,12 @@ df_storm_derived = df_storm_deduped \
         )
     ) \
     .withColumn("event_year", year(col("begin_date_parsed"))) \
-    .withColumn("event_month", month(col("begin_date_parsed")))
+    .withColumn("event_month", month(col("begin_date_parsed"))) \
+    .withColumn("event_date", to_date(col("begin_date_parsed"))) \
+    .withColumn("event_type", col("event_type_clean")) \
+    .withColumn("damage_property_usd", col("damage_property_amt")) \
+    .withColumn("damage_crops_usd", col("damage_crops_amt")) \
+    .withColumn("county_name", F.concat(lit("FIPS "), col("county_fips")))
 
 print("Derived fields added:")
 print("  duration_hours = (end_date - begin_date) in hours")
@@ -593,17 +645,18 @@ storm_columns = [
     # Identifiers
     "event_id", "episode_id",
     # Event details
-    "event_type_clean", "event_type_valid",
-    "begin_date_parsed", "end_date_parsed", "event_year", "event_month",
+    "event_type", "event_type_clean", "event_type_valid",
+    "begin_date_parsed", "end_date_parsed", "event_year", "event_month", "event_date",
     "duration_hours",
     # Location
-    "state", "county", "timezone",
+    "state", "state_fips", "county_fips", "county_name",
     "latitude", "longitude", "coords_valid",
     # Impact
     "injuries_direct", "injuries_indirect", "deaths_direct", "deaths_indirect",
     "total_casualties",
     "damage_property", "damage_property_amt",
     "damage_crops", "damage_crops_amt",
+    "damage_property_usd", "damage_crops_usd",
     "total_damage",
     # Conditions
     "magnitude", "magnitude_type", "flood_cause", "tor_f_scale",
@@ -619,26 +672,16 @@ df_storm_out = df_storm_silver.select(
     [col(c) for c in storm_columns if c in df_storm_silver.columns]
 )
 
-# Write to Silver layer using Delta MERGE (incremental upsert)
-if spark.catalog.tableExists(TARGET_STORM):
-    deltaTable = DeltaTable.forName(spark, TARGET_STORM)
-    deltaTable.alias("target").merge(
-        df_storm_out.alias("source"),
-        "target.event_id = source.event_id"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_storm_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("event_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_STORM)
+# Write to Silver layer (overwrite keeps reruns idempotent)
+df_storm_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("event_year") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_STORM)
 
 storm_silver_count = spark.table(TARGET_STORM).count()
-print(f"Written/merged records to {TARGET_STORM} (total: {storm_silver_count:,})")
+print(f"Wrote records to {TARGET_STORM} (total: {storm_silver_count:,})")
 
 # COMMAND ----------
 
@@ -659,6 +702,29 @@ climate_bronze_count = df_climate_bronze.count()
 print(f"Bronze climate records: {climate_bronze_count:,}")
 print(f"Columns: {len(df_climate_bronze.columns)}")
 df_climate_bronze.printSchema()
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Pivot Long-Format Climate Summaries to Wide Station-Day Rows
+# MAGIC
+# MAGIC Bronze climate holds one row per station, day and parameter (avg/min/max in imperial units).
+# MAGIC Pivot to one row per station and day, converting to metric.
+
+# COMMAND ----------
+
+df_climate_bronze = df_climate_bronze \
+    .groupBy("station_id", "station_name", col("observation_date").alias("date")) \
+    .agg(
+        F.avg(F.when(col("parameter") == "TEMPERATURE", (col("avg_value") - 32) * 5.0 / 9.0)).alias("temperature_avg"),
+        F.max(F.when(col("parameter") == "TEMPERATURE", (col("max_value") - 32) * 5.0 / 9.0)).alias("temperature_max"),
+        F.min(F.when(col("parameter") == "TEMPERATURE", (col("min_value") - 32) * 5.0 / 9.0)).alias("temperature_min"),
+        F.sum(F.when(col("parameter") == "PRECIPITATION", col("avg_value") * col("obs_count") * 25.4)).alias("precipitation"),
+        F.avg(F.when(col("parameter") == "WIND_SPEED", col("avg_value") * 0.44704)).alias("wind_speed"),
+        F.avg(F.when(col("parameter") == "HUMIDITY", col("avg_value"))).alias("humidity_avg"),
+    )
+
+print(f"Wide station-day climate rows: {df_climate_bronze.count():,}")
 
 # COMMAND ----------
 
@@ -724,10 +790,10 @@ df_climate_dq = df_climate_deduped \
             when(col("station_id").isNotNull(), lit(15)).otherwise(lit(0)) +
             when(col("date_parsed").isNotNull(), lit(15)).otherwise(lit(0)) +
             when(col("temp_avg_valid") == True, lit(15)).otherwise(lit(0)) +
-            when(col("temp_max_valid") == True & col("temp_min_valid") == True, lit(15)).otherwise(lit(0)) +
+            when((col("temp_max_valid") == True) & (col("temp_min_valid") == True), lit(15)).otherwise(lit(0)) +
             when(col("precip_valid") == True, lit(15)).otherwise(lit(0)) +
             when(col("temp_range_valid") == True, lit(10)).otherwise(lit(0)) +
-            when(col("snow_depth").isNotNull() | col("wind_speed").isNotNull(), lit(15)).otherwise(lit(0))
+            when(col("humidity_avg").isNotNull() | col("wind_speed").isNotNull(), lit(15)).otherwise(lit(0))
         )
     ) \
     .withColumn("_dq_flags",
@@ -765,7 +831,7 @@ climate_columns = [
     "temp_avg_valid", "temp_max_valid", "temp_min_valid", "temp_range_valid",
     # Precipitation & snow
     "precipitation", "precip_valid",
-    "snow_depth", "snow_fall",
+    "humidity_avg",
     # Wind
     "wind_speed", "wind_direction",
     # Location
@@ -779,26 +845,58 @@ df_climate_out = df_climate_silver.select(
     [col(c) for c in climate_columns if c in df_climate_silver.columns]
 )
 
-# Write to Silver layer using Delta MERGE (incremental upsert)
-if spark.catalog.tableExists(TARGET_CLIMATE):
-    deltaTable = DeltaTable.forName(spark, TARGET_CLIMATE)
-    deltaTable.alias("target").merge(
-        df_climate_out.alias("source"),
-        "target.station_id = source.station_id AND target.date_parsed = source.date_parsed"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_climate_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("observation_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_CLIMATE)
+# Write to Silver layer (overwrite keeps reruns idempotent)
+df_climate_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("observation_year") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_CLIMATE)
 
 climate_silver_count = spark.table(TARGET_CLIMATE).count()
-print(f"Written/merged records to {TARGET_CLIMATE} (total: {climate_silver_count:,})")
+print(f"Wrote records to {TARGET_CLIMATE} (total: {climate_silver_count:,})")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ---
+# MAGIC ## Part 4: Stations (bronze_noaa_stations -> silver_noaa_stations)
+# MAGIC
+# MAGIC Station reference data. The generator carries no state, so it is derived from the ICAO station id.
+
+# COMMAND ----------
+
+STATION_STATE = {
+    "KJFK": "NY", "KLAX": "CA", "KORD": "IL", "KATL": "GA", "KDFW": "TX", "KDEN": "CO",
+    "KPHX": "AZ", "KSEA": "WA", "KMIA": "FL", "KBOS": "MA", "KLAS": "NV", "KMSP": "MN",
+    "KIAH": "TX", "KSLC": "UT", "KPIT": "PA", "KDTW": "MI", "KSTL": "MO", "KMCO": "FL",
+}
+station_state_expr = create_map([lit(x) for pair in STATION_STATE.items() for x in pair])
+
+df_stations_bronze = spark.table(SOURCE_STATIONS)
+print(f"Bronze station records: {df_stations_bronze.count():,}")
+
+df_stations_silver = df_stations_bronze \
+    .withColumn("station_id", upper(trim(col("station_id")))) \
+    .withColumn("state", station_state_expr[col("station_id")]) \
+    .withColumn("coords_valid",
+        col("latitude").between(LAT_MIN, LAT_MAX) & col("longitude").between(LON_MIN, LON_MAX)) \
+    .dropDuplicates(["station_id"]) \
+    .withColumn("_silver_timestamp", current_timestamp()) \
+    .withColumn("_batch_id", lit(batch_id))
+
+stations_columns = [
+    "station_id", "station_name", "state", "latitude", "longitude", "elevation_m",
+    "coords_valid", "_silver_timestamp", "_batch_id",
+]
+
+df_stations_silver.select(stations_columns).write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_STATIONS)
+
+print(f"Wrote records to {TARGET_STATIONS} (total: {spark.table(TARGET_STATIONS).count():,})")
 
 # COMMAND ----------
 
@@ -937,6 +1035,7 @@ print(f"Weather records with out-of-range temperature: {out_of_range}")
 # MAGIC |-------------|-------------|---------------------|
 # MAGIC | bronze_noaa_weather | silver_noaa_weather | Temp/humidity/pressure range validation, weather code standardization, DQ scoring |
 # MAGIC | bronze_noaa_storm_events | silver_noaa_storm_events | Damage K/M/B parsing, event type validation, derived: duration_hours, total_casualties, total_damage |
+# MAGIC | bronze_noaa_stations | silver_noaa_stations | State derived from station id, coordinate validation |
 # MAGIC | bronze_noaa_climate | silver_noaa_climate | Temperature range validation, precipitation >= 0 check, completeness-based DQ scoring |
 # MAGIC
 # MAGIC **Next Step:** Continue to Gold layer for NOAA climate and severe weather analytics.
