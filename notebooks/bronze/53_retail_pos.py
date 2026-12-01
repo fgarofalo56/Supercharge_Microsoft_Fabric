@@ -6,13 +6,13 @@
 # MAGIC
 # MAGIC ## Data Source
 # MAGIC - **Type:** Parquet files (from POS pipeline)
-# MAGIC - **Location:** Files/landing/retail_pos/
+# MAGIC - **Location:** Files/output/ (bronze_retail_pos, _product_master, _store_master parquet)
 # MAGIC - **Compliance:** PCI-DSS — card data is pre-tokenized; no PAN stored
 # MAGIC
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_retail_pos
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** Overwrite (idempotent reruns)
 
 # MAGIC ## Related Docs
 # MAGIC
@@ -155,13 +155,39 @@ df_bronze = (
 
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
     .option("mergeSchema", "true") \
     .saveAsTable(TARGET_TABLE)
 
 final_count = spark.table(TARGET_TABLE).count()
 print(f"Bronze table total rows: {final_count:,}")
 print(f"Batch {BATCH_ID} ingested {record_count:,} records")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Reference Data (product + store masters)
+# MAGIC
+# MAGIC Silver joins on `bronze_product_master` and `bronze_store_master`.
+
+# COMMAND ----------
+
+MASTER_SOURCES = {
+    "Files/output/bronze_retail_product_master.parquet": "lh_bronze.bronze_product_master",
+    "Files/output/bronze_retail_store_master.parquet": "lh_bronze.bronze_store_master",
+}
+
+for src, target in MASTER_SOURCES.items():
+    (
+        spark.read.parquet(src)
+        .withColumn("_fabric_ingested_at", current_timestamp())
+        .withColumn("_fabric_batch_id", lit(BATCH_ID))
+        .write.format("delta")
+        .mode("overwrite")
+        .option("overwriteSchema", "true")
+        .saveAsTable(target)
+    )
+    print(f"{target}: {spark.table(target).count():,} rows")
 
 # COMMAND ----------
 
@@ -188,7 +214,7 @@ display(
 # COMMAND ----------
 
 # Record checkpoint for downstream
-checkpoint_path = "abfss://retail@onelake.dfs.fabric.microsoft.com/checkpoints/bronze_pos"
+checkpoint_path = "Files/checkpoints/bronze_pos"
 mssparkutils.fs.put(
     f"{checkpoint_path}/last_batch.txt",
     f"{BATCH_ID}|{record_count}|{datetime.now().isoformat()}",

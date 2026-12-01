@@ -166,6 +166,17 @@ df_sessions = df_sessioned.groupBy("session_id", "user_id", "content_id") \
         count("*").alias("event_count"),
     )
 
+# Generated events are sparse per user+content, so most sessions hold one event
+# and the timestamp span is 0. Playback position is the better watch-time
+# signal: use whichever of span and furthest position is larger.
+df_sessions = df_sessions.withColumn(
+    "watch_duration_sec",
+    when(
+        col("max_position_sec") > col("watch_duration_sec"),
+        col("max_position_sec"),
+    ).otherwise(col("watch_duration_sec")),
+)
+
 # COMMAND ----------
 
 # MAGIC %md
