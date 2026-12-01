@@ -235,7 +235,7 @@ CI runs Python 3.11/3.12 on `ubuntu-latest`; locally it's Python 3.13. Unit and 
 | 7 | merged (live pending) | worktree-agent-a88f85678e0c88362 | sonnet | orchestrator re-run: contract 51 passed (4 ids real-pass); full suite 633 passed / 3 pre-existing GX errors; notebook metadata PASSED; no abfss; 4 dry-runs rc=0; no out-of-ownership files. Merge 86756fc. AC2–5 await live deploy | 2026-12-01 |
 | 8 | merged (live pending) | worktree-agent-a5a0140114d8987d8 | sonnet | orchestrator re-run after serial merges 4→6→8: contract 73 passed / 6 xfailed (NOAA/EPA/DOI only); full suite 655 passed / 3 pre-existing GX errors; notebook metadata PASSED; all manifests dry-run OK; abfss only in out-of-scope 19_variable_library_demo. Merge bc2202a | 2026-12-01 |
 | 9 | todo | | | | |
-| 10 | in-progress | (agent worktree) | sonnet | fix-forward from casino live shakedown (see Item 10) | 2026-12-01 |
+| 10 | merged | worktree-agent-aea798ea7bf7c1e50 | sonnet | Read-then-cast added to bronze 01, 51–56 and 58; generate PYTHONPATH fixed; guard test added. Orchestrator re-run: 679 passed / 6 xfailed / 3 pre-existing GX errors; ruff and mypy clean; metadata PASSED; md cells kept (+1 each). Merge 1a8791b. Toolkit model/report/agent stages proven live on a scratch workspace: refresh Completed, DAX returns rows, report GET 200 with dataset==model, agent getDefinition round-trip | 2026-12-01 |
 
 ## Close-out checklist
 - [ ] AC table: each AC met or not met, with the decision for every not-met one
