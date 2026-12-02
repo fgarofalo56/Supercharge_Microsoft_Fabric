@@ -313,6 +313,7 @@ def generate_data(args: argparse.Namespace) -> None:
     }
     if dataset_keys:
         from generators.dataset_builders import BUILDERS
+        from generators.programs import PROGRAM_BUILDERS
 
     for key in dataset_keys:
         n = args.count or DEFAULT_COUNTS[key]
@@ -320,7 +321,8 @@ def generate_data(args: argparse.Namespace) -> None:
             cls, extra = casino_dataset_gens[key]
             gen_casino(key, cls, n, n, extra)
         else:
-            frames = BUILDERS[key](n, args.seed, start_date, end_date)
+            builder = BUILDERS.get(key) or PROGRAM_BUILDERS[key]
+            frames = builder(n, args.seed, start_date, end_date)
             _emit_frames(frames, output_dir, args.format, summary)
 
     # Federal

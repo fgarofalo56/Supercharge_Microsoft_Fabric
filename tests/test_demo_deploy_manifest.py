@@ -69,3 +69,36 @@ def test_invalid_manifests_rejected(mutate, match) -> None:  # type: ignore[no-u
 def test_unknown_use_case() -> None:
     with pytest.raises(ManifestError):
         manifest.load_by_id("does-not-exist")
+
+
+def test_workspace_override_and_default() -> None:
+    data = _raw()
+    assert parse(data).workspace_name == "UC - Casino Floor Analytics"
+    data["workspace"] = "Demo - Custom Name"
+    assert parse(data).workspace_name == "Demo - Custom Name"
+
+
+DEMO_PACK = {
+    "program-command-center": "Demo - Program Command Center",
+    "pbi-usage-adoption": "Demo - Power BI Usage & Adoption",
+    "veteran-access-explorer": "Demo - Veteran Access Explorer",
+}
+
+
+@pytest.mark.parametrize("uc_id, workspace", sorted(DEMO_PACK.items()))
+def test_demo_pack_manifests(uc_id: str, workspace: str) -> None:
+    uc = manifest.load_by_id(uc_id)
+    assert uc.workspace_name == workspace
+    assert len(uc.fewshots) >= 4  # PRP requires 4 (agent.MIN_FEWSHOTS is 3)
+    assert uc.visual is not None
+    assert uc.measures and uc.relationships and uc.dax_smoke
+    for paths in uc.notebooks.values():
+        for p in paths:
+            assert (manifest.REPO_ROOT / p).exists(), p
+
+
+def test_demo_pack_agent_content() -> None:
+    cc = manifest.load_by_id("program-command-center")
+    assert "Which programs are over budget?" in [f.question for f in cc.fewshots]
+    va = manifest.load_by_id("veteran-access-explorer")
+    assert "synthetic" in va.agent_instructions.lower()
