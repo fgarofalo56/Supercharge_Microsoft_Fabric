@@ -95,6 +95,28 @@ DATASET_STEMS: dict[str, list[str]] = {
         "bronze_dot_infrastructure",
     ],
     "tribal_health": ["bronze_tribal_health_encounters"],
+    # innovation-program demo pack (neutral synthetic; PRP innovation-program-demo-pack)
+    "appointment_reminder": [
+        "bronze_pilot_facilities",
+        "bronze_pilot_sites",
+        "bronze_pilot_appointments",
+        "bronze_pilot_reminder_app_logs",
+        "bronze_pilot_vendor_logs",
+        "bronze_pilot_outreach_results",
+        "bronze_pilot_site_tracker",
+    ],
+    "program_portfolio": [
+        "bronze_program_intake",
+        "bronze_program_cloud_cost",
+        "bronze_program_fabric_usage",
+        "bronze_program_budget",
+    ],
+    "pbi_activity": [
+        "bronze_pbi_activity_events",
+        "bronze_pbi_capacity_timepoints",
+    ],
+    # needs env VA_FACILITIES_CSV (real facility list); never invents facilities
+    "va_access": ["bronze_va_facilities", "bronze_va_access_metrics"],
 }
 
 # Default primary-entity record counts for ``--dataset`` runs.
@@ -122,6 +144,10 @@ DEFAULT_COUNTS: dict[str, int] = {
     "doi": 5_000,
     "dot_faa": 10_000,
     "tribal_health": 5_000,
+    "appointment_reminder": 20_000,
+    "program_portfolio": 12,
+    "pbi_activity": 50_000,
+    "va_access": 100,
 }
 
 OUTPUT_FORMAT = "parquet"
