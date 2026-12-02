@@ -15,6 +15,25 @@ This document provides structured decision flowcharts for the most common "which
 
 ---
 
+## 0. Cloud environment
+
+**Which Fabric environment: Commercial, Commercial for GCC, or GCC High?** (as of December 2026)
+
+```mermaid
+flowchart TD
+    A[US Government or regulated workload?] -->|No| B[Commercial Fabric]
+    A -->|Yes| C{CJIS, DFARS or CMMC<br/>obligations?}
+    C -->|Yes| D[Fabric in GCC High<br/>subset of workloads]
+    C -->|No| E{Eligible M365<br/>GCC organization?}
+    E -->|Yes| F[Commercial Fabric for GCC<br/>full platform, signed amendment]
+    E -->|No| B
+    A -->|DoD IL5/IL6 or IC| G[Not announced:<br/>consider Azure-native build]
+```
+
+Full reasoning: [Choosing a Fabric Cloud Environment](decisions/fabric-cloud-environment.md). Environment details: [Fabric for US Government](features/fabric-us-government.md).
+
+---
+
 ## 1. Lakehouse vs Warehouse vs SQL Database
 
 **When to use which analytical store in Fabric.**

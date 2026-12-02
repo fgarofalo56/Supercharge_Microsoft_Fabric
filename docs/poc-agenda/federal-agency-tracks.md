@@ -27,6 +27,18 @@ Each federal track follows the same proven medallion architecture pattern (Bronz
 
 ---
 
+## 🏛️ Pick Your Environment
+
+Choose your Fabric environment before the workshop (as of December 2026). See [Choosing a Fabric Cloud Environment](../decisions/fabric-cloud-environment.md) and [Fabric for US Government](../features/fabric-us-government.md).
+
+| Environment | Workshop impact |
+|:------------|:----------------|
+| **Commercial Fabric for GCC** | Full platform; all tracks work as written. Requires the signed amendment and a commercial Azure subscription for the F SKU. |
+| **GCC High** | Subset of workloads. Tracks that use Fabric IQ, workspace monitoring, workspace identity, CMK, outbound access protection or workspace Private Link need adjustment; shortcuts are limited to ADLS Gen2/Blob and mirroring to Azure SQL DB only. Requires the eligibility intake form, Pro plus capacity (no trial). |
+| **DoD IL5/IL6, IC** | Fabric availability not announced. |
+
+---
+
 ## 📊 Track Options
 
 | Track | Agency | Duration | Difficulty | Data Sources |

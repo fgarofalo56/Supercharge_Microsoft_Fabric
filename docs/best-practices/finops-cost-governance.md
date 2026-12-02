@@ -599,7 +599,7 @@ def federal_cost_report(capacity_cost: float, ws_cu: dict) -> list[dict]:
 
 | Item | Overhead vs Commercial | Mitigation |
 |------|----------------------|------------|
-| GovCloud region pricing | +15–20% | Budget accordingly; no workaround |
+| Government region pricing (GCC High only) | Differs from commercial; see the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/) | GCC customers can instead use Commercial Fabric in commercial regions at commercial pricing; GCC High must use US Gov Virginia / Texas ([Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)) |
 | Continuous monitoring (ConMon) | +5–10% CU | Schedule ConMon queries off-peak |
 | Audit log retention (3+ years) | Storage cost increase | Tier cold data to Azure Archive |
 | DR standby capacity | +$0 when paused | Use paused capacity in secondary region |

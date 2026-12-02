@@ -95,6 +95,24 @@ See the [3-Day POC Agenda](poc-agenda/README.md) for detailed schedules.
 
 ---
 
+### Can GCC customers use Fabric?
+
+**Yes.** Eligible M365 GCC organizations can use the full Fabric platform in the Microsoft commercial cloud through the "Commercial Fabric for GCC" amendment (signed via your account team). Power BI stays in GCC; Fabric runs in Commercial; F SKU capacity is bought in a commercial Azure subscription. Not designed for CJIS, DFARS, or CMMC (use GCC High). As of December 2026. See [Fabric for US Government](features/fabric-us-government.md) and [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-medium).
+
+---
+
+### Is Fabric available in GCC High / DoD?
+
+**GCC High: yes, a subset of workloads** (US Gov Virginia and US Gov Texas; no free licences or trials). CMK, outbound access protection, workspace identity, workspace monitoring, Fabric IQ, workspace Private Link, and User Data Functions are not supported. **DoD (IL5/IL6) and IC / air-gapped: not announced.** As of December 2026. See [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high).
+
+---
+
+### Is Commercial Fabric for GCC FedRAMP High?
+
+Per Microsoft Learn, the Fabric offering for GCC customers in the commercial cloud is **FedRAMP High authorized** there. For GCC High, FedRAMP High is **under assessment** (as of December 2026). GCC commitments (data residency, personnel screening) do not apply to the commercial offering, and you make your own compliance determination. This repo's compliance pages are reference mappings, not authorizations.
+
+---
+
 ### Can I use this for non-gaming industries?
 
 **Yes!** While this POC is casino-focused, the architecture patterns apply to many industries:

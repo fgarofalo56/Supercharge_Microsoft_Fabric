@@ -1012,12 +1012,12 @@ ORDER BY ea.penalty_amount DESC;
 
 ### EPA CMK Configuration
 
-For federal workloads, Customer-Managed Keys are required to meet FedRAMP encryption requirements:
+For federal workloads in Commercial Fabric, Customer-Managed Keys can be used to meet agency encryption requirements:
 
 ```
 Fabric Admin Portal → Capacity Settings → fabric-capacity-federal
   → Security → Customer-Managed Keys
-    Key Vault: kv-epa-fabric-cmk (FedRAMP High region)
+    Key Vault: kv-epa-fabric-cmk (US commercial region)
     Key Name: epa-fabric-dek
     Key Type: RSA-4096
     Soft Delete: ✅ Enabled
@@ -1025,7 +1025,10 @@ Fabric Admin Portal → Capacity Settings → fabric-capacity-federal
     Enable CMK: ✅
 ```
 
-> 📝 **Note**: For EPA and other federal agency workloads, ensure the Key Vault is provisioned in a FedRAMP-authorized Azure region (e.g., USGov Virginia, USGov Arizona) when operating in Azure Government cloud. For commercial Fabric deployments, use US-based regions aligned with agency data residency requirements.
+> 📝 **Note**: For EPA and other federal agency workloads on Commercial Fabric (including Commercial Fabric for GCC customers), provision the Key Vault in a US region aligned with agency data residency requirements.
+
+!!! warning "Not available in GCC High"
+    Customer-managed keys are not supported in Fabric for US Government GCC High (as of December 2026; [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). SQL database in Fabric itself **is** available in GCC High (US Gov Virginia and US Gov Texas). See [Microsoft Fabric for US Government](fabric-us-government.md).
 
 ---
 

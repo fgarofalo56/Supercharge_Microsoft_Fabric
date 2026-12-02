@@ -50,6 +50,10 @@ flowchart TD
     EXISTING -->|Synapse Analytics| SYNAPSE_CHECK{Dedicated SQL pools<br/>or Serverless only?}
     EXISTING -->|Competitor lakehouse/ML| DB_CHECK{Multi-cloud<br/>requirement?}
     EXISTING -->|Other / on-prem| WORKLOAD
+    EXISTING -->|"US Government<br/>GCC / GCC High"| GOV{Government<br/>environment?}
+
+    GOV -->|"GCC - Commercial<br/>Fabric for GCC"| FABRIC
+    GOV -->|"GCC High - subset<br/>of workloads"| GOVHIGH[Fabric in GCC High<br/>if workloads are supported]
 
     SYNAPSE_CHECK -->|"Dedicated SQL pools<br/>active workloads"| SYNAPSE_KEEP[Keep Synapse Dedicated<br/>+ evaluate Fabric migration]
     SYNAPSE_CHECK -->|Serverless / Spark only| FABRIC_MIGRATE[Migrate to Fabric<br/>Lakehouse + Warehouse]
@@ -82,7 +86,20 @@ flowchart TD
     style SYNAPSE_KEEP fill:#2196F3,color:#fff
     style FABRIC_MIGRATE fill:#4CAF50,color:#fff
     style DB_MULTI fill:#FF5722,color:#fff
+    style GOVHIGH fill:#2196F3,color:#fff
 ```
+
+---
+
+## Government cloud criterion
+
+As of December 2026 ([Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)):
+
+- **GCC**: Commercial Fabric for GCC customers get the full Fabric platform (same features as public Fabric), so there is no feature-based reason to default to Synapse.
+- **GCC High**: Fabric is now an option for a subset of workloads (lakehouse, warehouse, SQL database, Data Factory, RTI, Power BI including Direct Lake), and Synapse is no longer the default. Check the unsupported list first (CMK, outbound access protection, workspace identity, workspace monitoring, Fabric IQ, workspace Private Link, User Data Functions).
+- **DoD IL5/IL6, IC / air-gapped**: Fabric availability is not announced.
+
+See [Choosing a Fabric Cloud Environment](fabric-cloud-environment.md) and [Fabric for US Government](../features/fabric-us-government.md).
 
 ---
 

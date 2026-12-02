@@ -18,9 +18,12 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 2.0.0
+**Last Updated:** `2026-12-02` | **Version:** 2.0.0
 
 ---
+
+!!! warning "Not available in GCC High"
+    Fabric IQ items (graph model, graph queryset, operations agent, ontology) is **not supported** in Microsoft Fabric for US Government GCC High (as of December 2026; see [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). It **is** available in Commercial Microsoft Fabric, including Commercial Fabric for eligible GCC customers (Azure public regions). This does not imply any FedRAMP authorization for Fabric IQ in a government cloud. See [Microsoft Fabric for US Government](fabric-us-government.md) for the environment comparison.
 
 ## 🎯 What is Fabric IQ
 
@@ -1019,7 +1022,10 @@ The v2 Preview features are expected to progress through the following stages:
 
 1. **Private Preview (Current):** Available to tenants with Fabric capacity F64+ and explicit opt-in via Admin Portal
 2. **Public Preview (H2 2026):** Available to all Fabric tenants with F2+ capacity
-3. **General Availability (Late 2026 / Early 2027):** Full production support with SLAs and compliance certifications (FedRAMP, HIPAA)
+3. **General Availability (Late 2026 / Early 2027):** Full production support with SLAs; confirm compliance coverage for your tenant before relying on it
+
+!!! warning "Not available in GCC High"
+    This roadmap does not imply FedRAMP authorization for Fabric IQ items in any government cloud. Fabric IQ items (graph model, graph queryset, operations agent, ontology) are not supported in GCC High as of December 2026 ([Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)).
 
 ### Migration Path for Existing Configurations
 

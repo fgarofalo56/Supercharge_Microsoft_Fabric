@@ -40,14 +40,16 @@ Together they give you a single pipeline from raw events to executive dashboards
 
 This project is a **Microsoft Fabric reference** — use it once you've committed to Fabric (the SaaS, Microsoft-managed platform) and want hands-on patterns, tutorials, POC agendas, and governance mappings on F64 capacity.
 
-Its sibling, **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)**, is the **Azure-native, build-your-own PaaS/IaaS** alternative: the same Data Mesh + Data Fabric + Data Lakehouse capabilities assembled from Azure services you own and operate — for teams who can't get Fabric yet, or who deliberately don't want SaaS and need full control of the environment. **[CSA Loom](https://fgarofalo56.github.io/csa-inabox/fiab/)** is the productized, Fabric-like console layer over CSA-in-a-Box.
+Its sibling, **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)**, is the **Azure-native, build-your-own PaaS/IaaS** alternative: the same Data Mesh + Data Fabric + Data Lakehouse capabilities assembled from Azure services you own and operate — for teams whose environment doesn't offer Fabric (as of December 2026: DoD IL5/IL6 and IC / air-gapped, not announced), or who deliberately don't want SaaS and need full control of the environment. **[CSA Loom](https://fgarofalo56.github.io/csa-inabox/fiab/)** is the productized, Fabric-like console layer over CSA-in-a-Box.
 
 ### Which one do I use?
 
 | Your situation | Use |
 | --- | --- |
 | Fabric is GA in your cloud and you want it (SaaS, Microsoft-managed) | **Microsoft Fabric** — and **this repo** for hands-on depth |
-| Fabric isn't available in your cloud yet (Azure Government / DoD / IC) | **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)** |
+| US Government, GCC tenant | **Commercial Fabric for GCC** (signed amendment, FedRAMP High, Azure commercial regions) — and **this repo** for hands-on depth. See [Fabric for US Government](features/fabric-us-government.md) |
+| US Government, GCC High | **Fabric in GCC High** (US Gov Virginia / Texas; subset of workloads; FedRAMP High under assessment) — and **this repo**, noting that CMK, outbound access protection, workspace identity, workspace monitoring, Fabric IQ, workspace Private Link and User Data Functions are unsupported. See [Fabric for US Government](features/fabric-us-government.md) |
+| Fabric isn't available in your environment (DoD IL5/IL6, IC / air-gapped — not announced), or you depend on a capability GCC High doesn't offer (e.g. CMK, outbound access protection, workspace Private Link, Fabric IQ) | **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)** |
 | You could get Fabric but won't take SaaS — you need control / sovereignty / custom networking | **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)** (a permanent choice, by design) |
 | You want the CSA stack with a Fabric-like console + guided deploy | **[CSA Loom](https://fgarofalo56.github.io/csa-inabox/fiab/)** |
 
@@ -129,6 +131,14 @@ Its sibling, **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)**, is t
 
     [:octicons-arrow-right-24: Real-time tutorial](tutorials/04-real-time-analytics/README.md)
 
+-   :material-flag-variant:{ .lg .middle } __US Government (GCC / GCC High)__
+
+    ---
+
+    As of December 2026: Commercial Fabric for GCC customers (FedRAMP High authorized) and Fabric in GCC High (subset of workloads, FedRAMP High under assessment). Pick the right environment first.
+
+    [:octicons-arrow-right-24: Fabric for US Government](features/fabric-us-government.md)
+
 </div>
 
 ---
@@ -188,6 +198,7 @@ This reference covers casino/gaming regulations (NIGC MICS, Title 31/BSA, IRS Ga
 | **Title 31/BSA** | Anti-money laundering, CTR/SAR |
 | **IRS Gaming** | W-2G, 1042-S reporting |
 | **State Gaming Commissions** | Jurisdiction-specific requirements |
+| **FedRAMP** | Commercial Fabric for GCC customers: FedRAMP High authorized. Fabric in GCC High: FedRAMP High under assessment (as of December 2026, per [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). See [Fabric for US Government](features/fabric-us-government.md) |
 
 [:octicons-arrow-right-24: Security documentation](security.md){ .md-button }
 
@@ -225,7 +236,7 @@ This reference covers casino/gaming regulations (NIGC MICS, Title 31/BSA, IRS Ga
 
     ---
 
-    F64 capacity sizing, commercial vs Azure Government. Pricing changes often — verify current rates on the Azure pricing calculator.
+    F64 capacity sizing, plus a US Government section (GCC and GCC High). Pricing changes often — verify current rates on the Azure pricing calculator.
 
     [:octicons-arrow-right-24: Cost details](cost-estimation.md)
 

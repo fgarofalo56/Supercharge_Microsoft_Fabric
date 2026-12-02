@@ -19,7 +19,7 @@ type: runbook
 
 ---
 
-**Last Updated:** `2025-01-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-02` | **Version:** 1.0.0
 
 ---
 
@@ -165,6 +165,21 @@ stateDiagram-v2
         - Tutorial walkthroughs
     end note
 ```
+
+---
+
+## 🏛️ Government tenant?
+
+Decide this before any deployment step (as of December 2026):
+
+| Your tenant | What to do |
+|-------------|------------|
+| **Commercial** | Continue with the steps below. |
+| **GCC** | Commercial Fabric for GCC: sign the amendment, then deploy capacity in a **commercial** Azure subscription (public regions). Continue below. |
+| **GCC High** | Fabric runs in US Gov Virginia / US Gov Texas with a subset of workloads. Review the unsupported features (CMK, outbound access protection, workspace identity, workspace monitoring, Fabric IQ, workspace Private Link) before adapting `infra/` modules and tutorials. |
+| **DoD IL5/IL6, IC** | Fabric availability not announced; this deployment guide does not apply. |
+
+See [Fabric for US Government](features/fabric-us-government.md) and [Choosing a Fabric Cloud Environment](decisions/fabric-cloud-environment.md).
 
 ---
 

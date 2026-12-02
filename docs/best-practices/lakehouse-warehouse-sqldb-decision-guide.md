@@ -517,7 +517,7 @@ flowchart TB
 | **Data retention (7+ years)** | ✅ Delta time travel + archival | ✅ Table lifecycle policies | ✅ Backup + retention policies |
 | **Audit trail** | ✅ Delta history + unified audit log | ✅ Unified audit log | ✅ SQL audit + unified audit log |
 | **PII protection** | ✅ OneLake security + CLS | ✅ CLS + Dynamic Data Masking | ✅ DDM + CLS + encryption |
-| **FedRAMP boundary** | ✅ US Gov region | ✅ US Gov region | ✅ US Gov region |
+| **FedRAMP boundary** | ✅ Commercial (FedRAMP High) or GCC High (under assessment) | ✅ Same | ✅ Same |
 | **FISMA logging** | ✅ Activity logs | ✅ Activity logs | ✅ SQL audit logs |
 
 ---
@@ -561,7 +561,7 @@ flowchart TB
 | **No Delta time travel** | N/A | ✅ | ✅ |
 | **Storage cost** | OneLake pricing | OneLake pricing | OneLake pricing |
 | **Preview features** | Some features in preview | Stable | GA (since Nov 2024) |
-| **Gov Cloud** | ✅ Available | ✅ Available | Limited availability |
+| **GCC High** | ✅ Available | ✅ Available | ✅ Available |
 
 ---
 
