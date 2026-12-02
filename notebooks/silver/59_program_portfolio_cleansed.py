@@ -163,4 +163,4 @@ print("Silver tables optimized")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **Next Step:** Continue to Gold layer (`59_program_portfolio_kpis.py`).
+# MAGIC **Next Step:** Continue to Gold layer (notebook 59 in `notebooks/gold/`).

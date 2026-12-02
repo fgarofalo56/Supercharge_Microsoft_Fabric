@@ -146,4 +146,4 @@ for name in SCHEMAS:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **Next Step:** Continue to Silver layer (`59_program_portfolio_cleansed.py`).
+# MAGIC **Next Step:** Continue to Silver layer (notebook 59 in `notebooks/silver/`).

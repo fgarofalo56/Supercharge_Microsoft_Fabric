@@ -156,4 +156,4 @@ print("Silver tables optimized")
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **Next Step:** Continue to Gold layer (`60_pbi_activity_kpis.py`).
+# MAGIC **Next Step:** Continue to Gold layer (notebook 60 in `notebooks/gold/`).

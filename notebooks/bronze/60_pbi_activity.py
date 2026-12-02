@@ -145,4 +145,4 @@ for name in SCHEMAS:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC **Next Step:** Continue to Silver layer (`60_pbi_activity_cleansed.py`).
+# MAGIC **Next Step:** Continue to Silver layer (notebook 60 in `notebooks/silver/`).
