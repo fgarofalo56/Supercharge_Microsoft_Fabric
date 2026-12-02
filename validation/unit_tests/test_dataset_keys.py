@@ -12,9 +12,18 @@ import pytest
 
 from generators.dataset_builders import BUILDERS
 from generators.dataset_catalog import DATASET_OUTPUTS, DATASET_STEMS
+from generators.programs import PROGRAM_BUILDERS
 
 NEW_KEYS = sorted(BUILDERS)
-CASINO_KEYS = [k for k in DATASET_OUTPUTS if k not in BUILDERS]
+CASINO_KEYS = [
+    k for k in DATASET_OUTPUTS if k not in BUILDERS and k not in PROGRAM_BUILDERS
+]
+# The shared fixture CSV is gitignored (*.csv), so write a tiny one per test.
+VA_FACILITIES_CSV_TEXT = (
+    "facility_id,facility_name,latitude,longitude,city,state,facility_type\n"
+    "001,Test Facility A,40.0,-100.0,Springfield,IL,health_care\n"
+    "002,Test Facility B,35.0,-90.0,Memphis,TN,health_care\n"
+)
 START = datetime(2026, 1, 1)
 END = datetime(2026, 1, 31)
 
@@ -145,6 +154,10 @@ def test_cli_emits_exactly_catalog_files(
     key: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("FABRIC_POC_HASH_SALT", "unit-test-salt")
+    if key == "va_access":
+        va_csv = tmp_path / "va_facilities.csv"
+        va_csv.write_text(VA_FACILITIES_CSV_TEXT, encoding="utf-8")
+        monkeypatch.setenv("VA_FACILITIES_CSV", str(va_csv))
     out = tmp_path / "out"
     monkeypatch.setattr(
         sys,
