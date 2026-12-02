@@ -76,3 +76,23 @@ validated by `manifest.py` (record counts are capped at `MAX_FACT_ROWS`, at leas
 
 Capacity: build at `F64`; close out with `capacity.close_out()` which scales to
 `TARGET_SKU_AT_CLOSE` (`F16`).
+
+## Demo pack (non-use-case demos)
+
+Three synthetic demos deploy with the same CLI but are not docs-site use cases (no
+`docs/use-cases` page): `program-command-center`, `pbi-usage-adoption` and
+`veteran-access-explorer`. Their notebooks are `59_*` (program portfolio), `60_*`
+(Power BI activity) and `61_*` (facility access) under `notebooks/{bronze,silver,gold}/`.
+
+- **`workspace:` key** - optional manifest field. When set it is used as the workspace
+  name instead of the default `UC - <title>`; the demo pack uses `Demo - Program Command
+  Center`, `Demo - Power BI Usage & Adoption` and `Demo - Veteran Access Explorer`.
+- **`VA_FACILITIES_CSV`** - `veteran-access-explorer` generates from a facility list you
+  supply: set the `VA_FACILITIES_CSV` environment variable to a CSV path (the generator
+  raises without it). A fixture is at
+  `validation/unit_tests/programs/fixtures/va_facilities_fixture.csv`. The access metrics
+  are always synthetic and labelled `SYNTHETIC` in the gold tables.
+
+```bash
+FABRIC_POC_HASH_SALT=local VA_FACILITIES_CSV=<path> python -m scripts.demo_deploy local-run veteran-access-explorer --rerun
+```
