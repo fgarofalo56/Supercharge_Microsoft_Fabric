@@ -1,6 +1,7 @@
 # Documentation of the use-case manifest. Enforced by scripts/demo_deploy/manifest.py.
 id: string                      # file stem, e.g. casino
-title: string                   # workspace becomes "UC - <title>"
+title: string                   # workspace becomes "UC - <title>" unless workspace: is set
+workspace: string               # optional; explicit workspace name, overrides "UC - <title>"
 description: string             # optional
 generators:                     # run locally before upload
   - key: string                 # generate.py dataset key

@@ -1,0 +1,61 @@
+# Veteran access explorer demo. Facility locations come from a supplied CSV (VA_FACILITIES_CSV, required at
+# generation time); every access metric is SYNTHETIC.
+id: veteran-access-explorer
+title: Veteran Access Explorer
+workspace: Demo - Veteran Access Explorer
+description: Facility map and monthly access metrics (wait days, access score, appointment volume). All access metrics are synthetic.
+generators:
+  - {key: va_access, records: 1}
+uploads:
+  - {source: bronze_va_facilities.parquet, target: Files/output/bronze_va_facilities.parquet}
+  - {source: bronze_va_access_metrics.parquet, target: Files/output/bronze_va_access_metrics.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/61_va_access.py
+  silver:
+    - notebooks/silver/61_va_access_cleansed.py
+  gold:
+    - notebooks/gold/61_va_access_kpis.py
+gold_tables:
+  - gold_va_facility_dim
+  - gold_va_access_monthly
+measures:
+  - {name: Facilities, table: gold_va_facility_dim, expression: "COUNTROWS(gold_va_facility_dim)", format: "#,0"}
+  - {name: Avg New-Patient Wait Days (Synthetic), table: gold_va_access_monthly, expression: "AVERAGE(gold_va_access_monthly[avg_wait_days_new])", format: "0.0"}
+  - {name: Avg Access Score (Synthetic), table: gold_va_access_monthly, expression: "AVERAGE(gold_va_access_monthly[access_score])", format: "0.0"}
+  - {name: Appointments (Synthetic), table: gold_va_access_monthly, expression: "SUM(gold_va_access_monthly[appointment_volume])", format: "#,0"}
+relationships:
+  - {from_table: gold_va_access_monthly, from_column: facility_id, to_table: gold_va_facility_dim, to_column: facility_id}
+visual:
+  category_table: gold_va_facility_dim
+  category_column: facility_name
+  value_measure: Avg New-Patient Wait Days (Synthetic)
+  table_columns: [facility_name, city, state, facility_type, latitude, longitude]
+dax_smoke: >-
+  EVALUATE ROW("Facilities", [Facilities], "Avg Wait New", [Avg New-Patient Wait Days (Synthetic)], "Avg Access Score", [Avg Access Score (Synthetic)])
+agent:
+  instructions: >-
+    You answer questions about facility access using the gold lakehouse tables:
+    gold_va_facility_dim (facility_id, name, latitude, longitude, city, state, type) and
+    gold_va_access_monthly (per facility and month: avg_wait_days_new,
+    avg_wait_days_established, access_score, appointment_volume, data_label). IMPORTANT:
+    the access metrics are SYNTHETIC - generated for demonstration, not real measurements -
+    and every answer that uses them must say so. Do not draw real-world conclusions about
+    any facility. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: Which facilities have the longest new-patient wait times (synthetic)?
+      query: >-
+        SELECT TOP 10 d.facility_name, d.city, d.state, AVG(m.avg_wait_days_new) AS avg_wait_days_new
+        FROM gold_va_access_monthly m JOIN gold_va_facility_dim d ON m.facility_id = d.facility_id
+        GROUP BY d.facility_name, d.city, d.state ORDER BY avg_wait_days_new DESC
+    - question: How many facilities are in each state?
+      query: >-
+        SELECT state, COUNT(*) AS facilities FROM gold_va_facility_dim GROUP BY state ORDER BY facilities DESC
+    - question: What is the monthly trend of the average access score (synthetic)?
+      query: >-
+        SELECT metric_month, AVG(access_score) AS avg_access_score, SUM(appointment_volume) AS appointments
+        FROM gold_va_access_monthly GROUP BY metric_month ORDER BY metric_month
+    - question: Show the facility locations with their type, city and coordinates.
+      query: >-
+        SELECT facility_name, facility_type, city, state, latitude, longitude
+        FROM gold_va_facility_dim ORDER BY state, city

@@ -85,10 +85,11 @@ class UseCase:
     fewshots: list[FewShot]
     visual: Visual | None = None
     description: str = ""
+    workspace: str | None = None  # optional explicit workspace name
 
     @property
     def workspace_name(self) -> str:
-        return f"UC - {self.title}"
+        return self.workspace or f"UC - {self.title}"
 
 
 def _need(data: dict[str, Any], key: str, where: str) -> Any:
@@ -198,6 +199,7 @@ def parse(data: Any, source: str = "manifest") -> UseCase:
         fewshots=fewshots,
         visual=visual,
         description=str(data.get("description", "")),
+        workspace=str(data["workspace"]) if data.get("workspace") else None,
     )
 
 

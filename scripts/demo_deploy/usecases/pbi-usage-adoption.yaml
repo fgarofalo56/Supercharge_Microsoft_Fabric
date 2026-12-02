@@ -1,0 +1,63 @@
+# Power BI usage and adoption demo. Synthetic activity events and capacity timepoints only; no real tenant data.
+id: pbi-usage-adoption
+title: Power BI Usage & Adoption
+workspace: Demo - Power BI Usage & Adoption
+description: Power BI activity - daily active users, report views, top reports, capacity units by workspace and the weekly adoption trend.
+generators:
+  - {key: pbi_activity, records: 20000}
+uploads:
+  - {source: bronze_pbi_activity_events.parquet, target: Files/output/bronze_pbi_activity_events.parquet}
+  - {source: bronze_pbi_capacity_timepoints.parquet, target: Files/output/bronze_pbi_capacity_timepoints.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/60_pbi_activity.py
+  silver:
+    - notebooks/silver/60_pbi_activity_cleansed.py
+  gold:
+    - notebooks/gold/60_pbi_activity_kpis.py
+gold_tables:
+  - gold_pbi_daily_active_users
+  - gold_pbi_report_views
+  - gold_pbi_capacity_by_workspace
+  - gold_pbi_weekly_adoption
+measures:
+  - {name: Report Views, table: gold_pbi_report_views, expression: "SUM(gold_pbi_report_views[views])", format: "#,0"}
+  - {name: Peak Daily Active Users, table: gold_pbi_daily_active_users, expression: "MAX(gold_pbi_daily_active_users[active_users])", format: "#,0"}
+  - {name: Avg Weekly Active Users, table: gold_pbi_weekly_adoption, expression: "AVERAGE(gold_pbi_weekly_adoption[weekly_active_users])", format: "#,0.0"}
+  - {name: Total CU Seconds, table: gold_pbi_capacity_by_workspace, expression: "SUM(gold_pbi_capacity_by_workspace[total_cu_seconds])", format: "#,0"}
+relationships:
+  - {from_table: gold_pbi_report_views, from_column: workspace_name, to_table: gold_pbi_capacity_by_workspace, to_column: workspace_name}
+visual:
+  category_table: gold_pbi_report_views
+  category_column: report_name
+  value_measure: Report Views
+  table_columns: [report_name, workspace_name, views, unique_viewers, last_viewed_date]
+dax_smoke: >-
+  EVALUATE ROW("Report Views", [Report Views], "Peak DAU", [Peak Daily Active Users], "CU Seconds", [Total CU Seconds])
+agent:
+  instructions: >-
+    You answer questions about synthetic Power BI usage using the gold lakehouse tables:
+    gold_pbi_daily_active_users (activity_date, active_users, events, report_views),
+    gold_pbi_report_views (per report and workspace: views, unique_viewers,
+    last_viewed_date), gold_pbi_capacity_by_workspace (per workspace: total_cu_seconds,
+    throttling_seconds, avg_pct_of_base_capacity, operations, distinct_users) and
+    gold_pbi_weekly_adoption (week_start, weekly_active_users, report_views,
+    wau_change_pct). Users are anonymous example identifiers. All data is synthetic.
+    Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: What are the top 10 most viewed reports?
+      query: >-
+        SELECT TOP 10 report_name, workspace_name, views, unique_viewers
+        FROM gold_pbi_report_views ORDER BY views DESC
+    - question: How many daily active users did we have in the last 14 days?
+      query: >-
+        SELECT TOP 14 activity_date, active_users, report_views
+        FROM gold_pbi_daily_active_users ORDER BY activity_date DESC
+    - question: Which workspaces consume the most capacity?
+      query: >-
+        SELECT workspace_name, total_cu_seconds, throttling_seconds, avg_pct_of_base_capacity
+        FROM gold_pbi_capacity_by_workspace ORDER BY total_cu_seconds DESC
+    - question: How is weekly active user adoption trending?
+      query: >-
+        SELECT week_start, weekly_active_users, report_views, wau_change_pct
+        FROM gold_pbi_weekly_adoption ORDER BY week_start
