@@ -55,6 +55,7 @@ STORAGE_RESOURCE = "https://storage.azure.com"
 ONELAKE_URL = "https://onelake.dfs.fabric.microsoft.com"
 ONELAKE_FOLDER = "Files/output/va_claimsdi"
 EXTRACTED_FILE = "bronze_va_claimsdi_extracted.parquet"
+ALLOWED_HOST_SUFFIXES = (".cognitiveservices.azure.com", "onelake.dfs.fabric.microsoft.com")
 MAX_CONCURRENCY = 4
 MAX_RETRIES = 6
 POLL_SECONDS = 1.5
@@ -101,10 +102,31 @@ def normalise_result(doc_id: str, result: dict[str, Any]) -> list[dict[str, Any]
     return [best[f] for f in FIELDS if f in best]
 
 
+def _checked_url(url: str) -> str:
+    """Only HTTPS calls to Document Intelligence or OneLake hosts are allowed (SSRF guard)."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not host.endswith(ALLOWED_HOST_SUFFIXES):
+        raise SystemExit(f"refusing non-Azure endpoint: {parsed.scheme}://{host}")
+    return url
+
+
+def _safe_path(raw: str) -> Path:
+    """CLI paths must stay under the working directory (no traversal)."""
+    base = Path.cwd().resolve()
+    path = (base / raw).resolve()
+    if path != base and base not in path.parents:
+        raise SystemExit(f"path must stay under {base}: {raw}")
+    return path
+
+
 def _request(
     method: str, url: str, token: str, retries: int = MAX_RETRIES, **kwargs: Any
 ) -> requests.Response:
     """HTTP call with bearer auth, retrying 429 (honouring Retry-After)."""
+    url = _checked_url(url)
     headers = {"Authorization": f"Bearer {token}", **kwargs.pop("headers", {})}
     resp = requests.request(method, url, headers=headers, timeout=60, **kwargs)
     for attempt in range(retries):
@@ -262,8 +284,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     p = build_parser()
     a = p.parse_args(argv)
-    out_dir = Path(a.out_dir)
-    pdfs = sorted(Path(a.pdf_dir).glob("*.pdf")) if a.pdf_dir else []
+    out_dir = _safe_path(a.out_dir)
+    pdfs = sorted(_safe_path(a.pdf_dir).glob("*.pdf")) if a.pdf_dir else []
     if a.score and not a.ground_truth:
         p.error("--score requires --ground-truth")
     if not (pdfs or a.extracted):
@@ -280,8 +302,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if a.extracted:
-        df = pd.read_parquet(a.extracted)
-        extracted_path = Path(a.extracted)
+        extracted_path = _safe_path(a.extracted)
+        df = pd.read_parquet(extracted_path)
     else:
         if not a.endpoint:
             p.error("--endpoint or DOCINTEL_ENDPOINT is required")
@@ -292,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Extracted {len(df)} fields from {len(pdfs)} PDFs -> {extracted_path}")
 
     if a.score:
-        truth = pd.read_parquet(a.ground_truth)
+        truth = pd.read_parquet(_safe_path(a.ground_truth))
         per_field, overall = score(df, truth)
         print(per_field.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
         print(f"Overall accuracy: {overall:.1%}")

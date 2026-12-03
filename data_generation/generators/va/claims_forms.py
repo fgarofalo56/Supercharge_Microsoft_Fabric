@@ -22,7 +22,6 @@ CLI (from the repo root)::
 from __future__ import annotations
 
 import argparse
-import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -266,6 +265,15 @@ def render_pdfs(
     return paths
 
 
+def _safe_path(raw: str) -> Path:
+    """CLI paths must stay under the working directory (no traversal)."""
+    base = Path.cwd().resolve()
+    path = (base / raw).resolve()
+    if base not in path.parents:
+        raise SystemExit(f"--out-dir must stay under {base}")
+    return path
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Render synthetic claim-form PDFs.")
     p.add_argument("--out-dir", required=True)
@@ -274,10 +282,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     if not 1 <= args.count <= 5000:
         p.error("--count must be between 1 and 5000")
-    base = os.path.realpath(os.getcwd())
-    out_dir = os.path.realpath(os.path.join(base, args.out_dir))
-    if not out_dir.startswith(base + os.sep):
-        p.error(f"--out-dir must stay under {base}")
+    out_dir = _safe_path(args.out_dir)
     paths = render_pdfs(out_dir, args.seed, args.count)
     print(f"Rendered {len(paths)} PDFs to {out_dir}")
     return 0

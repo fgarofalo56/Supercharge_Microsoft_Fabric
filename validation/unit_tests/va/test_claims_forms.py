@@ -174,7 +174,12 @@ def test_analyze_pdf_retries_429_and_polls(tmp_path, monkeypatch) -> None:
     }
     queue = [
         _resp(429, headers={"Retry-After": "0"}),
-        _resp(202, headers={"Operation-Location": "https://x.test/op/1"}),
+        _resp(
+            202,
+            headers={
+                "Operation-Location": "https://x.cognitiveservices.azure.com/op/1"
+            },
+        ),
         _resp(200, {"status": "running"}),
         _resp(200, ok),
     ]
@@ -186,7 +191,9 @@ def test_analyze_pdf_retries_429_and_polls(tmp_path, monkeypatch) -> None:
 
     monkeypatch.setattr(ext.requests, "request", fake_request)
     monkeypatch.setattr(ext.time, "sleep", lambda s: None)
-    rows = ext.analyze_pdf(pdf, "https://x.test/", lambda resource: "TOKEN")
+    rows = ext.analyze_pdf(
+        pdf, "https://x.cognitiveservices.azure.com/", lambda resource: "TOKEN"
+    )
     assert rows[0]["field_name"] == "claim_id"
     assert calls[0][0] == "POST" and "prebuilt-layout:analyze" in calls[0][1]
     assert (
@@ -199,6 +206,7 @@ def test_analyze_pdf_retries_429_and_polls(tmp_path, monkeypatch) -> None:
 
 def test_dry_run_makes_no_network_calls(tmp_path, monkeypatch, capsys) -> None:
     (tmp_path / "doc_0001.pdf").write_bytes(b"%PDF")
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
         ext.requests, "request", lambda *a, **k: pytest.fail("network call in dry-run")
     )
@@ -207,7 +215,8 @@ def test_dry_run_makes_no_network_calls(tmp_path, monkeypatch, capsys) -> None:
     assert "1 PDFs" in out and re.search(r"upload ->", out)
 
 
-def test_score_cli_offline(tmp_path, frames, capsys) -> None:
+def test_score_cli_offline(tmp_path, frames, capsys, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
     gt_path = tmp_path / "gt.parquet"
     ex_path = tmp_path / "ex.parquet"
     frames["bronze_va_claimsdi_ground_truth"].to_parquet(gt_path, index=False)
@@ -219,3 +228,32 @@ def test_score_cli_offline(tmp_path, frames, capsys) -> None:
     assert rc == 0
     assert (tmp_path / "out" / "extraction_quality_report.md").is_file()
     assert "Overall accuracy" in capsys.readouterr().out
+
+
+def test_request_refuses_non_azure_hosts(monkeypatch) -> None:
+    monkeypatch.setattr(
+        ext.requests, "request", lambda *a, **k: pytest.fail("request was sent")
+    )
+    for url in ("http://x.cognitiveservices.azure.com/", "https://evil.example.com/"):
+        with pytest.raises(SystemExit):
+            ext._request("GET", url, "TOKEN")
+
+
+def test_cli_paths_must_stay_under_cwd(tmp_path, monkeypatch) -> None:
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.chdir(work)
+    with pytest.raises(SystemExit):
+        ext.main(["--pdf-dir", str(tmp_path), "--dry-run"])
+    with pytest.raises(SystemExit):
+        ext.main(["--extracted", "../outside.parquet"])
+
+
+def test_render_cli_out_dir_must_stay_under_cwd(tmp_path, monkeypatch) -> None:
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.chdir(work)
+    for bad in ("../outside", str(tmp_path)):
+        with pytest.raises(SystemExit):
+            cf.main(["--out-dir", bad, "--count", "1"])
+    assert not (tmp_path / "outside").exists()
