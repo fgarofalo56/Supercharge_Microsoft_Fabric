@@ -1,0 +1,73 @@
+# VA Mission Showcase - budget execution (NN 71). Synthetic data only: the shape mirrors public spending data, but every account title, recipient and dollar amount is invented.
+id: va-budget-execution
+title: VA Budget Execution
+workspace: VA - Enterprise
+description: Enacted budget vs obligations vs outlays by invented appropriation account and fiscal quarter, object-class mix and an award-level sample.
+generators:
+  - {key: va_budget, records: 2000}
+uploads:
+  - {source: bronze_va_budget_appropriations.parquet, target: Files/output/va_budget/bronze_va_budget_appropriations.parquet}
+  - {source: bronze_va_budget_transactions.parquet, target: Files/output/va_budget/bronze_va_budget_transactions.parquet}
+  - {source: bronze_va_budget_awards.parquet, target: Files/output/va_budget/bronze_va_budget_awards.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/71_va_budget.py
+  silver:
+    - notebooks/silver/71_va_budget_cleansed.py
+  gold:
+    - notebooks/gold/71_va_budget_kpis.py
+gold_tables:
+  - gold_va_budget_execution_kpis
+  - gold_va_budget_object_class
+  - gold_va_budget_top_awards
+measures:
+  - {name: Enacted Budget, table: gold_va_budget_execution_kpis, expression: "SUM(gold_va_budget_execution_kpis[enacted_budget])", format: "$#,0"}
+  - {name: Obligations, table: gold_va_budget_execution_kpis, expression: "SUM(gold_va_budget_execution_kpis[obligated])", format: "$#,0"}
+  - {name: Outlays, table: gold_va_budget_execution_kpis, expression: "SUM(gold_va_budget_execution_kpis[outlayed])", format: "$#,0"}
+  - {name: "% Obligated", table: gold_va_budget_execution_kpis, expression: "DIVIDE([Obligations], [Enacted Budget])", format: "0.0%"}
+  - {name: Unobligated Balance, table: gold_va_budget_execution_kpis, expression: "[Enacted Budget] - [Obligations]", format: "$#,0"}
+visual:
+  category_table: gold_va_budget_execution_kpis
+  category_column: account_title
+  value_measure: "% Obligated"
+  table_columns: [account_title, fiscal_year, fiscal_quarter, enacted_budget, obligated, outlayed, pct_obligated]
+dax_smoke: >-
+  EVALUATE ROW("Enacted", [Enacted Budget], "Obligations", [Obligations], "Outlays", [Outlays], "Pct Obligated", [% Obligated], "Unobligated", [Unobligated Balance])
+agent:
+  instructions: >-
+    Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs
+    system and not endorsed by VA. You answer questions about SYNTHETIC budget execution
+    using the gold lakehouse tables: gold_va_budget_execution_kpis (one row per invented
+    appropriation account and fiscal_year / fiscal_quarter: enacted_budget is that quarter's
+    straight-lined share of the annual budget so it sums to the annual figure,
+    fy_enacted_budget is the full-year amount, obligated and outlayed are quarterly flows,
+    cum_obligated / cum_outlayed are fiscal-year-to-date, pct_obligated is the cumulative
+    share of the full-year budget as a 0-1 fraction), gold_va_budget_object_class
+    (obligated and outlayed by account, fiscal_year and object class) and
+    gold_va_budget_top_awards (the 25 largest invented contract/grant awards per fiscal year
+    with recipient_name, award_type and obligated_amount). The data shape mirrors public
+    spending data but every number, account title and recipient is synthetic. Express
+    percentages as percentages, prefer aggregates, and never fabricate data or claim to
+    describe real VA appropriations, obligations or contractors.
+  fewshots:
+    - question: What percent of the enacted budget has been obligated by account for FY25?
+      query: >-
+        SELECT account_title, SUM(obligated) * 100.0 / SUM(enacted_budget) AS pct_obligated,
+        SUM(enacted_budget) - SUM(obligated) AS unobligated_balance
+        FROM gold_va_budget_execution_kpis WHERE fiscal_year = 'FY25' GROUP BY account_title ORDER BY pct_obligated ASC
+    - question: Which account has the largest unobligated balance across all years?
+      query: >-
+        SELECT TOP 1 account_title, SUM(enacted_budget) - SUM(obligated) AS unobligated_balance
+        FROM gold_va_budget_execution_kpis GROUP BY account_title ORDER BY unobligated_balance DESC
+    - question: How do obligations and outlays compare by fiscal year?
+      query: >-
+        SELECT fiscal_year, SUM(obligated) AS obligations, SUM(outlayed) AS outlays, SUM(outlayed) * 100.0 / SUM(obligated) AS outlay_to_obligation_pct
+        FROM gold_va_budget_execution_kpis GROUP BY fiscal_year ORDER BY fiscal_year
+    - question: What are the top 10 awards in FY25?
+      query: >-
+        SELECT TOP 10 award_rank, recipient_name, award_type, account_title, obligated_amount
+        FROM gold_va_budget_top_awards WHERE fiscal_year = 'FY25' ORDER BY award_rank
+    - question: Which object classes take the most obligations in FY25?
+      query: >-
+        SELECT object_class_name, SUM(obligated) AS obligated
+        FROM gold_va_budget_object_class WHERE fiscal_year = 'FY25' GROUP BY object_class_name ORDER BY obligated DESC
