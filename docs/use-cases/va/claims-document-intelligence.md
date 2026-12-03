@@ -75,10 +75,14 @@ The demo addresses all three with synthetic forms so that the answer key is exac
 flowchart LR
     G[Seeded generator<br/>claims_forms.py] -->|render_pdfs| P[Synthetic PDFs<br/>SAMPLE - synthetic]
     G -->|ground truth + simulated extraction| B1[(lh_bronze<br/>ground_truth, extracted)]
-    P --> X[doc_intel_extract.py<br/>bounded concurrency, Entra auth]
-    X -->|prebuilt-layout + keyValuePairs| D[Azure AI Document Intelligence]
-    D --> X
-    X -->|parquet upload via OneLake DFS| B1
+    P -->|uploaded to lh_bronze Files/input| N[Pipeline step 1:<br/>bronze_62_va_claimsdi_extract]
+    KV[Azure Key Vault] -->|key at run time| N
+    N -->|prebuilt-layout + keyValuePairs| D[Azure AI Document Intelligence]
+    D --> N
+    N -->|extracted parquet| B1
+    P -.->|or from a workstation| X[doc_intel_extract.py<br/>Entra auth]
+    X -.-> D
+    X -.->|parquet upload via OneLake DFS| B1
     B1 --> S[(lh_silver<br/>normalised, pivoted,<br/>per-field match flags)]
     S --> GL[(lh_gold<br/>quality, intake, review queue)]
     GL --> M[Direct Lake semantic model]
@@ -91,7 +95,8 @@ flowchart LR
 | Component | Role |
 |-----------|------|
 | `data_generation/generators/va/claims_forms.py` | Builds the answer key, the simulated extraction, and renders the PDFs |
-| `scripts/va_ai/doc_intel_extract.py` | Laptop CLI that calls Document Intelligence, normalises key-value pairs, scores, and uploads |
+| Notebook `62_va_claimsdi_extract` | First pipeline activity: reads the PDFs from `lh_bronze/Files/input/va_claimsdi/pdfs`, calls Document Intelligence with a key read from Key Vault at run time (`notebookutils.credentials.getSecret`), and writes the extracted parquet. Settings (endpoint, vault URI, secret name; nothing secret) come from `Files/config/va_claimsdi.json`. Without them it reports why and keeps the existing extraction. |
+| `scripts/va_ai/doc_intel_extract.py` | The same extraction from a workstation, with Entra auth; also scores and uploads |
 | `scripts/va_ai/_auth.py` | Tiny `DefaultAzureCredential` helper (non-interactive; never prints tokens) |
 | Notebooks `62_va_claimsdi*` | Bronze landing, Silver normalise/pivot/score, Gold KPIs |
 | Direct Lake model | Four measures over the three gold tables |
@@ -224,9 +229,9 @@ Follow-ups that work well: "Show accuracy for the date fields only", "Which proc
 ## Demo Script (10 minutes)
 
 1. **Frame it (1 min).** Show the warning banner and say plainly that all data is synthetic and the form is invented.
-2. **Show a PDF (1 min).** Open one generated form; point at the stamp and the label-value lines.
-3. **Run the extractor (3 min).** Run it with `--score`; narrate bounded concurrency and the per-field table.
-4. **Upload and refresh (1 min).** Use `--upload`, then trigger the notebooks.
+2. **Show a PDF (1 min).** Open one generated form; point at the stamp and the label-value lines. Then open `lh_bronze` and browse `Files/input/va_claimsdi/pdfs` to show all 200 forms in OneLake.
+3. **Show the pipeline (2 min).** Open `va-claims-document-intelligence_pipeline`: extraction first, then bronze, silver and gold. Open the extraction notebook and point at the Key Vault and Document Intelligence cells. Show the last run rather than running it live; the first activity's output reports how many PDFs were extracted.
+4. **Optional: the workstation path (2 min).** `scripts/va_ai/doc_intel_extract.py --score` runs the same extraction with Entra auth and prints the per-field table.
 5. **Walk the report (3 min).** Lead with field accuracy, then the review queue by processing center.
 6. **Ask the agent (1 min).** Ask for the lowest-accuracy field and read the generated SQL.
 
@@ -236,7 +241,7 @@ Follow-ups that work well: "Show accuracy for the date fields only", "Which proc
 
 - Document Intelligence is billed per page analyzed. Two hundred two-page forms is 400 pages; keep `--count` small while rehearsing.
 - The extractor never runs unbounded: concurrency is capped at four and polling has a timeout.
-- Use a dedicated resource with local (key) authentication disabled; the demo needs only the Entra role assignment.
+- Fabric notebooks can't request an Entra token for Cognitive Services (`notebookutils.credentials.getToken` covers storage, Power BI, Key Vault and Kusto only), so the in-pipeline step uses the resource key. Keep that key only in Key Vault, store it with a command that never prints it, and give the identity that runs the pipeline read access to the secret. The workstation script stays Entra-only; if you disable key auth on the resource, the pipeline step reports that it was skipped and keeps the existing extraction.
 - The `temp/va-mission-showcase/` folder holds PDFs and reports and is gitignored. Do not commit generated artifacts.
 - Role summary: Cognitive Services User on the Document Intelligence resource; Contributor on the Fabric workspace for the upload.
 
