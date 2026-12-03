@@ -336,6 +336,10 @@ df_mandatory_min.write.format("delta").mode("overwrite").saveAsTable(
 
 ---
 
+!!! note "Deployment environment (US Government)"
+    As of December 2026, eligible GCC organizations can run this use case in Commercial Fabric (FedRAMP High authorized; signed amendment required; GCC commitments such as data residency and personnel screening do not apply). Fabric in GCC High (US Gov Virginia and US Gov Texas, feature subset) is FedRAMP High under assessment. DoD impact levels are not announced. Choosing an environment is the customer's compliance determination; see [Fabric in US Government clouds](../features/fabric-us-government.md).
+    CJIS-regulated data does not belong in Commercial Fabric for GCC, which is not designed to meet CJIS, DFARS or CMMC. Use Fabric in GCC High for that data.
+
 ## Implementation in Fabric
 
 ### Table Inventory

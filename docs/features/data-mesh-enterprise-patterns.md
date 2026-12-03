@@ -858,9 +858,11 @@ For federal workloads with data sovereignty requirements:
 
 | Region | Workspaces | Capacity | Compliance |
 |--------|-----------|----------|-----------|
-| **East US 2** (Primary) | All production domains | F64 | FedRAMP Moderate |
-| **West US 2** (DR) | Cold standby | F16 (scaled up during failover) | FedRAMP Moderate |
-| **US Gov Virginia** | If GovCloud required | F64 | FedRAMP High, DoD IL4 |
+| **East US 2** (Primary) | All production domains | F64 | Commercial Fabric; FedRAMP High authorized per Microsoft |
+| **West US 2** (DR) | Cold standby | F16 (scaled up during failover) | Commercial Fabric; FedRAMP High authorized per Microsoft |
+| **US Gov Virginia** (GCC High) | If GCC High required | F64 | FedRAMP High under assessment; no DoD impact level announced |
+
+> GCC High supports US Gov Virginia and US Gov Texas only. See [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high) (as of December 2026) and [Microsoft Fabric for US Government](fabric-us-government.md).
 
 ---
 

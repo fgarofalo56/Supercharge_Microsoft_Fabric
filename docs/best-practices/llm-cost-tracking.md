@@ -964,7 +964,7 @@ Controls:
 - **Tier 1 only** (Opus 4) — no automatic fallback; quality is non-negotiable
 - **Hard daily budget:** $1,200/day; on breach, **block** new turns (Sev 1 alert; engineering pages Director of AI)
 - **Audit table:** every prompt + completion logged to `llm_traces` with 7-year retention per federal records schedule
-- **Cross-geo disabled:** all calls pinned to US-Gov regions (FedRAMP High)
+- **Cross-geo disabled:** all model calls pinned to US regions inside the agency's approved environment (confirm whether that is Commercial or GCC High; GCC High FedRAMP High is under assessment, see [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high))
 - **PII scan:** every prompt run through Purview DLP before reaching the model
 
 ### USDA Copilot

@@ -316,6 +316,9 @@ df_state_snap.write.format("delta").mode("overwrite").saveAsTable(
 
 ---
 
+!!! note "Deployment environment (US Government)"
+    As of December 2026, eligible GCC organizations can run this use case in Commercial Fabric (FedRAMP High authorized; signed amendment required; GCC commitments such as data residency and personnel screening do not apply). Fabric in GCC High (US Gov Virginia and US Gov Texas, feature subset) is FedRAMP High under assessment. DoD impact levels are not announced. Choosing an environment is the customer's compliance determination; see [Fabric in US Government clouds](../features/fabric-us-government.md).
+
 ## Implementation in Fabric
 
 ### Table Inventory

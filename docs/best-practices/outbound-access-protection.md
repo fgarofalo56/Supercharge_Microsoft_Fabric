@@ -17,9 +17,12 @@ type: deep-dive
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-02` | **Version:** 1.0.0
 
 ---
+
+!!! warning "Not available in GCC High"
+    Outbound access protection (OAP) is **not supported** in Microsoft Fabric for US Government GCC High (as of December 2026; see [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). It **is** available in Commercial Microsoft Fabric, including Commercial Fabric for eligible GCC customers (Azure public regions). See [Microsoft Fabric for US Government](../features/fabric-us-government.md) for the environment comparison.
 
 ## 🎯 Overview
 
@@ -377,11 +380,14 @@ Protected Health Information (PHI) in the Tribal Healthcare workspace requires t
 
 ### FedRAMP Alignment (DOT/FAA)
 
-For FedRAMP-authorized workloads, OAP rules restrict data flow to FedRAMP-authorized Azure regions and services only:
+For FedRAMP-aligned workloads in **Commercial Fabric** (including Commercial Fabric for GCC customers, which Microsoft describes as FedRAMP High authorized), OAP rules can restrict data flow to approved storage accounts, workspaces and connectors:
 
-- Storage accounts must reside in FedRAMP-authorized regions (US Gov Virginia, US Gov Arizona)
+- Storage accounts limited to approved, agency-controlled accounts in US regions that meet your data residency requirements
 - Cross-workspace connections limited to workspaces in the same tenant boundary
-- External connectors restricted to FedRAMP High-certified services
+- External connectors restricted to services that hold the authorization your agency requires
+
+!!! warning "Not available in GCC High"
+    OAP is not supported in Fabric for US Government GCC High (as of December 2026; see [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). GCC High uses US Gov Virginia and US Gov Texas only, and FedRAMP High for GCC High is under assessment. Use other controls there, such as tenant-level Private Link.
 
 ---
 

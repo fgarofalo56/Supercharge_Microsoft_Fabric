@@ -663,13 +663,15 @@ sequenceDiagram
     NOC->>NOC: Notify oversight (OMB, CISA)
 ```
 
-### Impact Level Considerations
+### Environment Considerations
 
 | Impact Level | DR Requirement | Fabric Approach |
 |-------------|----------------|-----------------|
-| **IL2** (Public) | Standard DR, no special isolation | Commercial Fabric + GRS |
-| **IL4** (CUI) | Separate DR capacity, encrypted data | Fabric Gov + GRS + CMK |
-| **IL5** (Unclassified/National Security) | Dedicated DR in Gov region, strict isolation | Fabric Gov + dedicated capacity + GZRS |
+| **Commercial Fabric (incl. Commercial Fabric for GCC)** | Standard DR; FedRAMP High authorized per Microsoft | Commercial Fabric + GRS (+ CMK where required) |
+| **GCC High** (US Gov Virginia / US Gov Texas) | Separate DR capacity; OneLake DR is the same as public Fabric; CMK is not supported | GCC High capacity + OneLake DR (FedRAMP High under assessment) |
+
+!!! warning "No DoD impact level claims"
+    Microsoft has not announced DoD IL4/IL5/IL6 or IC support for Fabric as of December 2026. Do not map Fabric DR designs to those levels. See [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high) and [Microsoft Fabric for US Government](../features/fabric-us-government.md).
 
 ### Federal Agency DR Runbook Extensions
 

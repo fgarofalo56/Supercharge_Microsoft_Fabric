@@ -19,7 +19,7 @@ type: quick-start
 
 ---
 
-**Last Updated:** `2025-01-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-02` | **Version:** 1.0.0
 
 ---
 
@@ -36,6 +36,18 @@ Before starting, decide which deployment path suits your needs:
 | **Azure cost** | Fabric capacity only | +$1-3/day (Purview, Storage, KV, LAW) |
 
 > **Recommendation:** Start with **Path B** to learn the medallion architecture quickly. Upgrade to **Path A** when you're ready for governance, security, and monitoring tutorials. The upgrade is non-destructive — deploy Bicep, move data, swap notebook source paths.
+
+---
+
+## 🏛️ Government Environment Prerequisites (if applicable)
+
+Skip this section for standard commercial tenants. If you are a US Government customer, pick your environment first (see [Choosing a Fabric Cloud Environment](decisions/fabric-cloud-environment.md) and [Fabric for US Government](features/fabric-us-government.md)). As of December 2026:
+
+| Environment | Prerequisites |
+|:------------|:--------------|
+| **GCC (Commercial Fabric for GCC)** | Signed "Commercial Fabric for GCC" amendment via your account team (access is enabled only after signing); a **commercial** Azure subscription for the F SKU capacity; `Microsoft.Fabric` resource provider registered in that subscription. Sign-in: `app.fabric.microsoft.com`. Source: [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-medium) |
+| **GCC High** | Eligibility intake form completed; Pro licence plus capacity (no free licences or trials); Gov regions only (US Gov Virginia, US Gov Texas). Sign-in: `app.high.powerbigov.us`. Source: [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high) |
+| **DoD IL5/IL6, IC / air-gapped** | Fabric availability not announced |
 
 ---
 

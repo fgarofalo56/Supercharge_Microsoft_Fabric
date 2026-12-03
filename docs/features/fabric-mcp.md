@@ -1036,7 +1036,7 @@ for item in all_items["items"]:
 | **No Streaming** | MCP responses are request-response; no real-time subscriptions | Use Data Activator for continuous monitoring |
 | **KQL Support** | KQL execution via MCP requires Eventhouse item in the workspace | N/A if Eventhouse is not provisioned |
 | **Token Lifetime** | Delegated OAuth tokens expire per Entra ID policy (default 1 hour) | Implement token refresh in client applications |
-| **Regional Availability** | Available in commercial Azure regions; US Gov Cloud support pending | Use direct API access for Gov Cloud workloads |
+| **Regional Availability** | Available in commercial Azure regions; Microsoft does not list Fabric MCP availability in GCC High as of December 2026 ([Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)) | Verify availability for your environment; use direct API access if it is not offered |
 
 ### Unsupported Operations
 
@@ -1056,7 +1056,6 @@ The following operations are explicitly blocked by the MCP Server governance eng
 | Enhancement | Expected Timeline | Description |
 |------------|------------------|-------------|
 | Write Operations (opt-in) | H2 2026 | Controlled INSERT/UPDATE with approval workflow |
-| Gov Cloud Support | H2 2026 | Azure Government region deployment |
 | Custom Tool Registration | 2027 | Register custom tools alongside built-in tools |
 | Streaming Subscriptions | 2027 | Real-time event subscriptions via MCP |
 | Multi-tenant Federation | 2027 | Cross-tenant queries with B2B trust |

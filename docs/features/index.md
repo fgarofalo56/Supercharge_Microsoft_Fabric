@@ -360,6 +360,22 @@ Explore the full spectrum of Microsoft Fabric capabilities — from real-time in
 
     [:octicons-arrow-right-24: IP Firewall](workspace-ip-firewall.md)
 
+-   :material-bank:{ .lg .middle } __Fabric for US Government__
+
+    ---
+
+    GCC, GCC High and DoD: environments, workloads, and what is not supported.
+
+    [:octicons-arrow-right-24: US Government](fabric-us-government.md)
+
+-   :material-cloud-lock-outline:{ .lg .middle } __Commercial Fabric for GCC__
+
+    ---
+
+    Use the full Fabric platform from a GCC organization via the amendment.
+
+    [:octicons-arrow-right-24: GCC Customers](federated-fabric-gcc.md)
+
 -   :material-powershell:{ .lg .middle } __Gateway PowerShell Automation__
 
     ---

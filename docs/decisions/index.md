@@ -66,6 +66,14 @@ These interactive decision trees help you navigate the most common "which should
 
     [:octicons-arrow-right-24: Navigate decision tree](fabric-databricks-synapse.md)
 
+-   **[Choosing a Fabric Cloud Environment](fabric-cloud-environment.md)**
+
+    ---
+
+    Commercial, Commercial Fabric for GCC, or GCC High: pick the environment based on CJIS/DFARS/CMMC obligations, unsupported features, and existing Power BI estate.
+
+    [:octicons-arrow-right-24: Navigate decision tree](fabric-cloud-environment.md)
+
 -   **[Workspace Topology](workspace-topology.md)**
 
     ---
