@@ -146,7 +146,7 @@ df_gaps = (
 
 Deceased patients are excluded from care gaps, since nobody should call them.
 
-**Why two gaps?** Synthea patients average about 13 encounters a year, so the encounter gap (`has_care_gap`) flags almost nobody (3 of 541 patient-conditions, none of the diabetics, on the 2,000-patient run). The HbA1c testing gap is the meaningful one for diabetes: HbA1c testing at least annually is a common quality measure for diabetes. `has_hba1c_gap` is true only for `Diabetes` rows with zero HbA1c results (`hba1c_tests_last_12m = 0`) in the 12 months to the same anchor date; it is false (never NULL) for every other condition group. `last_hba1c_date` is the latest result, NULL when the patient has none. On the 2,000-patient run it flags roughly 18% of diabetics. In SQL the flags are bit columns: filter with `has_hba1c_gap = 1`.
+**Why two gaps?** Synthea patients average about 13 encounters a year, so the encounter gap (`has_care_gap`) flags almost nobody (3 of 541 patient-conditions, none of the diabetics, on the 2,000-patient run). The HbA1c testing gap is the meaningful one for diabetes: HbA1c testing at least annually is a common quality measure for diabetes. `has_hba1c_gap` is true only for `Diabetes` rows with zero HbA1c results (`hba1c_tests_last_12m = 0`) in the 12 months to the same anchor date; it is false (never NULL) for every other condition group. `last_hba1c_date` is the latest result, NULL when the patient has none. On the 2,000-patient run it flags 38 of 198 diabetics (19.2%). In SQL the flags are bit columns: filter with `has_hba1c_gap = 1`.
 
 `gold_va_pophealth_utilization` groups encounters by network, fiscal year and class.
 
