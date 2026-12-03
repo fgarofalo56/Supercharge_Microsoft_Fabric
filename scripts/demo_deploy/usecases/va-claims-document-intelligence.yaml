@@ -1,0 +1,70 @@
+# VA Mission Showcase - claims document intelligence (NN 62). Synthetic data only: invented claim forms, names and
+# file numbers; the extraction is simulated (or a live Document Intelligence run over the synthetic PDFs).
+id: va-claims-document-intelligence
+title: VA Claims Document Intelligence
+workspace: VA - AI Agents
+description: Document Intelligence extraction quality over synthetic disability-claim intake forms, claims intake and a human-review queue.
+generators:
+  - {key: va_claimsdi, records: 200}
+uploads:
+  - {source: bronze_va_claimsdi_ground_truth.parquet, target: Files/output/va_claimsdi/bronze_va_claimsdi_ground_truth.parquet}
+  - {source: bronze_va_claimsdi_extracted.parquet, target: Files/output/va_claimsdi/bronze_va_claimsdi_extracted.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/62_va_claimsdi.py
+  silver:
+    - notebooks/silver/62_va_claimsdi_cleansed.py
+  gold:
+    - notebooks/gold/62_va_claimsdi_kpis.py
+gold_tables:
+  - gold_va_claimsdi_extraction_quality
+  - gold_va_claimsdi_claims_intake
+  - gold_va_claimsdi_review_queue
+measures:
+  - {name: Field Accuracy %, table: gold_va_claimsdi_extraction_quality, expression: "DIVIDE(SUM(gold_va_claimsdi_extraction_quality[correct]), SUM(gold_va_claimsdi_extraction_quality[forms]))", format: "0.0%"}
+  - {name: Avg Field Confidence, table: gold_va_claimsdi_extraction_quality, expression: "AVERAGE(gold_va_claimsdi_extraction_quality[avg_confidence])", format: "0.000"}
+  - {name: Forms Processed, table: gold_va_claimsdi_claims_intake, expression: "SUM(gold_va_claimsdi_claims_intake[forms])", format: "#,0"}
+  - {name: Needs Review, table: gold_va_claimsdi_review_queue, expression: "COUNTROWS(gold_va_claimsdi_review_queue)", format: "#,0"}
+visual:
+  category_table: gold_va_claimsdi_extraction_quality
+  category_column: field_name
+  value_measure: Field Accuracy %
+  table_columns: [field_name, forms, correct, field_accuracy, avg_confidence, low_confidence_count]
+dax_smoke: >-
+  EVALUATE ROW("Field Accuracy", [Field Accuracy %], "Forms Processed", [Forms Processed], "Needs Review", [Needs Review])
+agent:
+  instructions: >-
+    Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs
+    system and not endorsed by VA. You answer questions about document-extraction quality
+    and intake for SYNTHETIC disability-claim-style forms using the gold lakehouse tables:
+    gold_va_claimsdi_extraction_quality (one row per extracted field: forms, correct,
+    field_accuracy as a 0-1 fraction, avg_confidence, low_confidence_count),
+    gold_va_claimsdi_claims_intake (forms and needs_review counts by claim_type,
+    service_era, processing_center and received_month) and gold_va_claimsdi_review_queue
+    (one row per form with at least one low-confidence field: claim_id, claim_type,
+    processing_center, min_confidence). All data is synthetic; accuracy is measured
+    against the generated answer key by normalised exact match. Express accuracy as a
+    percentage, say that the extraction may be simulated, prefer aggregates, and never
+    fabricate data or claim to describe real VA claims or processing.
+  fewshots:
+    - question: What is the overall field extraction accuracy?
+      query: >-
+        SELECT SUM(correct) * 100.0 / SUM(forms) AS overall_accuracy_pct,
+        SUM(forms) AS field_values_scored
+        FROM gold_va_claimsdi_extraction_quality
+    - question: Which field has the lowest extraction accuracy?
+      query: >-
+        SELECT TOP 1 field_name, field_accuracy, avg_confidence, low_confidence_count
+        FROM gold_va_claimsdi_extraction_quality ORDER BY field_accuracy ASC
+    - question: How many forms need human review by processing center?
+      query: >-
+        SELECT processing_center, COUNT(*) AS forms_needing_review, AVG(min_confidence) AS avg_min_confidence
+        FROM gold_va_claimsdi_review_queue GROUP BY processing_center ORDER BY forms_needing_review DESC
+    - question: How many claims were received by claim type?
+      query: >-
+        SELECT claim_type, SUM(forms) AS claims_received, SUM(needs_review) AS needing_review
+        FROM gold_va_claimsdi_claims_intake GROUP BY claim_type ORDER BY claims_received DESC
+    - question: How many claims were received per month?
+      query: >-
+        SELECT received_month, SUM(forms) AS claims_received
+        FROM gold_va_claimsdi_claims_intake GROUP BY received_month ORDER BY received_month

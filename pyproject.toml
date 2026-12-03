@@ -21,6 +21,7 @@ dependencies = [
     "click>=8.1.0",
     "pyyaml>=6.0.0",
     "python-dateutil>=2.9.0.post0",
+    "fpdf2>=2.8.9",
 ]
 
 [tool.ruff]
