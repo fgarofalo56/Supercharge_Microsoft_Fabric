@@ -25,6 +25,8 @@ measures:
   - {name: Backlog %, table: gold_va_claims_backlog_kpis, expression: "DIVIDE(CALCULATE(SUM(gold_va_claims_backlog_kpis[backlog_claims]), gold_va_claims_backlog_kpis[month_start] = MAX(gold_va_claims_backlog_kpis[month_start])), CALCULATE(SUM(gold_va_claims_backlog_kpis[pending_claims]), gold_va_claims_backlog_kpis[month_start] = MAX(gold_va_claims_backlog_kpis[month_start])))", format: "0.0%"}
   - {name: Claims Completed, table: gold_va_claims_backlog_kpis, expression: "SUM(gold_va_claims_backlog_kpis[claims_completed])", format: "#,0"}
   - {name: Avg Days to Complete, table: gold_va_claims_backlog_kpis, expression: "DIVIDE(SUMX(gold_va_claims_backlog_kpis, gold_va_claims_backlog_kpis[avg_days_to_complete] * gold_va_claims_backlog_kpis[claims_completed]), SUM(gold_va_claims_backlog_kpis[claims_completed]))", format: "0.0"}
+  - {name: Rating Decisions, table: gold_va_claims_rating_mix, expression: "SUM(gold_va_claims_rating_mix[decisions])", format: "#,0"}
+  - {name: Avg Conditions Claimed, table: gold_va_claims_rating_mix, expression: "DIVIDE(SUMX(gold_va_claims_rating_mix, gold_va_claims_rating_mix[avg_conditions_claimed] * gold_va_claims_rating_mix[decisions]), SUM(gold_va_claims_rating_mix[decisions]))", format: "0.0"}
 relationships:
   - {from_table: gold_va_claims_backlog_kpis, from_column: center_id, to_table: gold_va_claims_center_scorecard, to_column: center_id}
   - {from_table: gold_va_claims_rating_mix, from_column: center_id, to_table: gold_va_claims_center_scorecard, to_column: center_id}
@@ -77,3 +79,39 @@ agent:
         SELECT fiscal_year, SUM(decisions) AS decisions,
         SUM(avg_days_to_complete * decisions) / NULLIF(SUM(decisions), 0) AS avg_days_to_complete
         FROM gold_va_claims_rating_mix WHERE priority_group = 'PACT Act' GROUP BY fiscal_year ORDER BY fiscal_year
+
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "Ravenhaven and Maplevale carry the claims backlog"
+      subtitle: "Pending, backlog and throughput across 12 processing centers (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Pending Claims", "Backlog Claims", "Backlog %", "Avg Days to Complete"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Backlog appeared in early 2024 and peaked in November 2024", x: gold_va_claims_backlog_kpis.month_start, y: ["Pending Claims", "Backlog Claims"], grid: [0, 2, 8, 5]}
+        - {type: filled_map, title: "Backlog share by state", location: gold_va_claims_center_scorecard.primary_state, value: "Backlog %", grid: [8, 2, 4, 5]}
+        - {type: bar, title: "Ravenhaven (215 days) and Maplevale (193) take longest to complete a claim", x: gold_va_claims_center_scorecard.center_name, y: ["Avg Days to Complete"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: decomposition_tree, title: "What drives the backlog", analyze: "Backlog Claims", explain_by: [gold_va_claims_center_scorecard.network_id, gold_va_claims_center_scorecard.center_name], grid: [6, 7, 6, 5]}
+    - name: why
+      title: "Ravenhaven is both the slowest center and the one with the highest backlog share"
+      subtitle: "Completion time against backlog share, and the monthly shape of the backlog at every center"
+      visuals:
+        - {type: scatter, title: "Completion time vs backlog share by center", details: gold_va_claims_center_scorecard.center_name, x: "Avg Days to Complete", y: "Backlog %", size: "Pending Claims", grid: [0, 0, 6, 6]}
+        - {type: key_influencers, title: "What influences the rating decision", target: gold_va_claims_rating_mix.rating_decision, explain_by: [gold_va_claims_rating_mix.claim_type, gold_va_claims_rating_mix.priority_group, gold_va_claims_rating_mix.combined_rating_band], grid: [6, 0, 6, 6]}
+        - {type: line, title: "Monthly backlog share, center by center", x: gold_va_claims_backlog_kpis.month_start, y: ["Backlog %"], small_multiples: gold_va_claims_center_scorecard.center_name, grid: [0, 6, 12, 6]}
+    - name: decisions
+      title: "How rating decisions break down"
+      subtitle: "Decisions by outcome, priority group, claim type and combined rating band"
+      visuals:
+        - {type: stacked_column, title: "Decisions by fiscal year and outcome", x: gold_va_claims_rating_mix.fiscal_year, y: ["Rating Decisions"], legend: gold_va_claims_rating_mix.rating_decision, grid: [0, 0, 6, 6]}
+        - {type: donut, title: "Decisions by priority group", x: gold_va_claims_rating_mix.priority_group, y: ["Rating Decisions"], grid: [6, 0, 3, 6]}
+        - {type: treemap, title: "Decisions by claim type", x: gold_va_claims_rating_mix.claim_type, y: ["Rating Decisions"], grid: [9, 0, 3, 6]}
+        - {type: matrix, title: "Claim type by combined rating band", rows: [gold_va_claims_rating_mix.claim_type], columns: [gold_va_claims_rating_mix.combined_rating_band], values: ["Rating Decisions"], color_scale: ["Rating Decisions"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Center worklist: where to send reinforcements"
+      subtitle: "Filter by network or state; bars show backlog volume, color shows backlog share"
+      visuals:
+        - {type: slicer, field: gold_va_claims_center_scorecard.network_id, style: tile, grid: [0, 0, 8, 1]}
+        - {type: slicer, field: gold_va_claims_center_scorecard.primary_state, style: dropdown, grid: [8, 0, 4, 1]}
+        - {type: table, title: "Processing centers", columns: [gold_va_claims_center_scorecard.center_name, gold_va_claims_center_scorecard.primary_state, gold_va_claims_center_scorecard.network_id, "Pending Claims", "Backlog Claims", "Backlog %", "Avg Days to Complete"], data_bars: ["Backlog Claims"], color_scale: ["Backlog %"], grid: [0, 1, 12, 7]}
+        - {type: matrix, title: "Backlog share by network and fiscal year", rows: [gold_va_claims_center_scorecard.network_id], columns: [gold_va_claims_backlog_kpis.fiscal_year], values: ["Backlog %"], color_scale: ["Backlog %"], grid: [0, 8, 12, 4]}

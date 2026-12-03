@@ -170,16 +170,16 @@ The deployment binds the measures to the gold tables in a Direct Lake model, bui
 
 ## Power BI Visualizations
 
-| Visual | Source | Purpose |
-|--------|--------|---------|
-| Cards: Enacted Budget, Obligations, Outlays, % Obligated, Unobligated Balance | `gold_va_budget_execution_kpis` | Executive summary row |
-| % Obligated by account (lead visual) | Same | Construction at the bottom, benefits at the top |
-| Cumulative obligations by quarter, line per account | Same, `cum_obligated` | Pace against the straight line; Q4 bunching |
-| Obligations vs outlays by fiscal year, clustered columns | Same | Payment lag |
-| Object-class stacked bar by account | `gold_va_budget_object_class` | What the money buys |
-| Top awards table with award type slicer | `gold_va_budget_top_awards` | Largest invented awards and recipients |
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
 
-A good talking point: filter to Facilities Construction and watch the cumulative obligation line stay flat until Q3 and then jump. Then switch to outlays and show that payments trail even further behind. The same pattern in real data would prompt a conversation about project readiness, contract award timing, and carryover authority; here it is simply planted so the visualization has something to say.
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "Facilities Construction and Renovation lags: 60.9% of its FY25 budget obligated" | KPI row (Enacted Budget, Obligations, % Obligated, Unobligated Balance); bar of the FY25 obligation rate by account; combo of enacted and obligated dollars with % Obligated by fiscal year; waterfall of unobligated balance by account; donut of enacted budget by administration | Executive position; Facilities Construction holds about $4.65B unobligated across FY24-FY26 |
+| Why | Decomposition tree of the unobligated balance by account, fiscal year, administration and quarter; matrix of obligation rate by account and fiscal year with a color scale; small-multiple columns of obligations by quarter for each fiscal year | Where the unobligated dollars sit |
+| Object classes | Account slicer; bar of the ten largest object classes; treemap of obligations by account; matrix of object class by fiscal year | What the money buys |
+| Awards | Fiscal year and award type slicers; filled map of award dollars by recipient state; bar of the ten largest recipients; top awards table with data bars | Largest invented awards and recipients |
+
+Enacted Budget on the cards is three fiscal years (FY24-FY26) across all accounts, about $295B a year. The "% Obligated FY25" measure pins the account bar to FY25.
 
 ---
 

@@ -171,16 +171,14 @@ The first row should be Cobalt Community Care. The `dax_smoke` check evaluates a
 
 ## Power BI Visualizations
 
-| Visual | Source | Purpose |
-|--------|--------|---------|
-| Eligibility reason stacked columns | `gold_va_ccare_eligibility_mix` by `referral_month`, `share_of_month` | See the wait-time share fall while drive time holds |
-| Provider network bars | `avg_days_referral_to_appt` by `provider_network` | Surface the slow network |
-| Provider scatter | `avg_days_referral_to_appt` against `avg_days_to_pay`, size `referrals`, color `is_slow` | Find providers slow on both counts |
-| Service line cost bars | `Cost per Episode` by `service_line` | Show where cost concentrates |
-| Facility map (optional) | Join `facility_name` to the access demo's map table, or plot referrals by `state` | Where referrals originate |
-| KPI cards | `Referrals`, `Avg Days Referral to Appt`, `Cost per Episode`, `% Paid Within 30 Days` | Headline |
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
 
-Use `is_slow` as a slicer and drill from network to provider with the provider table.
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "Drive time and wait time drive nearly two-thirds of community care referrals" | KPI row (Total Referrals, Avg Days Referral to Appt, Cost per Episode, % Paid Within 30 Days); line of referrals by month; donut of the eligibility mix; combo of referrals and days to appointment by service line; filled map of cost per episode by state | Volume, the eligibility reasons behind it, and cost |
+| Providers: "Cobalt Community Care is the slow network: 20.9 days to an appointment" | Bar of days to appointment by provider network; scatter of speed against % paid within 30 days by provider (size referrals, color network); key influencers on the `is_slow` flag; decomposition tree of referrals by service line, network and state | Where timeliness breaks down |
+| Network | Service line and state slicers; matrix of days to appointment by network and service line with a color scale; small-multiple cost-per-episode lines by service line | Network and service-line view |
+| Worklist | Provider network and state slicers; KPI row for the filtered providers; provider table with data bars on referrals and color scale on speed and payment timeliness | Which providers to coach first |
 
 ---
 

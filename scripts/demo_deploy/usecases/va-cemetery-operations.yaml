@@ -27,6 +27,11 @@ measures:
   - {name: Avg Scheduling Lead Days, table: gold_va_cemetery_interment_kpis, expression: "DIVIDE(SUM(gold_va_cemetery_interment_kpis[sum_lead_days]), SUM(gold_va_cemetery_interment_kpis[interments]))", format: "0.0"}
   - {name: "% Markers Set Within 60 Days", table: gold_va_cemetery_marker_timeliness, expression: "DIVIDE(SUM(gold_va_cemetery_marker_timeliness[set_within_60]), SUM(gold_va_cemetery_marker_timeliness[orders_set]))", format: "0.0%"}
   - {name: Avg Grounds Score, table: gold_va_cemetery_grounds_scorecard, expression: "AVERAGE(gold_va_cemetery_grounds_scorecard[overall_score])", format: "0.0"}
+  - {name: Avg Days to Set Marker, table: gold_va_cemetery_marker_timeliness, expression: "DIVIDE(SUM(gold_va_cemetery_marker_timeliness[sum_days_to_set]), SUM(gold_va_cemetery_marker_timeliness[orders_set]))", format: "0.0"}
+  - {name: Plots Remaining, table: gold_va_cemetery_capacity, expression: "SUM(gold_va_cemetery_capacity[plots_remaining])", format: "#,0"}
+  - {name: Avg Years to Closure, table: gold_va_cemetery_capacity, expression: "AVERAGE(gold_va_cemetery_capacity[years_to_closure])", format: "0.0"}
+  - {name: Annual Interment Pace, table: gold_va_cemetery_capacity, expression: "SUM(gold_va_cemetery_capacity[annual_interment_pace])", format: "#,0"}
+  - {name: Cemeteries, table: gold_va_cemetery_capacity, expression: "DISTINCTCOUNT(gold_va_cemetery_capacity[cemetery_id])", format: "#,0"}
 visual:
   category_table: gold_va_cemetery_interment_kpis
   category_column: interment_type
@@ -73,3 +78,35 @@ agent:
         SELECT TOP 10 cemetery_name, state, AVG(overall_score) AS avg_overall_score,
         AVG(height_alignment_score) AS avg_height_alignment, AVG(cleanliness_score) AS avg_cleanliness
         FROM gold_va_cemetery_grounds_scorecard GROUP BY cemetery_name, state ORDER BY avg_overall_score ASC
+
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "Casketed burials still lead: 4,403 of 12,000 interments"
+      subtitle: "Interments, scheduling lead time, marker timeliness and grounds condition across 150 national cemeteries (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Interments", "Avg Scheduling Lead Days", "% Markers Set Within 60 Days", "Avg Grounds Score"], grid: [0, 0, 12, 2]}
+        - {type: area, title: "Interments by month and type", x: gold_va_cemetery_interment_kpis.interment_month, y: ["Total Interments"], legend: gold_va_cemetery_interment_kpis.interment_type, grid: [0, 2, 7, 5]}
+        - {type: donut, title: "Interment mix", x: gold_va_cemetery_interment_kpis.interment_type, y: ["Total Interments"], grid: [7, 2, 5, 5]}
+        - {type: filled_map, title: "Interments by state", location: gold_va_cemetery_interment_kpis.state, value: "Total Interments", grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Ten busiest cemeteries", x: gold_va_cemetery_interment_kpis.cemetery_name, y: ["Total Interments"], top_n: 10, grid: [6, 7, 6, 5]}
+    - name: service
+      title: "Service quality: markers set on time and well-kept grounds"
+      subtitle: "Marker timeliness and grounds audit scores"
+      visuals:
+        - {type: gauge, title: "Markers set within 60 days", value: "% Markers Set Within 60 Days", min: 0, max: 1, grid: [0, 0, 4, 4]}
+        - {type: column, title: "Marker timeliness by fiscal year and quarter", x: gold_va_cemetery_marker_timeliness.fiscal_year, y: ["% Markers Set Within 60 Days"], legend: gold_va_cemetery_marker_timeliness.fiscal_quarter, grid: [4, 0, 8, 4]}
+        - {type: scatter, title: "Days to set a marker vs on-time share by cemetery", details: gold_va_cemetery_marker_timeliness.cemetery_name, x: "Avg Days to Set Marker", y: "% Markers Set Within 60 Days", grid: [0, 4, 6, 4]}
+        - {type: column, title: "Grounds audit score by fiscal year and quarter", x: gold_va_cemetery_grounds_scorecard.fiscal_year, y: ["Avg Grounds Score"], legend: gold_va_cemetery_grounds_scorecard.fiscal_quarter, grid: [6, 4, 6, 4]}
+        - {type: decomposition_tree, title: "What drives interment volume", analyze: "Total Interments", explain_by: [gold_va_cemetery_interment_kpis.interment_type, gold_va_cemetery_interment_kpis.state, gold_va_cemetery_interment_kpis.cemetery_name], grid: [0, 8, 12, 4]}
+    - name: capacity
+      title: "Capacity: which cemeteries approach closure first"
+      subtitle: "Plots remaining, annual pace and years to closure by cemetery"
+      visuals:
+        - {type: kpi_row, measures: ["Plots Remaining", "Avg Years to Closure", "Annual Interment Pace", "Cemeteries"], grid: [0, 0, 12, 2]}
+        - {type: map, title: "Plots remaining by state", location: gold_va_cemetery_capacity.state, value: "Plots Remaining", tooltips: ["Avg Years to Closure"], grid: [0, 2, 6, 4]}
+        - {type: donut, title: "Cemeteries by closure band", x: gold_va_cemetery_capacity.closure_band, y: ["Cemeteries"], grid: [6, 2, 6, 4]}
+        - {type: slicer, field: gold_va_cemetery_capacity.closure_band, style: tile, grid: [0, 6, 8, 1]}
+        - {type: slicer, field: gold_va_cemetery_capacity.state, style: dropdown, grid: [8, 6, 4, 1]}
+        - {type: table, title: "Cemetery capacity", columns: [gold_va_cemetery_capacity.cemetery_name, gold_va_cemetery_capacity.state, gold_va_cemetery_capacity.closure_band, "Plots Remaining", "Avg Years to Closure", "Annual Interment Pace"], data_bars: ["Plots Remaining"], color_scale: ["Avg Years to Closure"], grid: [0, 7, 12, 5]}

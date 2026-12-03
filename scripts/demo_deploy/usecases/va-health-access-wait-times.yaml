@@ -25,6 +25,7 @@ measures:
   - {name: Avg Wait Days (Established), table: gold_va_access_wait_kpis, expression: "DIVIDE(SUM(gold_va_access_wait_kpis[total_wait_days_established]), SUM(gold_va_access_wait_kpis[appointments_established]))", format: "0.0"}
   - {name: "% Within Standard", table: gold_va_access_wait_kpis, expression: "DIVIDE(SUM(gold_va_access_wait_kpis[within_standard_count]), SUM(gold_va_access_wait_kpis[appointments]))", format: "0.0%"}
   - {name: Total Appointments, table: gold_va_access_wait_kpis, expression: "SUM(gold_va_access_wait_kpis[appointments])", format: "#,0"}
+  - {name: Struggling Facilities, table: gold_va_access_facility_map, expression: "CALCULATE(DISTINCTCOUNT(gold_va_access_facility_map[facility_id]), gold_va_access_facility_map[is_struggling] = TRUE())", format: "#,0"}
 relationships:
   - {from_table: gold_va_access_wait_kpis, from_column: facility_id, to_table: gold_va_access_facility_map, to_column: facility_id}
 visual:
@@ -71,3 +72,34 @@ agent:
       query: >-
         SELECT state, COUNT(*) AS struggling_facilities
         FROM gold_va_access_facility_map WHERE is_struggling = 1 GROUP BY state ORDER BY struggling_facilities DESC
+
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "Specialty care has the longest new-patient waits at 26.5 days"
+      subtitle: "Wait days and share of appointments within the access standard across 170 facilities (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Avg Wait Days (New)", "Avg Wait Days (Established)", "% Within Standard", "Total Appointments"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "New vs established wait days by month", x: gold_va_access_wait_kpis.appointment_month, y: ["Avg Wait Days (New)", "Avg Wait Days (Established)"], grid: [0, 2, 7, 5]}
+        - {type: filled_map, title: "Share within the access standard by state", location: gold_va_access_wait_kpis.state, value: "% Within Standard", grid: [7, 2, 5, 5]}
+        - {type: bar, title: "New-patient wait by clinic type: Specialty Care is longest", x: gold_va_access_wait_kpis.clinic_type, y: ["Avg Wait Days (New)"], grid: [0, 7, 5, 5]}
+        - {type: bar, title: "Ten facilities with the longest new-patient waits", x: gold_va_access_facility_map.facility_name, y: ["Avg Wait Days (New)"], top_n: 10, grid: [5, 7, 7, 5]}
+    - name: why
+      title: "Facility outliers: long waits and a low share within standard"
+      subtitle: "What separates struggling facilities from the rest"
+      visuals:
+        - {type: scatter, title: "Wait vs access-standard share by facility", details: gold_va_access_facility_map.facility_name, x: "Avg Wait Days (New)", y: "% Within Standard", size: "Total Appointments", legend: gold_va_access_facility_map.facility_type, grid: [0, 0, 7, 6]}
+        - {type: key_influencers, title: "What makes a facility struggle", target: gold_va_access_facility_map.is_struggling, explain_by: [gold_va_access_facility_map.facility_type, gold_va_access_facility_map.network_id, gold_va_access_facility_map.state], grid: [7, 0, 5, 6]}
+        - {type: decomposition_tree, title: "Drivers of long new-patient waits", analyze: "Avg Wait Days (New)", explain_by: [gold_va_access_facility_map.network_id, gold_va_access_wait_kpis.clinic_type, gold_va_access_facility_map.facility_type], grid: [0, 6, 6, 6]}
+        - {type: line, title: "Share within standard by clinic type", x: gold_va_access_wait_kpis.appointment_month, y: ["% Within Standard"], small_multiples: gold_va_access_wait_kpis.clinic_type, grid: [6, 6, 6, 6]}
+    - name: worklist
+      title: "Facility worklist: who needs help first"
+      subtitle: "Filter by network, facility type or state; color shows share within standard"
+      visuals:
+        - {type: slicer, field: gold_va_access_facility_map.network_id, style: dropdown, grid: [0, 0, 4, 1]}
+        - {type: slicer, field: gold_va_access_facility_map.facility_type, style: tile, grid: [4, 0, 5, 1]}
+        - {type: slicer, field: gold_va_access_facility_map.state, style: dropdown, grid: [9, 0, 3, 1]}
+        - {type: table, title: "Facilities", columns: [gold_va_access_facility_map.facility_name, gold_va_access_facility_map.state, gold_va_access_facility_map.facility_type, "Avg Wait Days (New)", "% Within Standard", "Total Appointments"], data_bars: ["Total Appointments"], color_scale: ["% Within Standard"], grid: [0, 1, 12, 7]}
+        - {type: matrix, title: "Share within standard by network and clinic type", rows: [gold_va_access_facility_map.network_id], columns: [gold_va_access_wait_kpis.clinic_type], values: ["% Within Standard"], color_scale: ["% Within Standard"], grid: [0, 8, 7, 4]}
+        - {type: bar, title: "States with the most struggling facilities", x: gold_va_access_facility_map.state, y: ["Struggling Facilities"], top_n: 8, grid: [7, 8, 5, 4]}

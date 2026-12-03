@@ -24,6 +24,8 @@ measures:
   - {name: Total Payments, table: gold_va_gibill_enrollment_kpis, expression: "SUM(gold_va_gibill_enrollment_kpis[total_payments])", format: "$#,0"}
   - {name: Completion Rate, table: gold_va_gibill_enrollment_kpis, expression: "DIVIDE(SUM(gold_va_gibill_enrollment_kpis[completed_terms]), SUM(gold_va_gibill_enrollment_kpis[completed_terms]) + SUM(gold_va_gibill_enrollment_kpis[withdrawn_terms]))", format: "0.0%"}
   - {name: Avg Payment per Student, table: gold_va_gibill_enrollment_kpis, expression: "DIVIDE(SUM(gold_va_gibill_enrollment_kpis[total_payments]), SUM(gold_va_gibill_enrollment_kpis[enrolled_students]))", format: "$#,0"}
+  - {name: State Payments, table: gold_va_gibill_payments_by_state, expression: "SUM(gold_va_gibill_payments_by_state[total_payments])", format: "$#,0"}
+  - {name: Withdrawn Terms, table: gold_va_gibill_enrollment_kpis, expression: "SUM(gold_va_gibill_enrollment_kpis[withdrawn_terms])", format: "#,0"}
 relationships:
   - {from_table: gold_va_gibill_enrollment_kpis, from_column: institution_id, to_table: gold_va_gibill_institution_outcomes, to_column: institution_id}
 visual:
@@ -72,3 +74,34 @@ agent:
       query: >-
         SELECT benefit_chapter, SUM(enrolled_students) AS students, SUM(total_payments) AS total_payments
         FROM gold_va_gibill_enrollment_kpis GROUP BY benefit_chapter ORDER BY students DESC
+
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "Spring FY26 was the peak term: 8,731 enrollments and $109.2M paid"
+      subtitle: "Student-term enrollments, payments and completion across 150 institutions, FY24-FY26 (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Enrolled Students", "Total Payments", "Completion Rate", "Avg Payment per Student"], grid: [0, 0, 12, 2]}
+        - {type: combo, title: "Enrollments and completion by term", x: gold_va_gibill_enrollment_kpis.term_start, columns: ["Enrolled Students"], lines: ["Completion Rate"], grid: [0, 2, 8, 5]}
+        - {type: filled_map, title: "Payments by state", location: gold_va_gibill_payments_by_state.state, value: "State Payments", grid: [8, 2, 4, 5]}
+        - {type: donut, title: "Payments by benefit chapter", x: gold_va_gibill_enrollment_kpis.benefit_chapter, y: ["Total Payments"], grid: [0, 7, 4, 5]}
+        - {type: column, title: "Completion rate by institution type", x: gold_va_gibill_enrollment_kpis.institution_type, y: ["Completion Rate"], grid: [4, 7, 4, 5]}
+        - {type: bar, title: "Ten states with the most GI Bill payments", x: gold_va_gibill_payments_by_state.state, y: ["State Payments"], top_n: 10, grid: [8, 7, 4, 5]}
+    - name: why
+      title: "The lowest completion rates sit in the for-profit sector"
+      subtitle: "Payment per student against completion, and where the dollars go"
+      visuals:
+        - {type: scatter, title: "Payment per student vs completion by institution", details: gold_va_gibill_institution_outcomes.institution_name, x: "Avg Payment per Student", y: "Completion Rate", size: "Enrolled Students", legend: gold_va_gibill_institution_outcomes.institution_type, grid: [0, 0, 7, 6]}
+        - {type: decomposition_tree, title: "Where the payments go", analyze: "Total Payments", explain_by: [gold_va_gibill_enrollment_kpis.benefit_chapter, gold_va_gibill_enrollment_kpis.institution_type, gold_va_gibill_institution_outcomes.state], grid: [7, 0, 5, 6]}
+        - {type: line, title: "Enrollment trend by institution type", x: gold_va_gibill_enrollment_kpis.term_start, y: ["Enrolled Students"], small_multiples: gold_va_gibill_enrollment_kpis.institution_type, grid: [0, 6, 7, 6]}
+        - {type: ribbon, title: "Payments by institution type over time", x: gold_va_gibill_enrollment_kpis.term_start, y: ["Total Payments"], legend: gold_va_gibill_enrollment_kpis.institution_type, grid: [7, 6, 5, 6]}
+    - name: worklist
+      title: "Institution worklist: completion and payment per student"
+      subtitle: "Filter by institution type, fiscal year or state; color shows completion rate"
+      visuals:
+        - {type: slicer, field: gold_va_gibill_enrollment_kpis.institution_type, style: tile, grid: [0, 0, 6, 1]}
+        - {type: slicer, field: gold_va_gibill_enrollment_kpis.fiscal_year, style: dropdown, grid: [6, 0, 3, 1]}
+        - {type: slicer, field: gold_va_gibill_institution_outcomes.state, style: dropdown, grid: [9, 0, 3, 1]}
+        - {type: table, title: "Institutions", columns: [gold_va_gibill_institution_outcomes.institution_name, gold_va_gibill_institution_outcomes.state, gold_va_gibill_institution_outcomes.institution_type, "Enrolled Students", "Total Payments", "Completion Rate", "Avg Payment per Student"], data_bars: ["Total Payments"], color_scale: ["Completion Rate"], grid: [0, 1, 12, 7]}
+        - {type: matrix, title: "Completion and payment per student by type and fiscal year", rows: [gold_va_gibill_enrollment_kpis.institution_type], columns: [gold_va_gibill_enrollment_kpis.fiscal_year], values: ["Completion Rate", "Avg Payment per Student"], color_scale: ["Completion Rate"], grid: [0, 8, 12, 4]}
