@@ -27,7 +27,7 @@ from generators import (
     SlotMachineGenerator,
     TableGameGenerator,
 )
-from generators.dataset_catalog import DATASET_OUTPUTS, DEFAULT_COUNTS
+from generators.dataset_catalog import DATASET_OUTPUTS, DEFAULT_COUNTS, REQUIRES_ENV
 
 # Federal and analytics generators are optional -- import lazily so the CLI
 # still runs with only the casino core installed.
@@ -314,6 +314,18 @@ def generate_data(args: argparse.Namespace) -> None:
     if dataset_keys:
         from generators.dataset_builders import BUILDERS
         from generators.programs import PROGRAM_BUILDERS
+        from generators.va import VA_BUILDERS
+
+    if args.dataset.strip().lower() == "all":
+        # keys needing env vars that are not set are skipped (explicit keys still fail loudly)
+        runnable = []
+        for key in dataset_keys:
+            missing = [v for v in REQUIRES_ENV.get(key, ()) if not os.environ.get(v)]
+            if missing:
+                print(f"SKIP {key}: required env var(s) not set: {', '.join(missing)}")
+            else:
+                runnable.append(key)
+        dataset_keys = runnable
 
     for key in dataset_keys:
         n = args.count or DEFAULT_COUNTS[key]
@@ -321,7 +333,7 @@ def generate_data(args: argparse.Namespace) -> None:
             cls, extra = casino_dataset_gens[key]
             gen_casino(key, cls, n, n, extra)
         else:
-            builder = BUILDERS.get(key) or PROGRAM_BUILDERS[key]
+            builder = BUILDERS.get(key) or PROGRAM_BUILDERS.get(key) or VA_BUILDERS[key]
             frames = builder(n, args.seed, start_date, end_date)
             _emit_frames(frames, output_dir, args.format, summary)
 
