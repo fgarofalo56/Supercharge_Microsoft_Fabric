@@ -576,7 +576,7 @@ def _page_files(ctx: _Ctx, page: PageSpec, all_pages: list[PageSpec]) -> dict[st
     visuals: dict[str, dict[str, Any]] = {
         "hdr_title": _textbox(
             "hdr_title",
-            (MARGIN, 10, title_w, 46),
+            (MARGIN, 8, title_w, 46),
             page.title,
             size=title_size(page.title, title_w),
             color=st["title"],
@@ -584,14 +584,14 @@ def _page_files(ctx: _Ctx, page: PageSpec, all_pages: list[PageSpec]) -> dict[st
         ),
         "hdr_subtitle": _textbox(
             "hdr_subtitle",
-            (MARGIN, 58, title_w, 30),
+            (MARGIN, 54, title_w, 40),  # room for descenders: 30 px clipped at 11 pt
             page.subtitle,
             size=subtitle_size(page.subtitle, title_w),
             color=st["subtitle"],
         ),
         "ftr_note": _textbox(
             "ftr_note",
-            (MARGIN, PAGE_H - 32, PAGE_W - 2 * MARGIN, 28),
+            (MARGIN, PAGE_H - FOOTER_H, PAGE_W - 2 * MARGIN, FOOTER_H),
             footer_text(ctx.uc),
             size=9,
             color=st["footer"],

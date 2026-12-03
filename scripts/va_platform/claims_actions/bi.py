@@ -122,7 +122,7 @@ def _textbox(name: str, pos: tuple[int, int, int, int], text: str) -> dict[str, 
     }
 
 
-PANEL_X, PANEL_W = 1030, 250
+PANEL_X, PANEL_W = 1034, 230  # right edge 1264: a 16 px page margin
 
 # (visual name, label, function, {parameter: source}); a source is "claim" for the
 # Selected Claim measure or the name of an input slicer below.
@@ -279,20 +279,20 @@ def action_panel(workspace_id: str, udf_id: str) -> dict[str, dict[str, Any]]:
     x, w = PANEL_X, PANEL_W
     return {
         "panel_title": _textbox(
-            "panel_title", (x, 140, w, 30), "Act on the selected claim"
+            "panel_title", (x, 156, w, 28), "Act on the selected claim"
         ),
-        "in_reason": _input_slicer("in_reason", (x, 172, w, 78), "Reason or note"),
+        "in_reason": _input_slicer("in_reason", (x, 186, w, 78), "Reason or note"),
         "btn_escalate": _function_button(
-            BUTTONS[0], (x, 256, w, 40), workspace_id, udf_id
+            BUTTONS[0], (x, 270, w, 40), workspace_id, udf_id
         ),
-        "btn_note": _function_button(BUTTONS[1], (x, 302, w, 40), workspace_id, udf_id),
+        "btn_note": _function_button(BUTTONS[1], (x, 316, w, 40), workspace_id, udf_id),
         "in_center": _input_slicer(
-            "in_center", (x, 356, w, 78), "Target center (for Reassign)"
+            "in_center", (x, 366, w, 78), "Target center (for Reassign)"
         ),
         "btn_reassign": _function_button(
-            BUTTONS[2], (x, 440, w, 40), workspace_id, udf_id
+            BUTTONS[2], (x, 450, w, 40), workspace_id, udf_id
         ),
-        "hint": _textbox("hint", (x, 492, w, 120), HINT),
+        "hint": _textbox("hint", (x, 500, w, 110), HINT),
     }
 
 
@@ -307,26 +307,26 @@ def build_report_files(
     visuals: dict[str, dict[str, Any]] = {
         "title": _textbox(
             "title",
-            (0, 0, 1280, 36),
+            (16, 4, 1248, 32),
             "Claims supervisor worklist - oldest pending first",
         ),
-        "disclaimer": _textbox("disclaimer", (0, 684, 1280, 36), DISCLAIMER),
+        "disclaimer": _textbox("disclaimer", (16, 684, 1248, 30), DISCLAIMER),
     }
     kpis = [
         m for m in MEASURES if m.format
     ]  # numeric measures only; Selected Claim feeds the buttons
-    width = 1280 // len(kpis)
+    width = 1248 // len(kpis)
     for i, m in enumerate(kpis):
         visuals[f"card{i + 1}"] = report_mod._visual(
             f"card{i + 1}",
             "card",
-            (i * width, 40, width - 10, 100),
+            (16 + i * width, 36, width - 10, 112),
             {"Values": [proj("Measure", m.table, m.name)]},
         )
     visuals["bar_center"] = report_mod._visual(
         "bar_center",
         "clusteredBarChart",
-        (0, 140, 330, 540) if functions else (0, 150, 420, 530),
+        (16, 156, 330, 520) if functions else (16, 156, 410, 520),
         {
             "Category": [proj("Column", WORKLIST, "center_name")],
             "Y": [proj("Measure", WORKLIST, "Over 125 Days")],
@@ -335,7 +335,6 @@ def build_report_files(
     table_cols = (
         "claim_id",
         "center_name",
-        "claim_type",
         "days_pending",
         "priority",
         "status",
@@ -344,7 +343,7 @@ def build_report_files(
     worklist = report_mod._visual(
         "worklist",
         "tableEx",
-        (340, 140, 680, 540) if functions else (430, 150, 850, 530),
+        (356, 156, 668, 520) if functions else (436, 156, 828, 520),
         {"Values": [proj("Column", WORKLIST, c) for c in table_cols]},
     )
     worklist["visual"]["query"]["sortDefinition"] = {

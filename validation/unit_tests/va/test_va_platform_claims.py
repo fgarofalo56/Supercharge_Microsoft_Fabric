@@ -377,6 +377,7 @@ def test_report_action_panel_buttons() -> None:
         for p in params:
             if p["type"] == "SlicerParameter":
                 assert p["slicer"] in slicers
-    for v in vis.values():  # every visual stays on the 1280 x 720 page
+    for v in vis.values():  # every visual keeps a 16 px side margin
         pos = v["position"]
-        assert pos["x"] + pos["width"] <= 1280 and pos["y"] + pos["height"] <= 720
+        assert pos["x"] >= 16 and pos["x"] + pos["width"] <= 1264
+        assert pos["y"] + pos["height"] <= 720
