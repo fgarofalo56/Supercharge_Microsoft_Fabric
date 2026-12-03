@@ -83,7 +83,7 @@ report:
       visuals:
         - {type: kpi_row, measures: ["Field Accuracy %", "Avg Field Confidence", "Forms Processed", "Needs Review"], grid: [0, 0, 12, 2]}
         - {type: gauge, title: "Overall field accuracy", value: "Field Accuracy %", min: 0, max: 1, grid: [0, 2, 4, 5]}
-        - {type: bar, title: "conditions_claimed is the weakest field at 80.5% accuracy", x: gold_va_claimsdi_extraction_quality.field_name, y: ["Field Accuracy %"], grid: [4, 2, 8, 5]}
+        - {type: bar, title: "conditions_claimed is the weakest field at 80.5% accuracy", sort: asc, x: gold_va_claimsdi_extraction_quality.field_name, y: ["Field Accuracy %"], grid: [4, 2, 8, 5]}
         - {type: line, title: "Forms received by month", x: gold_va_claimsdi_claims_intake.received_month, y: ["Forms Processed"], grid: [0, 7, 8, 5]}
         - {type: donut, title: "Forms by claim type", x: gold_va_claimsdi_claims_intake.claim_type, y: ["Forms Processed"], grid: [8, 7, 4, 5]}
     - name: quality

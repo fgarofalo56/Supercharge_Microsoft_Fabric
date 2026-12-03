@@ -313,3 +313,25 @@ def test_title_size_shrinks_long_titles_to_one_line() -> None:
     size = report.title_size(long_title, 690)
     assert size < 18
     assert len(long_title) * size * 0.67 <= 690 or size == 12
+
+
+@pytest.mark.parametrize(("sort", "direction"), [(None, "Descending"), ("asc", "Ascending")])
+def test_ranked_bars_sort_by_first_measure(sort: str | None, direction: str) -> None:
+    spec = {"type": "bar", "grid": G, "x": f"{T}.zone", "y": ["Net Win"]}
+    if sort:
+        spec["sort"] = sort
+    bar = next(v for v in _visuals(_files(_uc_with([spec]))) if v["visual"]["visualType"] == "clusteredBarChart")
+    order = bar["visual"]["query"]["sortDefinition"]["sort"][0]
+    assert order["direction"] == direction
+    assert order["field"]["Measure"]["Property"] == "Net Win"
+
+
+def test_sort_rejects_unknown_direction() -> None:
+    with pytest.raises(ManifestError, match="sort must be"):
+        _uc_with([{"type": "bar", "grid": G, "x": f"{T}.zone", "y": ["Net Win"], "sort": "up"}])
+
+
+def test_date_axis_column_is_not_value_sorted() -> None:
+    spec = {"type": "column", "grid": G, "x": f"{T}.business_date", "y": ["Net Win"]}
+    col = next(v for v in _visuals(_files(_uc_with([spec]))) if v["visual"]["visualType"] == "clusteredColumnChart")
+    assert "sortDefinition" not in col["visual"]["query"]

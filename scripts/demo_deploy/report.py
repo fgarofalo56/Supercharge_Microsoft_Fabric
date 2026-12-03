@@ -421,7 +421,8 @@ def _build_one(
             if t in ("bar", "column", "stacked_column") and not _looks_like(
                 p["x"].split(".", 1)[-1], _DATE_WORDS
             ):
-                sort = [{"field": ys[0]["field"], "direction": "Descending"}]
+                direction = "Ascending" if p.get("sort") == "asc" else "Descending"
+                sort = [{"field": ys[0]["field"], "direction": direction}]
             if "legend" in p and not single:
                 roles["Series"] = [ctx.column(p["legend"])]
         if "legend" in p:

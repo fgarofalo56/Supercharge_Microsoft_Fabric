@@ -94,7 +94,7 @@ report:
         - {type: line, title: "Voucher utilization by month", x: gold_va_homeless_voucher_utilization.month, y: ["Voucher Utilization (Synthetic)"], grid: [0, 2, 5, 5]}
         - {type: filled_map, title: "Voucher utilization by state", location: gold_va_homeless_voucher_utilization.state, value: "Voucher Utilization (Synthetic)", grid: [5, 2, 4, 5]}
         - {type: gauge, title: "12-month housing retention", value: "12-Month Retention (Synthetic)", min: 0, max: 1, grid: [9, 2, 3, 5]}
-        - {type: bar, title: "Networks 14, 03 and 09 are lowest on voucher utilization", x: gold_va_homeless_voucher_utilization.network_id, y: ["Voucher Utilization (Synthetic)"], grid: [0, 7, 12, 5]}
+        - {type: bar, title: "Networks 14, 03 and 09 are lowest on voucher utilization", sort: asc, x: gold_va_homeless_voucher_utilization.network_id, y: ["Voucher Utilization (Synthetic)"], grid: [0, 7, 12, 5]}
     - name: placements
       title: "Placement speed and conversion by facility"
       subtitle: "How quickly referrals become housed veterans, and where it takes longest"

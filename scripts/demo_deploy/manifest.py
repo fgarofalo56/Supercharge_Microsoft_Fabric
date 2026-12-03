@@ -131,6 +131,7 @@ _CATEGORY_OPTIONAL: dict[str, str] = {
     "legend": "c",
     "small_multiples": "c",
     "top_n": "int",
+    "sort": "sort",
 }
 _CATEGORY_TYPES = (
     "line",
@@ -223,6 +224,10 @@ def _check_param(
         return val
     if kind == "numm":
         return val if _is_num(val) else measure(val)
+    if kind == "sort":
+        if val not in ("asc", "desc"):
+            raise ManifestError(f"{where}: sort must be 'asc' or 'desc', got {val!r}")
+        return val
     if kind == "style":
         if val not in SLICER_STYLES:
             raise ManifestError(f"{where}: style must be one of {SLICER_STYLES}")
