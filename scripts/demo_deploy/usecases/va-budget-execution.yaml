@@ -45,7 +45,13 @@ agent:
     share of the full-year budget as a 0-1 fraction), gold_va_budget_object_class
     (obligated and outlayed by account, fiscal_year and object class) and
     gold_va_budget_top_awards (the 25 largest invented contract/grant awards per fiscal year
-    with recipient_name, award_type and obligated_amount). The data shape mirrors public
+    with recipient_name, award_type and obligated_amount). fiscal_year is a text label 'FY24',
+    'FY25' or 'FY26', never a number: filter with fiscal_year = 'FY25'. The percent of the enacted
+    budget obligated for a fiscal year is SUM(obligated) * 100.0 / SUM(enacted_budget) over that
+    year's quarters; never AVG(pct_obligated), which is cumulative per quarter and would understate
+    it. An unobligated balance is
+    SUM(enacted_budget) - SUM(obligated) over the period asked; "across all years" means summed
+    over every fiscal year per account, not the largest single year. The data shape mirrors public
     spending data but every number, account title and recipient is synthetic. Express
     percentages as percentages, prefer aggregates, and never fabricate data or claim to
     describe real VA appropriations, obligations or contractors.
@@ -55,7 +61,7 @@ agent:
         SELECT account_title, SUM(obligated) * 100.0 / SUM(enacted_budget) AS pct_obligated,
         SUM(enacted_budget) - SUM(obligated) AS unobligated_balance
         FROM gold_va_budget_execution_kpis WHERE fiscal_year = 'FY25' GROUP BY account_title ORDER BY pct_obligated ASC
-    - question: Which account has the largest unobligated balance across all years?
+    - question: Which account has the largest unobligated balance, summed across all years?
       query: >-
         SELECT TOP 1 account_title, SUM(enacted_budget) - SUM(obligated) AS unobligated_balance
         FROM gold_va_budget_execution_kpis GROUP BY account_title ORDER BY unobligated_balance DESC

@@ -188,7 +188,7 @@ A good talking point: filter to Facilities Construction and watch the cumulative
 The agent's instructions carry the synthetic-data disclaimer and few-shot lakehouse SQL for these questions:
 
 - What percent of the enacted budget has been obligated by account for FY25?
-- Which account has the largest unobligated balance across all years?
+- Which account has the largest unobligated balance, summed across all years?
 - How do obligations and outlays compare by fiscal year?
 - What are the top 10 awards in FY25?
 - Which object classes take the most obligations in FY25?
