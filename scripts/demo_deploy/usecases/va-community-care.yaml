@@ -1,0 +1,73 @@
+# VA Mission Showcase: Health Access flagship (community care). Synthetic data only; provider networks,
+# providers and costs are invented.
+id: va-community-care
+title: VA Health Access - Community Care
+workspace: VA - Health Access
+description: Community care referrals, eligibility reasons, referral-to-appointment days, provider timeliness, cost per episode and claims-paid timeliness from synthetic data.
+generators:
+  - {key: va_ccare, records: 40000}
+uploads:
+  - {source: bronze_va_ccare_facilities.parquet, target: Files/output/va_ccare/bronze_va_ccare_facilities.parquet}
+  - {source: bronze_va_ccare_providers.parquet, target: Files/output/va_ccare/bronze_va_ccare_providers.parquet}
+  - {source: bronze_va_ccare_referrals.parquet, target: Files/output/va_ccare/bronze_va_ccare_referrals.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/66_va_ccare_referrals.py
+  silver:
+    - notebooks/silver/66_va_ccare_referrals_cleansed.py
+  gold:
+    - notebooks/gold/66_va_ccare_referrals_kpis.py
+gold_tables:
+  - gold_va_ccare_referral_kpis
+  - gold_va_ccare_eligibility_mix
+  - gold_va_ccare_provider_timeliness
+measures:
+  - {name: Referrals, table: gold_va_ccare_referral_kpis, expression: "SUM(gold_va_ccare_referral_kpis[referrals])", format: "#,0"}
+  - {name: Avg Days Referral to Appt, table: gold_va_ccare_referral_kpis, expression: "DIVIDE(SUM(gold_va_ccare_referral_kpis[total_days_referral_to_appt]), SUM(gold_va_ccare_referral_kpis[referrals]))", format: "0.0"}
+  - {name: Cost per Episode, table: gold_va_ccare_referral_kpis, expression: "DIVIDE(SUM(gold_va_ccare_referral_kpis[total_episode_cost]), SUM(gold_va_ccare_referral_kpis[referrals]))", format: "$#,0"}
+  - {name: "% Paid Within 30 Days", table: gold_va_ccare_referral_kpis, expression: "DIVIDE(SUM(gold_va_ccare_referral_kpis[paid_within_30_count]), SUM(gold_va_ccare_referral_kpis[claims_paid]))", format: "0.0%"}
+visual:
+  category_table: gold_va_ccare_referral_kpis
+  category_column: service_line
+  value_measure: Referrals
+  table_columns: [facility_name, state, referral_month, service_line, referrals, avg_days_referral_to_appt, cost_per_episode, pct_paid_within_30]
+dax_smoke: >-
+  EVALUATE ROW("Referrals", [Referrals], "Avg Days", [Avg Days Referral to Appt], "Cost per Episode", [Cost per Episode], "Paid Within 30", [% Paid Within 30 Days])
+agent:
+  instructions: >-
+    You answer questions about synthetic VA-style community care using the gold lakehouse tables:
+    gold_va_ccare_referral_kpis (facility x month x service line with referrals, total and average days
+    from referral to appointment, total episode cost, cost_per_episode, claims paid and
+    pct_paid_within_30 as a 0-1 fraction), gold_va_ccare_eligibility_mix (eligibility reason x month:
+    Drive Time, Wait Time, Service Not Available, Best Medical Interest, with share_of_month) and
+    gold_va_ccare_provider_timeliness (one row per synthetic provider with provider_network,
+    referrals, avg_days_referral_to_appt, avg_days_to_pay, pct_paid_within_30 and an is_slow flag).
+    Providers, networks, facilities and every cost are fictional. Demo built with synthetic data. Not
+    an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is
+    synthetic. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: What share of referrals does each eligibility reason account for?
+      query: >-
+        SELECT eligibility_reason, SUM(referrals) AS referrals,
+        SUM(total_episode_cost) / SUM(referrals) AS cost_per_episode
+        FROM gold_va_ccare_eligibility_mix GROUP BY eligibility_reason ORDER BY referrals DESC
+    - question: Which provider networks are slowest from referral to appointment?
+      query: >-
+        SELECT provider_network, SUM(referrals) AS referrals,
+        SUM(total_days_referral_to_appt) * 1.0 / SUM(referrals) AS avg_days_referral_to_appt,
+        SUM(paid_within_30_count) * 1.0 / SUM(claims_paid) AS pct_paid_within_30
+        FROM gold_va_ccare_provider_timeliness GROUP BY provider_network ORDER BY avg_days_referral_to_appt DESC
+    - question: Which 10 providers are slowest and how many referrals do they have?
+      query: >-
+        SELECT TOP 10 provider_name, provider_network, referrals, avg_days_referral_to_appt, avg_days_to_pay
+        FROM gold_va_ccare_provider_timeliness WHERE referrals >= 20 ORDER BY avg_days_referral_to_appt DESC
+    - question: What is the cost per episode by service line?
+      query: >-
+        SELECT service_line, SUM(referrals) AS referrals,
+        SUM(total_episode_cost) / SUM(referrals) AS cost_per_episode
+        FROM gold_va_ccare_referral_kpis GROUP BY service_line ORDER BY cost_per_episode DESC
+    - question: How have monthly referral volumes changed over time?
+      query: >-
+        SELECT referral_month, SUM(referrals) AS referrals,
+        SUM(total_days_referral_to_appt) * 1.0 / SUM(referrals) AS avg_days_referral_to_appt
+        FROM gold_va_ccare_referral_kpis GROUP BY referral_month ORDER BY referral_month
