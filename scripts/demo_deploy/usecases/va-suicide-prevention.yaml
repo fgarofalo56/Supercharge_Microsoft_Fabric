@@ -1,0 +1,74 @@
+# VA Mission Showcase: long-tail health use case (VA Health Programs - Suicide Prevention Program (Aggregates)). Synthetic data only.
+id: va-suicide-prevention
+title: VA Health Programs - Suicide Prevention Program (Aggregates)
+workspace: VA - Health Programs
+description: 'Facility- and network-level monthly suicide prevention program aggregates: outreach contacts, crisis line referrals received, program enrolment counts, safety-plan completion rate, 7-day follow-up rate and community partnership events, from synthetic data. Aggregate counts only; no person-level data.'
+generators:
+- key: va_sprev
+  records: 6120
+uploads:
+- source: bronze_va_sprev_facilities.parquet
+  target: Files/output/va_sprev/bronze_va_sprev_facilities.parquet
+- source: bronze_va_sprev_facility_monthly.parquet
+  target: Files/output/va_sprev/bronze_va_sprev_facility_monthly.parquet
+- source: bronze_va_sprev_network_monthly.parquet
+  target: Files/output/va_sprev/bronze_va_sprev_network_monthly.parquet
+notebooks:
+  bronze:
+  - notebooks/bronze/83_va_sprev_program_aggregates.py
+  silver:
+  - notebooks/silver/83_va_sprev_program_aggregates_cleansed.py
+  gold:
+  - notebooks/gold/83_va_sprev_program_aggregates_kpis.py
+gold_tables:
+- gold_va_sprev_facility_kpis
+- gold_va_sprev_network_kpis
+measures:
+- name: Outreach Contacts
+  table: gold_va_sprev_facility_kpis
+  expression: SUM(gold_va_sprev_facility_kpis[outreach_contacts])
+  format: '#,0'
+- name: Crisis Line Referrals
+  table: gold_va_sprev_facility_kpis
+  expression: SUM(gold_va_sprev_facility_kpis[crisis_line_referrals])
+  format: '#,0'
+- name: Program Enrolments
+  table: gold_va_sprev_facility_kpis
+  expression: SUM(gold_va_sprev_facility_kpis[program_enrolments])
+  format: '#,0'
+- name: Safety Plan Completion Rate
+  table: gold_va_sprev_facility_kpis
+  expression: DIVIDE(SUM(gold_va_sprev_facility_kpis[safety_plans_completed]), SUM(gold_va_sprev_facility_kpis[safety_plans_due]))
+  format: 0.0%
+- name: 7-Day Follow-Up Rate
+  table: gold_va_sprev_facility_kpis
+  expression: DIVIDE(SUM(gold_va_sprev_facility_kpis[followups_within_7d]), SUM(gold_va_sprev_facility_kpis[followups_due]))
+  format: 0.0%
+- name: Partnership Events
+  table: gold_va_sprev_facility_kpis
+  expression: SUM(gold_va_sprev_facility_kpis[partnership_events])
+  format: '#,0'
+visual:
+  category_table: gold_va_sprev_network_kpis
+  category_column: network_id
+  value_measure: Outreach Contacts
+  table_columns:
+  - facility_label
+  - state
+  - month
+  - outreach_contacts
+  - program_enrolments
+  - safety_plan_completion_rate
+  - followup_7d_rate
+dax_smoke: EVALUATE ROW("Outreach Contacts", [Outreach Contacts], "Crisis Line Referrals", [Crisis Line Referrals], "Program Enrolments", [Program Enrolments], "Safety Plan Completion Rate", [Safety Plan Completion Rate], "7-Day Follow-Up Rate", [7-Day Follow-Up Rate], "Partnership Events", [Partnership Events])
+agent:
+  instructions: 'You answer questions about synthetic, AGGREGATE-ONLY VA-style suicide prevention program activity using the gold lakehouse tables: gold_va_sprev_facility_kpis (facility x month with outreach_contacts, crisis_line_referrals, program_enrolments, safety_plans_due, safety_plans_completed, followups_due, followups_within_7d, partnership_events, safety_plan_completion_rate and followup_7d_rate as 0-1 fractions) and gold_va_sprev_network_kpis (network x month, same measures). The data contains no person-level information of any kind: never attempt to identify, list or score individuals, and decline requests to do so. Use careful, respectful language. If a user mentions being in crisis, tell them to contact the Veterans Crisis Line by dialing 988 and then pressing 1. Facilities and networks are fictional. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is synthetic. State the period used and never fabricate data.'
+  fewshots:
+  - question: Which networks have the lowest safety-plan completion rate?
+    query: SELECT network_id, SUM(safety_plans_completed) * 1.0 / SUM(safety_plans_due) AS safety_plan_completion_rate FROM gold_va_sprev_network_kpis GROUP BY network_id ORDER BY safety_plan_completion_rate ASC
+  - question: How has the 7-day follow-up rate changed by month?
+    query: SELECT month, SUM(followups_within_7d) * 1.0 / SUM(followups_due) AS followup_7d_rate FROM gold_va_sprev_network_kpis GROUP BY month ORDER BY month
+  - question: How many outreach contacts and program enrolments did each network record?
+    query: SELECT network_id, SUM(outreach_contacts) AS outreach_contacts, SUM(program_enrolments) AS program_enrolments FROM gold_va_sprev_network_kpis GROUP BY network_id ORDER BY outreach_contacts DESC
+  - question: Which 10 facilities held the most community partnership events?
+    query: SELECT TOP 10 facility_label, state, SUM(partnership_events) AS partnership_events FROM gold_va_sprev_facility_kpis GROUP BY facility_label, state ORDER BY partnership_events DESC
