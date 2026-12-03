@@ -3,20 +3,24 @@ hero: assets/heroes/industries.svg
 hero_alt: Microsoft Fabric platform features shown on a synthetic federal benefits and health demo
 type: feature
 ---
-# Platform Showcase: Act from the Report, OneLake Security and the VA Knowledge Graph
+# Platform Showcase: Act from the Report, OneLake Security, the VA Knowledge Graph and Zero-Copy Mirroring
 
 !!! warning "Synthetic demo"
     Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA.
 
     All data is synthetic. The claims, centers, facilities, accounts and people in this page are invented.
 
-Three short demos that show Fabric platform features on top of the VA gold data, rather than another dashboard.
+!!! info "Third-party references — publicly sourced, good-faith comparison"
+    This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+Four short demos that show Fabric platform features on top of the VA gold data, rather than another dashboard.
 
 | Showcase | What the audience sees | Fabric features |
 |---|---|---|
 | **A. Act from the report** | A claims supervisor works a list of the oldest pending disability claims in a Power BI report and escalates, reassigns or annotates a claim with a button. The report shows the change. | Translytical task flows, Fabric user data functions, SQL database in Fabric, Direct Lake |
 | **B. Governed by default** | Item descriptions read like marketplace product blurbs. One analyst role sees only `Network 14`; one role sees community care data with the cost columns missing. | OneLake catalog, OneLake security (row and column level), tags |
 | **C. VA knowledge graph** | One ontology ties networks, facilities, processing centers, provider networks, budget accounts and cemeteries together over the gold tables. | Fabric IQ ontology |
+| **D. Databricks and Fabric, zero copy** | Appeals data engineered in Azure Databricks shows up in a Fabric report, model and data agent without being copied. | Mirrored Azure Databricks catalog, OneLake shortcuts, Direct Lake, data agents |
 
 All scripts live in `scripts/va_platform/`. Each one is a **dry run by default**: it prints the exact REST calls and payloads and sends nothing. Only `--apply` calls Fabric. Names are resolved at run time (workspaces `VA - Benefits`, `VA - Health Access`, `VA - AI Agents` and so on, each with a lakehouse `lh_gold`); no tenant, workspace or item id is stored in the repository.
 
@@ -99,6 +103,29 @@ Bindings point at the `lh_gold` lakehouse of each source workspace. If the servi
 
 **Demo steps.** Open the ontology, show the six entity types and the two relationships, preview a Facility and a ProcessingCenter, then show how both link to a Network.
 
+## D. Databricks and Fabric, zero copy
+
+Many agencies already engineer data in Azure Databricks. This segment keeps that work where it is and adds Fabric on top of it, without copying the data.
+
+```mermaid
+flowchart LR
+    D["Azure Databricks<br/>Unity Catalog va_showcase.appeals"] -->|"mirrored catalog<br/>(metadata only)"| M["mir_va_appeals_databricks"]
+    M -->|"OneLake shortcuts dbx_*"| L["VA - Benefits lh_gold"]
+    L --> S["Direct Lake model<br/>va-appeals-databricks_model"]
+    S --> R["Report: 3 pages,<br/>Azure Map, key influencers"]
+    L --> A["Data agent"]
+```
+
+1. **Databricks.** `scripts/va_platform/databricks/va_appeals.sql` builds 24,000 synthetic appeals, 36 offices and two gold tables (office scorecard, monthly decisions by docket) in Unity Catalog catalog `va_showcase`, schema `appeals`. It ends with a `GRANT EXTERNAL USE SCHEMA` to the identity on the Fabric connection.
+2. **Mirror.** In `VA - Benefits`, create a **Mirrored Azure Databricks catalog** item named `mir_va_appeals_databricks` over that schema (portal step). Fabric reads the Delta files in place; nothing is copied.
+3. **Shortcuts, model, report, agent.** `python -m scripts.va_platform.deploy_dbx_appeals --apply` adds OneLake shortcuts `dbx_appeals`, `dbx_appeals_offices`, `dbx_appeals_office_scorecard` and `dbx_appeals_monthly` to `lh_gold`, syncs its SQL endpoint, then publishes the Direct Lake model, the report and the data agent from `scripts/va_platform/databricks/va-appeals-databricks.yaml`.
+
+Why the shortcuts: in the demo tenant the mirror's own SQL analytics endpoint failed to provision, so the model reads the mirrored tables through `lh_gold` instead. The data is still read in place, and putting the tables next to the other Benefits gold tables is useful in itself. If the mirror's endpoint provisions in your tenant, a model can point at it directly.
+
+**What the audience sees.** 7,506 appeals pending and a 35.2% grant rate overall. Ravenhaven (515.8 days) and Maplevale (508.6) are the slowest offices to decide, and the hearing docket grants 42.2% against 30.6% for direct review. The report has an Azure Map of pending appeals by state and a key influencers visual on what keeps an appeal open, and the data agent answers in plain English. None of it required moving the data out of Databricks.
+
+**Demo steps.** Show the catalog in Databricks, then the mirrored item in Fabric, then open the report and ask the agent which offices take longest.
+
 ## How to run
 
 ```bash
@@ -106,11 +133,13 @@ Bindings point at the `lh_gold` lakehouse of each source workspace. If the servi
 python -m scripts.va_platform.deploy_claims_actions
 python -m scripts.va_platform.governance
 python -m scripts.va_platform.deploy_ontology
+python -m scripts.va_platform.deploy_dbx_appeals
 
 # 2. Apply (needs az login; the SQL step needs pyodbc and ODBC Driver 18)
 python -m scripts.va_platform.deploy_claims_actions --apply
 python -m scripts.va_platform.governance --apply [--member user@example.org]
 python -m scripts.va_platform.deploy_ontology --apply
+python -m scripts.va_platform.deploy_dbx_appeals --apply   # after the mirror exists (section D)
 ```
 
 Prerequisites: the flagship gold lakehouses and models are deployed first (see the [governance page](governance-marketplace.md)). Check the Fabric admin portal for the tenant settings that cover SQL database, user data functions, the ontology item (`Users can create Fabric items` and `Users can create ontology (preview) items`), and the policy that lets you manage OneLake data access roles. Tags need Fabric admin rights.

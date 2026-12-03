@@ -109,7 +109,7 @@ report:
       subtitle: "Age, gender, state and facility patterns behind the care gap"
       visuals:
         - {type: decomposition_tree, title: "Where the HbA1c gap sits", analyze: "HbA1c Gap Patients (Synthetic)", explain_by: [gold_va_pophealth_care_gaps.state, gold_va_pophealth_care_gaps.age_band, gold_va_pophealth_care_gaps.gender, gold_va_pophealth_care_gaps.facility_name], grid: [0, 0, 6, 6]}
-        - {type: key_influencers, title: "What influences an HbA1c gap", target: gold_va_pophealth_care_gaps.has_hba1c_gap, explain_by: [gold_va_pophealth_care_gaps.age_band, gold_va_pophealth_care_gaps.gender, gold_va_pophealth_care_gaps.state], grid: [6, 0, 6, 6]}
+        - {type: column, title: "HbA1c gap rate by age band", x: gold_va_pophealth_care_gaps.age_band, y: ["HbA1c Gap Rate (Synthetic)"], grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Prevalence by condition and age band", rows: [gold_va_pophealth_chronic_prevalence.condition_group], columns: [gold_va_pophealth_chronic_prevalence.age_band], values: ["Prevalence (Synthetic)"], color_scale: ["Prevalence (Synthetic)"], grid: [0, 6, 8, 6]}
         - {type: column, title: "Prevalence by gender", x: gold_va_pophealth_chronic_prevalence.gender, y: ["Prevalence (Synthetic)"], legend: gold_va_pophealth_chronic_prevalence.condition_group, grid: [8, 6, 4, 6]}
     - name: utilization

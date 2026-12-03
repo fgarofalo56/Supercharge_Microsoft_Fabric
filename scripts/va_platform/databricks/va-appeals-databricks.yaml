@@ -1,0 +1,93 @@
+# VA Mission Showcase: appeals data engineered in Azure Databricks (Unity Catalog), mirrored into
+# Fabric with no copy, then shortcut into VA - Benefits lh_gold. All data is synthetic.
+# Drives only the model, report and data agent steps (python -m scripts.va_platform.deploy_dbx_appeals).
+# generators/uploads/notebooks are placeholders the manifest schema requires; the pipeline
+# step never runs for this use case because the data lives in Databricks.
+id: va-appeals-databricks
+title: Appeals (Databricks + Fabric)
+workspace: VA - Benefits
+description: >-
+  Appeals pipeline engineered in Azure Databricks and mirrored into Fabric with no data copy:
+  pending and decided appeals, grant and remand rates and time to decision by office, docket and
+  issue. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs
+  system and not endorsed by VA.
+generators:
+  - {key: va_claims, records: 1}
+uploads:
+  - {source: unused.parquet, target: Files/unused/unused.parquet}
+notebooks:
+  bronze: [notebooks/bronze/63_va_claims.py]
+  silver: [notebooks/silver/63_va_claims_cleansed.py]
+  gold: [notebooks/gold/63_va_claims_kpis.py]
+gold_tables:
+  - dbx_appeals_office_scorecard
+  - dbx_appeals_monthly
+  - dbx_appeals
+measures:
+  - {name: Appeals Pending, table: dbx_appeals_office_scorecard, expression: "SUM(dbx_appeals_office_scorecard[appeals_pending])", format: "#,0"}
+  - {name: Appeals Decided, table: dbx_appeals_office_scorecard, expression: "SUM(dbx_appeals_office_scorecard[appeals_decided])", format: "#,0"}
+  - {name: Grant Rate, table: dbx_appeals_office_scorecard, expression: "DIVIDE(SUM(dbx_appeals_office_scorecard[granted]), SUM(dbx_appeals_office_scorecard[appeals_decided]))", format: "0.0%"}
+  - {name: Avg Days to Decision, table: dbx_appeals_office_scorecard, expression: "DIVIDE(SUMX(dbx_appeals_office_scorecard, dbx_appeals_office_scorecard[avg_days_to_decision] * dbx_appeals_office_scorecard[appeals_decided]), SUM(dbx_appeals_office_scorecard[appeals_decided]))", format: "0.0"}
+  - {name: Remand Rate, table: dbx_appeals_office_scorecard, expression: "DIVIDE(SUM(dbx_appeals_office_scorecard[remanded]), SUM(dbx_appeals_office_scorecard[appeals_decided]))", format: "0.0%"}
+  - {name: Monthly Decisions, table: dbx_appeals_monthly, expression: "SUM(dbx_appeals_monthly[decisions])", format: "#,0"}
+  - {name: Monthly Grant Rate, table: dbx_appeals_monthly, expression: "DIVIDE(SUM(dbx_appeals_monthly[granted]), SUM(dbx_appeals_monthly[decisions]))", format: "0.0%"}
+  - {name: Appeals, table: dbx_appeals, expression: "COUNTROWS(dbx_appeals)", format: "#,0"}
+  - {name: Avg Days Open, table: dbx_appeals, expression: "AVERAGE(dbx_appeals[days_open])", format: "0.0"}
+relationships:
+  - {from_table: dbx_appeals, from_column: office_id, to_table: dbx_appeals_office_scorecard, to_column: office_id}
+dax_smoke: >-
+  EVALUATE ROW("Pending", [Appeals Pending], "Decided", [Appeals Decided], "Grant", [Grant Rate], "Days", [Avg Days to Decision])
+agent:
+  instructions: >-
+    You answer questions about a synthetic veterans appeals pipeline. The tables were engineered
+    in Azure Databricks (Unity Catalog catalog va_showcase, schema appeals) and are mirrored into
+    Microsoft Fabric with no data copy. Tables: dbx_appeals_office_scorecard (one row per regional
+    office: office_id, office_name, state, network_id, appeals_filed, appeals_pending,
+    appeals_decided, granted, remanded, avg_days_to_decision), dbx_appeals_monthly
+    (decision_month, docket Direct Review/Evidence Submission/Hearing: decisions, granted,
+    remanded, avg_days_to_decision) and dbx_appeals (one row per appeal: appeal_id, office_id,
+    docket, issue_type, service_era, filed_date, decision_date, status Pending/Decided, outcome
+    Granted/Remanded/Denied, days_open, hearing_requested). Grant rate is granted divided by
+    decided appeals. Offices are invented. Demo built with synthetic data. Not an official U.S.
+    Department of Veterans Affairs system and not endorsed by VA. Say that the data is synthetic
+    whenever you quote numbers, prefer aggregates, and never fabricate data.
+  fewshots:
+    - question: Which regional offices take longest to decide an appeal?
+      query: >-
+        SELECT TOP 5 office_name, state, appeals_pending, appeals_decided, avg_days_to_decision
+        FROM dbx_appeals_office_scorecard ORDER BY avg_days_to_decision DESC
+    - question: What is the grant rate by docket?
+      query: >-
+        SELECT docket, SUM(decisions) AS decisions, CAST(100.0 * SUM(granted) / SUM(decisions) AS DECIMAL(5,1)) AS grant_rate_pct
+        FROM dbx_appeals_monthly GROUP BY docket ORDER BY grant_rate_pct DESC
+    - question: How many appeals are pending by issue type?
+      query: >-
+        SELECT issue_type, COUNT(*) AS pending_appeals FROM dbx_appeals
+        WHERE status = 'Pending' GROUP BY issue_type ORDER BY pending_appeals DESC
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "Ravenhaven and Maplevale take 500+ days to decide an appeal"
+      subtitle: "Engineered in Azure Databricks, mirrored into Fabric with no copy, served by Direct Lake (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Appeals Pending", "Appeals Decided", "Grant Rate", "Avg Days to Decision"], grid: [0, 0, 12, 2]}
+        - {type: bar, title: "Average days to decision by regional office", x: dbx_appeals_office_scorecard.office_name, y: ["Avg Days to Decision"], grid: [0, 2, 6, 5]}
+        - {type: filled_map, title: "Pending appeals by state", location: dbx_appeals_office_scorecard.state, value: "Appeals Pending", grid: [6, 2, 6, 5]}
+        - {type: line, title: "Monthly decisions by docket", x: dbx_appeals_monthly.decision_month, y: ["Monthly Decisions"], legend: dbx_appeals_monthly.docket, grid: [0, 7, 8, 5]}
+        - {type: donut, title: "Pending appeals by docket", x: dbx_appeals.docket, y: ["Appeals"], grid: [8, 7, 4, 5]}
+    - name: outcomes
+      title: "Hearings grant more often, and take far longer"
+      subtitle: "Outcomes by docket, issue and service era; what drives a grant"
+      visuals:
+        - {type: column, title: "Grant rate by docket: hearings grant most often", x: dbx_appeals_monthly.docket, y: ["Monthly Grant Rate"], grid: [0, 0, 6, 6]}
+        - {type: key_influencers, title: "What keeps an appeal open", target: dbx_appeals.status, explain_by: [dbx_appeals.docket, dbx_appeals.issue_type, dbx_appeals.service_era, dbx_appeals_office_scorecard.office_name], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Average days open by issue and docket", rows: [dbx_appeals.issue_type], columns: [dbx_appeals.docket], values: ["Avg Days Open"], color_scale: ["Avg Days Open"], grid: [0, 6, 7, 6]}
+        - {type: decomposition_tree, title: "Where pending appeals sit", analyze: "Appeals", explain_by: [dbx_appeals.status, dbx_appeals.docket, dbx_appeals.issue_type], grid: [7, 6, 5, 6]}
+    - name: offices
+      title: "Office scorecard"
+      subtitle: "Filter by network; same Unity Catalog tables, governed in Fabric"
+      visuals:
+        - {type: slicer, field: dbx_appeals_office_scorecard.network_id, style: dropdown, grid: [0, 0, 4, 1]}
+        - {type: table, title: "Regional offices", columns: [dbx_appeals_office_scorecard.office_name, dbx_appeals_office_scorecard.state, dbx_appeals_office_scorecard.network_id, "Appeals Pending", "Appeals Decided", "Grant Rate", "Remand Rate", "Avg Days to Decision"], color_scale: ["Avg Days to Decision"], grid: [0, 1, 12, 7]}
+        - {type: scatter, title: "Time to decision vs grant rate by office", details: dbx_appeals_office_scorecard.office_name, x: "Avg Days to Decision", y: "Grant Rate", size: "Appeals Pending", grid: [0, 8, 12, 4]}

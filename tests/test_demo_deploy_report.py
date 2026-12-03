@@ -335,3 +335,8 @@ def test_date_axis_column_is_not_value_sorted() -> None:
     spec = {"type": "column", "grid": G, "x": f"{T}.business_date", "y": ["Net Win"]}
     col = next(v for v in _visuals(_files(_uc_with([spec]))) if v["visual"]["visualType"] == "clusteredColumnChart")
     assert "sortDefinition" not in col["visual"]["query"]
+
+
+def test_subtitle_size_shrinks_long_subtitles() -> None:
+    assert report.subtitle_size("Short subtitle", 690) == 11
+    assert report.subtitle_size("x" * 116, 690) < 11

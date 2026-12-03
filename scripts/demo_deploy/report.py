@@ -148,6 +148,18 @@ def title_size(text: str, width: int) -> float:
     return 12
 
 
+def subtitle_size(text: str, width: int) -> float:
+    """Largest subtitle font (11pt down to 9pt) that keeps ``text`` on one line.
+
+    Regular Segoe at N pt averages about 0.6*N px per character (104 characters at
+    11pt fit 690px on a live render; 116 did not).
+    """
+    for size in (11, 10, 9):
+        if len(text) * size * 0.6 <= width:
+            return size
+    return 9
+
+
 def _textbox(
     name: str,
     pos: tuple[int, int, int, int],
@@ -574,7 +586,7 @@ def _page_files(ctx: _Ctx, page: PageSpec, all_pages: list[PageSpec]) -> dict[st
             "hdr_subtitle",
             (MARGIN, 58, title_w, 30),
             page.subtitle,
-            size=11,
+            size=subtitle_size(page.subtitle, title_w),
             color=st["subtitle"],
         ),
         "ftr_note": _textbox(
