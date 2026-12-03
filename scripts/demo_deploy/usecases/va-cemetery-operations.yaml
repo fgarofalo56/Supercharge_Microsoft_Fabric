@@ -1,0 +1,75 @@
+# VA Mission Showcase - cemetery operations (NN 70). Synthetic data only: invented cemeteries, interments, marker orders and grounds scores.
+id: va-cemetery-operations
+title: VA Cemetery Operations
+workspace: VA - Memorial
+description: Interments, burial scheduling lead time, headstone and marker timeliness, grounds condition scores and remaining capacity across ~150 invented national cemeteries.
+generators:
+  - {key: va_cemetery, records: 12000}
+uploads:
+  - {source: bronze_va_cemetery_cemeteries.parquet, target: Files/output/va_cemetery/bronze_va_cemetery_cemeteries.parquet}
+  - {source: bronze_va_cemetery_interments.parquet, target: Files/output/va_cemetery/bronze_va_cemetery_interments.parquet}
+  - {source: bronze_va_cemetery_marker_orders.parquet, target: Files/output/va_cemetery/bronze_va_cemetery_marker_orders.parquet}
+  - {source: bronze_va_cemetery_grounds_audits.parquet, target: Files/output/va_cemetery/bronze_va_cemetery_grounds_audits.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/70_va_cemetery.py
+  silver:
+    - notebooks/silver/70_va_cemetery_cleansed.py
+  gold:
+    - notebooks/gold/70_va_cemetery_kpis.py
+gold_tables:
+  - gold_va_cemetery_interment_kpis
+  - gold_va_cemetery_marker_timeliness
+  - gold_va_cemetery_grounds_scorecard
+  - gold_va_cemetery_capacity
+measures:
+  - {name: Interments, table: gold_va_cemetery_interment_kpis, expression: "SUM(gold_va_cemetery_interment_kpis[interments])", format: "#,0"}
+  - {name: Avg Scheduling Lead Days, table: gold_va_cemetery_interment_kpis, expression: "DIVIDE(SUM(gold_va_cemetery_interment_kpis[sum_lead_days]), SUM(gold_va_cemetery_interment_kpis[interments]))", format: "0.0"}
+  - {name: "% Markers Set Within 60 Days", table: gold_va_cemetery_marker_timeliness, expression: "DIVIDE(SUM(gold_va_cemetery_marker_timeliness[set_within_60]), SUM(gold_va_cemetery_marker_timeliness[orders_set]))", format: "0.0%"}
+  - {name: Avg Grounds Score, table: gold_va_cemetery_grounds_scorecard, expression: "AVERAGE(gold_va_cemetery_grounds_scorecard[overall_score])", format: "0.0"}
+visual:
+  category_table: gold_va_cemetery_interment_kpis
+  category_column: interment_type
+  value_measure: Interments
+  table_columns: [interment_type, interments, avg_lead_days, cemetery_name, state]
+dax_smoke: >-
+  EVALUATE ROW("Interments", [Interments], "Avg Lead Days", [Avg Scheduling Lead Days], "Markers Within 60", [% Markers Set Within 60 Days], "Grounds Score", [Avg Grounds Score])
+agent:
+  instructions: >-
+    Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs
+    system and not endorsed by VA. You answer questions about SYNTHETIC cemetery
+    operations at ~150 invented national cemeteries using the gold lakehouse tables:
+    gold_va_cemetery_interment_kpis (interments, sum_lead_days and avg_lead_days by
+    cemetery_id, cemetery_name, state, fiscal_year, fiscal_quarter, interment_month and
+    interment_type: Casketed, Cremated, Columbarium, Memorial Wall),
+    gold_va_cemetery_marker_timeliness (marker orders, orders_set, set_within_60,
+    pending_orders and avg_days_to_set by cemetery and fiscal quarter; the target is a
+    marker set within 60 days of the order),
+    gold_va_cemetery_grounds_scorecard (one row per quarterly audit: height_alignment_score,
+    cleanliness_score, overall_score on a 0-100 scale, score_band) and
+    gold_va_cemetery_capacity (total_plots, plots_remaining, annual_interment_pace,
+    years_to_closure, closure_band). All data is synthetic and cemetery names are invented.
+    Express timeliness as a percentage, prefer aggregates, and never fabricate data or
+    claim to describe real cemeteries, real interments or real VA performance.
+  fewshots:
+    - question: How many interments were there by type?
+      query: >-
+        SELECT interment_type, SUM(interments) AS interments
+        FROM gold_va_cemetery_interment_kpis GROUP BY interment_type ORDER BY interments DESC
+    - question: Which cemeteries have the longest average burial scheduling lead time?
+      query: >-
+        SELECT TOP 10 cemetery_name, state, SUM(sum_lead_days) * 1.0 / SUM(interments) AS avg_lead_days, SUM(interments) AS interments
+        FROM gold_va_cemetery_interment_kpis GROUP BY cemetery_name, state HAVING SUM(interments) >= 30 ORDER BY avg_lead_days DESC
+    - question: What percent of markers were set within 60 days, by fiscal year?
+      query: >-
+        SELECT fiscal_year, SUM(set_within_60) * 100.0 / SUM(orders_set) AS pct_set_within_60, SUM(pending_orders) AS pending_orders
+        FROM gold_va_cemetery_marker_timeliness GROUP BY fiscal_year ORDER BY fiscal_year
+    - question: Which cemeteries are closest to running out of space?
+      query: >-
+        SELECT TOP 10 cemetery_name, state, plots_remaining, annual_interment_pace, years_to_closure
+        FROM gold_va_cemetery_capacity ORDER BY years_to_closure ASC
+    - question: Which cemeteries have the lowest grounds condition scores?
+      query: >-
+        SELECT TOP 10 cemetery_name, state, AVG(overall_score) AS avg_overall_score,
+        AVG(height_alignment_score) AS avg_height_alignment, AVG(cleanliness_score) AS avg_cleanliness
+        FROM gold_va_cemetery_grounds_scorecard GROUP BY cemetery_name, state ORDER BY avg_overall_score ASC
