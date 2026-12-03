@@ -6,7 +6,7 @@
 # MAGIC
 # MAGIC ## Target Tables
 # MAGIC - `gold_va_pophealth_chronic_prevalence` - prevalence of chronic-condition groups by age band and gender
-# MAGIC - `gold_va_pophealth_care_gaps` - living patients with a chronic condition and whether they had an encounter in the last 12 months
+# MAGIC - `gold_va_pophealth_care_gaps` - living patients with a chronic condition and whether they had an encounter in the last 12 months and, for diabetes, an HbA1c test in the last 12 months
 # MAGIC - `gold_va_pophealth_utilization` - encounters and cost by network, fiscal year and encounter class
 # MAGIC
 # MAGIC ## Related Docs
@@ -147,6 +147,16 @@ print("Wrote", T_PREV)
 # COMMAND ----------
 
 # A care gap = living patient with the condition and no encounter in the 12 months to the anchor date.
+# The HbA1c gap (has_hba1c_gap) is the diabetes-specific gap: a living Diabetes patient with no
+# HbA1c result (LOINC 4548-4) in the same 12-month window. It is false (not NULL) for every other
+# condition_group, so `has_hba1c_gap = 1` is safe to aggregate without a group filter.
+hba1c = spark.table("lh_silver.silver_va_pophealth_hba1c")
+last_hba1c = hba1c.groupBy("patient_id").agg(F.max("observation_date").alias("last_hba1c_date"))
+hba1c_recent = (
+    hba1c.filter(F.datediff(F.lit(anchor), col("observation_date")).between(0, GAP_DAYS))
+    .groupBy("patient_id")
+    .agg(F.count("*").alias("hba1c_tests_last_12m"))
+)
 last_enc = enc.groupBy("patient_id").agg(F.max("start_date").alias("last_encounter_date"))
 recent = (
     enc.filter(F.datediff(F.lit(anchor), col("start_date")) <= GAP_DAYS)
@@ -158,14 +168,22 @@ df_gaps = (
     .join(has_cond, "patient_id")
     .join(last_enc, "patient_id", "left")
     .join(recent, "patient_id", "left")
+    .join(last_hba1c, "patient_id", "left")
+    .join(hba1c_recent, "patient_id", "left")
     .withColumn("encounters_last_12m", F.coalesce(col("encounters_last_12m"), lit(0)))
     .withColumn("days_since_last_encounter", F.datediff(F.lit(anchor), col("last_encounter_date")))
     .withColumn("has_care_gap", col("encounters_last_12m") == 0)
+    .withColumn("hba1c_tests_last_12m", F.coalesce(col("hba1c_tests_last_12m"), lit(0)).cast("int"))
+    .withColumn(
+        "has_hba1c_gap",
+        (col("condition_group") == "Diabetes") & (col("hba1c_tests_last_12m") == 0),
+    )
     .withColumn("anchor_date", F.lit(anchor))
     .select(
         "patient_id", "condition_group", "facility_id", "facility_name", "state",
         "age_band", "gender", "last_encounter_date", "days_since_last_encounter",
-        "encounters_last_12m", "has_care_gap", "anchor_date",
+        "encounters_last_12m", "has_care_gap", "last_hba1c_date", "hba1c_tests_last_12m",
+        "has_hba1c_gap", "anchor_date",
     )
     .withColumn("data_label", lit("SYNTHETIC"))
 )

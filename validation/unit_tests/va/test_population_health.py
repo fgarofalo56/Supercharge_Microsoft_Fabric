@@ -133,13 +133,71 @@ def test_chronic_conditions_present_for_gold(frames):
 
 
 def test_env_override_reads_other_directory(tmp_path: Path, monkeypatch):
-    for name in ("patients", "conditions", "encounters", "medications"):
+    for name in ("patients", "conditions", "encounters", "medications", "observations"):
         (tmp_path / f"{name}.csv").write_text(
             (FIXTURE / f"{name}.csv").read_text(encoding="utf-8"), encoding="utf-8"
         )
     monkeypatch.setenv(ph.ENV_VAR, str(tmp_path))
     out = ph.build(None, 42, 5)
     assert len(out["bronze_va_pophealth_patients"]) == 5
+
+
+def test_hba1c_stem_schema_and_only_4548_4(frames):
+    h = frames["bronze_va_pophealth_hba1c"]
+    assert list(h.columns) == [
+        "patient_id",
+        "observation_date",
+        "code",
+        "value",
+        "units",
+    ]
+    assert len(h) == 6
+    assert set(h["code"]) == {ph.HBA1C_CODE}
+    assert h["value"].notna().all()
+    assert set(h["patient_id"]) <= set(
+        frames["bronze_va_pophealth_patients"]["patient_id"]
+    )
+
+
+def test_hba1c_dates_shifted_with_encounters(frames):
+    h = frames["bronze_va_pophealth_hba1c"]
+    assert h["observation_date"].max() <= _dims.FY_END
+    # patient ...17 was tested 102 days before the newest encounter (both shifted alike).
+    p17 = h[h["patient_id"].str.endswith("0017")]["observation_date"].iloc[0]
+    newest = frames["bronze_va_pophealth_encounters"]["start_date"].max()
+    assert (pd.Timestamp(newest) - pd.Timestamp(p17)).days == 102
+
+
+def test_hba1c_gap_split_on_fixture(frames):
+    """Diabetics with a test in the 12 months to the anchor are not gaps; others are."""
+    anchor = pd.Timestamp(frames["bronze_va_pophealth_encounters"]["start_date"].max())
+    cond = frames["bronze_va_pophealth_conditions"]
+    diabetics = set(cond[cond["code"] == "44054006"]["patient_id"])
+    pat = frames["bronze_va_pophealth_patients"]
+    living = set(pat[pat["death_date"].isna()]["patient_id"])
+    h = frames["bronze_va_pophealth_hba1c"].assign(
+        d=lambda x: pd.to_datetime(x["observation_date"])
+    )
+    tested = set(h[(anchor - h["d"]).dt.days.between(0, 365)]["patient_id"])
+    cohort = diabetics & living
+    gaps = cohort - tested
+    assert len(cohort - gaps) >= 2  # recent tests exist
+    assert len(gaps) >= 3  # old-only and never-tested both exist
+
+
+def test_hba1c_is_deterministic(frames):
+    again = ph.build(None, 42, ph.DEFAULT_COUNT)["bronze_va_pophealth_hba1c"]
+    pd.testing.assert_frame_equal(frames["bronze_va_pophealth_hba1c"], again)
+
+
+def test_missing_observations_is_a_clear_error(tmp_path: Path, monkeypatch):
+    for name in ("patients", "conditions", "encounters", "medications"):
+        (tmp_path / f"{name}.csv").write_text(
+            (FIXTURE / f"{name}.csv").read_text(encoding="utf-8"), encoding="utf-8"
+        )
+    monkeypatch.setenv(ph.ENV_VAR, str(tmp_path))
+    with pytest.raises(FileNotFoundError, match=r"observations.csv"):
+        ph.build(None, 42, 5)
 
 
 def test_missing_file_is_a_clear_error(tmp_path: Path, monkeypatch):

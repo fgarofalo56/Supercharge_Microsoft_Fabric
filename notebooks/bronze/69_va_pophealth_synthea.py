@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # Bronze Layer: Population Health on Synthea
 # MAGIC
-# MAGIC Ingests Synthea-derived patients, conditions, encounters and medications (Synthea is an open-source synthetic patient generator) into Bronze Delta tables.
+# MAGIC Ingests Synthea-derived patients, conditions, encounters, medications and HbA1c lab results (LOINC 4548-4 only) (Synthea is an open-source synthetic patient generator) into Bronze Delta tables.
 # MAGIC
 # MAGIC ## Data Source
 # MAGIC - **Type:** Parquet files
@@ -15,6 +15,7 @@
 # MAGIC - `bronze_va_pophealth_conditions`
 # MAGIC - `bronze_va_pophealth_encounters`
 # MAGIC - `bronze_va_pophealth_medications`
+# MAGIC - `bronze_va_pophealth_hba1c`
 # MAGIC - **Format:** Delta Lake
 # MAGIC - **Mode:** overwrite (full reload; idempotent reruns)
 # MAGIC
@@ -75,6 +76,7 @@ TABLES = [
     "bronze_va_pophealth_conditions",
     "bronze_va_pophealth_encounters",
     "bronze_va_pophealth_medications",
+    "bronze_va_pophealth_hba1c",
 ]
 
 SCHEMAS = {
@@ -126,6 +128,13 @@ SCHEMAS = {
         StructField("total_cost", DoubleType(), True),
         StructField("reason_description", StringType(), True),
     ]),
+    "bronze_va_pophealth_hba1c": StructType([
+        StructField("patient_id", StringType(), False),
+        StructField("observation_date", StringType(), True),
+        StructField("code", StringType(), True),
+        StructField("value", DoubleType(), True),
+        StructField("units", StringType(), True),
+    ]),
 }
 
 KEY_COLUMNS = {
@@ -134,6 +143,7 @@ KEY_COLUMNS = {
     "bronze_va_pophealth_conditions": "patient_id",
     "bronze_va_pophealth_encounters": "encounter_id",
     "bronze_va_pophealth_medications": "patient_id",
+    "bronze_va_pophealth_hba1c": "patient_id",
 }
 
 # COMMAND ----------

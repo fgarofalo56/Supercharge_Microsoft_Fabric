@@ -34,12 +34,12 @@ type: feature
 
 Population health asks a different question from operations dashboards: not "how many appointments did we run?" but "of the people we are responsible for, who has a chronic condition, and who has fallen out of regular care?" The answers drive outreach lists, panel management and capacity planning.
 
-The usual obstacle to demonstrating that analysis is data. Real patient records cannot be shared, and hand-built toy tables look nothing like a medical record. This showcase uses Synthea, an open-source generator that simulates whole synthetic lives and exports realistic CSV files of patients, conditions, encounters and medications. A converter turns those files into bronze tables, maps each synthetic patient to a fictional facility, and notebooks build gold tables for chronic-condition prevalence, care gaps and utilisation. A Direct Lake model, a Power BI report and a Fabric Data Agent sit on top.
+The usual obstacle to demonstrating that analysis is data. Real patient records cannot be shared, and hand-built toy tables look nothing like a medical record. This showcase uses Synthea, an open-source generator that simulates whole synthetic lives and exports realistic CSV files of patients, conditions, encounters, medications and observations (lab results). A converter turns those files into bronze tables, maps each synthetic patient to a fictional facility, and notebooks build gold tables for chronic-condition prevalence, care gaps and utilisation. A Direct Lake model, a Power BI report and a Fabric Data Agent sit on top.
 
 What the audience sees:
 
 1. **Prevalence by condition, age and gender.** Diabetes, hypertension, COPD, depression and post-traumatic stress, matched from SNOMED description text, shown by age band.
-2. **Care gaps.** Living patients with a chronic condition and no encounter in the 12 months before the end of the data window. This is the actionable list: who should a care team call?
+2. **Care gaps.** Living patients with a chronic condition and no encounter in the 12 months before the end of the data window, plus a diabetes-specific HbA1c testing gap (living diabetic patients with no HbA1c result in the same 12 months). This is the actionable list: who should a care team call?
 3. **Utilisation.** Encounters, patients and cost by encounter class (ambulatory, wellness, emergency, inpatient, urgent care, outpatient) per network and fiscal year.
 4. **Provenance you can defend.** No real patient data is involved, direct identifiers are dropped at conversion, and the results are reproducible from a seed.
 
@@ -87,15 +87,16 @@ flowchart LR
 | Bronze | `bronze_va_pophealth_conditions` | Condition code and SNOMED description per patient |
 | Bronze | `bronze_va_pophealth_encounters` | Encounter class, dates, description, claim cost |
 | Bronze | `bronze_va_pophealth_medications` | Medication code, description, dispenses, cost |
+| Bronze | `bronze_va_pophealth_hba1c` | HbA1c lab results only (LOINC `4548-4`): patient, date, code, value, units |
 | Silver | `silver_va_pophealth_conditions` | Typed dates and `condition_group` derived from the description |
-| Silver | `silver_va_pophealth_patients`, `_encounters`, `_medications`, `_facilities` | Typed, de-duplicated tables |
+| Silver | `silver_va_pophealth_patients`, `_encounters`, `_medications`, `_hba1c`, `_facilities` | Typed, de-duplicated tables |
 | Gold | `gold_va_pophealth_chronic_prevalence` | Prevalence by condition group, age band and gender |
 | Gold | `gold_va_pophealth_care_gaps` | One row per living patient and condition group, with the gap flag |
 | Gold | `gold_va_pophealth_utilization` | Encounters and cost by network, fiscal year and encounter class |
 
 ## The Synthea Converter
 
-The converter in `data_generation/generators/va/population_health.py` follows the shared VA module contract and does four things worth explaining.
+The converter in `data_generation/generators/va/population_health.py` follows the shared VA module contract and does five things worth explaining.
 
 **Source selection.** It reads `SYNTHEA_CSV_DIR`, a Synthea `output/csv` folder. When the variable is unset it reads a small committed fixture at `validation/unit_tests/va/fixtures/synthea_min/`, laid out with the exact Synthea column headers and built from obviously fake values. That is why `--dataset all` works on a clean checkout with no Java and no download. A missing file raises an error that names the variable.
 
@@ -103,13 +104,15 @@ The converter in `data_generation/generators/va/population_health.py` follows th
 
 **Date normalisation.** Synthea dates are relative to the day a run was made, so a population generated today would drift out of any pinned window. The converter computes one constant shift so that the newest encounter lands on the last day of FY26, and applies it to every date. Ages and intervals are preserved, nothing reads the system clock, and the output is reproducible. Gold windows are then computed from the maximum encounter date in the data, never from the current date.
 
+**HbA1c extraction.** The real Synthea `observations.csv` has about 1.7 million rows. The converter reads it in chunks with `usecols` and keeps only rows whose code is `4548-4` (HbA1c), so memory stays modest and no other observation reaches bronze.
+
 **Facility mapping and sampling.** Each patient maps to a synthetic facility in the same state, picked deterministically from the shared dimension (any facility when the state has none). The `records` argument caps the number of patients: when the source has more, a seeded sample is kept and the other tables are filtered to match.
 
 ## Implementation in Fabric
 
 ### Step 1: Bronze
 
-The bronze notebook reads five parquet files from `Files/output/va_pophealth/`, casts to declared schemas, counts null keys, stamps lineage, and writes Delta with `overwrite` and `overwriteSchema`.
+The bronze notebook reads six parquet files from `Files/output/va_pophealth/`, casts to declared schemas, counts null keys, stamps lineage, and writes Delta with `overwrite` and `overwriteSchema`.
 
 ### Step 2: Silver
 
@@ -141,7 +144,11 @@ df_gaps = (
 )
 ```
 
-Deceased patients are excluded from care gaps, since nobody should call them. `gold_va_pophealth_utilization` groups encounters by network, fiscal year and class.
+Deceased patients are excluded from care gaps, since nobody should call them.
+
+**Why two gaps?** Synthea patients average about 13 encounters a year, so the encounter gap (`has_care_gap`) flags almost nobody (3 of 541 patient-conditions, none of the diabetics, on the 2,000-patient run). The HbA1c testing gap is the meaningful one for diabetes: HbA1c testing at least annually is a common quality measure for diabetes. `has_hba1c_gap` is true only for `Diabetes` rows with zero HbA1c results (`hba1c_tests_last_12m = 0`) in the 12 months to the same anchor date; it is false (never NULL) for every other condition group. `last_hba1c_date` is the latest result, NULL when the patient has none. On the 2,000-patient run it flags roughly 18% of diabetics. In SQL the flags are bit columns: filter with `has_hba1c_gap = 1`.
+
+`gold_va_pophealth_utilization` groups encounters by network, fiscal year and class.
 
 ### Step 4: Semantic model
 
@@ -151,6 +158,8 @@ Deceased patients are excluded from care gaps, since nobody should call them. `g
 | Patients With Condition (Synthetic) | Sum of patients with the condition |
 | Care Gap Patients (Synthetic) | Rows on the care-gap table where `has_care_gap` is true |
 | Care Gap Rate (Synthetic) | Care-gap rows divided by all care-gap rows |
+| HbA1c Gap Patients (Synthetic) | Diabetes rows where `has_hba1c_gap` is true |
+| HbA1c Gap Rate (Synthetic) | Diabetes rows with an HbA1c gap divided by all Diabetes rows |
 | Encounters (Synthetic) | Sum of encounters |
 | Total Claim Cost (Synthetic) | Sum of claim cost |
 
@@ -180,7 +189,7 @@ PYTHONPATH=. uv run pytest validation/unit_tests/va/test_population_health.py -q
 The Data Agent is grounded on the gold tables, with few-shot examples for the first five questions. Its instructions repeat the disclaimer and tell it not to give medical advice.
 
 1. What is the prevalence of each chronic condition group?
-2. How many diabetic patients have a care gap?
+2. How many diabetic patients have a care gap? (answered with the HbA1c testing gap)
 3. Which states have the highest care-gap rate across chronic conditions?
 4. How does prevalence of hypertension change with age?
 5. What is the utilization by encounter class?
@@ -192,7 +201,7 @@ The Data Agent is grounded on the gold tables, with few-shot examples for the fi
 1. **Frame (1 min).** Show the warning and the Synthea sentence: Synthea generates synthetic patients, so there is nothing real to protect, and the converter still behaves as if there were.
 2. **Provenance (2 min).** Show the fixture headers beside the bronze columns, and point out that SSN, name and address do not survive.
 3. **Prevalence (2 min).** Show prevalence by condition and age band.
-4. **Care gaps (2 min).** Show the care-gap rate and the worklist. Explain the 12-month window and the anchor date.
+4. **Care gaps (2 min).** Show the care-gap rate and the worklist, and explain the 12-month window and the anchor date. Note that the encounter gap is near zero because Synthea patients are seen often, then switch to the HbA1c gap rate for diabetics, the gap that actually shows a worklist.
 5. **Ask the agent (2 min).** Ask questions 1 and 2 in plain language.
 6. **Close (1 min).** Show local-run idempotency and the tests.
 
