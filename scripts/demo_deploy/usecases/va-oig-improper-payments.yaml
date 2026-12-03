@@ -1,0 +1,75 @@
+# VA Mission Showcase: OIG-style improper-payment analytics (NN 88). All data is synthetic; illustrative analytics on invented payments, never findings about real payees.
+id: va-oig-improper-payments
+title: OIG Improper Payments
+workspace: VA - Enterprise
+description: Illustrative improper-payment analytics on synthetic payments and reviews, by program, error type and risk band. All data is synthetic.
+generators:
+  - {key: va_oig, records: 120000}
+uploads:
+  - {source: bronze_va_oig_payments.parquet, target: Files/output/va_oig/bronze_va_oig_payments.parquet}
+  - {source: bronze_va_oig_reviews.parquet, target: Files/output/va_oig/bronze_va_oig_reviews.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/88_va_oig.py
+  silver:
+    - notebooks/silver/88_va_oig_cleansed.py
+  gold:
+    - notebooks/gold/88_va_oig_kpis.py
+gold_tables:
+  - gold_va_oig_error_rates
+  - gold_va_oig_error_types
+  - gold_va_oig_risk_bands
+measures:
+  - {name: Payments Reviewed, table: gold_va_oig_error_rates, expression: "SUM(gold_va_oig_error_rates[payments_reviewed])", format: "#,0"}
+  - {name: Improper Payment Rate, table: gold_va_oig_error_rates, expression: "DIVIDE(SUM(gold_va_oig_error_rates[improper_payments]), SUM(gold_va_oig_error_rates[payments_reviewed]))", format: "0.0%"}
+  - {name: Improper Dollars, table: gold_va_oig_error_rates, expression: "SUM(gold_va_oig_error_rates[improper_dollars])", format: "$#,0"}
+  - {name: Improper Dollar Rate, table: gold_va_oig_error_rates, expression: "DIVIDE(SUM(gold_va_oig_error_rates[improper_dollars]), SUM(gold_va_oig_error_rates[dollars_reviewed]))", format: "0.0%"}
+relationships: []
+visual:
+  category_table: gold_va_oig_error_rates
+  category_column: program
+  value_measure: Improper Payment Rate
+  table_columns: [quarter_start, program, state, payments, payments_reviewed, improper_payments, improper_dollars]
+dax_smoke: >-
+  EVALUATE ROW("Reviewed", [Payments Reviewed], "Improper Rate", [Improper Payment Rate], "Improper Dollars", [Improper Dollars], "Dollar Rate", [Improper Dollar Rate])
+agent:
+  instructions: >-
+    You answer questions about synthetic payment reviews using the gold lakehouse tables:
+    gold_va_oig_error_rates (one row per quarter_start, fiscal_year, program and state:
+    payments, payment_dollars, payments_reviewed, improper_payments, dollars_reviewed,
+    improper_dollars), gold_va_oig_error_types (fiscal_year, program, error_type Duplicate
+    Payment/Overpayment/Underpayment/Missing Documentation/Ineligible Recipient:
+    improper_payments, error_dollars, avg_error_amount) and gold_va_oig_risk_bands
+    (risk_band Low/Medium/High by program: payments, payments_reviewed, improper_payments,
+    error_dollars, improper_pct, review_coverage_pct). Improper rate is improper payments
+    divided by payments reviewed. Programs are invented labels and payees are opaque
+    references; these are illustrative analytics on synthetic payments, never findings about
+    any real person, payee or program, and a risk band is only a prompt for human review.
+    Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system
+    and not endorsed by VA. Say that the data is synthetic whenever you quote numbers, state
+    the period used, prefer aggregates, and never fabricate data.
+  fewshots:
+    - question: What is the improper payment rate by program?
+      query: >-
+        SELECT program, SUM(improper_payments) * 100.0 / NULLIF(SUM(payments_reviewed), 0) AS improper_rate_pct,
+        SUM(improper_dollars) AS improper_dollars
+        FROM gold_va_oig_error_rates GROUP BY program ORDER BY improper_rate_pct DESC
+    - question: Which error types account for the most improper dollars?
+      query: >-
+        SELECT error_type, SUM(improper_payments) AS improper_payments, SUM(error_dollars) AS error_dollars
+        FROM gold_va_oig_error_types GROUP BY error_type ORDER BY error_dollars DESC
+    - question: Does the risk band concentrate improper payments?
+      query: >-
+        SELECT risk_band, SUM(payments_reviewed) AS reviewed, SUM(improper_payments) * 100.0 / NULLIF(SUM(payments_reviewed), 0) AS improper_rate_pct,
+        SUM(payments_reviewed) * 100.0 / NULLIF(SUM(payments), 0) AS review_coverage_pct
+        FROM gold_va_oig_risk_bands GROUP BY risk_band ORDER BY improper_rate_pct DESC
+    - question: How did improper payments and dollars trend by quarter?
+      query: >-
+        SELECT r.quarter_start, SUM(r.improper_payments) AS improper_payments, SUM(r.improper_dollars) AS improper_dollars
+        FROM gold_va_oig_error_rates r GROUP BY r.quarter_start ORDER BY r.quarter_start
+    - question: Which 10 states have the highest improper rate for community care claims?
+      query: >-
+        SELECT TOP 10 state, SUM(improper_payments) * 100.0 / NULLIF(SUM(payments_reviewed), 0) AS improper_rate_pct,
+        SUM(payments_reviewed) AS reviewed
+        FROM gold_va_oig_error_rates WHERE program = 'Community Care Claims'
+        GROUP BY state HAVING SUM(payments_reviewed) >= 20 ORDER BY improper_rate_pct DESC
