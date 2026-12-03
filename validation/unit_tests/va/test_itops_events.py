@@ -41,7 +41,7 @@ def df() -> pd.DataFrame:
 
 def test_registry_attrs():
     assert ev.KEY == "va_itops_events"
-    assert ev.STEMS == ["va_itops_events"]
+    assert ev.STEMS == ["bronze_va_itops_events"]
     assert 0 < ev.DEFAULT_COUNT <= 500_000
 
 
@@ -82,9 +82,9 @@ def test_batch_window_pinned(df):
 
 def test_build_writes_parquet(tmp_path):
     out = ev.build(tmp_path, seed=1, records=500)
-    assert (tmp_path / "va_itops_events.parquet").exists()
-    assert len(out["va_itops_events"]) == 500
-    assert len(pd.read_parquet(tmp_path / "va_itops_events.parquet")) == 500
+    assert (tmp_path / "bronze_va_itops_events.parquet").exists()
+    assert len(out["bronze_va_itops_events"]) == 500
+    assert len(pd.read_parquet(tmp_path / "bronze_va_itops_events.parquet")) == 500
 
 
 def test_iter_events_valid_and_deterministic():

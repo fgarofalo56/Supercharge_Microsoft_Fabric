@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 
 KEY = "va_itops_events"
-STEMS = ["va_itops_events"]
+STEMS = ["bronze_va_itops_events"]
 DEFAULT_COUNT = 50_000
 
 WINDOW_START = datetime(2026, 9, 1, tzinfo=UTC)
@@ -159,11 +159,15 @@ def generate(seed: int = 42, records: int | None = None) -> pd.DataFrame:
 
 
 def build(
-    output_dir: str | Path, seed: int = 42, records: int | None = None
+    output_dir: str | Path | None, seed: int = 42, records: int | None = None
 ) -> dict[str, pd.DataFrame]:
-    """Write ``va_itops_events.parquet`` and return ``{stem: DataFrame}``."""
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
+    """Return ``{stem: DataFrame}``; also write parquet when ``output_dir`` is set.
+
+    The VA registry passes ``output_dir=None`` and lets ``generate.py`` write.
+    """
     df = generate(seed=seed, records=records)
-    df.to_parquet(out / "va_itops_events.parquet", index=False)
-    return {"va_itops_events": df}
+    if output_dir is not None:
+        out = Path(output_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        df.to_parquet(out / "bronze_va_itops_events.parquet", index=False)
+    return {"bronze_va_itops_events": df}
