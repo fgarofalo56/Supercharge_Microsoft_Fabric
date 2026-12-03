@@ -97,6 +97,12 @@ overlap.
   deploy refuses to start while the lock names a live pid; a stale lock (dead pid) is
   replaced with a notice. Override the path with `DEMO_DEPLOY_LOCK` (used by tests).
 
+The 28 `va-*` manifests (VA mission showcase, see `docs/use-cases/va/index.md`) share six
+`VA - <Domain>` workspaces (AI Agents, Benefits, Health Access, Health Programs, Memorial,
+Enterprise), so the collision check above applies to them; for example
+`python -m scripts.demo_deploy validate --workspace "VA - Benefits"` validates the whole
+Benefits domain.
+
 ## Demo pack (non-use-case demos)
 
 Three synthetic demos deploy with the same CLI but are not docs-site use cases (no
