@@ -25,18 +25,18 @@ gold_tables:
   - gold_va_pophealth_care_gaps
   - gold_va_pophealth_utilization
 measures:
-  - {name: Prevalence (Synthetic), table: gold_va_pophealth_chronic_prevalence, expression: "DIVIDE(SUM(gold_va_pophealth_chronic_prevalence[patients_with_condition]), SUM(gold_va_pophealth_chronic_prevalence[patients]))", format: "0.0%"}
   - {name: Patients With Condition (Synthetic), table: gold_va_pophealth_chronic_prevalence, expression: "SUM(gold_va_pophealth_chronic_prevalence[patients_with_condition])", format: "#,0"}
-  - {name: Care Gap Patients (Synthetic), table: gold_va_pophealth_care_gaps, expression: "CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_care_gap] = TRUE())", format: "#,0"}
-  - {name: Care Gap Rate (Synthetic), table: gold_va_pophealth_care_gaps, expression: "DIVIDE(CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_care_gap] = TRUE()), COUNTROWS(gold_va_pophealth_care_gaps))", format: "0.0%"}
   - {name: HbA1c Gap Patients (Synthetic), table: gold_va_pophealth_care_gaps, expression: "CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_hba1c_gap] = TRUE())", format: "#,0"}
   - {name: HbA1c Gap Rate (Synthetic), table: gold_va_pophealth_care_gaps, expression: "DIVIDE(CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_hba1c_gap] = TRUE()), CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[condition_group] = \"Diabetes\"))", format: "0.0%"}
   - {name: Encounters (Synthetic), table: gold_va_pophealth_utilization, expression: "SUM(gold_va_pophealth_utilization[encounters])", format: "#,0"}
+  - {name: Prevalence (Synthetic), table: gold_va_pophealth_chronic_prevalence, expression: "DIVIDE(SUM(gold_va_pophealth_chronic_prevalence[patients_with_condition]), SUM(gold_va_pophealth_chronic_prevalence[patients]))", format: "0.0%"}
+  - {name: Care Gap Patients (Synthetic), table: gold_va_pophealth_care_gaps, expression: "CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_care_gap] = TRUE())", format: "#,0"}
+  - {name: Care Gap Rate (Synthetic), table: gold_va_pophealth_care_gaps, expression: "DIVIDE(CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_care_gap] = TRUE()), COUNTROWS(gold_va_pophealth_care_gaps))", format: "0.0%"}
   - {name: Total Claim Cost (Synthetic), table: gold_va_pophealth_utilization, expression: "SUM(gold_va_pophealth_utilization[total_claim_cost])", format: "$#,0"}
 visual:
   category_table: gold_va_pophealth_care_gaps
   category_column: condition_group
-  value_measure: Care Gap Rate (Synthetic)
+  value_measure: HbA1c Gap Rate (Synthetic)
   table_columns: [patient_id, condition_group, facility_name, state, last_encounter_date, days_since_last_encounter, has_care_gap, last_hba1c_date, hba1c_tests_last_12m, has_hba1c_gap]
 dax_smoke: >-
   EVALUATE ROW("Care Gap Patients", [Care Gap Patients (Synthetic)], "Care Gap Rate", [Care Gap Rate (Synthetic)], "Encounters", [Encounters (Synthetic)])

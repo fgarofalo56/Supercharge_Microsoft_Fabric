@@ -176,13 +176,11 @@ PYTHONPATH=. uv run pytest validation/unit_tests/va/test_population_health.py -q
 
 | Visual | Fields | What it shows |
 |--------|--------|---------------|
-| KPI cards (4) | Care Gap Patients, Care Gap Rate, Encounters, Total Claim Cost | The panel at a glance |
-| Clustered bar | Prevalence by `condition_group` | Which conditions are most common |
-| Column chart | Prevalence by `age_band`, filtered to one condition | How prevalence rises with age |
-| Bar chart | Care Gap Rate by `condition_group` | Which conditions have the largest quiet population |
-| Map or bar | Care Gap Rate by `state` | Where outreach would help most |
-| Stacked column | Encounters by `fiscal_year` and `encounter_class` | The care-setting mix |
-| Table | Condition, facility, state, last encounter, days since | The outreach worklist (synthetic ids only) |
+| KPI cards (4) | Patients With Condition, HbA1c Gap Patients, HbA1c Gap Rate, Encounters | The panel at a glance; the HbA1c gap rate is the headline (19.2% on the 2,000-patient run) |
+| Column chart | HbA1c Gap Rate by `condition_group` | One Diabetes bar: the share of living diabetics with no HbA1c test in 12 months |
+| Table | Patient, condition, facility, state, last encounter, days since | The outreach worklist (synthetic ids only) |
+
+The deployed report is deliberately minimal (cards, one chart, one table). Prevalence by condition and age band, the encounter-based gap and utilization are in the model; build them in the report editor or ask the data agent. Do not chart the encounter-based Care Gap Rate by condition: with Synthea's frequent encounters it is near zero except tiny groups (for example 1 of 2 Depression patients), which reads as a misleading 50% bar.
 
 ## Data Agent Sample Questions
 
