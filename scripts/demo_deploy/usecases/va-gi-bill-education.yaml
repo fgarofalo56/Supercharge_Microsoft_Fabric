@@ -1,0 +1,74 @@
+# VA Mission Showcase: GI Bill education benefits flagship. All data is synthetic; institutions and chapter labels are invented.
+id: va-gi-bill-education
+title: GI Bill Education
+workspace: VA - Benefits
+description: Enrollments, tuition and housing payments, completion and persistence by term, benefit chapter and institution type. All data is synthetic.
+generators:
+  - {key: va_gibill, records: 80000}
+uploads:
+  - {source: bronze_va_gibill_institutions.parquet, target: Files/output/va_gibill/bronze_va_gibill_institutions.parquet}
+  - {source: bronze_va_gibill_enrollments.parquet, target: Files/output/va_gibill/bronze_va_gibill_enrollments.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/64_va_gibill.py
+  silver:
+    - notebooks/silver/64_va_gibill_cleansed.py
+  gold:
+    - notebooks/gold/64_va_gibill_kpis.py
+gold_tables:
+  - gold_va_gibill_enrollment_kpis
+  - gold_va_gibill_institution_outcomes
+  - gold_va_gibill_payments_by_state
+measures:
+  - {name: Enrolled Students, table: gold_va_gibill_enrollment_kpis, expression: "SUM(gold_va_gibill_enrollment_kpis[enrolled_students])", format: "#,0"}
+  - {name: Total Payments, table: gold_va_gibill_enrollment_kpis, expression: "SUM(gold_va_gibill_enrollment_kpis[total_payments])", format: "$#,0"}
+  - {name: Completion Rate, table: gold_va_gibill_enrollment_kpis, expression: "DIVIDE(SUM(gold_va_gibill_enrollment_kpis[completed_terms]), SUM(gold_va_gibill_enrollment_kpis[completed_terms]) + SUM(gold_va_gibill_enrollment_kpis[withdrawn_terms]))", format: "0.0%"}
+  - {name: Avg Payment per Student, table: gold_va_gibill_enrollment_kpis, expression: "DIVIDE(SUM(gold_va_gibill_enrollment_kpis[total_payments]), SUM(gold_va_gibill_enrollment_kpis[enrolled_students]))", format: "$#,0"}
+relationships:
+  - {from_table: gold_va_gibill_enrollment_kpis, from_column: institution_id, to_table: gold_va_gibill_institution_outcomes, to_column: institution_id}
+visual:
+  category_table: gold_va_gibill_enrollment_kpis
+  category_column: institution_type
+  value_measure: Completion Rate
+  table_columns: [term_label, institution_type, benefit_chapter, enrolled_students, total_payments, completed_terms, withdrawn_terms]
+dax_smoke: >-
+  EVALUATE ROW("Students", [Enrolled Students], "Payments", [Total Payments], "Completion", [Completion Rate], "Avg Payment", [Avg Payment per Student])
+agent:
+  instructions: >-
+    You answer questions about synthetic education benefits (GI Bill style) using the gold
+    lakehouse tables: gold_va_gibill_enrollment_kpis (per term_start, term_label,
+    fiscal_year, institution_id, institution_type Public/Private Nonprofit/For-Profit/
+    Online/Apprenticeship and benefit_chapter: enrolled_students, enrollments, total_payments,
+    tuition_total, housing_total, completed_terms, withdrawn_terms, persisted_students,
+    persistence_eligible, avg_entitlement_months_remaining),
+    gold_va_gibill_institution_outcomes (one row per institution: enrolled_students,
+    total_payments, completion_rate_pct, persistence_rate_pct, avg_payment_per_student,
+    completion_rank) and gold_va_gibill_payments_by_state (state, fiscal_year,
+    institution_type: students, total_payments, tuition_total, housing_total,
+    avg_payment_per_student). Completion rate is completed_terms divided by completed plus
+    withdrawn terms. Benefit chapters and institutions are invented. Demo built with synthetic
+    data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA.
+    Say that the data is synthetic whenever you quote numbers, state the period used, prefer
+    aggregates, and never fabricate data.
+  fewshots:
+    - question: How many students were enrolled each term and what was paid out?
+      query: >-
+        SELECT term_start, term_label, SUM(enrolled_students) AS students, SUM(total_payments) AS total_payments
+        FROM gold_va_gibill_enrollment_kpis GROUP BY term_start, term_label ORDER BY term_start
+    - question: What is the completion rate and average payment per student by institution type?
+      query: >-
+        SELECT institution_type, SUM(completed_terms) * 100.0 / NULLIF(SUM(completed_terms) + SUM(withdrawn_terms), 0) AS completion_rate_pct,
+        SUM(total_payments) / NULLIF(SUM(enrolled_students), 0) AS avg_payment_per_student
+        FROM gold_va_gibill_enrollment_kpis GROUP BY institution_type ORDER BY completion_rate_pct DESC
+    - question: Which 10 institutions have the lowest completion rates among those with at least 10 students?
+      query: >-
+        SELECT TOP 10 institution_name, institution_type, state, enrolled_students, completion_rate_pct
+        FROM gold_va_gibill_institution_outcomes WHERE enrolled_students >= 10 ORDER BY completion_rate_pct ASC
+    - question: Which states received the most tuition and housing payments in the latest fiscal year?
+      query: >-
+        SELECT TOP 10 state, SUM(students) AS students, SUM(tuition_total) AS tuition_total, SUM(housing_total) AS housing_total, SUM(total_payments) AS total_payments
+        FROM gold_va_gibill_payments_by_state WHERE fiscal_year = 'FY26' GROUP BY state ORDER BY total_payments DESC
+    - question: How does enrolled student count differ by benefit chapter?
+      query: >-
+        SELECT benefit_chapter, SUM(enrolled_students) AS students, SUM(total_payments) AS total_payments
+        FROM gold_va_gibill_enrollment_kpis GROUP BY benefit_chapter ORDER BY students DESC
