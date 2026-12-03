@@ -109,17 +109,22 @@ def _visual(
     objects: dict[str, Any] | None = None,
     title: str | None = None,
     filters: list[dict[str, Any]] | None = None,
+    container: dict[str, Any] | None = None,
+    sort: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     x, y, w, h = pos
     vis: dict[str, Any] = {"visualType": vtype}
     if roles:
         vis["query"] = {"queryState": {r: {"projections": p} for r, p in roles.items()}}
+        if sort:
+            vis["query"]["sortDefinition"] = {"sort": sort, "isDefaultSort": False}
     if objects:
         vis["objects"] = objects
+    vco: dict[str, Any] = dict(container or {})
     if title:
-        vis["visualContainerObjects"] = {
-            "title": [{"properties": {"show": _lit(True), "text": _lit(title)}}]
-        }
+        vco["title"] = [{"properties": {"show": _lit(True), "text": _lit(title)}}]
+    if vco:
+        vis["visualContainerObjects"] = vco
     vis["drillFilterOtherVisuals"] = True
     out: dict[str, Any] = {
         "$schema": f"{BASE}/visualContainer/2.0.0/schema.json",
@@ -155,7 +160,34 @@ def _textbox(
         pos,
         z=z,
         objects={"general": [{"properties": {"paragraphs": paragraphs}}]},
+        container=_PLAIN_CONTAINER,
     )
+
+
+# Header and footer text sits directly on the page: no card background, border,
+# shadow or padding (those clipped the title in the first live render).
+_PLAIN_CONTAINER: dict[str, Any] = {
+    "background": [{"properties": {"show": _lit(False)}}],
+    "border": [{"properties": {"show": _lit(False)}}],
+    "dropShadow": [{"properties": {"show": _lit(False)}}],
+    "padding": [
+        {
+            "properties": {
+                "top": _lit(0),
+                "bottom": _lit(0),
+                "left": _lit(0),
+                "right": _lit(0),
+            }
+        }
+    ],
+}
+
+# KPI cards: big callout value, small category label (theme defaults rendered
+# the label larger than the value).
+_CARD_OBJECTS: dict[str, Any] = {
+    "labels": [{"properties": {"fontSize": _lit(26)}}],
+    "categoryLabels": [{"properties": {"show": _lit(True), "fontSize": _lit(11)}}],
+}
 
 
 # ---------------------------------------------------------------- layout maths
@@ -335,6 +367,7 @@ def _build_one(
     objects: dict[str, Any] = {}
     filters: list[dict[str, Any]] = []
     roles: dict[str, list[dict[str, Any]]] = {}
+    sort: list[dict[str, Any]] | None = None
     vtype = t
 
     if t == "kpi_row":
@@ -354,12 +387,14 @@ def _build_one(
                         (cx, y, cw, h),
                         {"Values": [ctx.measure(m)]},
                         z=z + i,
+                        objects=_CARD_OBJECTS,
                     ),
                 )
             )
         return out
     if t == "card":
         vtype, roles = "card", {"Values": [ctx.measure(p["measure"])]}
+        objects.update(_CARD_OBJECTS)
     elif t in _CARTESIAN or t == "donut" or t == "treemap":
         cat = ctx.column(p["x"])
         ys = ctx.measures(p["y"])
@@ -372,6 +407,10 @@ def _build_one(
         else:
             vtype = _CARTESIAN[t]
             roles = {"Category": [cat], "Y": ys}
+            if t in ("bar", "column", "stacked_column") and not _looks_like(
+                p["x"].split(".", 1)[-1], _DATE_WORDS
+            ):
+                sort = [{"field": ys[0]["field"], "direction": "Descending"}]
             if "legend" in p and not single:
                 roles["Series"] = [ctx.column(p["legend"])]
         if "legend" in p:
@@ -432,6 +471,7 @@ def _build_one(
         }
         if "tooltips" in p:
             roles["Tooltips"] = ctx.measures(p["tooltips"])
+        objects["mapControls"] = [{"properties": {"autoZoom": _lit(True)}}]
     elif t == "decomposition_tree":
         vtype = "decompositionTreeVisual"
         roles = {
@@ -497,6 +537,7 @@ def _build_one(
                 objects=objects or None,
                 title=spec.title,
                 filters=filters or None,
+                sort=sort,
             ),
         )
     ]
@@ -510,24 +551,24 @@ def _page_files(ctx: _Ctx, page: PageSpec, all_pages: list[PageSpec]) -> dict[st
     visuals: dict[str, dict[str, Any]] = {
         "hdr_title": _textbox(
             "hdr_title",
-            (MARGIN, 12, title_w, 44),
+            (MARGIN, 10, title_w, 46),
             page.title,
-            size=24,
+            size=18,
             color=st["title"],
             bold=True,
         ),
         "hdr_subtitle": _textbox(
             "hdr_subtitle",
-            (MARGIN, 56, title_w, 30),
+            (MARGIN, 58, title_w, 30),
             page.subtitle,
-            size=13,
+            size=11,
             color=st["subtitle"],
         ),
         "ftr_note": _textbox(
             "ftr_note",
-            (MARGIN, PAGE_H - 30, PAGE_W - 2 * MARGIN, 24),
+            (MARGIN, PAGE_H - 32, PAGE_W - 2 * MARGIN, 28),
             footer_text(ctx.uc),
-            size=10,
+            size=9,
             color=st["footer"],
         ),
     }
