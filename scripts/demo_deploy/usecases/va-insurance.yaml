@@ -20,7 +20,7 @@ gold_tables:
   - gold_va_insurance_policy_kpis
   - gold_va_insurance_claim_kpis
 measures:
-  - {name: Policies, table: gold_va_insurance_policy_kpis, expression: "SUM(gold_va_insurance_policy_kpis[policies])", format: "#,0"}
+  - {name: Total Policies, table: gold_va_insurance_policy_kpis, expression: "SUM(gold_va_insurance_policy_kpis[policies])", format: "#,0"}
   - {name: Policies In Force, table: gold_va_insurance_policy_kpis, expression: "SUM(gold_va_insurance_policy_kpis[policies_in_force])", format: "#,0"}
   - {name: Coverage In Force, table: gold_va_insurance_policy_kpis, expression: "SUM(gold_va_insurance_policy_kpis[coverage_in_force])", format: "$#,0"}
   - {name: Claims Paid Amount, table: gold_va_insurance_claim_kpis, expression: "SUM(gold_va_insurance_claim_kpis[total_amount_paid])", format: "$#,0"}
@@ -28,10 +28,10 @@ measures:
 visual:
   category_table: gold_va_insurance_policy_kpis
   category_column: product
-  value_measure: Policies In Force
+  value_measure: Total Policies In Force
   table_columns: [product, state, issue_year, policies, policies_in_force, coverage_in_force, avg_coverage]
 dax_smoke: >-
-  EVALUATE ROW("Policies", [Policies], "In Force", [Policies In Force], "Coverage", [Coverage In Force], "Paid", [Claims Paid Amount], "Avg Days", [Avg Days to Pay])
+  EVALUATE ROW("Policies", [Total Policies], "In Force", [Policies In Force], "Coverage", [Coverage In Force], "Paid", [Claims Paid Amount], "Avg Days", [Avg Days to Pay])
 agent:
   instructions: >-
     You answer questions about synthetic VA-style life insurance using the gold lakehouse tables:

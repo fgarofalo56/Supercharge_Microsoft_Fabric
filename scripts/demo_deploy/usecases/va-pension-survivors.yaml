@@ -20,17 +20,17 @@ gold_tables:
   - gold_va_pension_claim_kpis
   - gold_va_pension_payment_kpis
 measures:
-  - {name: Claims, table: gold_va_pension_claim_kpis, expression: "SUM(gold_va_pension_claim_kpis[claims])", format: "#,0"}
+  - {name: Total Claims, table: gold_va_pension_claim_kpis, expression: "SUM(gold_va_pension_claim_kpis[claims])", format: "#,0"}
   - {name: Avg Days to Decision, table: gold_va_pension_claim_kpis, expression: "DIVIDE(SUM(gold_va_pension_claim_kpis[total_days_to_decision]), SUM(gold_va_pension_claim_kpis[decided]))", format: "0.0"}
   - {name: Grant Rate, table: gold_va_pension_claim_kpis, expression: "DIVIDE(SUM(gold_va_pension_claim_kpis[granted]), SUM(gold_va_pension_claim_kpis[decided]))", format: "0.0%"}
   - {name: Total Paid, table: gold_va_pension_payment_kpis, expression: "SUM(gold_va_pension_payment_kpis[total_paid])", format: "$#,0"}
 visual:
   category_table: gold_va_pension_claim_kpis
   category_column: benefit_type
-  value_measure: Claims
+  value_measure: Total Claims
   table_columns: [benefit_type, beneficiary_type, state, received_month, claims, decided, avg_days_to_decision, grant_rate]
 dax_smoke: >-
-  EVALUATE ROW("Claims", [Claims], "Avg Days", [Avg Days to Decision], "Grant Rate", [Grant Rate], "Total Paid", [Total Paid])
+  EVALUATE ROW("Claims", [Total Claims], "Avg Days", [Avg Days to Decision], "Grant Rate", [Grant Rate], "Total Paid", [Total Paid])
 agent:
   instructions: >-
     You answer questions about synthetic VA-style pension and survivor benefits using the gold

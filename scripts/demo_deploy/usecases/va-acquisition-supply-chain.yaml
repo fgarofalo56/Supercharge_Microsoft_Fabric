@@ -21,7 +21,7 @@ gold_tables:
   - gold_va_acq_state_supply
 measures:
   - {name: Total Spend, table: gold_va_acq_spend_kpis, expression: "SUM(gold_va_acq_spend_kpis[spend])", format: "$#,0"}
-  - {name: Orders, table: gold_va_acq_spend_kpis, expression: "SUM(gold_va_acq_spend_kpis[orders])", format: "#,0"}
+  - {name: Total Orders, table: gold_va_acq_spend_kpis, expression: "SUM(gold_va_acq_spend_kpis[orders])", format: "#,0"}
   - {name: On-Time Delivery Rate, table: gold_va_acq_spend_kpis, expression: "DIVIDE(SUM(gold_va_acq_spend_kpis[delivered_orders]) - SUM(gold_va_acq_spend_kpis[late_orders]), SUM(gold_va_acq_spend_kpis[delivered_orders]))", format: "0.0%"}
   - {name: Open-Market Share, table: gold_va_acq_spend_kpis, expression: "DIVIDE(CALCULATE(SUM(gold_va_acq_spend_kpis[spend]), gold_va_acq_spend_kpis[contract_vehicle] = \"Open Market\"), SUM(gold_va_acq_spend_kpis[spend]))", format: "0.0%"}
 relationships: []
@@ -31,7 +31,7 @@ visual:
   value_measure: On-Time Delivery Rate
   table_columns: [month_start, category, contract_vehicle, orders, spend, delivered_orders, late_orders, open_orders]
 dax_smoke: >-
-  EVALUATE ROW("Spend", [Total Spend], "Orders", [Orders], "On Time", [On-Time Delivery Rate], "Open Market", [Open-Market Share])
+  EVALUATE ROW("Spend", [Total Spend], "Orders", [Total Orders], "On Time", [On-Time Delivery Rate], "Open Market", [Open-Market Share])
 agent:
   instructions: >-
     You answer questions about synthetic purchase orders using the gold lakehouse tables:

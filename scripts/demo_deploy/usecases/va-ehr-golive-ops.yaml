@@ -24,7 +24,7 @@ gold_tables:
 - gold_va_ehr_ticket_kpis
 - gold_va_ehr_adoption_kpis
 measures:
-- name: Tickets
+- name: Total Tickets
   table: gold_va_ehr_ticket_kpis
   expression: SUM(gold_va_ehr_ticket_kpis[tickets])
   format: '#,0'
@@ -51,7 +51,7 @@ measures:
 visual:
   category_table: gold_va_ehr_ticket_kpis
   category_column: category
-  value_measure: Tickets
+  value_measure: Total Tickets
   table_columns:
   - site_name
   - state
@@ -62,7 +62,7 @@ visual:
   - tickets
   - avg_hours_to_resolve
   - pct_resolved
-dax_smoke: EVALUATE ROW("Tickets", [Tickets], "Avg Hours to Resolve", [Avg Hours to Resolve], "% Resolved", [% Resolved], "Training Completion Rate", [Training Completion Rate], "Active User Rate", [Active User Rate], "Downtime Minutes", [Downtime Minutes])
+dax_smoke: EVALUATE ROW("Tickets", [Total Tickets], "Avg Hours to Resolve", [Avg Hours to Resolve], "% Resolved", [% Resolved], "Training Completion Rate", [Training Completion Rate], "Active User Rate", [Active User Rate], "Downtime Minutes", [Downtime Minutes])
 agent:
   instructions: 'You answer questions about synthetic EHR modernization-style go-live operations using the gold lakehouse tables: gold_va_ehr_ticket_kpis (site x month x category x severity with tickets, resolved_tickets, hours_total, avg_hours_to_resolve, pct_resolved as a 0-1 fraction, plus site_name, state, wave and go_live_date) and gold_va_ehr_adoption_kpis (site x month with users_total, users_trained, active_users, downtime_minutes, training_completion_rate and active_user_rate as 0-1 fractions). Waves are Wave 1 to Wave 4. Sites, waves, dates and tickets are fictional. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never fabricate data.'
   fewshots:

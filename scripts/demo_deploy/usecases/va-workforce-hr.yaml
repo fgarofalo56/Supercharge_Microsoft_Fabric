@@ -20,8 +20,8 @@ gold_tables:
   - gold_va_workforce_vacancy_kpis
   - gold_va_workforce_facility_scorecard
 measures:
-  - {name: Headcount, table: gold_va_workforce_headcount_kpis, expression: "CALCULATE(SUM(gold_va_workforce_headcount_kpis[headcount]), gold_va_workforce_headcount_kpis[month_start] = MAX(gold_va_workforce_headcount_kpis[month_start]))", format: "#,0"}
-  - {name: Separations, table: gold_va_workforce_headcount_kpis, expression: "SUM(gold_va_workforce_headcount_kpis[separations])", format: "#,0"}
+  - {name: Total Headcount, table: gold_va_workforce_headcount_kpis, expression: "CALCULATE(SUM(gold_va_workforce_headcount_kpis[headcount]), gold_va_workforce_headcount_kpis[month_start] = MAX(gold_va_workforce_headcount_kpis[month_start]))", format: "#,0"}
+  - {name: Total Separations, table: gold_va_workforce_headcount_kpis, expression: "SUM(gold_va_workforce_headcount_kpis[separations])", format: "#,0"}
   - {name: Monthly Attrition Rate, table: gold_va_workforce_headcount_kpis, expression: "DIVIDE(SUM(gold_va_workforce_headcount_kpis[separations]), SUM(gold_va_workforce_headcount_kpis[headcount]))", format: "0.00%"}
   - {name: Vacancy Rate, table: gold_va_workforce_vacancy_kpis, expression: "DIVIDE(SUM(gold_va_workforce_vacancy_kpis[vacant_positions]), SUM(gold_va_workforce_vacancy_kpis[authorized_positions]))", format: "0.0%"}
 visual:
@@ -30,7 +30,7 @@ visual:
   value_measure: Vacancy Rate
   table_columns: [quarter_start, occupation, network_id, authorized_positions, filled_positions, vacant_positions, vacancy_rate_pct]
 dax_smoke: >-
-  EVALUATE ROW("Headcount", [Headcount], "Separations", [Separations], "Attrition", [Monthly Attrition Rate], "Vacancy", [Vacancy Rate])
+  EVALUATE ROW("Headcount", [Total Headcount], "Separations", [Total Separations], "Attrition", [Monthly Attrition Rate], "Vacancy", [Vacancy Rate])
 agent:
   instructions: >-
     You answer questions about a synthetic workforce using the gold lakehouse tables:
