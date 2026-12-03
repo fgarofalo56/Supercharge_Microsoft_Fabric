@@ -1,0 +1,74 @@
+# VA Mission Showcase: long-tail health use case (VA Health Access - Caregiver Support). Synthetic data only.
+id: va-caregivers
+title: VA Health Access - Caregiver Support
+workspace: VA - Health Access
+description: Caregiver support program-style applications, approvals, tiers, stipend payments and decision days by facility from synthetic data.
+generators:
+- key: va_caregiver
+  records: 25000
+uploads:
+- source: bronze_va_caregiver_facilities.parquet
+  target: Files/output/va_caregiver/bronze_va_caregiver_facilities.parquet
+- source: bronze_va_caregiver_applications.parquet
+  target: Files/output/va_caregiver/bronze_va_caregiver_applications.parquet
+- source: bronze_va_caregiver_payments.parquet
+  target: Files/output/va_caregiver/bronze_va_caregiver_payments.parquet
+notebooks:
+  bronze:
+  - notebooks/bronze/82_va_caregiver_applications.py
+  silver:
+  - notebooks/silver/82_va_caregiver_applications_cleansed.py
+  gold:
+  - notebooks/gold/82_va_caregiver_applications_kpis.py
+gold_tables:
+- gold_va_caregiver_application_kpis
+- gold_va_caregiver_stipend_kpis
+measures:
+- name: Applications
+  table: gold_va_caregiver_application_kpis
+  expression: SUM(gold_va_caregiver_application_kpis[applications])
+  format: '#,0'
+- name: Approval Rate
+  table: gold_va_caregiver_application_kpis
+  expression: DIVIDE(SUM(gold_va_caregiver_application_kpis[approved]), SUM(gold_va_caregiver_application_kpis[decided]))
+  format: 0.0%
+- name: Avg Decision Days
+  table: gold_va_caregiver_application_kpis
+  expression: DIVIDE(SUM(gold_va_caregiver_application_kpis[decision_days_total]), SUM(gold_va_caregiver_application_kpis[decided]))
+  format: '0.0'
+- name: Pending Applications
+  table: gold_va_caregiver_application_kpis
+  expression: SUM(gold_va_caregiver_application_kpis[pending])
+  format: '#,0'
+- name: Stipend Paid
+  table: gold_va_caregiver_stipend_kpis
+  expression: SUM(gold_va_caregiver_stipend_kpis[stipend_total])
+  format: $#,0
+- name: Avg Monthly Stipend
+  table: gold_va_caregiver_stipend_kpis
+  expression: DIVIDE(SUM(gold_va_caregiver_stipend_kpis[stipend_total]), SUM(gold_va_caregiver_stipend_kpis[payments]))
+  format: $#,0
+visual:
+  category_table: gold_va_caregiver_application_kpis
+  category_column: program_tier
+  value_measure: Applications
+  table_columns:
+  - facility_name
+  - state
+  - application_month
+  - program_tier
+  - applications
+  - approval_rate
+  - avg_decision_days
+dax_smoke: EVALUATE ROW("Applications", [Applications], "Approval Rate", [Approval Rate], "Avg Decision Days", [Avg Decision Days], "Pending Applications", [Pending Applications], "Stipend Paid", [Stipend Paid], "Avg Monthly Stipend", [Avg Monthly Stipend])
+agent:
+  instructions: 'You answer questions about synthetic VA-style caregiver support program activity using the gold lakehouse tables: gold_va_caregiver_application_kpis (facility x month x program_tier with applications, approved, denied, pending, decided, approval_rate as a 0-1 fraction and avg_decision_days) and gold_va_caregiver_stipend_kpis (facility x payment month x program_tier with payments, stipend_total in synthetic dollars and avg_stipend). Tiers are Tier 1 to Tier 3, and applications without an approval carry the tier Not Assigned. Facilities and every figure are fictional and there are no personal identifiers. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never fabricate data.'
+  fewshots:
+  - question: What is the approval rate and average decision time by month?
+    query: SELECT application_month, SUM(approved) * 1.0 / SUM(decided) AS approval_rate, SUM(decision_days_total) / SUM(decided) AS avg_decision_days FROM gold_va_caregiver_application_kpis GROUP BY application_month ORDER BY application_month
+  - question: Which facilities are slowest to decide caregiver applications?
+    query: SELECT TOP 10 facility_name, state, SUM(decided) AS decided, SUM(decision_days_total) / SUM(decided) AS avg_decision_days FROM gold_va_caregiver_application_kpis GROUP BY facility_name, state HAVING SUM(decided) >= 100 ORDER BY avg_decision_days DESC
+  - question: How much stipend was paid by tier?
+    query: SELECT program_tier, SUM(payments) AS payments, SUM(stipend_total) AS stipend_total, SUM(stipend_total) / SUM(payments) AS avg_stipend FROM gold_va_caregiver_stipend_kpis GROUP BY program_tier ORDER BY avg_stipend DESC
+  - question: How many applications are still pending by network?
+    query: SELECT network_id, SUM(pending) AS pending_applications FROM gold_va_caregiver_application_kpis GROUP BY network_id ORDER BY pending_applications DESC
