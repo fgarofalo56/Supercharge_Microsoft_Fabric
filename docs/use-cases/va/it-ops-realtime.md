@@ -148,7 +148,7 @@ Create Eventhouse `eh_va_itops` and a KQL database, then run:
 )
 
 // Retain two weeks of hot data for the demo
-.alter table ItOpsEvents policy retention softdelete = 14d recoverability = disabled
+.alter-merge table ItOpsEvents policy retention softdelete = 14d
 
 // Map the JSON produced by the producer onto table columns
 .create table ItOpsEvents ingestion json mapping 'ItOpsEventsMapping'
