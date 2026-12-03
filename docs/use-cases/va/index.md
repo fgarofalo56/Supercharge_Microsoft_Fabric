@@ -79,6 +79,7 @@ Manifest-backed use cases deploy into shared `VA - <Domain>` workspaces. Validat
 | [Health Access: Caregiver Support](caregivers.md) | VA - Health Access | Long tail | Local-run or deploy on request (`va-caregivers`) |
 | [Health Access: EHR Go-Live Operations](ehr-golive-ops.md) | VA - Health Access | Long tail | Local-run or deploy on request (`va-ehr-golive-ops`) |
 | [Executive Copilot: One Data Agent over Flagship Gold](executive-copilot.md) | VA - AI Agents | Long tail | Data agent over four flagships (see doc) |
+| [Platform Showcase: Act from the Report, OneLake Security, Ontology](platform-showcase.md) | VA - Benefits, Health Access, AI Agents | Cross-cutting | `python -m scripts.va_platform.deploy_claims_actions` (dry run first; `--apply` to execute) |
 | [Memorial: Gravesite Locator Analytics](gravesite-locator.md) | VA - Memorial | Long tail | Local-run or deploy on request (`va-gravesite-locator`) |
 | [Benefits: Home Loan Guaranty](home-loans.md) | VA - Benefits | Long tail | Local-run or deploy on request (`va-home-loans`) |
 | [Benefits: Life Insurance](insurance.md) | VA - Benefits | Long tail | Local-run or deploy on request (`va-insurance`) |
