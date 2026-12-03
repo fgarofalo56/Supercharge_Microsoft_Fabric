@@ -10,9 +10,9 @@ functions item (``udf_va_claims_actions``) wired to it, a Direct Lake semantic
 model (``va-claims-supervisor_model``) and a report (``va-claims-supervisor_report``).
 
 Default is a DRY RUN that prints every REST call and makes no network call. Pass
-``--apply`` to execute. Auth is the operator's ``az login``. Steps whose API
-shape is not documented (the data function button, publishing) print the
-portal steps instead.
+``--apply`` to execute. Auth is the operator's ``az login``. The report is generated
+with its data function buttons. Publishing the functions has no API call, so
+that step prints the portal check instead.
 
 Run::
 
@@ -113,24 +113,6 @@ def resolve_sql_endpoint(
     return {"id": ep_id, "connectionString": str(host)}
 
 
-def button_steps() -> list[str]:
-    return [
-        f"Open report {bi.REPORT_NAME} in VA - Benefits, then Edit.",
-        "Add three Input slicers (Insert > Slicer > Input) for Reason, Target center and Note; "
-        "turn off their interactions with the other visuals (Format > Edit interactions).",
-        "Insert > Button > Blank. In Format button, set Action to On and Type to Data function.",
-        f"Next to Data function choose fx, pick workspace VA - Benefits, item {UDF_NAME}, "
-        "function escalateClaim.",
-        "Map claimId to the selected worklist row: create a measure "
-        "Selected Claim = SELECTEDVALUE(claim_worklist[claim_id]) and pick it with fx; "
-        "map reason to the Reason input slicer.",
-        "Repeat for reassignClaim (claimId, targetCenter, note) and addNote (claimId, note); "
-        "label the buttons Escalate, Reassign and Add note.",
-        "Save, open the report in the service, click a worklist row, type a reason, press "
-        "Escalate: the status changes to Escalated and Escalated Today goes up after a refresh.",
-    ]
-
-
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--apply", action="store_true", help="execute (default: dry run)")
@@ -148,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--rebuild-report",
         action="store_true",
-        help="overwrite an existing report (drops buttons added in the portal)",
+        help="regenerate an existing report, data function buttons included",
     )
     ap.add_argument(
         "--endpoint-host",
@@ -209,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     source = (HERE / "function_app.py").read_text(encoding="utf-8")
     parts = udf_definition.build_parts(source, ws, db_id, UDF_ALIAS)
     definition = {"parts": [_part(p, t) for p, t in parts.items()]}
-    api.ensure_typed(
+    udf_id = api.ensure_typed(
         ws,
         "userDataFunctions",
         "UserDataFunction",
@@ -279,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
             "(pass --rebuild-report to overwrite)"
         )
     else:
-        rfiles = bi.build_report_files(model_id)
+        rfiles = bi.build_report_files(model_id, (ws, udf_id))
         api.say("report parts: " + ", ".join(sorted(rfiles)))
         report_def = {"parts": [_part(p, t) for p, t in rfiles.items()]}
         api.ensure_typed(
@@ -292,10 +274,6 @@ def main(argv: list[str] | None = None) -> int:
             extra={"type": "Report"},
         )
 
-    api.manual(
-        "Add the data function buttons (PBIR button action shape is not documented)",
-        button_steps(),
-    )
     api.say(
         "\ndone."
         if args.apply

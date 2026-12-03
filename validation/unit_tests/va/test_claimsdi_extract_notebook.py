@@ -98,3 +98,9 @@ def test_extraction_runs_first_in_the_pipeline() -> None:
     assert text.index("62_va_claimsdi_extract.py") < text.index(
         "notebooks/bronze/62_va_claimsdi.py"
     )
+
+
+def test_lakehouse_path_refuses_escape(nb) -> None:
+    with pytest.raises(ValueError):
+        nb.lakehouse_path("../../etc/passwd")
+    assert nb.lakehouse_path("Files/config/x.json").endswith("x.json")

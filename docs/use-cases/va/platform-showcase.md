@@ -42,8 +42,8 @@ Items created in `VA - Benefits`:
 |---|---|
 | SQL database | `sqldb_va_claims_ops` (tables `dbo.claim_worklist`, `dbo.claim_actions`, view `dbo.v_worklist`) |
 | User data functions | `udf_va_claims_actions` (connection alias `vaclaimsops`) |
-| Semantic model | `va-claims-supervisor_model` (Open Claims, Over 125 Days, Escalated Today, Actions Today) |
-| Report | `va-claims-supervisor_report` (worklist table, four cards, bar by center) |
+| Semantic model | `va-claims-supervisor_model` (Open Claims, Over 125 Days, Escalated Today, Actions Today, and `Selected Claim` for the buttons) |
+| Report | `va-claims-supervisor_report` (worklist table, four cards, bar by center, and an action panel with two input slicers and the **Escalate**, **Add note** and **Reassign** buttons) |
 
 The worklist is about 600 synthetic claims built by `scripts/va_platform/claims_actions/seed.py` from the same processing centers, states and networks as the disability claims generator. `veteran_ref` is a synthetic token, never a name. The three functions validate every input with `UserThrownError`, use parameterized SQL only, and return friendly text because data function buttons require a string result.
 
@@ -55,18 +55,18 @@ The worklist is about 600 synthetic claims built by `scripts/va_platform/claims_
 | User data functions item and its SQL connection | API: the definition carries the `vaclaimsops` connected data source |
 | Publish the functions | Manual check: the create API has no publish call |
 | Direct Lake model and report | API, when the SQL analytics endpoint host can be resolved; otherwise the script prints the portal steps (or pass `--endpoint-host`) |
-| Data function **buttons** | Manual: the report file format for the button action is not documented, so the script prints the steps |
+| Data function **buttons** | API: generated in the report definition by `scripts/va_platform/claims_actions/bi.py` |
 
-Button steps (also printed by the script): open the report and choose **Edit**; add Input slicers for the reason, target center and note, with their interactions with other visuals turned off; insert a Button, set **Action** to **On** and **Type** to **Data function**; with the fx button pick workspace `VA - Benefits`, item `udf_va_claims_actions` and the function; map `claimId` to the model's `Selected Claim` measure (`SELECTEDVALUE(claim_worklist[claim_id], "")`) and the text parameters to the slicers. In Power BI Desktop actions only run after the report is published.
+The button format is not in the published report schema docs, so `bi.py` uses the shape the report editor writes (PBIR `visualContainer` 2.15): an `actionButton` whose `visualLink` has type `DataFunction`, a `byReference` pointer to the user data functions item, and one parameter entry per function argument. `claimId` is a `ValueParameter` bound to the model's `Selected Claim` measure (`SELECTEDVALUE(claim_worklist[claim_id], "")`); the text arguments are `SlicerParameter` entries that name an input slicer (`textSlicer` visual). The label and fill switch is a selector-less entry, separate from the per-state values (`default`, `disabled`). The page turns off the worklist's filtering of the cards and the bar chart, so selecting a claim does not change the totals. A button stays disabled until a claim is selected and its required text is entered.
 
 ### Demo steps
 
 1. Open `va-claims-supervisor_report`; the worklist is sorted oldest first and the bar chart shows Ravenhaven and Maplevale far ahead.
-2. Click a row older than 125 days, type a reason, press **Escalate**. The confirmation text from the function appears.
-3. Refresh the report: **Escalated Today** goes up and the claim status reads Escalated.
-4. Press **Reassign** with another center to show the second function, or **Add note**.
+2. Click a row older than 125 days, type a reason in **Reason or note** and press Enter, then press **Escalate**. Fabric shows "Request submitted".
+3. The SQL database syncs to OneLake within about 20 seconds. Select **Refresh visuals**: the claim status reads Escalated and **Escalated Today** goes up.
+4. Type a center in **Target center** and press **Reassign**, or press **Add note**.
 
-To reset between demo runs: `python -m scripts.va_platform.deploy_claims_actions --apply --reseed --data-only` (reseeds the SQL database only). A full rerun keeps an existing report, so buttons added in the portal survive; `--rebuild-report` overwrites it.
+To reset between demo runs: `python -m scripts.va_platform.deploy_claims_actions --apply --reseed --data-only` (reseeds the SQL database only). A full rerun keeps an existing report; `--rebuild-report` regenerates it, buttons included.
 
 ## B. OneLake security and catalog metadata
 

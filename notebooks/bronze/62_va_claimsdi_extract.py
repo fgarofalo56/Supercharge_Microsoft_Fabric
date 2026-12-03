@@ -58,7 +58,7 @@ def _get_arg(name: str, default=None):
 LAKEHOUSE_ROOT = "/lakehouse/default"
 PDF_DIR = _get_arg("pdf_dir", "Files/input/va_claimsdi/pdfs")
 OUTPUT_PATH = _get_arg("output_path", "Files/output/va_claimsdi/bronze_va_claimsdi_extracted.parquet")
-CONFIG_PATH = _get_arg("config_path", "Files/config/va_claimsdi.json")
+CONFIG_PATH = "Files/config/va_claimsdi.json"  # fixed: never taken from a parameter
 REQUIRE_LIVE = str(_get_arg("require_live", "false")).lower() == "true"
 
 API_VERSION = "2024-11-30"
@@ -100,8 +100,17 @@ class ExtractionSkippedError(Exception):
     """Raised when live extraction cannot run; the existing extraction stays in place."""
 
 
+def lakehouse_path(relative: str) -> str:
+    """Resolve a notebook parameter under the lakehouse root; refuse anything outside it."""
+    root = os.path.realpath(LAKEHOUSE_ROOT)
+    resolved = os.path.realpath(os.path.join(root, relative.lstrip("/\\")))
+    if os.path.commonpath([root, resolved]) != root:
+        raise ValueError(f"path escapes the lakehouse: {relative}")
+    return resolved
+
+
 def load_settings() -> tuple[str, str]:
-    path = os.path.join(LAKEHOUSE_ROOT, CONFIG_PATH)
+    path = lakehouse_path(CONFIG_PATH)
     if not os.path.exists(path):
         raise ExtractionSkippedError(f"no config at {CONFIG_PATH}")
     with open(path, encoding="utf-8") as fh:
@@ -194,7 +203,7 @@ def analyze(path: str, endpoint: str, key: str) -> list[dict]:
 
 def run() -> str:
     endpoint, key = load_settings()
-    folder = os.path.join(LAKEHOUSE_ROOT, PDF_DIR)
+    folder = lakehouse_path(PDF_DIR)
     pdfs = sorted(os.path.join(folder, n) for n in os.listdir(folder) if n.lower().endswith(".pdf")) if os.path.isdir(folder) else []
     if not pdfs:
         raise ExtractionSkippedError(f"no PDFs in {PDF_DIR}")
@@ -204,7 +213,7 @@ def run() -> str:
     df = pd.DataFrame([r for doc in results for r in doc], columns=COLUMNS)
     df["confidence"] = df["confidence"].astype("float64")
     df["page"] = df["page"].astype("int64")
-    out = os.path.join(LAKEHOUSE_ROOT, OUTPUT_PATH)
+    out = lakehouse_path(OUTPUT_PATH)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     df.to_parquet(out, index=False)
     secs = time.monotonic() - started

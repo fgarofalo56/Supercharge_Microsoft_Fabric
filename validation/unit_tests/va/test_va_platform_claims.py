@@ -329,7 +329,7 @@ def test_dry_run_makes_no_network_call(monkeypatch: pytest.MonkeyPatch, capsys) 
     out = capsys.readouterr().out
     assert "DRY RUN" in out and "[dry-run] POST" in out
     assert "Not an official U.S. Department of Veterans Affairs system" in out
-    assert "Data function" in out  # manual button steps are printed
+    assert "btn_escalate" in out  # the report is generated with its buttons
     for pattern in (r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",):
         assert not re.search(pattern, out), "ids must never be printed or stored"
 
@@ -351,3 +351,32 @@ def test_payload_summary_hides_base64() -> None:
         }
     }
     assert "<base64" in json.dumps(c.summarize_body(body))
+
+
+def test_report_action_panel_buttons() -> None:
+    files = bi.build_report_files("MODELID", ("WSID", "UDFID"))
+    vis = {
+        k.split("/")[-2]: json.loads(v)
+        for k, v in files.items()
+        if k.endswith("/visual.json")
+    }
+    slicers = {n for n, v in vis.items() if v["visual"]["visualType"] == "textSlicer"}
+    assert slicers == {"in_reason", "in_center"}
+    buttons = {
+        n: v for n, v in vis.items() if v["visual"]["visualType"] == "actionButton"
+    }
+    assert set(buttons) == {"btn_escalate", "btn_note", "btn_reassign"}
+    for btn in buttons.values():
+        link = btn["visual"]["visualContainerObjects"]["visualLink"][0]["properties"]
+        assert link["type"]["expr"]["Literal"]["Value"] == "'DataFunction'"
+        ref = link["dataFunction"]["byReference"]
+        assert ref["itemId"]["expr"]["Literal"]["Value"] == "'UDFID'"
+        params = link["dataFunction"]["metadata"]["dataFunction"]["parameters"]
+        claim = next(p for p in params if p["name"] == "claimId")
+        assert claim["value"]["expr"]["Measure"]["Property"] == "Selected Claim"
+        for p in params:
+            if p["type"] == "SlicerParameter":
+                assert p["slicer"] in slicers
+    for v in vis.values():  # every visual stays on the 1280 x 720 page
+        pos = v["position"]
+        assert pos["x"] + pos["width"] <= 1280 and pos["y"] + pos["height"] <= 720

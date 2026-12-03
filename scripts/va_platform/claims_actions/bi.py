@@ -122,11 +122,186 @@ def _textbox(name: str, pos: tuple[int, int, int, int], text: str) -> dict[str, 
     }
 
 
-def build_report_files(model_id: str) -> dict[str, str]:
-    """PBIR files: title, four cards, bar by center, and the worklist table.
+PANEL_X, PANEL_W = 1030, 250
 
-    The data function button is not generated: its PBIR shape is not documented,
-    so the deploy script prints the portal steps instead.
+# (visual name, label, function, {parameter: source}); a source is "claim" for the
+# Selected Claim measure or the name of an input slicer below.
+BUTTONS = [
+    (
+        "btn_escalate",
+        "Escalate",
+        "escalateClaim",
+        {"claimId": "claim", "reason": "in_reason"},
+    ),
+    ("btn_note", "Add note", "addNote", {"claimId": "claim", "note": "in_reason"}),
+    (
+        "btn_reassign",
+        "Reassign",
+        "reassignClaim",
+        {"claimId": "claim", "targetCenter": "in_center", "note": "in_reason"},
+    ),
+]
+HINT = (
+    "1. Click a claim in the worklist.  2. Type a reason.  3. Press a button. "
+    "The function writes to the SQL database and the report refreshes."
+)
+
+
+def _lit_str(value: str) -> dict[str, Any]:
+    return {"expr": {"Literal": {"Value": "'" + value.replace("'", "''") + "'"}}}
+
+
+def _color(hex_color: str) -> dict[str, Any]:
+    return {"solid": {"color": _lit_str(hex_color)}}
+
+
+def _state(selector: dict[str, str], **props: Any) -> dict[str, Any]:
+    return {"properties": props, "selector": selector}
+
+
+def _input_slicer(
+    name: str, pos: tuple[int, int, int, int], title: str
+) -> dict[str, Any]:
+    x, y, w, h = pos
+    return {
+        "$schema": f"{report_mod.BASE}/visualContainer/2.0.0/schema.json",
+        "name": name,
+        "position": {"x": x, "y": y, "z": 0, "width": w, "height": h},
+        "visual": {
+            "visualType": "textSlicer",
+            "visualContainerObjects": {
+                "title": [
+                    {
+                        "properties": {
+                            "show": report_mod._lit(True),
+                            "text": report_mod._lit(title),
+                        }
+                    }
+                ]
+            },
+        },
+    }
+
+
+def _function_button(
+    spec: tuple[str, str, str, dict[str, str]],
+    pos: tuple[int, int, int, int],
+    workspace_id: str,
+    udf_id: str,
+) -> dict[str, Any]:
+    """An actionButton whose action is a Fabric user data function (translytical).
+
+    Shape captured from a button built in the report editor (PBIR visualContainer 2.15).
+    """
+    name, label, function, params = spec
+    x, y, w, h = pos
+    parameters: list[dict[str, Any]] = []
+    for pname, source in params.items():
+        base = {
+            "name": pname,
+            "dataType": "string",
+            "isOptional": False,
+            "defaultValue": None,
+        }
+        if source == "claim":
+            base |= {
+                "type": "ValueParameter",
+                "value": {
+                    "expr": {
+                        "Measure": {
+                            "Expression": {"SourceRef": {"Entity": WORKLIST}},
+                            "Property": "Selected Claim",
+                        }
+                    }
+                },
+            }
+        else:
+            base |= {"type": "SlicerParameter", "slicer": source, "autoClear": False}
+        parameters.append(base)
+    default, disabled = {"id": "default"}, {"id": "disabled"}
+    zero = {"expr": {"Literal": {"Value": "0D"}}}
+    return {
+        "$schema": f"{report_mod.BASE}/visualContainer/2.15.0/schema.json",
+        "name": name,
+        "position": {"x": x, "y": y, "z": 1, "width": w, "height": h},
+        "visual": {
+            "visualType": "actionButton",
+            "objects": {
+                "icon": [
+                    {
+                        "properties": {"shapeType": _lit_str("blank")},
+                        "selector": default,
+                    }
+                ],
+                # The on/off switch is a selector-less entry; values are per button state.
+                "text": [
+                    {"properties": {"show": report_mod._lit(True)}},
+                    _state(default, text=_lit_str(label), fontColor=_color("#FFFFFF")),
+                    _state(disabled, text=_lit_str(label), fontColor=_color("#6B7280")),
+                ],
+                "fill": [
+                    {"properties": {"show": report_mod._lit(True)}},
+                    _state(default, fillColor=_color("#1F4E79"), transparency=zero),
+                    _state(disabled, fillColor=_color("#E5E7EB"), transparency=zero),
+                ],
+            },
+            "visualContainerObjects": {
+                "visualLink": [
+                    {
+                        "properties": {
+                            "show": report_mod._lit(True),
+                            "type": _lit_str("DataFunction"),
+                            "dataFunction": {
+                                "kind": "ItemLocation",
+                                "byReference": {
+                                    "itemId": _lit_str(udf_id),
+                                    "workspaceId": _lit_str(workspace_id),
+                                },
+                                "metadata": {
+                                    "dataFunction": {
+                                        "name": function,
+                                        "autoRefresh": True,
+                                        "parameters": parameters,
+                                    }
+                                },
+                            },
+                        }
+                    }
+                ]
+            },
+        },
+        "howCreated": "InsertVisualButton",
+    }
+
+
+def action_panel(workspace_id: str, udf_id: str) -> dict[str, dict[str, Any]]:
+    """Input slicers, the three data function buttons and a how-to hint, right of the worklist."""
+    x, w = PANEL_X, PANEL_W
+    return {
+        "panel_title": _textbox(
+            "panel_title", (x, 140, w, 30), "Act on the selected claim"
+        ),
+        "in_reason": _input_slicer("in_reason", (x, 172, w, 78), "Reason or note"),
+        "btn_escalate": _function_button(
+            BUTTONS[0], (x, 256, w, 40), workspace_id, udf_id
+        ),
+        "btn_note": _function_button(BUTTONS[1], (x, 302, w, 40), workspace_id, udf_id),
+        "in_center": _input_slicer(
+            "in_center", (x, 356, w, 78), "Target center (for Reassign)"
+        ),
+        "btn_reassign": _function_button(
+            BUTTONS[2], (x, 440, w, 40), workspace_id, udf_id
+        ),
+        "hint": _textbox("hint", (x, 492, w, 120), HINT),
+    }
+
+
+def build_report_files(
+    model_id: str, functions: tuple[str, str] | None = None
+) -> dict[str, str]:
+    """PBIR files: title, four cards, bar by center, the worklist table and, when
+    ``functions`` (workspace id, user data functions item id) is given, an action
+    panel with input slicers and Escalate / Add note / Reassign buttons.
     """
     proj = report_mod._projection
     visuals: dict[str, dict[str, Any]] = {
@@ -137,7 +312,9 @@ def build_report_files(model_id: str) -> dict[str, str]:
         ),
         "disclaimer": _textbox("disclaimer", (0, 684, 1280, 36), DISCLAIMER),
     }
-    kpis = [m for m in MEASURES if m.format]  # numeric measures only; Selected Claim feeds the buttons
+    kpis = [
+        m for m in MEASURES if m.format
+    ]  # numeric measures only; Selected Claim feeds the buttons
     width = 1280 // len(kpis)
     for i, m in enumerate(kpis):
         visuals[f"card{i + 1}"] = report_mod._visual(
@@ -149,7 +326,7 @@ def build_report_files(model_id: str) -> dict[str, str]:
     visuals["bar_center"] = report_mod._visual(
         "bar_center",
         "clusteredBarChart",
-        (0, 150, 420, 530),
+        (0, 140, 330, 540) if functions else (0, 150, 420, 530),
         {
             "Category": [proj("Column", WORKLIST, "center_name")],
             "Y": [proj("Measure", WORKLIST, "Over 125 Days")],
@@ -167,7 +344,7 @@ def build_report_files(model_id: str) -> dict[str, str]:
     worklist = report_mod._visual(
         "worklist",
         "tableEx",
-        (430, 150, 850, 530),
+        (340, 140, 680, 540) if functions else (430, 150, 850, 530),
         {"Values": [proj("Column", WORKLIST, c) for c in table_cols]},
     )
     worklist["visual"]["query"]["sortDefinition"] = {
@@ -179,6 +356,8 @@ def build_report_files(model_id: str) -> dict[str, str]:
         ]
     }
     visuals["worklist"] = worklist
+    if functions:
+        visuals.update(action_panel(*functions))
 
     base = report_mod.BASE
     page = "page1"
@@ -235,6 +414,12 @@ def build_report_files(model_id: str) -> dict[str, str]:
                 "displayOption": "FitToPage",
                 "height": 720,
                 "width": 1280,
+                # Selecting a claim feeds the buttons; the KPI cards and bar keep totals.
+                "visualInteractions": [
+                    {"source": "worklist", "target": t, "type": "NoFilter"}
+                    for t in visuals
+                    if t.startswith("card") or t == "bar_center"
+                ],
             },
             indent=2,
         ),
