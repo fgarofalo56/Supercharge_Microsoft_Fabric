@@ -97,9 +97,23 @@ def _token() -> str:
     )
 
 
+def _safe_out(raw: str) -> Path:
+    """Transcripts may only be written under the working directory (no traversal)."""
+    base = Path.cwd().resolve()
+    out = (base / raw).resolve()
+    if base not in out.parents:
+        raise SystemExit(f"--out must stay under {base}")
+    return out
+
+
 def _http(method: str, url: str, token: str, **kw: Any) -> dict[str, Any]:
+    from urllib.parse import urlparse
+
     import requests
 
+    host = (urlparse(url).hostname or "").lower()
+    if not url.startswith("https://") or not host.endswith(".services.ai.azure.com"):
+        raise SystemExit(f"refusing non-Foundry endpoint: {host}")
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     resp = requests.request(method, url, headers=headers, timeout=180, **kw)
     if resp.status_code >= 400:
@@ -185,7 +199,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[3] SKIPPED: {notice}")
             lines += ["## Q3 (data)", "", f"SKIPPED: {notice}", ""]
 
-    out = Path(args.out)
+    out = _safe_out(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines), encoding="utf-8")
     print(f"transcript: {out}")

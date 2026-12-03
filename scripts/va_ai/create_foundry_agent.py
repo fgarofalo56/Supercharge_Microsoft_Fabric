@@ -121,9 +121,29 @@ def _token(scope: str) -> str:
     return cred.get_token(scope).token
 
 
+ALLOWED_HOST_SUFFIXES = (
+    ".services.ai.azure.com",
+    ".cognitiveservices.azure.com",
+    ".search.windows.net",
+    "management.azure.com",
+)
+
+
+def _checked_url(url: str) -> str:
+    """Only HTTPS calls to Azure AI / Search / ARM hosts are allowed (SSRF guard)."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not host.endswith(ALLOWED_HOST_SUFFIXES):
+        raise SystemExit(f"refusing non-Azure endpoint: {parsed.scheme}://{host}")
+    return url
+
+
 def _call(method: str, url: str, token: str, **kw: Any) -> Any:
     import requests
 
+    url = _checked_url(url)
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     resp = requests.request(method, url, headers=headers, timeout=120, **kw)
     if resp.status_code == 404 and method == "GET":
