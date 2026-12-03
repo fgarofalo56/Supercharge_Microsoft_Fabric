@@ -31,7 +31,10 @@ AGENT_NAME = "va-benefits-assistant"
 AGENT_API = "v1"
 AGENT_SCOPE = "https://ai.azure.com/.default"
 DEFAULT_OUT = "temp/va-showcase/evidence/va-benefits-assistant/ask_agent.md"
-DATA_QUESTION = "How many disability claims were completed last month, by region?"
+DATA_QUESTION = (
+    "How many claims are pending and how many are in the backlog right now, "
+    "by processing center?"
+)
 
 
 def pick_policy_questions(docs: Any, facts: Any) -> list[dict[str, str]]:
@@ -190,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"- Source title cited: {'yes' if cited else 'no'}",
                 "",
             ]
-        if "fabric_dataagent_preview" in agent_tool_types(project, token):
+        if "fabric_iq_preview" in agent_tool_types(project, token):
             text, cites = extract_answer(ask(project, token, DATA_QUESTION))
             print(f"[3] {DATA_QUESTION}\n{text}\n")
             lines += [f"## Q3 (data): {DATA_QUESTION}", "", text, ""]

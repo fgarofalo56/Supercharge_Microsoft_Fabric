@@ -153,8 +153,26 @@ def test_agent_body_tools():
     assert DISCLAIMER in d["instructions"]
     assert "cite sources" in d["instructions"].lower()
     assert [t["type"] for t in d["tools"]] == ["azure_ai_search"]
-    both = agent.build_agent_body("m", "c1", "i", "c2")["definition"]["tools"]
-    assert [t["type"] for t in both] == ["azure_ai_search", "fabric_dataagent_preview"]
+    url = agent.fabric_iq_server_url("ws-1", "agent-1")
+    assert (
+        url
+        == "https://api.fabric.microsoft.com/v1/mcp/workspaces/ws-1/dataagents/agent-1/agent"
+    )
+    both = agent.build_agent_body("m", "c1", "i", ("c2", url))["definition"]["tools"]
+    assert [t["type"] for t in both] == ["azure_ai_search", "fabric_iq_preview"]
+    assert both[1]["project_connection_id"] == "c2" and both[1]["server_url"] == url
+    assert both[1]["require_approval"] == "never"
+
+
+def test_fabric_iq_connection_body():
+    url = agent.fabric_iq_server_url("ws-1", "agent-1")
+    props = agent.fabric_iq_connection_body(url)["properties"]
+    assert props["category"] == "RemoteTool"
+    assert props["authType"] == "UserEntraToken"  # caller's identity, no stored secret
+    assert props["audience"] == "https://analysis.windows.net/powerbi/api"
+    assert props["isSharedToAll"] is False
+    with pytest.raises(SystemExit):
+        agent.fabric_iq_connection_body("https://evil.example.com/v1/mcp/x")
 
 
 def test_parse_project_endpoint():

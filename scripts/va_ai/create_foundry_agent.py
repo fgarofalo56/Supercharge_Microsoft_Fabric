@@ -5,7 +5,10 @@ All data is synthetic. Not an official U.S. Department of Veterans Affairs
 system and not endorsed by VA.
 
 The agent uses the Azure AI Search tool bound to the ``va-benefits-policy``
-index and, optionally (``--fabric-connection``), the Fabric data agent tool.
+index and, optionally (``--fabric-iq WORKSPACE_ID DATA_AGENT_ID``), the published
+claims data agent through the Fabric IQ tool. (The older ``fabric_dataagent_preview``
+tool was retired on 2026-11-06; Fabric IQ replaces it.) The Fabric IQ connection uses
+the caller's own Entra identity, so each user needs read access to the data agent.
 Plain REST + Entra tokens (no SDK dependency):
 
 * Agent versions: ``POST {FOUNDRY_PROJECT_ENDPOINT}/agents/{name}/versions``
@@ -43,6 +46,11 @@ AGENT_API = "v1"
 ARM_API = "2025-06-01"
 AGENT_SCOPE = "https://ai.azure.com/.default"
 ARM_SCOPE = "https://management.azure.com/.default"
+ARM_PREVIEW_API = "2025-10-01-preview"  # RemoteTool connections need the preview API
+FABRIC_API_HOST = "api.fabric.microsoft.com"
+FABRIC_IQ_AUDIENCE = "https://analysis.windows.net/powerbi/api"
+FABRIC_IQ_CONNECTION = "va-claims-fabric-iq"
+FABRIC_IQ_LABEL = "va_claims_data"
 DISCLAIMER = (
     "Demo built with synthetic data. Not an official U.S. Department of "
     "Veterans Affairs system and not endorsed by VA."
@@ -57,6 +65,8 @@ Rules:
   there, say you don't know and suggest contacting a (fictional) benefits advisor.
 - Cite sources with document titles (for example: Source: "Sample Guide: Disability
   Compensation Overview") for every policy statement.
+- For claim counts, pending claims, backlog or processing-center questions, use the
+  va_claims_data tool (the synthetic claims backlog data agent), not the policy index.
 - When a number comes from the data tool, say it came from the claims data.
 - All content is invented sample material; never present it as real VA policy,
   and never ask for or repeat personal information."""
@@ -88,21 +98,37 @@ def build_search_tool(connection_id: str, index_name: str) -> dict[str, Any]:
     }
 
 
-def build_fabric_tool(connection_id: str) -> dict[str, Any]:
+def fabric_iq_server_url(workspace_id: str, data_agent_id: str) -> str:
+    """MCP endpoint of a published Fabric data agent (Fabric IQ tool target)."""
+    return (
+        f"https://{FABRIC_API_HOST}/v1/mcp/workspaces/{workspace_id}"
+        f"/dataagents/{data_agent_id}/agent"
+    )
+
+
+def build_fabric_iq_tool(connection_id: str, server_url: str) -> dict[str, Any]:
+    """Fabric IQ tool (replaces the retired ``fabric_dataagent_preview`` tool)."""
     return {
-        "type": "fabric_dataagent_preview",
-        "fabric_dataagent_preview": {
-            "project_connections": [{"project_connection_id": connection_id}]
-        },
+        "type": "fabric_iq_preview",
+        "project_connection_id": connection_id,
+        "server_label": FABRIC_IQ_LABEL,
+        "server_url": server_url,
+        # Read-only NL-to-SQL over the caller's own access; without this every call
+        # stops at an mcp_approval_request and the agent returns no answer.
+        "require_approval": "never",
     }
 
 
 def build_agent_body(
-    model: str, search_conn_id: str, index: str, fabric_conn_id: str | None
+    model: str,
+    search_conn_id: str,
+    index: str,
+    fabric: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
+    """``fabric`` is ``(project_connection_id, server_url)`` of the claims data agent."""
     tools = [build_search_tool(search_conn_id, index)]
-    if fabric_conn_id:
-        tools.append(build_fabric_tool(fabric_conn_id))
+    if fabric:
+        tools.append(build_fabric_iq_tool(*fabric))
     return {
         "description": "Synthetic VA benefits assistant (demo).",
         "definition": {
@@ -166,7 +192,9 @@ def _az(*args: str) -> str:
     return out.stdout.strip()
 
 
-def _arm_connection_url(account: str, project: str, name: str) -> str:
+def _arm_connection_url(
+    account: str, project: str, name: str, api: str = ARM_API
+) -> str:
     sub = os.environ.get("AZURE_SUBSCRIPTION_ID") or _az(
         "account", "show", "--query", "id"
     )
@@ -176,7 +204,7 @@ def _arm_connection_url(account: str, project: str, name: str) -> str:
     return (
         f"https://management.azure.com/subscriptions/{sub}/resourceGroups/{rg}"
         f"/providers/Microsoft.CognitiveServices/accounts/{account}/projects/{project}"
-        f"/connections/{name}?api-version={ARM_API}"
+        f"/connections/{name}?api-version={api}"
     )
 
 
@@ -206,22 +234,44 @@ def ensure_search_connection(
     return created["id"]
 
 
-def resolve_connection_id(project_endpoint: str, name: str, agent_token: str) -> str:
-    got = _call(
-        "GET",
-        f"{project_endpoint}/connections/{name}?api-version={AGENT_API}",
-        agent_token,
+def fabric_iq_connection_body(server_url: str) -> dict[str, Any]:
+    """RemoteTool connection that calls the data agent as the signed-in user (OBO)."""
+    host = (urlparse(server_url).hostname or "").lower()
+    if urlparse(server_url).scheme != "https" or host != FABRIC_API_HOST:
+        raise SystemExit(f"Fabric IQ server must be https://{FABRIC_API_HOST}/...")
+    return {
+        "properties": {
+            "category": "RemoteTool",
+            "authType": "UserEntraToken",
+            "target": server_url,
+            "audience": FABRIC_IQ_AUDIENCE,
+            "isSharedToAll": False,
+        }
+    }
+
+
+def ensure_fabric_iq_connection(
+    project_endpoint: str, name: str, server_url: str
+) -> str:
+    """Create or update the Fabric IQ project connection; return its resource id."""
+    account, project = parse_project_endpoint(project_endpoint)
+    url = _arm_connection_url(account, project, name, ARM_PREVIEW_API)
+    res = _call(
+        "PUT", url, _token(ARM_SCOPE), json=fabric_iq_connection_body(server_url)
     )
-    if not got or not got.get("id"):
-        raise SystemExit(f"Project connection {name!r} not found")
-    return got["id"]
+    print(f"connection {name}: ready (Fabric IQ, user identity)")
+    return res["id"]
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument(
-        "--fabric-connection", help="project connection name of the Fabric data agent"
+        "--fabric-iq",
+        nargs=2,
+        metavar=("WORKSPACE_ID", "DATA_AGENT_ID"),
+        help="attach the published claims data agent through the Fabric IQ tool",
     )
+    ap.add_argument("--fabric-iq-connection", default=FABRIC_IQ_CONNECTION)
     ap.add_argument("--search-connection", default=DEFAULT_CONNECTION)
     ap.add_argument(
         "--dry-run", action="store_true", help="print the agent JSON; no network"
@@ -231,12 +281,13 @@ def main(argv: list[str] | None = None) -> int:
     index = os.environ.get("SEARCH_INDEX", DEFAULT_INDEX)
     model = os.environ.get("AOAI_CHAT_DEPLOYMENT", DEFAULT_CHAT)
 
+    server_url = fabric_iq_server_url(*args.fabric_iq) if args.fabric_iq else None
     if args.dry_run:
         body = build_agent_body(
             model,
             "<search-connection-id>",
             index,
-            "<fabric-connection-id>" if args.fabric_connection else None,
+            ("<fabric-iq-connection-id>", server_url) if server_url else None,
         )
         print(json.dumps(body, indent=2))
         return 0
@@ -248,12 +299,15 @@ def main(argv: list[str] | None = None) -> int:
 
     tok = _token(AGENT_SCOPE)
     search_id = ensure_search_connection(project, args.search_connection, search, tok)
-    fabric_id = (
-        resolve_connection_id(project, args.fabric_connection, tok)
-        if args.fabric_connection
+    fabric = (
+        (
+            ensure_fabric_iq_connection(project, args.fabric_iq_connection, server_url),
+            server_url,
+        )
+        if server_url
         else None
     )
-    body = build_agent_body(model, search_id, index, fabric_id)
+    body = build_agent_body(model, search_id, index, fabric)
     res = _call(
         "POST",
         f"{project}/agents/{AGENT_NAME}/versions?api-version={AGENT_API}",
@@ -261,9 +315,7 @@ def main(argv: list[str] | None = None) -> int:
         json=body,
     )
     print(f"agent {res.get('name', AGENT_NAME)} version {res.get('version')}: ready")
-    print(
-        "tools: azure_ai_search" + (" + fabric_dataagent_preview" if fabric_id else "")
-    )
+    print("tools: azure_ai_search" + (" + fabric_iq_preview" if fabric else ""))
     return 0
 
 

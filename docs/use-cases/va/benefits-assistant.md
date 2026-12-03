@@ -145,7 +145,10 @@ The chunker is a simple word-window splitter: 600 words per chunk (roughly 800 t
 
 1. **Project connection.** It looks for a project connection named `va-search-connection`. If missing, it creates one through Azure Resource Manager with `category: CognitiveSearch` and `authType: AAD`, so no keys are stored.
 2. **Agent version.** It posts a prompt-agent definition to `agents/va-benefits-assistant/versions` with model `gpt-5.2-chat`, the instructions below, and the Azure AI Search tool bound to the index with `vector_semantic_hybrid` and `top_k` 5. Each run creates a new version, so the script doubles as "update".
-3. **Optional Fabric tool.** `--fabric-connection <name>` resolves an existing project connection to a Fabric data agent and appends the `fabric_dataagent_preview` tool. The claims data agent is not part of this item, so the flag is applied later without touching anything else. The Fabric tool uses identity passthrough, so the signed-in user needs access to the data agent and its sources; service principals are not supported for it.
+3. **Claims data through Fabric IQ.** `--fabric-iq <workspace-id> <data-agent-id>` attaches the published claims backlog data agent through the **Fabric IQ** tool (`fabric_iq_preview`). The script creates or updates a project connection, `va-claims-fabric-iq`, with `category: RemoteTool`, `authType: UserEntraToken` and the Power BI API audience, pointing at the data agent's MCP endpoint (`https://api.fabric.microsoft.com/v1/mcp/workspaces/<ws>/dataagents/<agent>/agent`). The tool is set to `require_approval: never`: it only runs read-only queries, and without that setting every call stops at an approval request and the agent returns no answer. Calls run as the signed-in user (on-behalf-of), so each presenter needs read access to the data agent and its lakehouse. No key or secret is stored.
+
+!!! note "Why Fabric IQ and not the Fabric data agent tool"
+    The older Foundry `fabric_dataagent_preview` tool was retired on 6 November 2026. Microsoft's migration path is the Fabric IQ tool, which reaches the same published data agent through its MCP endpoint. See [Connect agents to Microsoft Fabric with Fabric IQ](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/fabric-iq).
 
 The instructions carry the disclaimer verbatim and three behavioural rules:
 
@@ -153,7 +156,7 @@ The instructions carry the disclaimer verbatim and three behavioural rules:
 - Cite sources with document titles for every policy statement.
 - Say when a number came from the claims data, and never request or repeat personal information.
 
-Reference: [Azure AI Search tool](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/azure-ai-search) and [Fabric data agent tool](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/fabric).
+Reference: [Azure AI Search tool](https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/azure-ai-search) and [Fabric IQ tool](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/fabric-iq).
 
 ---
 
@@ -165,7 +168,7 @@ Reference: [Azure AI Search tool](https://learn.microsoft.com/azure/ai-foundry/a
 |---|------|-------------------------------------------|----------|
 | 1 | Policy | What is the demo processing target for a complete disability compensation request? | The invented day count from the facts table, cited to "Sample Guide: Disability Compensation Overview" |
 | 2 | Policy | What is the demo review target for a home loan guaranty appeal? | The invented day count, cited to "Sample Appeal Options: Home Loan Guaranty" |
-| 3 | Data | How many disability claims were completed last month, by region? | An answer from the Fabric data agent; skipped with a notice when the tool is not attached |
+| 3 | Data | How many claims are pending and how many are in the backlog right now, by processing center? | Pending and backlog counts for all 12 processing centers from the claims data agent, matching the gold table; skipped with a notice when the Fabric IQ tool is not attached |
 
 For the two policy questions the script checks two things: that the expected answer substring appears in the response, and that the source document title appears in the citations or the answer text. Because the facts are regenerated from the seed, the expected values are always consistent with the indexed documents. If you change the seed, rebuild the index.
 
