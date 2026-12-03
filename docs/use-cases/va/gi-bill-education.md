@@ -155,14 +155,15 @@ One relationship connects the enrollment KPIs to the institution outcomes on `in
 
 ## Power BI Visualizations
 
-| Visual | Fields | Insight |
-|--------|--------|---------|
-| Card row | Enrolled Students, Total Payments, Completion Rate, Avg Payment per Student | Program headline |
-| Stacked column | `term_label` by `institution_type`, Enrolled Students | Online growth and fall peaks |
-| Clustered bar | `institution_type` by Completion Rate | For-profit gap |
-| Scatter | Completion rate versus avg payment per student, by institution | Weak, expensive outliers |
-| Filled map | `state` by `total_payments` | Where payments land |
-| Table | Institution outcomes sorted by `completion_rank` | Lowest completers first |
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
+
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "Spring FY26 was the peak term: 8,731 enrollments and $109.2M paid" | KPI row (Enrolled Students, Total Payments, Completion Rate, Avg Payment per Student); combo of enrollments (columns) and Completion Rate (line) by term; filled map of payments by state; donut of payments by benefit chapter; column of Completion Rate by institution type; bar of the ten states with the most payments | Program headline and the term-by-term rhythm |
+| Why: "The lowest completion rates sit in the for-profit sector" | Scatter of Avg Payment per Student against Completion Rate by institution (size Enrolled Students, color institution type); decomposition tree of Total Payments by benefit chapter, institution type and state; small-multiple enrollment lines by institution type; ribbon of payments by institution type | Weak, expensive outliers and where the dollars go |
+| Worklist | Institution type, fiscal year and state slicers; institution table with data bars on Total Payments and color scale on Completion Rate; matrix by institution type and fiscal year | Lowest completers first |
+
+"Enrolled Students" counts student-term enrollments across 12 terms, not unique students; Avg Payment per Student is per student-term.
 
 ---
 

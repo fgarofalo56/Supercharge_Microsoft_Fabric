@@ -148,18 +148,17 @@ PYTHONPATH=. uv run pytest validation/unit_tests/va/test_pact_act.py -q
 
 ## Power BI Visualizations
 
-The report is a single page designed for a two-minute read, with a drill-through for facility leads.
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
 
-| Visual | Fields | What it shows |
-|--------|--------|---------------|
-| KPI cards (4) | Screenings, Positive Screen Rate, Follow-up Completion Rate, Claim Grant Rate | The program at a glance |
-| Column chart | Positive Screen Rate by `state` | Which states screen positive more often |
-| Stacked bar | `exposure_type` by `service_era`, `positive_screens` | The era-by-exposure story |
-| Line chart | Follow-up Completion Rate by `screening_month` | Whether follow-up is improving |
-| Matrix | `fiscal_year` by `followup_completed`, claims filed and grant rate | Follow-up versus claim outcome |
-| Table | Facility, state, month, screenings, positives, follow-ups | The drill-down list |
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "Post-9/11 veterans screen positive most often: 46.3%" | KPI row (Screenings, Positive Screen Rate, Follow-up Completion Rate, Claim Grant Rate); bar of positive-screen rate by service era; filled map of positive-screen rate by state; gauge of follow-up completion; line of screenings by month | The program at a glance and the era contrast |
+| Exposures: "Burn pits and airborne hazards drive Post-9/11 positive screens" | Decomposition tree of positive screens by era and exposure type; era-by-exposure matrix with a color scale; treemap of positive screens by exposure type; bar of follow-up completion by exposure type | Which exposures produce positives |
+| Claims | KPI row (claims filed, granted, denied, pending); stacked column of claim outcomes by exposure type; bar of grant rate by exposure type; column of filing rate by follow-up status; line of claims filed by fiscal year | From screening to claim |
+| Worklist | State and fiscal year slicers; facility table with data bars on Screenings and color scale on follow-up completion; matrix of follow-up completion by network and fiscal year | Facility follow-up list |
 
-Every title carries the word "synthetic" or the data label, and a text box restates the disclaimer.
+The era positive-screen rate is a dedicated measure that counts each service era's total screenings once.
+
 
 ## Data Agent Sample Questions
 

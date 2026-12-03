@@ -172,16 +172,15 @@ The `dax_smoke` check in the manifest evaluates all four measures at once after 
 
 ## Power BI Visualizations
 
-| Visual | Source | Purpose |
-|--------|--------|---------|
-| **Azure Maps facility map** | `gold_va_access_facility_map` (`latitude`, `longitude`; bubble size `appointments`; color `pct_within_standard`) | See where waits are worst; red bubbles are struggling facilities |
-| Clinic type bars | `% Within Standard` by `clinic_type` | Compare primary care, mental health, specialty care against their standards |
-| Monthly trend line | `% Within Standard` and `Avg Wait Days (New)` by `appointment_month` | Show the FY24 to FY26 improvement and the winter bumps |
-| Network matrix | `gold_va_access_network_summary` by `network_id` | Executive rollup with conditional formatting |
-| Facility table | `facility_name`, `state`, `appointments`, `avg_wait_days_new`, `pct_within_standard` | Drill-through for the facility behind a dot |
-| KPI cards | `Appointments`, both average-wait measures | At-a-glance headline |
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
 
-To build the map, add the **Azure Maps** visual, drop `longitude` and `latitude` into the location wells, `facility_name` into legend or tooltip, `appointments` into size, and `pct_within_standard` into the color saturation well. Add `is_struggling` as a slicer to isolate the flagged sites. For setup notes and tenant switches see [Maps in Fabric](../../features/maps-in-fabric.md).
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "Specialty care has the longest new-patient waits at 26.5 days" | KPI row (Avg Wait Days new and established, % Within Standard, Total Appointments); line of new and established waits by month; filled map of % Within Standard by state; bar of new-patient wait by clinic type; bar of the ten facilities with the longest new-patient waits | Headline, trend and where waits are worst |
+| Why: "Facility outliers: long waits and a low share within standard" | Scatter of wait against share within standard by facility (size appointments, color facility type); key influencers on the `is_struggling` flag; decomposition tree of new-patient waits by network, clinic type and facility type; small-multiple lines of % Within Standard by clinic type | What separates struggling facilities from the rest |
+| Worklist | Network, facility type and state slicers; facility table with data bars on Total Appointments and color scale on % Within Standard; matrix of network by clinic type; bar of struggling facilities by state | Who needs help first |
+
+The report maps at state level (filled map); facility latitude and longitude remain in `gold_va_access_facility_map` for an Azure Maps bubble layer built in the report editor. For setup notes and tenant switches see [Maps in Fabric](../../features/maps-in-fabric.md).
 
 ---
 

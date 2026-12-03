@@ -194,17 +194,16 @@ The manifest defines four DAX measures: **Field Accuracy %**, **Avg Field Confid
 
 ## Power BI Visualizations
 
-The report is organized around extraction quality first, intake second.
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
 
-| Visual | Source | Purpose |
-|--------|--------|---------|
-| Field accuracy bar (lead visual) | `gold_va_claimsdi_extraction_quality` | Rank fields by accuracy; the weakest field is the first conversation |
-| Accuracy and confidence table | Same | Check that confidence tracks accuracy per field |
-| Cards: Field Accuracy %, Forms Processed, Needs Review | All three | Executive summary row |
-| Intake by claim type and month | `gold_va_claimsdi_claims_intake` | Volume context |
-| Review queue by processing center | `gold_va_claimsdi_review_queue` | Where the human workload lands |
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "96.9% of fields are extracted correctly; conditions_claimed is the weak spot" | KPI row (Field Accuracy %, Avg Field Confidence, Forms Processed, Needs Review); gauge of overall accuracy; bar of Field Accuracy % by field; line of forms received by month; donut of forms by claim type | Executive summary with the weakest field as the first conversation |
+| Quality | Combo of low-confidence field counts (columns) and accuracy (line) by field; scatter of confidence against accuracy; field scorecard matrix with a color scale | Whether confidence tracks accuracy, field by field |
+| Intake | Stacked column of monthly intake by claim type; bar of review rate by claim type; matrix of processing center by service era; decomposition tree of what drives human review | Volume context and where the review workload lands |
+| Worklist: "39 forms are waiting in the human-review queue" | Claim type and processing center slicers; KPI row (Needs Review, low-confidence fields, lowest confidence); review-queue table with data bars and color scale | The documents a person should open first |
 
-A good talking point: sort the quality table by accuracy and compare it with `avg_confidence`. If the service is well calibrated, low-accuracy fields also show lower average confidence, which is what makes a confidence-based review queue effective.
+A good talking point: compare the quality scorecard with `avg_confidence`. If the service is well calibrated, low-accuracy fields also show lower average confidence, which is what makes a confidence-based review queue effective.
 
 ---
 

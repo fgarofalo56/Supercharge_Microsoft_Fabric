@@ -180,17 +180,15 @@ The deployment binds them to the gold tables in a Direct Lake model, builds a re
 
 ## Power BI Visualizations
 
-| Visual | Source | Purpose |
-|--------|--------|---------|
-| Cards: Interments, Avg Scheduling Lead Days, % Markers Set Within 60 Days, Avg Grounds Score | All four | Executive summary row |
-| Interments by type (lead visual) and by month | `gold_va_cemetery_interment_kpis` | Shows the mix shift toward cremation and columbarium |
-| Lead days by cemetery (bar, top 15) | Same | Surfaces the busy sites that schedule slowly |
-| Marker timeliness by fiscal quarter | `gold_va_cemetery_marker_timeliness` | Shows the FY25 first-half surge as a visible dip |
-| Pending markers by cemetery | Same | The backlog sites |
-| Grounds scorecard matrix (cemetery x quarter, conditional colors by `score_band`) | `gold_va_cemetery_grounds_scorecard` | Where attention is needed |
-| Capacity table sorted by `years_to_closure`, with a map of `closure_band` | `gold_va_cemetery_capacity` | Planning view |
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
 
-Good talking points: compare the busy-site lead time with the network average, then check whether the same sites carry lower grounds scores. In the synthetic data they do, because busy sites were seeded with a small score penalty, which makes a nice illustration of how an operational pressure can show up in several measures at once. State plainly that the correlation was planted by the generator.
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "Casketed burials still lead: 4,403 of 12,000 interments" | KPI row (Total Interments, Avg Scheduling Lead Days, % Markers Set Within 60 Days, Avg Grounds Score); area of interments by month and type; donut of the interment mix; filled map of interments by state; bar of the ten busiest cemeteries | The mix of burial types and where volume lands |
+| Service | Gauge of markers set within 60 days; column of marker timeliness by fiscal year and quarter; scatter of days to set a marker against on-time share by cemetery; column of grounds audit score by fiscal year and quarter; decomposition tree of interment volume by type, state and cemetery | Marker timeliness and grounds condition |
+| Capacity | KPI row (Plots Remaining, Avg Years to Closure, Annual Interment Pace, Cemeteries); map of plots remaining by state; donut of cemeteries by closure band; closure band and state slicers; capacity table with data bars on Plots Remaining and color scale on years to closure | Which cemeteries approach closure first |
+
+Scheduling lead time varies little between cemeteries (about 11.6 to 11.9 days at the top), so the story leads with the interment mix rather than lead time.
 
 ---
 

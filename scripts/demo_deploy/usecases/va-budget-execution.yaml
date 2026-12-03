@@ -26,6 +26,9 @@ measures:
   - {name: Outlays, table: gold_va_budget_execution_kpis, expression: "SUM(gold_va_budget_execution_kpis[outlayed])", format: "$#,0"}
   - {name: "% Obligated", table: gold_va_budget_execution_kpis, expression: "DIVIDE([Obligations], [Enacted Budget])", format: "0.0%"}
   - {name: Unobligated Balance, table: gold_va_budget_execution_kpis, expression: "[Enacted Budget] - [Obligations]", format: "$#,0"}
+  - {name: "% Obligated FY25", table: gold_va_budget_execution_kpis, expression: "CALCULATE([% Obligated], gold_va_budget_execution_kpis[fiscal_year] = \"FY25\")", format: "0.0%"}
+  - {name: Object Class Obligations, table: gold_va_budget_object_class, expression: "SUM(gold_va_budget_object_class[obligated])", format: "$#,0"}
+  - {name: Award Obligations, table: gold_va_budget_top_awards, expression: "SUM(gold_va_budget_top_awards[obligated_amount])", format: "$#,0"}
 visual:
   category_table: gold_va_budget_execution_kpis
   category_column: account_title
@@ -77,3 +80,40 @@ agent:
       query: >-
         SELECT object_class_name, SUM(obligated) AS obligated
         FROM gold_va_budget_object_class WHERE fiscal_year = 'FY25' GROUP BY object_class_name ORDER BY obligated DESC
+
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "Facilities Construction and Renovation lags: 60.9% of its FY25 budget obligated"
+      subtitle: "Enacted budget, obligations and outlays across seven accounts, FY24-FY26 (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Enacted Budget", "Obligations", "% Obligated", "Unobligated Balance"], grid: [0, 0, 12, 2]}
+        - {type: bar, title: "FY25 obligation rate by account", x: gold_va_budget_execution_kpis.account_title, y: ["% Obligated FY25"], grid: [0, 2, 6, 5]}
+        - {type: combo, title: "Enacted vs obligated by fiscal year", x: gold_va_budget_execution_kpis.fiscal_year, columns: ["Enacted Budget", "Obligations"], lines: ["% Obligated"], grid: [6, 2, 6, 5]}
+        - {type: waterfall, title: "Facilities Construction holds about $4.65B unobligated across FY24-FY26", x: gold_va_budget_execution_kpis.account_title, y: ["Unobligated Balance"], grid: [0, 7, 7, 5]}
+        - {type: donut, title: "Enacted budget by administration", x: gold_va_budget_execution_kpis.administration, y: ["Enacted Budget"], grid: [7, 7, 5, 5]}
+    - name: why
+      title: "Where the unobligated dollars sit"
+      subtitle: "Unobligated balance by account, year and administration"
+      visuals:
+        - {type: decomposition_tree, title: "What drives the unobligated balance", analyze: "Unobligated Balance", explain_by: [gold_va_budget_execution_kpis.account_title, gold_va_budget_execution_kpis.fiscal_year, gold_va_budget_execution_kpis.administration, gold_va_budget_execution_kpis.fiscal_quarter], grid: [0, 0, 6, 6]}
+        - {type: matrix, title: "Obligation rate by account and fiscal year", rows: [gold_va_budget_execution_kpis.account_title], columns: [gold_va_budget_execution_kpis.fiscal_year], values: ["% Obligated"], color_scale: ["% Obligated"], grid: [6, 0, 6, 6]}
+        - {type: column, title: "Obligations by quarter, one panel per fiscal year", x: gold_va_budget_execution_kpis.fiscal_quarter, y: ["Obligations"], small_multiples: gold_va_budget_execution_kpis.fiscal_year, grid: [0, 6, 12, 6]}
+    - name: object_classes
+      title: "Where obligations go by object class"
+      subtitle: "Obligations by object class, account and fiscal year"
+      visuals:
+        - {type: slicer, field: gold_va_budget_object_class.account_title, style: dropdown, grid: [0, 0, 12, 1]}
+        - {type: bar, title: "Ten largest object classes by obligations", x: gold_va_budget_object_class.object_class_name, y: ["Object Class Obligations"], top_n: 10, grid: [0, 1, 6, 5]}
+        - {type: treemap, title: "Obligations by account", x: gold_va_budget_object_class.account_title, y: ["Object Class Obligations"], grid: [6, 1, 6, 5]}
+        - {type: matrix, title: "Object class by fiscal year", rows: [gold_va_budget_object_class.object_class_name], columns: [gold_va_budget_object_class.fiscal_year], values: ["Object Class Obligations"], color_scale: ["Object Class Obligations"], grid: [0, 6, 12, 6]}
+    - name: awards
+      title: "Largest awards by recipient"
+      subtitle: "Top federal awards behind the obligations; filter by fiscal year or award type"
+      visuals:
+        - {type: slicer, field: gold_va_budget_top_awards.fiscal_year, style: tile, grid: [0, 0, 6, 1]}
+        - {type: slicer, field: gold_va_budget_top_awards.award_type, style: dropdown, grid: [6, 0, 6, 1]}
+        - {type: filled_map, title: "Award dollars by recipient state", location: gold_va_budget_top_awards.recipient_state, value: "Award Obligations", grid: [0, 1, 5, 5]}
+        - {type: bar, title: "Ten largest recipients", x: gold_va_budget_top_awards.recipient_name, y: ["Award Obligations"], top_n: 10, grid: [5, 1, 7, 5]}
+        - {type: table, title: "Top awards", columns: [gold_va_budget_top_awards.award_rank, gold_va_budget_top_awards.fiscal_year, gold_va_budget_top_awards.recipient_name, gold_va_budget_top_awards.recipient_state, gold_va_budget_top_awards.account_title, gold_va_budget_top_awards.award_description, "Award Obligations"], data_bars: ["Award Obligations"], grid: [0, 6, 12, 6]}

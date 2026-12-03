@@ -155,16 +155,16 @@ PYTHONPATH=. uv run pytest validation/unit_tests/va/test_homelessness.py -q
 
 ## Power BI Visualizations
 
-| Visual | Fields | What it shows |
-|--------|--------|---------------|
-| KPI cards (4) | Vouchers Allocated, Voucher Utilization, Avg Days to Housing, 12-Month Retention | The program at a glance |
-| Column chart | Voucher Utilization by `network_id` | The three strained networks stand out on the left |
-| Line chart | Voucher Utilization by `month` | Whether the gap is closing |
-| Bar chart | Avg Days to Housing by `network_id` | Where placement is slowest |
-| Matrix | `cohort` by `network_id`, retention rate | Retention by placement cohort |
-| Table | Facility, network, month, allocated, utilised, utilisation | The drill-down list |
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
 
-Every title carries "synthetic" or the data label.
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "Three networks lag on voucher use at about 65% while the rest sit near 90%" | KPI row (Vouchers Allocated, Voucher Utilization, Placements, Avg Days to Housing); line of utilization by month; filled map of utilization by state; gauge of 12-month retention; bar of utilization by network | The program at a glance and the three strained networks |
+| Placements | Scatter of days to housing against placement rate by facility (size placements); combo of placements and placement rate by fiscal year; decomposition tree of placements by network, state and facility; bar of days to housing by network | Placement speed and conversion |
+| Retention: "Network 14 keeps only 69.1% of placed veterans housed at 12 months" | Bar of 12-month retention by network; column of return-to-homelessness rate by cohort year; matrix of retention by network and placement year with a color scale | Whether placements last |
+| Worklist | Network, state and fiscal year slicers; facility table with data bars on Vouchers Allocated and color scale on utilization; matrix of utilization by network and fiscal year | Facility voucher list |
+
+Vouchers Allocated is a monthly stock and shows the latest month, not a sum.
 
 ## Data Agent Sample Questions
 

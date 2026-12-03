@@ -158,14 +158,16 @@ The semantic model relates both fact-like tables to `gold_va_claims_center_score
 
 ## Power BI Visualizations
 
-| Visual | Fields | Insight |
-|--------|--------|---------|
-| Card row | Pending Claims, Backlog Claims, Backlog %, Avg Days to Complete | Headline position at the latest month |
-| Line and column | `month_start`, Pending Claims and Backlog %, Claims Completed | Surge and recovery over three fiscal years |
-| Bar chart | `center_name` by Backlog % | The two slow centers stand out at the top |
-| Matrix | `claim_type` by `rating_decision`, `decisions` | Decision mix by claim type |
-| Stacked column | `combined_rating_band` by `fiscal_year` | How rating bands shift after the surge |
-| Table | Scorecard columns | Drill-through to a center with rank and grant rate |
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
+
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "Ravenhaven and Maplevale carry the claims backlog" | KPI row (Pending Claims, Backlog Claims, Backlog %, Avg Days to Complete); line of pending and backlog claims by month; filled map of Backlog % by state; ranked bar of Avg Days to Complete (top 10 centers); decomposition tree of Backlog Claims by network and center | Headline position at the latest month, when the backlog appeared (early 2024) and peaked (November 2024), and which centers are slowest |
+| Why: "Ravenhaven is both the slowest center and the one with the highest backlog share" | Scatter of Avg Days to Complete against Backlog % (size Pending Claims); key influencers on the rating decision; small-multiple lines of Backlog % per center | Whether slow centers are the ones with the backlog, and what shapes the decision mix |
+| Decisions | Stacked column of Rating Decisions by fiscal year and outcome; donut by priority group; treemap by claim type; matrix of claim type by combined rating band with a color scale | How rating decisions break down |
+| Worklist | Network and state slicers; center table with data bars on Backlog Claims and color scale on Backlog %; matrix of Backlog % by network and fiscal year | Where to send reinforcements |
+
+Pending Claims, Backlog Claims and Backlog % are monthly stocks and show the latest month in cards; the trend line puts the month on the axis instead of summing it.
 
 ---
 

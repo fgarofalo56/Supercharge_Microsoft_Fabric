@@ -174,13 +174,16 @@ PYTHONPATH=. uv run pytest validation/unit_tests/va/test_population_health.py -q
 
 ## Power BI Visualizations
 
-| Visual | Fields | What it shows |
-|--------|--------|---------------|
-| KPI cards (4) | Patients With Condition, HbA1c Gap Patients, HbA1c Gap Rate, Encounters | The panel at a glance; the HbA1c gap rate is the headline (19.2% on the 2,000-patient run) |
-| Column chart | HbA1c Gap Rate by `condition_group` | One Diabetes bar: the share of living diabetics with no HbA1c test in 12 months |
-| Table | Patient, condition, facility, state, last encounter, days since | The outreach worklist (synthetic ids only) |
+The report is a hand-designed, multi-page story built from the `report:` block in the use case manifest (VA theme; the render engine adds the page header and footer).
 
-The deployed report is deliberately minimal (cards, one chart, one table). Prevalence by condition and age band, the encounter-based gap and utilization are in the model; build them in the report editor or ask the data agent. Do not chart the encounter-based Care Gap Rate by condition: with Synthea's frequent encounters it is near zero except tiny groups (for example 1 of 2 Depression patients), which reads as a misleading 50% bar.
+| Page | Visuals | What it shows |
+|------|---------|---------------|
+| Overview: "38 diabetic veterans have no HbA1c test in the last 12 months" | KPI row (Patients With Condition, HbA1c Gap Patients, HbA1c Gap Rate, Encounters); bar of prevalence by condition group; gauge of the HbA1c gap rate (19.2% on the 2,000-patient run); filled map of HbA1c gap patients by state; treemap of encounters by class; combo of encounters and average claim cost by fiscal year | The panel at a glance; the HbA1c gap is the headline |
+| Why | Decomposition tree of HbA1c gap patients by state, age band, gender and facility; key influencers on the HbA1c gap flag; matrix of prevalence by condition and age band; column of prevalence by gender | Who is missing HbA1c tests |
+| Utilization | Stacked column of encounters by fiscal year and class; bar of the ten networks with the highest claim cost; small-multiple lines of average claim cost by encounter class | Utilization and cost by network |
+| Worklist | Condition group, state and HbA1c gap slicers; patient table (last HbA1c date, tests in 12 months, gap flag); KPI row | The outreach worklist (synthetic ids only) |
+
+The report charts the HbA1c gap, not the encounter-based Care Gap Rate by condition: with Synthea's frequent encounters the encounter gap is near zero except tiny groups (for example 1 of 2 Depression patients), which reads as a misleading 50% bar. The encounter-based gap stays in the model and the data agent.
 
 ## Data Agent Sample Questions
 
