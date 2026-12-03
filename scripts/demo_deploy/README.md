@@ -77,6 +77,26 @@ validated by `manifest.py` (record counts are capped at `MAX_FACT_ROWS`, at leas
 Capacity: build at `F64`; close out with `capacity.close_out()` which scales to
 `TARGET_SKU_AT_CLOSE` (`F16`).
 
+## Shared workspaces
+
+Several use cases can deploy into one workspace (set the same `workspace:` key, e.g.
+`VA - Benefits`). They then share `lh_bronze`/`lh_silver`/`lh_gold`, so names must not
+overlap.
+
+- **`va_<short>` prefix rule** - every table of a VA manifest is
+  `[layer]_va_<short>_<entity>`, including its own prefixed copies of shared dimensions.
+- **Collision check** - `deploy` and `validate` load ALL manifests in `usecases/` and fail
+  (exit 2) if two manifests in the same workspace claim the same table name (bronze,
+  silver or gold; silver/bronze names are read from `lh_<layer>.<name>` references in the
+  layer notebooks), `Files/` upload target or notebook stem. The message names both
+  manifest ids and the colliding name. Manifests in different workspaces never collide.
+- **`validate --workspace "<name>"`** - validates every manifest whose workspace name
+  equals `<name>`, so a whole domain validates in one run.
+- **One deploy at a time** - a real `deploy` (not `--dry-run`) writes
+  `temp/va-showcase/deploy.lock` (pid, id, start time) and removes it on exit. A second
+  deploy refuses to start while the lock names a live pid; a stale lock (dead pid) is
+  replaced with a notice. Override the path with `DEMO_DEPLOY_LOCK` (used by tests).
+
 ## Demo pack (non-use-case demos)
 
 Three synthetic demos deploy with the same CLI but are not docs-site use cases (no

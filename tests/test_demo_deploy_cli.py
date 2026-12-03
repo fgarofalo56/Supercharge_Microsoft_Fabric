@@ -71,3 +71,28 @@ def test_generate_subprocess_has_pythonpath(monkeypatch: pytest.MonkeyPatch, tmp
         parts = kw["env"]["PYTHONPATH"].split(os.pathsep)
         assert parts[0] == str(manifest.REPO_ROOT)
         assert "/existing/path" in parts
+
+
+def test_validate_workspace_selects_matching_manifests(  # type: ignore[no-untyped-def]
+    monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    monkeypatch.setattr(cli, "validate_one", lambda uc: [uc.id] + ["OK"] * 6)
+    ws = manifest.load_by_id("veteran-access-explorer").workspace_name
+    assert cli.main(["validate", "--workspace", ws]) == 0
+    assert "veteran-access-explorer" in capsys.readouterr().out
+
+
+def test_validate_unknown_workspace_errors() -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["validate", "--workspace", "No Such Workspace"])
+
+
+def test_collision_gives_nonzero_exit(  # type: ignore[no-untyped-def]
+    monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    monkeypatch.setattr(
+        cli, "check_workspace_collisions", lambda _m: ["workspace 'W': 'a' and 'b' both claim x"]
+    )
+    assert cli.main(["deploy", "casino", "--dry-run"]) == 2
+    assert "'a' and 'b'" in capsys.readouterr().err
+    assert cli.main(["validate", "casino"]) == 2

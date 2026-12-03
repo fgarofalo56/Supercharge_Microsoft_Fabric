@@ -3,24 +3,48 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import agent as agent_mod
 from . import fabric as f
 from . import model as model_mod
 from . import onelake, pipeline, report
 from .convert import Lakehouse, notebook_definition
-from .manifest import REPO_ROOT, ManifestError, UseCase, list_ids, load_by_id
+from .manifest import (
+    REPO_ROOT,
+    ManifestError,
+    UseCase,
+    check_workspace_collisions,
+    list_ids,
+    load_all,
+    load_by_id,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 LAYERS = ("bronze", "silver", "gold")
+ENV_LOCK = "DEMO_DEPLOY_LOCK"
+DEFAULT_LOCK = REPO_ROOT / "temp" / "va-showcase" / "deploy.lock"
 SCRATCH = REPO_ROOT / "temp" / "demo-deploy"
 ENV_TENANT = "DEMO_TENANT_ID"
 ENV_CAPACITY = "DEMO_CAPACITY_ID"
 ENV_SALT = "FABRIC_POC_HASH_SALT"
-HEADERS = ["use case", "pipeline", "gold rows", "model refresh", "DAX", "report", "agent"]
+HEADERS = [
+    "use case",
+    "pipeline",
+    "gold rows",
+    "model refresh",
+    "DAX",
+    "report",
+    "agent",
+]
 
 
 def _out(path_dir: Path) -> Path:
@@ -101,9 +125,7 @@ def deploy(uc: UseCase, dry_run: bool = False) -> int:
         n = onelake.upload_file(ws, lh["bronze"], out_dir / u.source, u.target)
         print(f"  uploaded {u.source} ({n:,} bytes)")
 
-    lakehouses = {
-        layer: Lakehouse(lh[layer], f"lh_{layer}", ws) for layer in LAYERS
-    }
+    lakehouses = {layer: Lakehouse(lh[layer], f"lh_{layer}", ws) for layer in LAYERS}
     known = {
         "bronze": [lakehouses["bronze"]],
         "silver": [lakehouses["bronze"], lakehouses["silver"]],
@@ -229,10 +251,79 @@ def format_table(rows: list[list[str]]) -> str:
     widths = [max(len(r[i]) for r in [HEADERS, *rows]) for i in range(len(HEADERS))]
 
     def line(cells: list[str]) -> str:
-        return "| " + " | ".join(c.ljust(w) for c, w in zip(cells, widths, strict=True)) + " |"
+        return (
+            "| "
+            + " | ".join(c.ljust(w) for c, w in zip(cells, widths, strict=True))
+            + " |"
+        )
 
     sep = "|" + "|".join("-" * (w + 2) for w in widths) + "|"
     return "\n".join([line(HEADERS), sep, *[line(r) for r in rows]])
+
+
+def _report_collisions() -> bool:
+    """Check ALL manifests for shared-workspace collisions; print and return True if any."""
+    problems = check_workspace_collisions(load_all())
+    for msg in problems:
+        print(f"error: collision: {msg}", file=sys.stderr)
+    return bool(problems)
+
+
+def lock_path() -> Path:
+    return Path(os.environ.get(ENV_LOCK) or DEFAULT_LOCK)
+
+
+def pid_alive(pid: int) -> bool:
+    """Process liveness that works on Windows (os.kill(pid, 0) does not)."""
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        handle = kernel32.OpenProcess(
+            0x1000, False, pid
+        )  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return kernel32.GetLastError() == 5  # access denied: process exists
+        try:
+            code = ctypes.c_ulong()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return True
+            return code.value == 259  # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+@contextlib.contextmanager
+def deploy_lock(uc_id: str) -> Iterator[None]:
+    """One deploy at a time: refuse if a live other pid holds the lock; replace stale."""
+    path = lock_path()
+    if path.exists():
+        try:
+            held = int(path.read_text(encoding="utf-8").split()[0])
+        except (ValueError, IndexError, OSError):
+            held = 0
+        if held and held != os.getpid() and pid_alive(held):
+            raise SystemExit(
+                f"error: another deploy is running (pid {held}, lock {path}); "
+                "one deploy at a time"
+            )
+        print(f"notice: replacing stale deploy lock {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    started = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    path.write_text(f"{os.getpid()} {uc_id} {started}\n", encoding="utf-8")
+    try:
+        yield
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -246,12 +337,19 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("validate", help="print the validation table")
     v.add_argument("use_case", nargs="?")
     v.add_argument("--all", action="store_true")
+    v.add_argument(
+        "--workspace", help="validate every use case deployed to this workspace"
+    )
     sub.add_parser("list", help="list known use cases")
-    lr = sub.add_parser("local-run", help="run the notebooks locally in Docker Spark+Delta")
+    lr = sub.add_parser(
+        "local-run", help="run the notebooks locally in Docker Spark+Delta"
+    )
     lr.add_argument("use_case")
     lr.add_argument("--count", type=int, default=2000, help="records per generator key")
     lr.add_argument("--keep", action="store_true", help="keep the scratch lakehouses")
-    lr.add_argument("--only", choices=LAYERS, help="run one layer (builds on a --keep run)")
+    lr.add_argument(
+        "--only", choices=LAYERS, help="run one layer (builds on a --keep run)"
+    )
     lr.add_argument(
         "--rerun",
         action="store_true",
@@ -267,13 +365,30 @@ def main(argv: list[str] | None = None) -> int:
             from .local_run import run_local
 
             return run_local(
-                load_by_id(args.use_case), args.count, args.keep, args.only, rerun=args.rerun
+                load_by_id(args.use_case),
+                args.count,
+                args.keep,
+                args.only,
+                rerun=args.rerun,
             )
         if args.cmd == "deploy":
-            return deploy(load_by_id(args.use_case), args.dry_run)
-        ids = list_ids() if args.all else ([args.use_case] if args.use_case else [])
+            uc = load_by_id(args.use_case)
+            if _report_collisions():
+                return 2
+            if args.dry_run:
+                return deploy(uc, True)
+            with deploy_lock(uc.id):
+                return deploy(uc, False)
+        if args.workspace:
+            ids = [m.id for m in load_all() if m.workspace_name == args.workspace]
+            if not ids:
+                p.error(f"no use case has workspace '{args.workspace}'")
+        else:
+            ids = list_ids() if args.all else ([args.use_case] if args.use_case else [])
         if not ids:
-            p.error("validate needs a use case id or --all")
+            p.error("validate needs a use case id, --all or --workspace")
+        if _report_collisions():
+            return 2
         rows = [validate_one(load_by_id(i)) for i in ids]
         print(format_table(rows))
         return 0 if all(c.startswith("OK") for r in rows for c in r[1:]) else 1

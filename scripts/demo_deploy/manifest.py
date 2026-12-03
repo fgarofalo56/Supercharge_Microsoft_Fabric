@@ -6,6 +6,7 @@ the fields. Validation is done here with plain dataclasses.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -162,7 +163,9 @@ def parse(data: Any, source: str = "manifest") -> UseCase:
         )
         for t in (rel.from_table, rel.to_table):
             if t not in gold_tables:
-                raise ManifestError(f"{where}: relationship table '{t}' not in gold_tables")
+                raise ManifestError(
+                    f"{where}: relationship table '{t}' not in gold_tables"
+                )
         rels.append(rel)
 
     agent = _need(data, "agent", where)
@@ -217,5 +220,62 @@ def list_ids(directory: Path = USECASES_DIR) -> list[str]:
 def load_by_id(uc_id: str, directory: Path = USECASES_DIR) -> UseCase:
     path = directory / f"{uc_id}.yaml"
     if not path.exists():
-        raise ManifestError(f"unknown use case '{uc_id}' (known: {list_ids(directory)})")
+        raise ManifestError(
+            f"unknown use case '{uc_id}' (known: {list_ids(directory)})"
+        )
     return load(path)
+
+
+def load_all(directory: Path = USECASES_DIR) -> list[UseCase]:
+    return [load_by_id(i, directory) for i in list_ids(directory)]
+
+
+_TABLE_REF = {layer: re.compile(rf"\blh_{layer}\.([A-Za-z0-9_]+)") for layer in LAYERS}
+
+
+def _notebook_tables(layer: str, path: str) -> set[str]:
+    """Tables a layer notebook references in its own lakehouse (``lh_<layer>.<name>``)."""
+    nb = REPO_ROOT / path
+    if not nb.is_file():
+        return set()
+    return set(_TABLE_REF[layer].findall(nb.read_text(encoding="utf-8")))
+
+
+def _claims(uc: UseCase) -> dict[tuple[str, str], str]:
+    """Map (kind, name) -> description of every shared-lakehouse name a manifest claims."""
+    claims: dict[tuple[str, str], str] = {}
+    for t in uc.gold_tables:
+        claims[("table", f"gold.{t}")] = f"gold table '{t}'"
+    for layer in LAYERS:
+        for path in uc.notebooks[layer]:
+            for t in _notebook_tables(layer, path):
+                claims[("table", f"{layer}.{t}")] = f"{layer} table '{t}'"
+            stem = Path(path).stem
+            claims[("notebook", stem)] = f"notebook stem '{stem}'"
+    for u in uc.uploads:
+        claims[("upload", u.target)] = f"Files/ upload target '{u.target}'"
+    return claims
+
+
+def check_workspace_collisions(manifests: list[UseCase]) -> list[str]:
+    """Report names claimed by two different manifests in the same workspace.
+
+    Checks table names (bronze/silver/gold), ``Files/`` upload targets and notebook
+    stems. Returns one readable message per collision; empty when clean.
+    """
+    problems: list[str] = []
+    by_ws: dict[str, list[UseCase]] = {}
+    for uc in manifests:
+        by_ws.setdefault(uc.workspace_name, []).append(uc)
+    for ws, members in sorted(by_ws.items()):
+        seen: dict[tuple[str, str], str] = {}
+        for uc in sorted(members, key=lambda m: m.id):
+            for key, desc in sorted(_claims(uc).items()):
+                if key in seen and seen[key] != uc.id:
+                    problems.append(
+                        f"workspace '{ws}': use cases '{seen[key]}' and '{uc.id}' "
+                        f"both claim {desc}"
+                    )
+                else:
+                    seen.setdefault(key, uc.id)
+    return problems
