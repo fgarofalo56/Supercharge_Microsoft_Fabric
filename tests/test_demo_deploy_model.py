@@ -58,7 +58,10 @@ def _manifest() -> manifest.UseCase:
             "agent": {
                 "instructions": "You answer questions about a casino floor.",
                 "fewshots": [
-                    {"question": f"Question {i}?", "query": f"SELECT {i} FROM gold_slot_performance"}
+                    {
+                        "question": f"Question {i}?",
+                        "query": f"SELECT {i} FROM gold_slot_performance",
+                    }
                     for i in range(3)
                 ],
             },
@@ -108,14 +111,20 @@ def test_measures(files) -> None:  # type: ignore[no-untyped-def]
     t = files["definition/tables/gold_slot_performance.tmdl"]
     assert "measure 'Net Win' = SUM(gold_slot_performance[net_win])" in t
     assert "formatString: $#,0" in t
-    assert "measure 'CTR Filed'" in files["definition/tables/gold_compliance_reporting.tmdl"]
+    assert (
+        "measure 'CTR Filed'"
+        in files["definition/tables/gold_compliance_reporting.tmdl"]
+    )
 
 
 def test_relationships() -> None:
     uc = _manifest()
     uc.relationships = [
         manifest.Relationship(
-            "gold_slot_performance", "machine_id", "gold_financial_summary", "total_volume"
+            "gold_slot_performance",
+            "machine_id",
+            "gold_financial_summary",
+            "total_volume",
         )
     ]
     out = model.build_tmdl(uc, SQL, COLUMNS)["definition/relationships.tmdl"]
@@ -126,9 +135,27 @@ def test_relationships() -> None:
 def test_missing_columns_raise() -> None:
     uc = _manifest()
     with pytest.raises(ValueError, match="gold_financial_summary"):
-        model.build_tmdl(uc, SQL, {k: v for k, v in COLUMNS.items() if k != "gold_financial_summary"})
+        model.build_tmdl(
+            uc, SQL, {k: v for k, v in COLUMNS.items() if k != "gold_financial_summary"}
+        )
 
 
 def test_model_definition_parts(files) -> None:  # type: ignore[no-untyped-def]
     parts = model.model_definition(files)["parts"]
     assert all(p["payloadType"] == "InlineBase64" for p in parts)
+
+
+def test_state_columns_get_geography_category() -> None:
+    uc = _manifest()
+    cols = [
+        ("state", "varchar"),
+        ("primary_state", "varchar"),
+        ("home_state", "varchar"),
+        ("statement", "varchar"),
+    ]
+    text = model._table_tmdl(uc, uc.gold_tables[0], cols)
+    assert text.count("dataCategory: StateOrProvince") == 3
+    expected = (
+        "\t\tdataType: string\n\t\tdataCategory: StateOrProvince\n\t\tsummarizeBy: none"
+    )
+    assert expected in text

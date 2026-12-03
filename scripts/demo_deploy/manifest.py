@@ -72,6 +72,30 @@ class Visual:
 
 
 @dataclass
+class VisualSpec:
+    """One report visual: ``type``, 12x12 ``grid`` box (col, row, w, h), validated params."""
+
+    type: str
+    grid: tuple[int, int, int, int]
+    title: str | None = None
+    params: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class PageSpec:
+    name: str
+    title: str
+    subtitle: str
+    visuals: list[VisualSpec]
+
+
+@dataclass
+class ReportSpec:
+    theme: str
+    pages: list[PageSpec]
+
+
+@dataclass
 class UseCase:
     id: str
     title: str
@@ -87,10 +111,214 @@ class UseCase:
     visual: Visual | None = None
     description: str = ""
     workspace: str | None = None  # optional explicit workspace name
+    report: ReportSpec | None = None  # optional multi-page report spec
 
     @property
     def workspace_name(self) -> str:
         return self.workspace or f"UC - {self.title}"
+
+
+GRID_COLS = 12
+GRID_ROWS = 12
+MAX_REPORT_PAGES = 5
+THEMES = ("va", "default")
+PAGE_NAME = re.compile(r"^[a-z0-9_]+$")
+SLICER_STYLES = ("dropdown", "tile", "list")
+
+# Param kinds: m=measure, ms=measures, c=column ref (table.column), cs=columns,
+# mc=measure or column, mcs=measures/columns, int, num, numm=number or measure, str, style.
+_CATEGORY_OPTIONAL: dict[str, str] = {
+    "legend": "c",
+    "small_multiples": "c",
+    "top_n": "int",
+}
+_CATEGORY_TYPES = (
+    "line",
+    "area",
+    "column",
+    "bar",
+    "stacked_column",
+    "ribbon",
+    "waterfall",
+    "funnel",
+    "donut",
+    "treemap",
+)
+# type -> (required params, optional params)
+VISUAL_TYPES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
+    "kpi_row": ({"measures": "ms"}, {}),
+    "card": ({"measure": "m"}, {}),
+    **{t: ({"x": "c", "y": "ms"}, _CATEGORY_OPTIONAL) for t in _CATEGORY_TYPES},
+    "combo": ({"x": "c", "columns": "ms", "lines": "ms"}, {"legend": "c"}),
+    "scatter": ({"details": "c", "x": "m", "y": "m"}, {"size": "m", "legend": "c"}),
+    "gauge": ({"value": "m"}, {"target": "m", "min": "numm", "max": "numm"}),
+    "filled_map": ({"location": "c", "value": "m"}, {"tooltips": "ms"}),
+    "map": ({"location": "c", "value": "m"}, {"tooltips": "ms"}),
+    "decomposition_tree": ({"analyze": "m", "explain_by": "cs"}, {}),
+    "key_influencers": ({"target": "mc", "explain_by": "cs"}, {}),
+    "table": ({"columns": "mcs"}, {"data_bars": "ms", "color_scale": "ms"}),
+    "matrix": ({"rows": "cs", "values": "ms"}, {"columns": "cs", "color_scale": "ms"}),
+    "slicer": ({"field": "c"}, {"style": "style"}),
+    "text": ({"text": "str"}, {"size": "num"}),
+}
+
+
+def split_column(ref: str) -> tuple[str, str]:
+    """``table.column`` -> (table, column)."""
+    table, _, col = ref.partition(".")
+    return table, col
+
+
+def _is_num(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _check_param(
+    kind: str, val: Any, where: str, gold: list[str], measures: set[str]
+) -> Any:
+    def measure(v: Any) -> str:
+        if not isinstance(v, str) or v not in measures:
+            raise ManifestError(f"{where}: unknown measure {v!r}")
+        return v
+
+    def column(v: Any) -> str:
+        if not isinstance(v, str) or "." not in v:
+            raise ManifestError(f"{where}: column ref {v!r} must be 'table.column'")
+        table, col = split_column(v)
+        if table not in gold or not col:
+            raise ManifestError(
+                f"{where}: column ref {v!r} uses table '{table}' not in gold_tables"
+            )
+        return v
+
+    def listed(v: Any, fn: Any) -> list[str]:
+        if isinstance(v, str):
+            v = [v]
+        if not isinstance(v, list) or not v:
+            raise ManifestError(f"{where}: expected a non-empty list, got {v!r}")
+        return [fn(i) for i in v]
+
+    def either(v: Any) -> str:
+        return measure(v) if isinstance(v, str) and v in measures else column(v)
+
+    if kind == "m":
+        return measure(val)
+    if kind == "ms":
+        return listed(val, measure)
+    if kind == "c":
+        return column(val)
+    if kind == "cs":
+        return listed(val, column)
+    if kind == "mc":
+        return either(val)
+    if kind == "mcs":
+        return listed(val, either)
+    if kind == "int":
+        if not isinstance(val, int) or isinstance(val, bool) or val <= 0:
+            raise ManifestError(f"{where}: expected a positive int, got {val!r}")
+        return val
+    if kind == "num":
+        if not _is_num(val) or val <= 0:
+            raise ManifestError(f"{where}: expected a positive number, got {val!r}")
+        return val
+    if kind == "numm":
+        return val if _is_num(val) else measure(val)
+    if kind == "style":
+        if val not in SLICER_STYLES:
+            raise ManifestError(f"{where}: style must be one of {SLICER_STYLES}")
+        return val
+    if not isinstance(val, str) or not val.strip():
+        raise ManifestError(f"{where}: expected a non-empty string")
+    return val
+
+
+def _parse_visual(
+    raw: Any, where: str, gold: list[str], measures: set[str]
+) -> VisualSpec:
+    if not isinstance(raw, dict):
+        raise ManifestError(f"{where}: visual must be a mapping")
+    vtype = raw.get("type")
+    if vtype not in VISUAL_TYPES:
+        raise ManifestError(
+            f"{where}: unknown visual type {vtype!r} (known: {sorted(VISUAL_TYPES)})"
+        )
+    where = f"{where}[{vtype}]"
+    required, optional = VISUAL_TYPES[vtype]
+    extra = set(raw) - {"type", "grid", "title", *required, *optional}
+    if extra:
+        raise ManifestError(f"{where}: unknown keys {sorted(extra)}")
+    missing = [k for k in required if raw.get(k) in (None, "", [])]
+    if missing:
+        raise ManifestError(f"{where}: missing required keys {missing}")
+    grid = raw.get("grid")
+    if (
+        not isinstance(grid, (list, tuple))
+        or len(grid) != 4
+        or not all(isinstance(g, int) and not isinstance(g, bool) for g in grid)
+    ):
+        raise ManifestError(f"{where}: grid must be [col, row, width, height] ints")
+    col, row, w, h = grid
+    if (
+        col < 0
+        or row < 0
+        or w < 1
+        or h < 1
+        or col + w > GRID_COLS
+        or row + h > GRID_ROWS
+    ):
+        raise ManifestError(
+            f"{where}: grid {list(grid)} outside the {GRID_COLS}x{GRID_ROWS} grid"
+        )
+    kinds = {**required, **optional}
+    params = {
+        k: _check_param(kinds[k], raw[k], f"{where}.{k}", gold, measures)
+        for k in kinds
+        if raw.get(k) is not None
+    }
+    title = raw.get("title")
+    return VisualSpec(vtype, (col, row, w, h), str(title) if title else None, params)
+
+
+def _parse_report(
+    data: Any, where: str, uc_id: str, gold: list[str], measures: set[str]
+) -> ReportSpec:
+    where = f"{where}.report"
+    if not isinstance(data, dict):
+        raise ManifestError(f"{where}: must be a mapping")
+    extra = set(data) - {"theme", "pages"}
+    if extra:
+        raise ManifestError(f"{where}: unknown keys {sorted(extra)}")
+    theme = str(data.get("theme") or ("va" if uc_id.startswith("va-") else "default"))
+    if theme not in THEMES:
+        raise ManifestError(f"{where}: unknown theme {theme!r} (known: {list(THEMES)})")
+    raw_pages = data.get("pages")
+    if not isinstance(raw_pages, list) or not 1 <= len(raw_pages) <= MAX_REPORT_PAGES:
+        raise ManifestError(f"{where}: pages must be a list of 1-{MAX_REPORT_PAGES}")
+    pages: list[PageSpec] = []
+    for rp in raw_pages:
+        if not isinstance(rp, dict):
+            raise ManifestError(f"{where}: each page must be a mapping")
+        name = str(rp.get("name", ""))
+        if not PAGE_NAME.match(name):
+            raise ManifestError(f"{where}: page name {name!r} must match [a-z0-9_]+")
+        if any(p.name == name for p in pages):
+            raise ManifestError(f"{where}: duplicate page name '{name}'")
+        pextra = set(rp) - {"name", "title", "subtitle", "visuals"}
+        if pextra:
+            raise ManifestError(f"{where}.{name}: unknown keys {sorted(pextra)}")
+        rvis = rp.get("visuals")
+        if not isinstance(rvis, list) or not rvis:
+            raise ManifestError(f"{where}.{name}: visuals must be a non-empty list")
+        visuals = [_parse_visual(v, f"{where}.{name}", gold, measures) for v in rvis]
+        pages.append(
+            PageSpec(
+                name,
+                str(rp.get("title") or name),
+                str(rp.get("subtitle") or ""),
+                visuals,
+            )
+        )
+    return ReportSpec(theme, pages)
 
 
 def _need(data: dict[str, Any], key: str, where: str) -> Any:
@@ -188,6 +416,12 @@ def parse(data: Any, source: str = "manifest") -> UseCase:
             [str(c) for c in v.get("table_columns") or []],
         )
 
+    report = None
+    if data.get("report"):
+        report = _parse_report(
+            data["report"], where, uc_id, gold_tables, {m.name for m in measures}
+        )
+
     return UseCase(
         id=uc_id,
         title=str(_need(data, "title", where)),
@@ -203,6 +437,7 @@ def parse(data: Any, source: str = "manifest") -> UseCase:
         visual=visual,
         description=str(data.get("description", "")),
         workspace=str(data["workspace"]) if data.get("workspace") else None,
+        report=report,
     )
 
 
