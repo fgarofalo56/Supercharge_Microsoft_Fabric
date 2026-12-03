@@ -1,0 +1,79 @@
+# VA Mission Showcase: disability claims backlog flagship. All data is synthetic; processing centers are invented.
+id: va-disability-claims-backlog
+title: Disability Claims Backlog
+workspace: VA - Benefits
+description: Claims received, completed, pending and backlog (pending > 125 days) by synthetic regional processing center, with rating-decision mix. All data is synthetic.
+generators:
+  - {key: va_claims, records: 60000}
+uploads:
+  - {source: bronze_va_claims_centers.parquet, target: Files/output/va_claims/bronze_va_claims_centers.parquet}
+  - {source: bronze_va_claims_claims.parquet, target: Files/output/va_claims/bronze_va_claims_claims.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/63_va_claims.py
+  silver:
+    - notebooks/silver/63_va_claims_cleansed.py
+  gold:
+    - notebooks/gold/63_va_claims_kpis.py
+gold_tables:
+  - gold_va_claims_backlog_kpis
+  - gold_va_claims_rating_mix
+  - gold_va_claims_center_scorecard
+measures:
+  - {name: Pending Claims, table: gold_va_claims_backlog_kpis, expression: "CALCULATE(SUM(gold_va_claims_backlog_kpis[pending_claims]), gold_va_claims_backlog_kpis[month_start] = MAX(gold_va_claims_backlog_kpis[month_start]))", format: "#,0"}
+  - {name: Backlog Claims, table: gold_va_claims_backlog_kpis, expression: "CALCULATE(SUM(gold_va_claims_backlog_kpis[backlog_claims]), gold_va_claims_backlog_kpis[month_start] = MAX(gold_va_claims_backlog_kpis[month_start]))", format: "#,0"}
+  - {name: Backlog %, table: gold_va_claims_backlog_kpis, expression: "DIVIDE(CALCULATE(SUM(gold_va_claims_backlog_kpis[backlog_claims]), gold_va_claims_backlog_kpis[month_start] = MAX(gold_va_claims_backlog_kpis[month_start])), CALCULATE(SUM(gold_va_claims_backlog_kpis[pending_claims]), gold_va_claims_backlog_kpis[month_start] = MAX(gold_va_claims_backlog_kpis[month_start])))", format: "0.0%"}
+  - {name: Claims Completed, table: gold_va_claims_backlog_kpis, expression: "SUM(gold_va_claims_backlog_kpis[claims_completed])", format: "#,0"}
+  - {name: Avg Days to Complete, table: gold_va_claims_backlog_kpis, expression: "DIVIDE(SUMX(gold_va_claims_backlog_kpis, gold_va_claims_backlog_kpis[avg_days_to_complete] * gold_va_claims_backlog_kpis[claims_completed]), SUM(gold_va_claims_backlog_kpis[claims_completed]))", format: "0.0"}
+relationships:
+  - {from_table: gold_va_claims_backlog_kpis, from_column: center_id, to_table: gold_va_claims_center_scorecard, to_column: center_id}
+  - {from_table: gold_va_claims_rating_mix, from_column: center_id, to_table: gold_va_claims_center_scorecard, to_column: center_id}
+visual:
+  category_table: gold_va_claims_center_scorecard
+  category_column: center_name
+  value_measure: Backlog %
+  table_columns: [center_name, primary_state, network_id, pending_claims, backlog_claims, backlog_pct, avg_days_to_complete, grant_rate_pct]
+dax_smoke: >-
+  EVALUATE ROW("Pending", [Pending Claims], "Backlog", [Backlog Claims], "Backlog Pct", [Backlog %], "Completed", [Claims Completed], "Avg Days", [Avg Days to Complete])
+agent:
+  instructions: >-
+    You answer questions about a synthetic disability claims backlog using the gold
+    lakehouse tables: gold_va_claims_backlog_kpis (one row per month_start and processing
+    center: claims_received, claims_completed, pending_claims at month end, backlog_claims =
+    pending more than 125 days at month end, backlog_pct in percent, avg_days_pending,
+    avg_days_to_complete), gold_va_claims_rating_mix (completed claims by fiscal_year,
+    center_id, claim_type Original/Supplemental/Increase, priority_group
+    Standard/PACT Act/Homeless/Terminally Ill, rating_decision Grant/Partial Grant/Deny,
+    combined_rating_band, decisions count) and gold_va_claims_center_scorecard (one row per
+    center_id with center_name, primary_state, network_id, totals, latest pending_claims,
+    backlog_claims, backlog_pct, grant_rate_pct, backlog_rank). Pending and backlog are
+    month-end snapshots: never add them across months; use the latest month_start for a
+    current view. Processing centers are invented. Demo built with synthetic data. Not an
+    official U.S. Department of Veterans Affairs system and not endorsed by VA. Say that
+    the data is synthetic whenever you quote numbers, state the period used, prefer
+    aggregates, and never fabricate data.
+  fewshots:
+    - question: How many claims are pending and how many are in the backlog right now, by processing center?
+      query: >-
+        SELECT center_name, pending_claims, backlog_claims, backlog_pct
+        FROM gold_va_claims_backlog_kpis
+        WHERE month_start = (SELECT MAX(month_start) FROM gold_va_claims_backlog_kpis)
+        ORDER BY backlog_pct DESC
+    - question: How did total pending and backlog claims trend by month?
+      query: >-
+        SELECT month_start, SUM(pending_claims) AS pending_claims, SUM(backlog_claims) AS backlog_claims,
+        SUM(backlog_claims) * 100.0 / NULLIF(SUM(pending_claims), 0) AS backlog_pct
+        FROM gold_va_claims_backlog_kpis GROUP BY month_start ORDER BY month_start
+    - question: Which processing centers take the longest to complete a claim?
+      query: >-
+        SELECT TOP 5 center_name, primary_state, avg_days_to_complete, backlog_rank
+        FROM gold_va_claims_center_scorecard ORDER BY avg_days_to_complete DESC
+    - question: What is the rating decision mix by claim type?
+      query: >-
+        SELECT claim_type, rating_decision, SUM(decisions) AS decisions
+        FROM gold_va_claims_rating_mix GROUP BY claim_type, rating_decision ORDER BY claim_type, decisions DESC
+    - question: How many PACT Act claims were decided in each fiscal year and how long did they take?
+      query: >-
+        SELECT fiscal_year, SUM(decisions) AS decisions,
+        SUM(avg_days_to_complete * decisions) / NULLIF(SUM(decisions), 0) AS avg_days_to_complete
+        FROM gold_va_claims_rating_mix WHERE priority_group = 'PACT Act' GROUP BY fiscal_year ORDER BY fiscal_year
