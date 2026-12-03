@@ -5,7 +5,9 @@ from pathlib import Path
 from scripts.demo_deploy import manifest, report
 from scripts.va_platform import deploy_dbx_appeals as dbx
 
-DISCLAIMER = "Not an official U.S. Department of Veterans Affairs system and not endorsed by VA."
+DISCLAIMER = (
+    "Not an official U.S. Department of Veterans Affairs system and not endorsed by VA."
+)
 SQL = Path(dbx.__file__).resolve().parent / "databricks" / "va_appeals.sql"
 
 
@@ -26,13 +28,20 @@ def test_report_builds_with_disclaimer_footer() -> None:
 def test_shortcut_points_at_mirrored_schema() -> None:
     body = dbx.shortcut_body("dbx_appeals", "appeals", "ws", "mirror")
     assert body["path"] == "Tables"
-    assert body["target"]["oneLake"] == {"workspaceId": "ws", "itemId": "mirror", "path": "Tables/appeals/appeals"}
+    assert body["target"]["oneLake"] == {
+        "workspaceId": "ws",
+        "itemId": "mirror",
+        "path": "Tables/appeals/appeals",
+    }
 
 
 def test_sql_builds_every_mirrored_table_and_keeps_no_identity() -> None:
     sql = SQL.read_text(encoding="utf-8")
     for source in dbx.SHORTCUTS.values():
-        assert f"va_showcase.appeals.{source} " in sql or f"va_showcase.appeals.{source}\n" in sql
+        assert (
+            f"va_showcase.appeals.{source} " in sql
+            or f"va_showcase.appeals.{source}\n" in sql
+        )
     assert "<fabric-connection-principal>" in sql
     assert "@" not in sql.replace("<fabric-connection-principal>", "")
 
