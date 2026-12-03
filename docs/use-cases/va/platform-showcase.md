@@ -57,7 +57,7 @@ The worklist is about 600 synthetic claims built by `scripts/va_platform/claims_
 | Direct Lake model and report | API, when the SQL analytics endpoint host can be resolved; otherwise the script prints the portal steps (or pass `--endpoint-host`) |
 | Data function **buttons** | Manual: the report file format for the button action is not documented, so the script prints the steps |
 
-Button steps (also printed by the script): open the report and choose **Edit**; add Input slicers for the reason, target center and note, with their interactions with other visuals turned off; insert a Button, set **Action** to **On** and **Type** to **Data function**; with the fx button pick workspace `VA - Benefits`, item `udf_va_claims_actions` and the function; map `claimId` to a measure `SELECTEDVALUE(claim_worklist[claim_id])` and the text parameters to the slicers. In Power BI Desktop actions only run after the report is published.
+Button steps (also printed by the script): open the report and choose **Edit**; add Input slicers for the reason, target center and note, with their interactions with other visuals turned off; insert a Button, set **Action** to **On** and **Type** to **Data function**; with the fx button pick workspace `VA - Benefits`, item `udf_va_claims_actions` and the function; map `claimId` to the model's `Selected Claim` measure (`SELECTEDVALUE(claim_worklist[claim_id], "")`) and the text parameters to the slicers. In Power BI Desktop actions only run after the report is published.
 
 ### Demo steps
 
@@ -66,7 +66,7 @@ Button steps (also printed by the script): open the report and choose **Edit**; 
 3. Refresh the report: **Escalated Today** goes up and the claim status reads Escalated.
 4. Press **Reassign** with another center to show the second function, or **Add note**.
 
-To reset between demo runs: `python -m scripts.va_platform.deploy_claims_actions --apply --reseed`.
+To reset between demo runs: `python -m scripts.va_platform.deploy_claims_actions --apply --reseed --data-only` (reseeds the SQL database only). A full rerun keeps an existing report, so buttons added in the portal survive; `--rebuild-report` overwrites it.
 
 ## B. OneLake security and catalog metadata
 

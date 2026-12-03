@@ -66,14 +66,21 @@ MEASURES = [
         "Escalated Today",
         ACTIONS,
         "VAR t = TODAY() RETURN COUNTROWS(FILTER(claim_actions, "
-        'claim_actions[action] = "escalate" && claim_actions[action_at] >= t))',
+        'claim_actions[action] = "escalate" && claim_actions[action_at] >= t)) + 0',
         "#,0",
     ),
     Measure(
         "Actions Today",
         ACTIONS,
-        "VAR t = TODAY() RETURN COUNTROWS(FILTER(claim_actions, claim_actions[action_at] >= t))",
+        "VAR t = TODAY() RETURN COUNTROWS(FILTER(claim_actions, claim_actions[action_at] >= t)) + 0",
         "#,0",
+    ),
+    # Bound to the claimId parameter of the data-function buttons.
+    Measure(
+        "Selected Claim",
+        WORKLIST,
+        'SELECTEDVALUE(claim_worklist[claim_id], "")',
+        "",
     ),
 ]
 
@@ -130,8 +137,9 @@ def build_report_files(model_id: str) -> dict[str, str]:
         ),
         "disclaimer": _textbox("disclaimer", (0, 684, 1280, 36), DISCLAIMER),
     }
-    width = 1280 // len(MEASURES)
-    for i, m in enumerate(MEASURES):
+    kpis = [m for m in MEASURES if m.format]  # numeric measures only; Selected Claim feeds the buttons
+    width = 1280 // len(kpis)
+    for i, m in enumerate(kpis):
         visuals[f"card{i + 1}"] = report_mod._visual(
             f"card{i + 1}",
             "card",

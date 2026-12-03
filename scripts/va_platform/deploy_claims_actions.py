@@ -141,6 +141,16 @@ def main(argv: list[str] | None = None) -> int:
         help="clear and reseed the worklist and action log",
     )
     ap.add_argument(
+        "--data-only",
+        action="store_true",
+        help="stop after the SQL seed (use with --reseed to reset the demo between runs)",
+    )
+    ap.add_argument(
+        "--rebuild-report",
+        action="store_true",
+        help="overwrite an existing report (drops buttons added in the portal)",
+    )
+    ap.add_argument(
         "--endpoint-host",
         help="SQL analytics endpoint host of the SQL database, if the API cannot supply it",
     )
@@ -190,6 +200,10 @@ def main(argv: list[str] | None = None) -> int:
             api.say("   " + batch.splitlines()[0])
         for row in rows[:3]:
             api.say(f"   sample row: {row}")
+
+    if args.data_only:
+        api.say("\n--data-only: functions, model and report left as they are.")
+        return 0
 
     api.step(f"3. User data functions {UDF_NAME}")
     source = (HERE / "function_app.py").read_text(encoding="utf-8")
@@ -259,6 +273,11 @@ def main(argv: list[str] | None = None) -> int:
     api.step(f"5. Report {bi.REPORT_NAME}")
     if model_id is None:
         api.say("skipped: needs the semantic model (see manual step above)")
+    elif api.apply and not args.rebuild_report and api.find(ws, bi.REPORT_NAME, "Report"):
+        api.say(
+            "   exists: kept as is, so buttons added in the portal survive "
+            "(pass --rebuild-report to overwrite)"
+        )
     else:
         rfiles = bi.build_report_files(model_id)
         api.say("report parts: " + ", ".join(sorted(rfiles)))

@@ -109,11 +109,10 @@ def _table_tmdl(uc: UseCase, table: str, columns: list[tuple[str, str]]) -> str:
     lines = [f"table {quote(table)}", ""]
     for m in uc.measures:
         if m.table == table:
-            lines += [
-                f"\tmeasure {quote(m.name)} = {m.expression}",
-                f"\t\tformatString: {m.format}",
-                "",
-            ]
+            lines.append(f"\tmeasure {quote(m.name)} = {m.expression}")
+            if m.format:  # text measures (e.g. a selected id) carry no format string
+                lines.append(f"\t\tformatString: {m.format}")
+            lines.append("")
     for col, dtype in columns:
         lines += [
             f"\tcolumn {quote(col)}",
