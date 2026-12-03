@@ -4,8 +4,10 @@ All data is synthetic. Not an official U.S. Department of Veterans Affairs
 system and not endorsed by VA.
 
 Synthea is an open-source *synthetic* patient generator; its CSV exporter
-writes ``patients.csv``, ``conditions.csv``, ``encounters.csv`` and
-``medications.csv``. This module reads those files from ``SYNTHEA_CSV_DIR``
+writes ``patients.csv``, ``conditions.csv``, ``encounters.csv``, ``medications.csv``
+and ``observations.csv``. Only HbA1c rows (LOINC ``4548-4``) are kept from
+``observations.csv`` (read with ``usecols`` and filtered chunk by chunk, since the
+real file has ~1.7M rows). This module reads those files from ``SYNTHEA_CSV_DIR``
 (a Synthea ``output/csv`` folder) or, when unset, from a small committed
 fixture, and reshapes them into bronze frames.
 
@@ -43,7 +45,10 @@ STEMS = [
     "bronze_va_pophealth_conditions",
     "bronze_va_pophealth_encounters",
     "bronze_va_pophealth_medications",
+    "bronze_va_pophealth_hba1c",
 ]
+HBA1C_CODE = "4548-4"
+OBS_COLUMNS = ["PATIENT", "DATE", "CODE", "VALUE", "UNITS"]
 DEFAULT_COUNT = 2_000
 REQUIRES_ENV: tuple[str, ...] = ()
 
@@ -116,6 +121,30 @@ def _read(directory: Path, name: str) -> pd.DataFrame:
     return df
 
 
+def _read_hba1c(directory: Path) -> pd.DataFrame:
+    """HbA1c rows only (LOINC 4548-4) from observations.csv, filtered while reading."""
+    path = directory / "observations.csv"
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Synthea file observations.csv not found in {directory} "
+            f"(set {ENV_VAR} to a Synthea output/csv folder)"
+        )
+    parts = [
+        chunk[chunk["CODE"].str.strip() == HBA1C_CODE]
+        for chunk in pd.read_csv(
+            path,
+            dtype=str,
+            keep_default_na=False,
+            encoding="utf-8",
+            usecols=lambda c: c.strip() in OBS_COLUMNS,
+            chunksize=200_000,
+        )
+    ]
+    out = pd.concat(parts, ignore_index=True)
+    out.columns = [c.strip() for c in out.columns]
+    return out[OBS_COLUMNS]
+
+
 def _day(series: pd.Series, shift: pd.Timedelta) -> pd.Series:
     """Parse Synthea date or timestamp strings -> shifted 'YYYY-MM-DD' (or None)."""
     parsed = pd.to_datetime(series.replace("", None), errors="coerce", utc=True)
@@ -136,6 +165,7 @@ def build(
     con = _read(directory, "conditions.csv")
     enc = _read(directory, "encounters.csv")
     med = _read(directory, "medications.csv")
+    obs = _read_hba1c(directory)
 
     # Deterministic cap on patients (sorted ids first so order is stable).
     pat = pat.sort_values("Id").reset_index(drop=True)
@@ -148,6 +178,7 @@ def build(
     con = con[con["PATIENT"].isin(ids)].reset_index(drop=True)
     enc = enc[enc["PATIENT"].isin(ids)].reset_index(drop=True)
     med = med[med["PATIENT"].isin(ids)].reset_index(drop=True)
+    obs = obs[obs["PATIENT"].isin(ids)].reset_index(drop=True)
 
     # One constant shift puts the newest encounter on FY_END.
     latest = pd.to_datetime(enc["START"], errors="coerce", utc=True).max()
@@ -216,6 +247,15 @@ def build(
             "reason_description": med["REASONDESCRIPTION"],
         }
     )
+    hba1c = pd.DataFrame(
+        {
+            "patient_id": obs["PATIENT"],
+            "observation_date": _day(obs["DATE"], shift),
+            "code": obs["CODE"].str.strip(),
+            "value": _num(obs["VALUE"]),
+            "units": obs["UNITS"],
+        }
+    )
     facilities = fac[
         ["facility_id", "facility_name", "facility_type", "network_id", "state"]
     ].copy()
@@ -225,4 +265,5 @@ def build(
         STEMS[2]: conditions,
         STEMS[3]: encounters,
         STEMS[4]: medications,
+        STEMS[5]: hba1c,
     }

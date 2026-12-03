@@ -11,7 +11,7 @@
 # MAGIC - Drop negative costs
 # MAGIC
 # MAGIC ## Targets
-# MAGIC - `silver_va_pophealth_facilities`, `silver_va_pophealth_patients`, `silver_va_pophealth_conditions`, `silver_va_pophealth_encounters`, `silver_va_pophealth_medications`
+# MAGIC - `silver_va_pophealth_facilities`, `silver_va_pophealth_patients`, `silver_va_pophealth_conditions`, `silver_va_pophealth_encounters`, `silver_va_pophealth_medications`, `silver_va_pophealth_hba1c`
 # MAGIC
 # MAGIC ## Related Docs
 # MAGIC
@@ -183,6 +183,23 @@ finish(dedupe(df_m, ["patient_id", "code", "start_date"])).write.format("delta")
     .option("overwriteSchema", "true") \
     .saveAsTable("lh_silver.silver_va_pophealth_medications")
 print("Wrote", "lh_silver.silver_va_pophealth_medications")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## HbA1c lab results (synthetic, LOINC 4548-4 only)
+
+# COMMAND ----------
+
+df_h = spark.table("lh_bronze.bronze_va_pophealth_hba1c") \
+    .filter(col("patient_id").isNotNull() & col("observation_date").isNotNull()) \
+    .filter(col("code") == "4548-4") \
+    .withColumn("observation_date", to_date("observation_date"))
+finish(dedupe(df_h, ["patient_id", "observation_date"])).write.format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable("lh_silver.silver_va_pophealth_hba1c")
+print("Wrote", "lh_silver.silver_va_pophealth_hba1c")
 
 # COMMAND ----------
 

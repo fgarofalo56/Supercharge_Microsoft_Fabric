@@ -12,6 +12,7 @@ uploads:
   - {source: bronze_va_pophealth_conditions.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_conditions.parquet}
   - {source: bronze_va_pophealth_encounters.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_encounters.parquet}
   - {source: bronze_va_pophealth_medications.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_medications.parquet}
+  - {source: bronze_va_pophealth_hba1c.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_hba1c.parquet}
 notebooks:
   bronze:
     - notebooks/bronze/69_va_pophealth_synthea.py
@@ -28,13 +29,15 @@ measures:
   - {name: Patients With Condition (Synthetic), table: gold_va_pophealth_chronic_prevalence, expression: "SUM(gold_va_pophealth_chronic_prevalence[patients_with_condition])", format: "#,0"}
   - {name: Care Gap Patients (Synthetic), table: gold_va_pophealth_care_gaps, expression: "CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_care_gap] = TRUE())", format: "#,0"}
   - {name: Care Gap Rate (Synthetic), table: gold_va_pophealth_care_gaps, expression: "DIVIDE(CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_care_gap] = TRUE()), COUNTROWS(gold_va_pophealth_care_gaps))", format: "0.0%"}
+  - {name: HbA1c Gap Patients (Synthetic), table: gold_va_pophealth_care_gaps, expression: "CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_hba1c_gap] = TRUE())", format: "#,0"}
+  - {name: HbA1c Gap Rate (Synthetic), table: gold_va_pophealth_care_gaps, expression: "DIVIDE(CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_hba1c_gap] = TRUE()), CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[condition_group] = \"Diabetes\"))", format: "0.0%"}
   - {name: Encounters (Synthetic), table: gold_va_pophealth_utilization, expression: "SUM(gold_va_pophealth_utilization[encounters])", format: "#,0"}
   - {name: Total Claim Cost (Synthetic), table: gold_va_pophealth_utilization, expression: "SUM(gold_va_pophealth_utilization[total_claim_cost])", format: "$#,0"}
 visual:
   category_table: gold_va_pophealth_care_gaps
   category_column: condition_group
   value_measure: Care Gap Rate (Synthetic)
-  table_columns: [patient_id, condition_group, facility_name, state, last_encounter_date, days_since_last_encounter, has_care_gap]
+  table_columns: [patient_id, condition_group, facility_name, state, last_encounter_date, days_since_last_encounter, has_care_gap, last_hba1c_date, hba1c_tests_last_12m, has_hba1c_gap]
 dax_smoke: >-
   EVALUATE ROW("Care Gap Patients", [Care Gap Patients (Synthetic)], "Care Gap Rate", [Care Gap Rate (Synthetic)], "Encounters", [Encounters (Synthetic)])
 agent:
@@ -44,10 +47,17 @@ agent:
     Diabetes/Hypertension/COPD/Depression/PTSD, age_band and gender: patients,
     patients_with_condition, prevalence_pct), gold_va_pophealth_care_gaps (one row per living
     patient and condition_group: facility_name, state, age_band, gender, last_encounter_date,
-    days_since_last_encounter, encounters_last_12m, has_care_gap, anchor_date) and
+    days_since_last_encounter, encounters_last_12m, has_care_gap, last_hba1c_date, hba1c_tests_last_12m, has_hba1c_gap,
+    anchor_date) and
     gold_va_pophealth_utilization (per network_id, fiscal_year and encounter_class: encounters,
-    patients, total_claim_cost, avg_claim_cost). A care gap means no encounter in the 12
-    months before anchor_date, the latest encounter in the data. Patients are identified only
+    patients, total_claim_cost, avg_claim_cost). has_care_gap means no encounter in
+    the 12 months before anchor_date, the latest encounter in the data; Synthea patients are seen
+    often, so it flags almost nobody. For "care gap" questions about diabetes the HbA1c testing
+    gap is the clinically meaningful one: has_hba1c_gap is true for a living Diabetes row with no
+    HbA1c lab result (LOINC 4548-4) in the 12 months before anchor_date (hba1c_tests_last_12m = 0;
+    last_hba1c_date is the latest test, NULL if none) and false for every other condition_group.
+    In SQL, boolean columns are bit: write has_hba1c_gap = 1 and has_care_gap = 1, never a bare
+    column in a CASE WHEN. Patients are identified only
     by synthetic ids. Demo built with synthetic data. Not an official U.S. Department of
     Veterans Affairs system and not endorsed by VA. Every figure is synthetic: say so, draw no
     real-world clinical conclusions, give no medical advice, prefer aggregates, and never
@@ -60,13 +70,13 @@ agent:
         FROM gold_va_pophealth_chronic_prevalence GROUP BY condition_group ORDER BY prevalence_pct DESC
     - question: How many diabetic patients have a care gap?
       query: >-
-        SELECT condition_group, COUNT(*) AS patients, SUM(CASE WHEN has_care_gap THEN 1 ELSE 0 END) AS care_gap_patients,
-        SUM(CASE WHEN has_care_gap THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS care_gap_pct
-        FROM gold_va_pophealth_care_gaps WHERE condition_group = 'Diabetes' GROUP BY condition_group
+        SELECT COUNT(*) AS diabetic_patients, SUM(CASE WHEN has_hba1c_gap = 1 THEN 1 ELSE 0 END) AS hba1c_gap_patients,
+        SUM(CASE WHEN has_hba1c_gap = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS hba1c_gap_pct
+        FROM gold_va_pophealth_care_gaps WHERE condition_group = 'Diabetes'
     - question: Which states have the highest care-gap rate across chronic conditions?
       query: >-
         SELECT state, COUNT(*) AS patient_conditions,
-        SUM(CASE WHEN has_care_gap THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS care_gap_pct
+        SUM(CASE WHEN has_care_gap = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS care_gap_pct
         FROM gold_va_pophealth_care_gaps GROUP BY state ORDER BY care_gap_pct DESC
     - question: How does prevalence of hypertension change with age?
       query: >-
