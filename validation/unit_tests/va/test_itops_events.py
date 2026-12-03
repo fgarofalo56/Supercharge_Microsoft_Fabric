@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from itertools import islice
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -20,6 +20,9 @@ prod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(prod)
 
 from data_generation.generators.va import itops_events as ev
+
+# `datetime.UTC` is Python 3.11+ only; CI also runs 3.10.
+UTC = timezone.utc
 
 COLS = [
     "event_id",

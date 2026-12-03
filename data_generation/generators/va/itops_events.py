@@ -15,7 +15,7 @@ facility so an "error rate above 5%" alert fires.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -24,6 +24,9 @@ if TYPE_CHECKING:
 
 import numpy as np
 import pandas as pd
+
+# `datetime.UTC` is Python 3.11+ only; CI also runs 3.10.
+UTC = timezone.utc
 
 KEY = "va_itops_events"
 STEMS = ["bronze_va_itops_events"]
