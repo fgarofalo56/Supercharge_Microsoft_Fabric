@@ -1,0 +1,63 @@
+# VA Mission Showcase: long-tail use case (Life Insurance). Synthetic data only; all names,
+# volumes and amounts are invented.
+id: va-insurance
+title: VA Benefits - Life Insurance
+workspace: VA - Benefits
+description: Life-insurance-style policies in force, coverage amounts, premiums, claims paid and days to pay from synthetic data.
+generators:
+  - {key: va_insurance, records: 20000}
+uploads:
+  - {source: bronze_va_insurance_policies.parquet, target: Files/output/va_insurance/bronze_va_insurance_policies.parquet}
+  - {source: bronze_va_insurance_claims.parquet, target: Files/output/va_insurance/bronze_va_insurance_claims.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/76_va_insurance_policies.py
+  silver:
+    - notebooks/silver/76_va_insurance_policies_cleansed.py
+  gold:
+    - notebooks/gold/76_va_insurance_policies_kpis.py
+gold_tables:
+  - gold_va_insurance_policy_kpis
+  - gold_va_insurance_claim_kpis
+measures:
+  - {name: Policies, table: gold_va_insurance_policy_kpis, expression: "SUM(gold_va_insurance_policy_kpis[policies])", format: "#,0"}
+  - {name: Policies In Force, table: gold_va_insurance_policy_kpis, expression: "SUM(gold_va_insurance_policy_kpis[policies_in_force])", format: "#,0"}
+  - {name: Coverage In Force, table: gold_va_insurance_policy_kpis, expression: "SUM(gold_va_insurance_policy_kpis[coverage_in_force])", format: "$#,0"}
+  - {name: Claims Paid Amount, table: gold_va_insurance_claim_kpis, expression: "SUM(gold_va_insurance_claim_kpis[total_amount_paid])", format: "$#,0"}
+  - {name: Avg Days to Pay, table: gold_va_insurance_claim_kpis, expression: "DIVIDE(SUM(gold_va_insurance_claim_kpis[total_days_to_pay]), SUM(gold_va_insurance_claim_kpis[claims_paid]))", format: "0.0"}
+visual:
+  category_table: gold_va_insurance_policy_kpis
+  category_column: product
+  value_measure: Policies In Force
+  table_columns: [product, state, issue_year, policies, policies_in_force, coverage_in_force, avg_coverage]
+dax_smoke: >-
+  EVALUATE ROW("Policies", [Policies], "In Force", [Policies In Force], "Coverage", [Coverage In Force], "Paid", [Claims Paid Amount], "Avg Days", [Avg Days to Pay])
+agent:
+  instructions: >-
+    You answer questions about synthetic VA-style life insurance using the gold lakehouse tables:
+    gold_va_insurance_policy_kpis (product x state x issue_year with policies, policies_in_force,
+    total_coverage, coverage_in_force, total_monthly_premium and avg_coverage) and
+    gold_va_insurance_claim_kpis (product x claim_month with claims, claims_paid, claims_pending,
+    total_amount_paid, total_days_to_pay and avg_days_to_pay). Products are Term Group Life, Veterans
+    Group Life, Service-Disabled Life and Whole Life. Policies and every amount are fictional. Demo
+    built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not
+    endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never
+    fabricate data.
+  fewshots:
+    - question: How much coverage is in force by product?
+      query: >-
+        SELECT product, SUM(policies_in_force) AS policies_in_force, SUM(coverage_in_force) AS coverage_in_force
+        FROM gold_va_insurance_policy_kpis GROUP BY product ORDER BY coverage_in_force DESC
+    - question: How long do claims take to pay by product?
+      query: >-
+        SELECT product, SUM(claims_paid) AS claims_paid,
+        SUM(total_days_to_pay) * 1.0 / SUM(claims_paid) AS avg_days_to_pay
+        FROM gold_va_insurance_claim_kpis GROUP BY product ORDER BY avg_days_to_pay DESC
+    - question: How much was paid in claims each month?
+      query: >-
+        SELECT claim_month, SUM(total_amount_paid) AS total_amount_paid, SUM(claims_paid) AS claims_paid
+        FROM gold_va_insurance_claim_kpis GROUP BY claim_month ORDER BY claim_month
+    - question: Which states have the most policies in force?
+      query: >-
+        SELECT TOP 10 state, SUM(policies_in_force) AS policies_in_force
+        FROM gold_va_insurance_policy_kpis GROUP BY state ORDER BY policies_in_force DESC
