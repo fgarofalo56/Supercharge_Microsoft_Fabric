@@ -1,0 +1,61 @@
+# VA Mission Showcase: long-tail use case (Gravesite Locator). Synthetic data only; all names,
+# volumes and amounts are invented.
+id: va-gravesite-locator
+title: VA Memorial - Gravesite Locator
+workspace: VA - Memorial
+description: Synthetic gravesite records and locator search-log analytics: searches by channel and state, found rate and top cemeteries searched.
+generators:
+  - {key: va_gravesite, records: 20000}
+uploads:
+  - {source: bronze_va_gravesite_records.parquet, target: Files/output/va_gravesite/bronze_va_gravesite_records.parquet}
+  - {source: bronze_va_gravesite_searches.parquet, target: Files/output/va_gravesite/bronze_va_gravesite_searches.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/78_va_gravesite_records.py
+  silver:
+    - notebooks/silver/78_va_gravesite_records_cleansed.py
+  gold:
+    - notebooks/gold/78_va_gravesite_records_kpis.py
+gold_tables:
+  - gold_va_gravesite_search_kpis
+  - gold_va_gravesite_cemetery_demand
+measures:
+  - {name: Searches, table: gold_va_gravesite_search_kpis, expression: "SUM(gold_va_gravesite_search_kpis[searches])", format: "#,0"}
+  - {name: Found Rate, table: gold_va_gravesite_search_kpis, expression: "DIVIDE(SUM(gold_va_gravesite_search_kpis[found_searches]), SUM(gold_va_gravesite_search_kpis[searches]))", format: "0.0%"}
+  - {name: Gravesites, table: gold_va_gravesite_cemetery_demand, expression: "SUM(gold_va_gravesite_cemetery_demand[gravesites])", format: "#,0"}
+  - {name: Cemetery Searches, table: gold_va_gravesite_cemetery_demand, expression: "SUM(gold_va_gravesite_cemetery_demand[searches])", format: "#,0"}
+visual:
+  category_table: gold_va_gravesite_search_kpis
+  category_column: channel
+  value_measure: Searches
+  table_columns: [channel, state, search_month, searches, found_searches, found_rate, total_results]
+dax_smoke: >-
+  EVALUATE ROW("Searches", [Searches], "Found Rate", [Found Rate], "Gravesites", [Gravesites], "Cemetery Searches", [Cemetery Searches])
+agent:
+  instructions: >-
+    You answer questions about synthetic gravesite locator analytics using the gold lakehouse
+    tables: gold_va_gravesite_search_kpis (channel x state x search_month with searches,
+    found_searches, total_results and found_rate as a 0-1 fraction) and
+    gold_va_gravesite_cemetery_demand (one row per synthetic cemetery with state, gravesites,
+    searches, found_searches, found_rate and searches_per_100_gravesites). Channels are Web, Mobile
+    App, Phone and Kiosk. Cemeteries, gravesites and names are fictional; the tables hold no
+    individual gravesite names. Demo built with synthetic data. Not an official U.S. Department of
+    Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state
+    the period used, and never fabricate data.
+  fewshots:
+    - question: What is the found rate by search channel?
+      query: >-
+        SELECT channel, SUM(searches) AS searches, SUM(found_searches) * 1.0 / SUM(searches) AS found_rate
+        FROM gold_va_gravesite_search_kpis GROUP BY channel ORDER BY found_rate DESC
+    - question: Which cemeteries are searched the most?
+      query: >-
+        SELECT TOP 10 cemetery_name, state, searches, found_rate
+        FROM gold_va_gravesite_cemetery_demand ORDER BY searches DESC
+    - question: How do searches vary by month?
+      query: >-
+        SELECT search_month, SUM(searches) AS searches FROM gold_va_gravesite_search_kpis
+        GROUP BY search_month ORDER BY search_month
+    - question: Which states have the most searches?
+      query: >-
+        SELECT TOP 10 state, SUM(searches) AS searches FROM gold_va_gravesite_search_kpis
+        GROUP BY state ORDER BY searches DESC
