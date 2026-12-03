@@ -99,6 +99,12 @@ def count_rows_sql(server: str, database: str, tables: list[str]) -> dict[str, i
         cn.close()
 
 
+def _is_state_column(name: str) -> bool:
+    """State columns get a geography category so map visuals geocode them."""
+    n = name.lower()
+    return n in ("state", "primary_state") or n.endswith("_state")
+
+
 def _table_tmdl(uc: UseCase, table: str, columns: list[tuple[str, str]]) -> str:
     lines = [f"table {quote(table)}", ""]
     for m in uc.measures:
@@ -112,6 +118,10 @@ def _table_tmdl(uc: UseCase, table: str, columns: list[tuple[str, str]]) -> str:
         lines += [
             f"\tcolumn {quote(col)}",
             f"\t\tdataType: {tmdl_type(dtype)}",
+        ]
+        if _is_state_column(col):
+            lines.append("\t\tdataCategory: StateOrProvince")
+        lines += [
             "\t\tsummarizeBy: none",
             f"\t\tsourceColumn: {col}",
             "",
@@ -154,7 +164,9 @@ def build_tmdl(
         ),
     }
     for table in uc.gold_tables:
-        files[f"definition/tables/{table}.tmdl"] = _table_tmdl(uc, table, columns[table])
+        files[f"definition/tables/{table}.tmdl"] = _table_tmdl(
+            uc, table, columns[table]
+        )
     if uc.relationships:
         rel_lines = []
         for r in uc.relationships:
@@ -191,7 +203,9 @@ def model_name(uc: UseCase) -> str:
 
 def refresh_model(ws: str, model_id: str, timeout_s: int = 900) -> str:
     """Full refresh (framing) and poll; returns the final status string."""
-    status, res = f.pbi("POST", f"groups/{ws}/datasets/{model_id}/refreshes", {"type": "full"})
+    status, res = f.pbi(
+        "POST", f"groups/{ws}/datasets/{model_id}/refreshes", {"type": "full"}
+    )
     if status not in (200, 202):
         return f"SubmitFailed({status}: {res})"
     deadline = time.time() + timeout_s
