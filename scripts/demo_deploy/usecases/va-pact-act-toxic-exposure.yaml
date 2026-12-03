@@ -41,7 +41,9 @@ agent:
     followups_completed, avg_followup_days, positive_rate_pct, followup_rate_pct, plus
     facility_name, network_id, state and fiscal_year), gold_va_pact_exposure_by_era (per
     service_era and exposure_type among positive screens: positive_screens, era_screenings,
-    positive_rate_pct, followup_rate_pct) and gold_va_pact_claim_linkage (per fiscal_year,
+    positive_rate_pct, followup_rate_pct; era_screenings is the era's total screenings repeated on
+    every exposure_type row of that era, so per era use MAX(era_screenings), never SUM it, and
+    divide SUM(positive_screens) by it) and gold_va_pact_claim_linkage (per fiscal_year,
     exposure_type and followup_completed: positive_screens, claims_filed, claims_granted,
     claims_denied, claims_pending, filing_rate_pct, grant_rate_pct, avg_days_to_decision).
     Exposure types are generic labels (burn pits / airborne hazards, herbicide, radiation,
