@@ -22,7 +22,7 @@ gold_tables:
   - gold_va_homeless_voucher_utilization
   - gold_va_homeless_retention_cohorts
 measures:
-  - {name: Vouchers Allocated (Synthetic), table: gold_va_homeless_voucher_utilization, expression: "SUM(gold_va_homeless_voucher_utilization[vouchers_allocated])", format: "#,0"}
+  - {name: Vouchers Allocated (Synthetic), table: gold_va_homeless_voucher_utilization, expression: "CALCULATE(SUM(gold_va_homeless_voucher_utilization[vouchers_allocated]), gold_va_homeless_voucher_utilization[month] = MAX(gold_va_homeless_voucher_utilization[month]))", format: "#,0"}
   - {name: Voucher Utilization (Synthetic), table: gold_va_homeless_voucher_utilization, expression: "DIVIDE(SUM(gold_va_homeless_voucher_utilization[vouchers_utilized]), SUM(gold_va_homeless_voucher_utilization[vouchers_allocated]))", format: "0.0%"}
   - {name: Placements (Synthetic), table: gold_va_homeless_placement_kpis, expression: "SUM(gold_va_homeless_placement_kpis[placements])", format: "#,0"}
   - {name: Placement Rate (Synthetic), table: gold_va_homeless_placement_kpis, expression: "DIVIDE(SUM(gold_va_homeless_placement_kpis[placements]), SUM(gold_va_homeless_placement_kpis[referrals]))", format: "0.0%"}

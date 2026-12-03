@@ -137,7 +137,7 @@ df_ret = (
 
 | Measure | Definition |
 |---------|------------|
-| Vouchers Allocated (Synthetic) | Sum of vouchers allocated |
+| Vouchers Allocated (Synthetic) | Vouchers allocated in the latest month (a monthly stock, so it is not summed across months) |
 | Voucher Utilization (Synthetic) | Vouchers utilised divided by allocated |
 | Placements (Synthetic) | Sum of placements |
 | Placement Rate (Synthetic) | Placements divided by referrals |
