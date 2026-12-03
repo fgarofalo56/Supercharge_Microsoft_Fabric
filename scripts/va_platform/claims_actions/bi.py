@@ -173,7 +173,7 @@ def build_report_files(model_id: str) -> dict[str, str]:
     visuals["worklist"] = worklist
 
     base = report_mod.BASE
-    page = report_mod.PAGE_ID
+    page = "page1"
     files = {
         "definition.pbir": json.dumps(
             {
