@@ -1,0 +1,62 @@
+# VA Mission Showcase: long-tail use case (Home Loan Guaranty). Synthetic data only; all names,
+# volumes and amounts are invented.
+id: va-home-loans
+title: VA Benefits - Home Loan Guaranty
+workspace: VA - Benefits
+description: "Loan guaranty volume by state and purpose, funding fees, appraisal timeliness, and default and foreclosure-avoidance outcomes from synthetic data."
+generators:
+  - {key: va_homeloan, records: 20000}
+uploads:
+  - {source: bronze_va_homeloan_loans.parquet, target: Files/output/va_homeloan/bronze_va_homeloan_loans.parquet}
+  - {source: bronze_va_homeloan_defaults.parquet, target: Files/output/va_homeloan/bronze_va_homeloan_defaults.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/73_va_homeloan_loans.py
+  silver:
+    - notebooks/silver/73_va_homeloan_loans_cleansed.py
+  gold:
+    - notebooks/gold/73_va_homeloan_loans_kpis.py
+gold_tables:
+  - gold_va_homeloan_volume_kpis
+  - gold_va_homeloan_default_kpis
+measures:
+  - {name: Loans Guaranteed, table: gold_va_homeloan_volume_kpis, expression: "SUM(gold_va_homeloan_volume_kpis[loans])", format: "#,0"}
+  - {name: Avg Loan Amount, table: gold_va_homeloan_volume_kpis, expression: "DIVIDE(SUM(gold_va_homeloan_volume_kpis[total_loan_amount]), SUM(gold_va_homeloan_volume_kpis[loans]))", format: "$#,0"}
+  - {name: "% Appraisal Within 10 Days", table: gold_va_homeloan_volume_kpis, expression: "DIVIDE(SUM(gold_va_homeloan_volume_kpis[appraisal_within_10_count]), SUM(gold_va_homeloan_volume_kpis[loans]))", format: "0.0%"}
+  - {name: Foreclosure Avoidance Rate, table: gold_va_homeloan_default_kpis, expression: "DIVIDE(SUM(gold_va_homeloan_default_kpis[foreclosures_avoided]), SUM(gold_va_homeloan_default_kpis[defaults]))", format: "0.0%"}
+visual:
+  category_table: gold_va_homeloan_volume_kpis
+  category_column: loan_purpose
+  value_measure: Loans Guaranteed
+  table_columns: [state, guaranty_month, loan_purpose, loans, avg_loan_amount, total_funding_fee, avg_appraisal_days, pct_appraisal_within_10]
+dax_smoke: >-
+  EVALUATE ROW("Loans", [Loans Guaranteed], "Avg Loan", [Avg Loan Amount], "Appraisal 10d", [% Appraisal Within 10 Days], "Avoidance", [Foreclosure Avoidance Rate])
+agent:
+  instructions: >-
+    You answer questions about synthetic VA-style home loan guaranty using the gold lakehouse tables:
+    gold_va_homeloan_volume_kpis (state x guaranty_month x loan_purpose with loans, total_loan_amount,
+    total_funding_fee, fee_exempt_loans, appraisal counters, avg_loan_amount, avg_appraisal_days and
+    pct_appraisal_within_10 as a 0-1 fraction) and gold_va_homeloan_default_kpis (state x
+    default_month x outcome with defaults, foreclosures_avoided, avg_days_to_resolution and
+    avoidance_rate). Outcomes are Cured, Repayment Plan, Loan Modification, Short Sale, Deed in Lieu
+    and Foreclosure. Every loan and dollar amount is fictional. Demo built with synthetic data. Not
+    an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is
+    synthetic. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: How many loans were guaranteed by state?
+      query: >-
+        SELECT TOP 10 state, SUM(loans) AS loans, SUM(total_loan_amount) AS total_loan_amount
+        FROM gold_va_homeloan_volume_kpis GROUP BY state ORDER BY loans DESC
+    - question: What is the average loan amount and funding fee by loan purpose?
+      query: >-
+        SELECT loan_purpose, SUM(total_loan_amount) / SUM(loans) AS avg_loan_amount,
+        SUM(total_funding_fee) / SUM(loans) AS avg_funding_fee
+        FROM gold_va_homeloan_volume_kpis GROUP BY loan_purpose ORDER BY avg_loan_amount DESC
+    - question: What share of defaults end in each outcome?
+      query: >-
+        SELECT outcome, SUM(defaults) AS defaults, SUM(total_days_to_resolution) * 1.0 / SUM(defaults) AS avg_days_to_resolution
+        FROM gold_va_homeloan_default_kpis GROUP BY outcome ORDER BY defaults DESC
+    - question: How is the foreclosure avoidance rate trending by month?
+      query: >-
+        SELECT default_month, SUM(foreclosures_avoided) * 1.0 / SUM(defaults) AS avoidance_rate
+        FROM gold_va_homeloan_default_kpis GROUP BY default_month ORDER BY default_month

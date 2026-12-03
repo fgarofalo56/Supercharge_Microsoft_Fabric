@@ -1,0 +1,64 @@
+# VA Mission Showcase: long-tail use case (Pension and Survivor Benefits). Synthetic data only; all names,
+# volumes and amounts are invented.
+id: va-pension-survivors
+title: VA Benefits - Pension and Survivor Benefits
+workspace: VA - Benefits
+description: "Pension and survivor compensation claims, beneficiaries by type, monthly payments and processing days from synthetic data."
+generators:
+  - {key: va_pension, records: 20000}
+uploads:
+  - {source: bronze_va_pension_claims.parquet, target: Files/output/va_pension/bronze_va_pension_claims.parquet}
+  - {source: bronze_va_pension_payments.parquet, target: Files/output/va_pension/bronze_va_pension_payments.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/75_va_pension_claims.py
+  silver:
+    - notebooks/silver/75_va_pension_claims_cleansed.py
+  gold:
+    - notebooks/gold/75_va_pension_claims_kpis.py
+gold_tables:
+  - gold_va_pension_claim_kpis
+  - gold_va_pension_payment_kpis
+measures:
+  - {name: Claims, table: gold_va_pension_claim_kpis, expression: "SUM(gold_va_pension_claim_kpis[claims])", format: "#,0"}
+  - {name: Avg Days to Decision, table: gold_va_pension_claim_kpis, expression: "DIVIDE(SUM(gold_va_pension_claim_kpis[total_days_to_decision]), SUM(gold_va_pension_claim_kpis[decided]))", format: "0.0"}
+  - {name: Grant Rate, table: gold_va_pension_claim_kpis, expression: "DIVIDE(SUM(gold_va_pension_claim_kpis[granted]), SUM(gold_va_pension_claim_kpis[decided]))", format: "0.0%"}
+  - {name: Total Paid, table: gold_va_pension_payment_kpis, expression: "SUM(gold_va_pension_payment_kpis[total_paid])", format: "$#,0"}
+visual:
+  category_table: gold_va_pension_claim_kpis
+  category_column: benefit_type
+  value_measure: Claims
+  table_columns: [benefit_type, beneficiary_type, state, received_month, claims, decided, avg_days_to_decision, grant_rate]
+dax_smoke: >-
+  EVALUATE ROW("Claims", [Claims], "Avg Days", [Avg Days to Decision], "Grant Rate", [Grant Rate], "Total Paid", [Total Paid])
+agent:
+  instructions: >-
+    You answer questions about synthetic VA-style pension and survivor benefits using the gold
+    lakehouse tables: gold_va_pension_claim_kpis (benefit_type x beneficiary_type x state x
+    received_month with claims, decided, granted, denied, total_days_to_decision,
+    avg_days_to_decision and grant_rate as a 0-1 fraction) and gold_va_pension_payment_kpis (payment
+    month x benefit_type x beneficiary_type with beneficiaries, total_paid and avg_payment).
+    Benefit types are Veterans Pension, Survivors Pension and Survivor Compensation. Beneficiaries
+    and every amount are fictional. Demo built with synthetic data. Not an official U.S. Department
+    of Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates,
+    state the period used, and never fabricate data.
+  fewshots:
+    - question: How long does each benefit type take to decide?
+      query: >-
+        SELECT benefit_type, SUM(decided) AS decided,
+        SUM(total_days_to_decision) * 1.0 / SUM(decided) AS avg_days_to_decision
+        FROM gold_va_pension_claim_kpis GROUP BY benefit_type ORDER BY avg_days_to_decision DESC
+    - question: What is the grant rate by benefit type?
+      query: >-
+        SELECT benefit_type, SUM(granted) * 1.0 / SUM(decided) AS grant_rate
+        FROM gold_va_pension_claim_kpis GROUP BY benefit_type ORDER BY grant_rate DESC
+    - question: How many beneficiaries are paid by type in the latest month?
+      query: >-
+        SELECT benefit_type, beneficiary_type, beneficiaries, total_paid, avg_payment
+        FROM gold_va_pension_payment_kpis
+        WHERE payment_month = (SELECT MAX(payment_month) FROM gold_va_pension_payment_kpis)
+        ORDER BY beneficiaries DESC
+    - question: How have total monthly payments changed over time?
+      query: >-
+        SELECT payment_month, SUM(total_paid) AS total_paid, SUM(beneficiaries) AS beneficiaries
+        FROM gold_va_pension_payment_kpis GROUP BY payment_month ORDER BY payment_month

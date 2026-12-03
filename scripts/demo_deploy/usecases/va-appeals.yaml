@@ -1,0 +1,63 @@
+# VA Mission Showcase: long-tail use case (Decision Reviews and Appeals). Synthetic data only; all names,
+# volumes and amounts are invented.
+id: va-appeals
+title: VA Benefits - Decision Reviews and Appeals
+workspace: VA - Benefits
+description: "Decision review lanes (higher-level review, supplemental claim, board appeal), pending inventory, days to decision and grant, deny and remand outcomes from synthetic data."
+generators:
+  - {key: va_appeals, records: 20000}
+uploads:
+  - {source: bronze_va_appeals_decisions.parquet, target: Files/output/va_appeals/bronze_va_appeals_decisions.parquet}
+  - {source: bronze_va_appeals_inventory.parquet, target: Files/output/va_appeals/bronze_va_appeals_inventory.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/72_va_appeals_decisions.py
+  silver:
+    - notebooks/silver/72_va_appeals_decisions_cleansed.py
+  gold:
+    - notebooks/gold/72_va_appeals_decisions_kpis.py
+gold_tables:
+  - gold_va_appeals_decision_kpis
+  - gold_va_appeals_inventory_kpis
+measures:
+  - {name: Appeals, table: gold_va_appeals_decision_kpis, expression: "SUM(gold_va_appeals_decision_kpis[appeals])", format: "#,0"}
+  - {name: Avg Days to Decision, table: gold_va_appeals_decision_kpis, expression: "DIVIDE(SUM(gold_va_appeals_decision_kpis[total_days_to_decision]), SUM(gold_va_appeals_decision_kpis[decided]))", format: "0.0"}
+  - {name: Grant Rate, table: gold_va_appeals_decision_kpis, expression: "DIVIDE(SUM(gold_va_appeals_decision_kpis[granted]), SUM(gold_va_appeals_decision_kpis[decided]))", format: "0.0%"}
+  - {name: Remand Rate, table: gold_va_appeals_decision_kpis, expression: "DIVIDE(SUM(gold_va_appeals_decision_kpis[remanded]), SUM(gold_va_appeals_decision_kpis[decided]))", format: "0.0%"}
+visual:
+  category_table: gold_va_appeals_decision_kpis
+  category_column: lane
+  value_measure: Appeals
+  table_columns: [lane, state, received_month, appeals, decided, avg_days_to_decision, grant_rate, remand_rate]
+dax_smoke: >-
+  EVALUATE ROW("Appeals", [Appeals], "Avg Days", [Avg Days to Decision], "Grant Rate", [Grant Rate], "Remand Rate", [Remand Rate])
+agent:
+  instructions: >-
+    You answer questions about synthetic VA-style decision reviews using the gold lakehouse tables:
+    gold_va_appeals_decision_kpis (lane x state x received_month with appeals, decided, granted,
+    denied, remanded, total_days_to_decision, avg_days_to_decision, grant_rate and remand_rate as 0-1
+    fractions) and gold_va_appeals_inventory_kpis (lane x month-end snapshot_month with pending_count
+    and avg_age_days). Lanes are Higher-Level Review, Supplemental Claim and Board Appeal. Every
+    appeal and number is fictional. Demo built with synthetic data. Not an official U.S. Department of
+    Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state
+    the period used, and never fabricate data.
+  fewshots:
+    - question: How long does each review lane take to reach a decision?
+      query: >-
+        SELECT lane, SUM(decided) AS decided,
+        SUM(total_days_to_decision) * 1.0 / SUM(decided) AS avg_days_to_decision
+        FROM gold_va_appeals_decision_kpis GROUP BY lane ORDER BY avg_days_to_decision DESC
+    - question: What are the grant and remand rates by lane?
+      query: >-
+        SELECT lane, SUM(granted) * 1.0 / SUM(decided) AS grant_rate,
+        SUM(remanded) * 1.0 / SUM(decided) AS remand_rate
+        FROM gold_va_appeals_decision_kpis GROUP BY lane ORDER BY remand_rate DESC
+    - question: How many appeals are pending by lane in the latest month?
+      query: >-
+        SELECT lane, pending_count, avg_age_days FROM gold_va_appeals_inventory_kpis
+        WHERE snapshot_month = (SELECT MAX(snapshot_month) FROM gold_va_appeals_inventory_kpis)
+        ORDER BY pending_count DESC
+    - question: Which states received the most appeals?
+      query: >-
+        SELECT TOP 10 state, SUM(appeals) AS appeals FROM gold_va_appeals_decision_kpis
+        GROUP BY state ORDER BY appeals DESC

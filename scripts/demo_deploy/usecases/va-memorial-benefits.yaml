@@ -1,0 +1,64 @@
+# VA Mission Showcase: long-tail use case (Memorial Benefits). Synthetic data only; all names,
+# volumes and amounts are invented.
+id: va-memorial-benefits
+title: VA Memorial - Memorial Benefits
+workspace: VA - Memorial
+description: "Burial allowances, memorial certificate requests and pre-need eligibility decisions with timeliness against targets from synthetic data."
+generators:
+  - {key: va_memorial, records: 20000}
+uploads:
+  - {source: bronze_va_memorial_targets.parquet, target: Files/output/va_memorial/bronze_va_memorial_targets.parquet}
+  - {source: bronze_va_memorial_requests.parquet, target: Files/output/va_memorial/bronze_va_memorial_requests.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/77_va_memorial_requests.py
+  silver:
+    - notebooks/silver/77_va_memorial_requests_cleansed.py
+  gold:
+    - notebooks/gold/77_va_memorial_requests_kpis.py
+gold_tables:
+  - gold_va_memorial_request_kpis
+  - gold_va_memorial_timeliness
+measures:
+  - {name: Requests, table: gold_va_memorial_request_kpis, expression: "SUM(gold_va_memorial_request_kpis[requests])", format: "#,0"}
+  - {name: Approval Rate, table: gold_va_memorial_request_kpis, expression: "DIVIDE(SUM(gold_va_memorial_request_kpis[approved]), SUM(gold_va_memorial_request_kpis[decided]))", format: "0.0%"}
+  - {name: Allowances Approved, table: gold_va_memorial_request_kpis, expression: "SUM(gold_va_memorial_request_kpis[total_allowance_amount])", format: "$#,0"}
+  - {name: "% Within Target", table: gold_va_memorial_timeliness, expression: "DIVIDE(SUM(gold_va_memorial_timeliness[within_target_count]), SUM(gold_va_memorial_timeliness[decided]))", format: "0.0%"}
+  - {name: Avg Days to Complete, table: gold_va_memorial_timeliness, expression: "DIVIDE(SUM(gold_va_memorial_timeliness[total_days_to_complete]), SUM(gold_va_memorial_timeliness[decided]))", format: "0.0"}
+visual:
+  category_table: gold_va_memorial_request_kpis
+  category_column: request_type
+  value_measure: Requests
+  table_columns: [request_type, state, request_month, requests, decided, approved, approval_rate, total_allowance_amount]
+dax_smoke: >-
+  EVALUATE ROW("Requests", [Requests], "Approval", [Approval Rate], "Within Target", [% Within Target], "Avg Days", [Avg Days to Complete])
+agent:
+  instructions: >-
+    You answer questions about synthetic VA-style memorial benefits using the gold lakehouse tables:
+    gold_va_memorial_request_kpis (request_type x state x request_month with requests, decided,
+    approved, denied, approval_rate as a 0-1 fraction and total_allowance_amount) and
+    gold_va_memorial_timeliness (request_type x request_month with target_days, decided,
+    within_target_count, total_days_to_complete, avg_days_to_complete and pct_within_target). Request
+    types are Burial Allowance, Memorial Certificate and Pre-Need Eligibility. Requests and every
+    amount are fictional. Demo built with synthetic data. Not an official U.S. Department of Veterans
+    Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state the period
+    used, and never fabricate data.
+  fewshots:
+    - question: What share of each request type is completed within target?
+      query: >-
+        SELECT request_type, MAX(target_days) AS target_days, SUM(decided) AS decided,
+        SUM(within_target_count) * 1.0 / SUM(decided) AS pct_within_target
+        FROM gold_va_memorial_timeliness GROUP BY request_type ORDER BY pct_within_target
+    - question: How many requests were received by type?
+      query: >-
+        SELECT request_type, SUM(requests) AS requests, SUM(approved) * 1.0 / SUM(decided) AS approval_rate
+        FROM gold_va_memorial_request_kpis GROUP BY request_type ORDER BY requests DESC
+    - question: How much in burial allowances was approved each month?
+      query: >-
+        SELECT request_month, SUM(total_allowance_amount) AS total_allowance_amount
+        FROM gold_va_memorial_request_kpis WHERE request_type = 'Burial Allowance'
+        GROUP BY request_month ORDER BY request_month
+    - question: What is the average days to complete by request type?
+      query: >-
+        SELECT request_type, SUM(total_days_to_complete) * 1.0 / SUM(decided) AS avg_days_to_complete
+        FROM gold_va_memorial_timeliness GROUP BY request_type ORDER BY avg_days_to_complete DESC
