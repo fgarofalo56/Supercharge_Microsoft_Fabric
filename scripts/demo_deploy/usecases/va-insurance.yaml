@@ -3,7 +3,7 @@
 id: va-insurance
 title: VA Benefits - Life Insurance
 workspace: VA - Benefits
-description: Life-insurance-style policies in force, coverage amounts, premiums, claims paid and days to pay from synthetic data.
+description: "Life-insurance-style policies in force, coverage amounts, premiums, claims paid and days to pay from synthetic data."
 generators:
   - {key: va_insurance, records: 20000}
 uploads:

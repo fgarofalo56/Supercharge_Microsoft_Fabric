@@ -3,7 +3,7 @@
 id: va-gravesite-locator
 title: VA Memorial - Gravesite Locator
 workspace: VA - Memorial
-description: Synthetic gravesite records and locator search-log analytics: searches by channel and state, found rate and top cemeteries searched.
+description: "Synthetic gravesite records and locator search-log analytics: searches by channel and state, found rate and top cemeteries searched."
 generators:
   - {key: va_gravesite, records: 20000}
 uploads:

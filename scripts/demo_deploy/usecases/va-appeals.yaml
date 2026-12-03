@@ -3,7 +3,7 @@
 id: va-appeals
 title: VA Benefits - Decision Reviews and Appeals
 workspace: VA - Benefits
-description: Decision review lanes (higher-level review, supplemental claim, board appeal), pending inventory, days to decision and grant, deny and remand outcomes from synthetic data.
+description: "Decision review lanes (higher-level review, supplemental claim, board appeal), pending inventory, days to decision and grant, deny and remand outcomes from synthetic data."
 generators:
   - {key: va_appeals, records: 20000}
 uploads:

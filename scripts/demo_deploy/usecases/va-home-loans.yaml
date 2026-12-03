@@ -3,7 +3,7 @@
 id: va-home-loans
 title: VA Benefits - Home Loan Guaranty
 workspace: VA - Benefits
-description: Loan guaranty volume by state and purpose, funding fees, appraisal timeliness, and default and foreclosure-avoidance outcomes from synthetic data.
+description: "Loan guaranty volume by state and purpose, funding fees, appraisal timeliness, and default and foreclosure-avoidance outcomes from synthetic data."
 generators:
   - {key: va_homeloan, records: 20000}
 uploads:

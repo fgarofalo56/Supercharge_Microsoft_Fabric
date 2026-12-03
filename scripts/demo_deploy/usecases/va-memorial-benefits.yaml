@@ -3,7 +3,7 @@
 id: va-memorial-benefits
 title: VA Memorial - Memorial Benefits
 workspace: VA - Memorial
-description: Burial allowances, memorial certificate requests and pre-need eligibility decisions with timeliness against targets from synthetic data.
+description: "Burial allowances, memorial certificate requests and pre-need eligibility decisions with timeliness against targets from synthetic data."
 generators:
   - {key: va_memorial, records: 20000}
 uploads:

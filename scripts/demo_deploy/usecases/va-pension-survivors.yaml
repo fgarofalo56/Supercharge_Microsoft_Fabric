@@ -3,7 +3,7 @@
 id: va-pension-survivors
 title: VA Benefits - Pension and Survivor Benefits
 workspace: VA - Benefits
-description: Pension and survivor compensation claims, beneficiaries by type, monthly payments and processing days from synthetic data.
+description: "Pension and survivor compensation claims, beneficiaries by type, monthly payments and processing days from synthetic data."
 generators:
   - {key: va_pension, records: 20000}
 uploads:

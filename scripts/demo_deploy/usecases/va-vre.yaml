@@ -3,7 +3,7 @@
 id: va-vre
 title: VA Benefits - Readiness and Employment
 workspace: VA - Benefits
-description: Readiness and employment applicants, entitlement determinations, rehabilitation outcomes, employed outcomes and counselor caseload from synthetic data.
+description: "Readiness and employment applicants, entitlement determinations, rehabilitation outcomes, employed outcomes and counselor caseload from synthetic data."
 generators:
   - {key: va_vre, records: 20000}
 uploads:
