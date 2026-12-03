@@ -5,8 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from generators.va import _dims
-from generators.va import vre
+from generators.va import _dims, vre
 
 CNS = "bronze_va_vre_counselors"
 APP = "bronze_va_vre_applicants"
