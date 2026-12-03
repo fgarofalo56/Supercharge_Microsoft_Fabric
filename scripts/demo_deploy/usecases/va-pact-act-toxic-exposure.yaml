@@ -1,0 +1,78 @@
+# VA Mission Showcase - PACT Act toxic exposure screening. ALL data is synthetic; exposure labels are generic.
+id: va-pact-act-toxic-exposure
+title: PACT Act Toxic Exposure Screening
+workspace: VA - Health Programs
+description: Toxic exposure screenings by facility and month, positive-screen rates by service era and exposure type, follow-up completion and presumptive-condition claim linkage. All data is synthetic.
+generators:
+  - {key: va_pact, records: 20000}
+uploads:
+  - {source: bronze_va_pact_facilities.parquet, target: Files/output/va_pact/bronze_va_pact_facilities.parquet}
+  - {source: bronze_va_pact_screenings.parquet, target: Files/output/va_pact/bronze_va_pact_screenings.parquet}
+  - {source: bronze_va_pact_claims.parquet, target: Files/output/va_pact/bronze_va_pact_claims.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/67_va_pact_screenings.py
+  silver:
+    - notebooks/silver/67_va_pact_cleansed.py
+  gold:
+    - notebooks/gold/67_va_pact_kpis.py
+gold_tables:
+  - gold_va_pact_screening_kpis
+  - gold_va_pact_exposure_by_era
+  - gold_va_pact_claim_linkage
+measures:
+  - {name: Screenings (Synthetic), table: gold_va_pact_screening_kpis, expression: "SUM(gold_va_pact_screening_kpis[screenings])", format: "#,0"}
+  - {name: Positive Screen Rate (Synthetic), table: gold_va_pact_screening_kpis, expression: "DIVIDE(SUM(gold_va_pact_screening_kpis[positive_screens]), SUM(gold_va_pact_screening_kpis[screenings]))", format: "0.0%"}
+  - {name: Follow-up Completion Rate (Synthetic), table: gold_va_pact_screening_kpis, expression: "DIVIDE(SUM(gold_va_pact_screening_kpis[followups_completed]), SUM(gold_va_pact_screening_kpis[positive_screens]))", format: "0.0%"}
+  - {name: Claims Filed After Screening (Synthetic), table: gold_va_pact_claim_linkage, expression: "SUM(gold_va_pact_claim_linkage[claims_filed])", format: "#,0"}
+  - {name: Claim Grant Rate (Synthetic), table: gold_va_pact_claim_linkage, expression: "DIVIDE(SUM(gold_va_pact_claim_linkage[claims_granted]), SUM(gold_va_pact_claim_linkage[claims_granted]) + SUM(gold_va_pact_claim_linkage[claims_denied]))", format: "0.0%"}
+  - {name: Positive Screens by Exposure (Synthetic), table: gold_va_pact_exposure_by_era, expression: "SUM(gold_va_pact_exposure_by_era[positive_screens])", format: "#,0"}
+visual:
+  category_table: gold_va_pact_screening_kpis
+  category_column: state
+  value_measure: Positive Screen Rate (Synthetic)
+  table_columns: [facility_name, state, screening_month, screenings, positive_screens, followups_completed, positive_rate_pct]
+dax_smoke: >-
+  EVALUATE ROW("Screenings", [Screenings (Synthetic)], "Positive Rate", [Positive Screen Rate (Synthetic)], "Grant Rate", [Claim Grant Rate (Synthetic)])
+agent:
+  instructions: >-
+    You answer questions about PACT Act toxic exposure screening using the gold lakehouse
+    tables: gold_va_pact_screening_kpis (per facility and month: screenings, positive_screens,
+    followups_completed, avg_followup_days, positive_rate_pct, followup_rate_pct, plus
+    facility_name, network_id, state and fiscal_year), gold_va_pact_exposure_by_era (per
+    service_era and exposure_type among positive screens: positive_screens, era_screenings,
+    positive_rate_pct, followup_rate_pct) and gold_va_pact_claim_linkage (per fiscal_year,
+    exposure_type and followup_completed: positive_screens, claims_filed, claims_granted,
+    claims_denied, claims_pending, filing_rate_pct, grant_rate_pct, avg_days_to_decision).
+    Exposure types are generic labels (burn pits / airborne hazards, herbicide, radiation,
+    Gulf War illness, contaminated water). Demo built with synthetic data. Not an official
+    U.S. Department of Veterans Affairs system and not endorsed by VA. Every figure is
+    synthetic: say so, draw no real-world conclusions, never give medical or eligibility
+    advice, prefer aggregates, and never fabricate data.
+  fewshots:
+    - question: What is the positive-screen rate for each service era?
+      query: >-
+        SELECT service_era, MAX(era_screenings) AS screenings, SUM(positive_screens) AS positive_screens,
+        SUM(positive_screens) * 100.0 / MAX(era_screenings) AS positive_rate_pct
+        FROM gold_va_pact_exposure_by_era GROUP BY service_era ORDER BY positive_rate_pct DESC
+    - question: Which exposure types drive positive screens for Post-9/11 veterans?
+      query: >-
+        SELECT exposure_type, positive_screens, positive_rate_pct, followup_rate_pct
+        FROM gold_va_pact_exposure_by_era WHERE service_era = 'Post-9/11' ORDER BY positive_screens DESC
+    - question: Which 10 facilities have the highest positive-screen rate?
+      query: >-
+        SELECT TOP 10 facility_name, state, SUM(screenings) AS screenings, SUM(positive_screens) AS positive_screens,
+        SUM(positive_screens) * 100.0 / SUM(screenings) AS positive_rate_pct
+        FROM gold_va_pact_screening_kpis GROUP BY facility_name, state HAVING SUM(screenings) >= 5
+        ORDER BY positive_rate_pct DESC
+    - question: How has the follow-up completion rate changed by fiscal year?
+      query: >-
+        SELECT fiscal_year, SUM(positive_screens) AS positive_screens, SUM(followups_completed) AS followups_completed,
+        SUM(followups_completed) * 100.0 / SUM(positive_screens) AS followup_rate_pct
+        FROM gold_va_pact_screening_kpis GROUP BY fiscal_year ORDER BY fiscal_year
+    - question: Do screened veterans who completed follow-up file and win more claims?
+      query: >-
+        SELECT followup_completed, SUM(positive_screens) AS positive_screens, SUM(claims_filed) AS claims_filed,
+        SUM(claims_filed) * 100.0 / SUM(positive_screens) AS filing_rate_pct,
+        SUM(claims_granted) * 100.0 / NULLIF(SUM(claims_granted) + SUM(claims_denied), 0) AS grant_rate_pct
+        FROM gold_va_pact_claim_linkage GROUP BY followup_completed
