@@ -22,6 +22,7 @@ CLI (from the repo root)::
 from __future__ import annotations
 
 import argparse
+import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -273,8 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     if not 1 <= args.count <= 5000:
         p.error("--count must be between 1 and 5000")
-    paths = render_pdfs(args.out_dir, args.seed, args.count)
-    print(f"Rendered {len(paths)} PDFs to {args.out_dir}")
+    base = os.path.realpath(os.getcwd())
+    out_dir = os.path.realpath(os.path.join(base, args.out_dir))
+    if not out_dir.startswith(base + os.sep):
+        p.error(f"--out-dir must stay under {base}")
+    paths = render_pdfs(out_dir, args.seed, args.count)
+    print(f"Rendered {len(paths)} PDFs to {out_dir}")
     return 0
 
 
