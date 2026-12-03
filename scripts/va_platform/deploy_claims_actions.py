@@ -243,9 +243,13 @@ def main(argv: list[str] | None = None) -> int:
             extra={"type": "SemanticModel"},
         )
         if args.apply:
+            from scripts.demo_deploy import fabric as f
             from scripts.demo_deploy import model as model_mod
 
             try:
+                # The analytics endpoint does not list freshly seeded tables until its
+                # metadata is synced; without this the first Direct Lake refresh fails.
+                f.refresh_sql_metadata(ws, endpoint["id"])
                 api.say(f"refresh: {model_mod.refresh_model(ws, model_id)}")
             except Exception as exc:  # non-fatal: tables may not be synced yet
                 api.say(
