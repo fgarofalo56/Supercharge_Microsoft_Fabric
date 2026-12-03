@@ -476,14 +476,15 @@ def _build_one(
         if axis:
             objects["axis"] = [{"properties": axis}]
     elif t in ("filled_map", "map"):
-        vtype = "filledMap" if t == "filled_map" else "map"
+        # Azure Maps: zooms to the data (the legacy Bing filledMap rendered a world
+        # view in exports) and is the current Power BI map visual. Bubbles sized by value.
+        vtype = "azureMap"
         roles = {
             "Category": [ctx.column(p["location"])],
             "Size": [ctx.measure(p["value"])],
         }
         if "tooltips" in p:
             roles["Tooltips"] = ctx.measures(p["tooltips"])
-        objects["mapControls"] = [{"properties": {"autoZoom": _lit(True)}}]
     elif t == "decomposition_tree":
         vtype = "decompositionTreeVisual"
         roles = {

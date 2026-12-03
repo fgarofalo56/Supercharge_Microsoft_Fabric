@@ -99,7 +99,7 @@ report:
 Measures are referenced by name, columns as `table.column`. Keys per type:
 `kpi_row` measures; `card` measure; `line|area|column|bar|stacked_column|ribbon|waterfall|funnel|donut|treemap`
 x, y, [legend, small_multiples, top_n]; `combo` x, columns, lines; `scatter` details, x, y,
-[size, legend]; `gauge` value, [target, min, max]; `filled_map|map` location, value, [tooltips];
+[size, legend]; `gauge` value, [target, min, max]; `filled_map|map` (Azure Maps bubbles) location, value, [tooltips];
 `decomposition_tree` analyze, explain_by; `key_influencers` target, explain_by; `table` columns,
 [data_bars, color_scale]; `matrix` rows, values, [columns, color_scale]; `slicer` field,
 [style]; `text` text, [size]. Every visual takes `grid` and optional `title`.
