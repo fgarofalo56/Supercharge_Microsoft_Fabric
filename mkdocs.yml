@@ -573,6 +573,7 @@ nav:
       - Overview: use-cases/va/index.md
       - Governance and Marketplace: use-cases/va/governance-marketplace.md
       - Executive Copilot: use-cases/va/executive-copilot.md
+      - Platform Showcase: use-cases/va/platform-showcase.md
       - Flagships:
         - AI Agents:
           - Claims Document Intelligence: use-cases/va/claims-document-intelligence.md
