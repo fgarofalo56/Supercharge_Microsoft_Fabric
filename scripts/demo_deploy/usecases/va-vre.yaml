@@ -20,17 +20,17 @@ gold_tables:
   - gold_va_vre_outcome_kpis
   - gold_va_vre_caseload
 measures:
-  - {name: Applicants, table: gold_va_vre_outcome_kpis, expression: "SUM(gold_va_vre_outcome_kpis[applicants])", format: "#,0"}
+  - {name: Total Applicants, table: gold_va_vre_outcome_kpis, expression: "SUM(gold_va_vre_outcome_kpis[applicants])", format: "#,0"}
   - {name: Entitlement Rate, table: gold_va_vre_outcome_kpis, expression: "DIVIDE(SUM(gold_va_vre_outcome_kpis[entitled]), SUM(gold_va_vre_outcome_kpis[decided]))", format: "0.0%"}
   - {name: Employed Outcomes, table: gold_va_vre_outcome_kpis, expression: "SUM(gold_va_vre_outcome_kpis[employed])", format: "#,0"}
   - {name: Open Cases, table: gold_va_vre_caseload, expression: "SUM(gold_va_vre_caseload[open_cases])", format: "#,0"}
 visual:
   category_table: gold_va_vre_outcome_kpis
   category_column: track
-  value_measure: Applicants
+  value_measure: Total Applicants
   table_columns: [track, state, application_month, applicants, decided, entitlement_rate, rehabilitated, employed]
 dax_smoke: >-
-  EVALUATE ROW("Applicants", [Applicants], "Entitlement Rate", [Entitlement Rate], "Employed", [Employed Outcomes], "Open Cases", [Open Cases])
+  EVALUATE ROW("Applicants", [Total Applicants], "Entitlement Rate", [Entitlement Rate], "Employed", [Employed Outcomes], "Open Cases", [Open Cases])
 agent:
   instructions: >-
     You answer questions about synthetic VA-style readiness and employment services using the gold

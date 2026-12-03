@@ -24,7 +24,7 @@ gold_tables:
 - gold_va_caregiver_application_kpis
 - gold_va_caregiver_stipend_kpis
 measures:
-- name: Applications
+- name: Total Applications
   table: gold_va_caregiver_application_kpis
   expression: SUM(gold_va_caregiver_application_kpis[applications])
   format: '#,0'
@@ -51,7 +51,7 @@ measures:
 visual:
   category_table: gold_va_caregiver_application_kpis
   category_column: program_tier
-  value_measure: Applications
+  value_measure: Total Applications
   table_columns:
   - facility_name
   - state
@@ -60,7 +60,7 @@ visual:
   - applications
   - approval_rate
   - avg_decision_days
-dax_smoke: EVALUATE ROW("Applications", [Applications], "Approval Rate", [Approval Rate], "Avg Decision Days", [Avg Decision Days], "Pending Applications", [Pending Applications], "Stipend Paid", [Stipend Paid], "Avg Monthly Stipend", [Avg Monthly Stipend])
+dax_smoke: EVALUATE ROW("Applications", [Total Applications], "Approval Rate", [Approval Rate], "Avg Decision Days", [Avg Decision Days], "Pending Applications", [Pending Applications], "Stipend Paid", [Stipend Paid], "Avg Monthly Stipend", [Avg Monthly Stipend])
 agent:
   instructions: 'You answer questions about synthetic VA-style caregiver support program activity using the gold lakehouse tables: gold_va_caregiver_application_kpis (facility x month x program_tier with applications, approved, denied, pending, decided, approval_rate as a 0-1 fraction and avg_decision_days) and gold_va_caregiver_stipend_kpis (facility x payment month x program_tier with payments, stipend_total in synthetic dollars and avg_stipend). Tiers are Tier 1 to Tier 3, and applications without an approval carry the tier Not Assigned. Facilities and every figure are fictional and there are no personal identifiers. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never fabricate data.'
   fewshots:

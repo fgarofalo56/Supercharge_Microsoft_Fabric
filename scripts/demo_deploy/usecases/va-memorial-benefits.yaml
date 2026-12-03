@@ -20,7 +20,7 @@ gold_tables:
   - gold_va_memorial_request_kpis
   - gold_va_memorial_timeliness
 measures:
-  - {name: Requests, table: gold_va_memorial_request_kpis, expression: "SUM(gold_va_memorial_request_kpis[requests])", format: "#,0"}
+  - {name: Total Requests, table: gold_va_memorial_request_kpis, expression: "SUM(gold_va_memorial_request_kpis[requests])", format: "#,0"}
   - {name: Approval Rate, table: gold_va_memorial_request_kpis, expression: "DIVIDE(SUM(gold_va_memorial_request_kpis[approved]), SUM(gold_va_memorial_request_kpis[decided]))", format: "0.0%"}
   - {name: Allowances Approved, table: gold_va_memorial_request_kpis, expression: "SUM(gold_va_memorial_request_kpis[total_allowance_amount])", format: "$#,0"}
   - {name: "% Within Target", table: gold_va_memorial_timeliness, expression: "DIVIDE(SUM(gold_va_memorial_timeliness[within_target_count]), SUM(gold_va_memorial_timeliness[decided]))", format: "0.0%"}
@@ -28,10 +28,10 @@ measures:
 visual:
   category_table: gold_va_memorial_request_kpis
   category_column: request_type
-  value_measure: Requests
+  value_measure: Total Requests
   table_columns: [request_type, state, request_month, requests, decided, approved, approval_rate, total_allowance_amount]
 dax_smoke: >-
-  EVALUATE ROW("Requests", [Requests], "Approval", [Approval Rate], "Within Target", [% Within Target], "Avg Days", [Avg Days to Complete])
+  EVALUATE ROW("Requests", [Total Requests], "Approval", [Approval Rate], "Within Target", [% Within Target], "Avg Days", [Avg Days to Complete])
 agent:
   instructions: >-
     You answer questions about synthetic VA-style memorial benefits using the gold lakehouse tables:
