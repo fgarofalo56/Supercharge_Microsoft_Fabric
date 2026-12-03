@@ -1,0 +1,74 @@
+# VA Mission Showcase: long-tail health use case (VA Health Access - Pharmacy and Opioid Safety). Synthetic data only.
+id: va-pharmacy-opioid-safety
+title: VA Health Access - Pharmacy and Opioid Safety
+workspace: VA - Health Access
+description: 'Prescriptions filled (mail order versus window) and opioid safety metrics at facility level: percent on high-dose opioids, naloxone co-prescribing rate and concurrent benzodiazepine rate, from synthetic aggregate counts.'
+generators:
+- key: va_pharmacy
+  records: 6120
+uploads:
+- source: bronze_va_pharmacy_facilities.parquet
+  target: Files/output/va_pharmacy/bronze_va_pharmacy_facilities.parquet
+- source: bronze_va_pharmacy_opioid_safety.parquet
+  target: Files/output/va_pharmacy/bronze_va_pharmacy_opioid_safety.parquet
+- source: bronze_va_pharmacy_fills.parquet
+  target: Files/output/va_pharmacy/bronze_va_pharmacy_fills.parquet
+notebooks:
+  bronze:
+  - notebooks/bronze/80_va_pharmacy_opioid_safety.py
+  silver:
+  - notebooks/silver/80_va_pharmacy_opioid_safety_cleansed.py
+  gold:
+  - notebooks/gold/80_va_pharmacy_opioid_safety_kpis.py
+gold_tables:
+- gold_va_pharmacy_osi_kpis
+- gold_va_pharmacy_fill_kpis
+measures:
+- name: Opioid Patients
+  table: gold_va_pharmacy_osi_kpis
+  expression: SUM(gold_va_pharmacy_osi_kpis[opioid_patients])
+  format: '#,0'
+- name: '% High-Dose'
+  table: gold_va_pharmacy_osi_kpis
+  expression: DIVIDE(SUM(gold_va_pharmacy_osi_kpis[high_dose_patients]), SUM(gold_va_pharmacy_osi_kpis[opioid_patients]))
+  format: 0.0%
+- name: Naloxone Co-Prescribing Rate
+  table: gold_va_pharmacy_osi_kpis
+  expression: DIVIDE(SUM(gold_va_pharmacy_osi_kpis[naloxone_coprescribed]), SUM(gold_va_pharmacy_osi_kpis[opioid_patients]))
+  format: 0.0%
+- name: Concurrent Benzodiazepine Rate
+  table: gold_va_pharmacy_osi_kpis
+  expression: DIVIDE(SUM(gold_va_pharmacy_osi_kpis[benzo_concurrent]), SUM(gold_va_pharmacy_osi_kpis[opioid_patients]))
+  format: 0.0%
+- name: Prescriptions Filled
+  table: gold_va_pharmacy_fill_kpis
+  expression: SUM(gold_va_pharmacy_fill_kpis[fills])
+  format: '#,0'
+- name: Mail-Order Share
+  table: gold_va_pharmacy_fill_kpis
+  expression: DIVIDE(CALCULATE(SUM(gold_va_pharmacy_fill_kpis[fills]), gold_va_pharmacy_fill_kpis[channel] = "Mail Order"), SUM(gold_va_pharmacy_fill_kpis[fills]))
+  format: 0.0%
+visual:
+  category_table: gold_va_pharmacy_fill_kpis
+  category_column: channel
+  value_measure: Prescriptions Filled
+  table_columns:
+  - facility_name
+  - state
+  - month
+  - opioid_patients
+  - pct_high_dose
+  - naloxone_coprescribing_rate
+  - benzo_concurrent_rate
+dax_smoke: EVALUATE ROW("Opioid Patients", [Opioid Patients], "% High-Dose", [% High-Dose], "Naloxone Co-Prescribing Rate", [Naloxone Co-Prescribing Rate], "Concurrent Benzodiazepine Rate", [Concurrent Benzodiazepine Rate], "Prescriptions Filled", [Prescriptions Filled], "Mail-Order Share", [Mail-Order Share])
+agent:
+  instructions: 'You answer questions about synthetic VA-style pharmacy fills and opioid safety using the gold lakehouse tables: gold_va_pharmacy_osi_kpis (facility x month with opioid_patients, high_dose_patients, naloxone_coprescribed, benzo_concurrent and the 0-1 fractions pct_high_dose, naloxone_coprescribing_rate, benzo_concurrent_rate) and gold_va_pharmacy_fill_kpis (facility x month x channel, Mail Order or Window, with fills, days_supply_total, opioid_fills, avg_days_supply and opioid_fill_share). All figures are facility-level aggregates; there are no prescriber or patient rows, and you must not attempt to identify individuals. Facilities are fictional. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never fabricate data.'
+  fewshots:
+  - question: Which 10 facilities have the highest share of patients on high-dose opioids?
+    query: SELECT TOP 10 facility_name, state, SUM(high_dose_patients) * 1.0 / SUM(opioid_patients) AS pct_high_dose FROM gold_va_pharmacy_osi_kpis GROUP BY facility_name, state HAVING SUM(opioid_patients) >= 500 ORDER BY pct_high_dose DESC
+  - question: How has naloxone co-prescribing changed by month?
+    query: SELECT month, SUM(naloxone_coprescribed) * 1.0 / SUM(opioid_patients) AS naloxone_coprescribing_rate FROM gold_va_pharmacy_osi_kpis GROUP BY month ORDER BY month
+  - question: What is the mail-order share of prescriptions by month?
+    query: SELECT month, SUM(CASE WHEN channel = 'Mail Order' THEN fills ELSE 0 END) * 1.0 / SUM(fills) AS mail_order_share FROM gold_va_pharmacy_fill_kpis GROUP BY month ORDER BY month
+  - question: Which networks have the highest concurrent benzodiazepine rate?
+    query: SELECT network_id, SUM(benzo_concurrent) * 1.0 / SUM(opioid_patients) AS benzo_concurrent_rate FROM gold_va_pharmacy_osi_kpis GROUP BY network_id ORDER BY benzo_concurrent_rate DESC
