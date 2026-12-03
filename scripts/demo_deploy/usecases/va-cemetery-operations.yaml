@@ -23,17 +23,17 @@ gold_tables:
   - gold_va_cemetery_grounds_scorecard
   - gold_va_cemetery_capacity
 measures:
-  - {name: Interments, table: gold_va_cemetery_interment_kpis, expression: "SUM(gold_va_cemetery_interment_kpis[interments])", format: "#,0"}
+  - {name: Total Interments, table: gold_va_cemetery_interment_kpis, expression: "SUM(gold_va_cemetery_interment_kpis[interments])", format: "#,0"}
   - {name: Avg Scheduling Lead Days, table: gold_va_cemetery_interment_kpis, expression: "DIVIDE(SUM(gold_va_cemetery_interment_kpis[sum_lead_days]), SUM(gold_va_cemetery_interment_kpis[interments]))", format: "0.0"}
   - {name: "% Markers Set Within 60 Days", table: gold_va_cemetery_marker_timeliness, expression: "DIVIDE(SUM(gold_va_cemetery_marker_timeliness[set_within_60]), SUM(gold_va_cemetery_marker_timeliness[orders_set]))", format: "0.0%"}
   - {name: Avg Grounds Score, table: gold_va_cemetery_grounds_scorecard, expression: "AVERAGE(gold_va_cemetery_grounds_scorecard[overall_score])", format: "0.0"}
 visual:
   category_table: gold_va_cemetery_interment_kpis
   category_column: interment_type
-  value_measure: Interments
+  value_measure: Total Interments
   table_columns: [interment_type, interments, avg_lead_days, cemetery_name, state]
 dax_smoke: >-
-  EVALUATE ROW("Interments", [Interments], "Avg Lead Days", [Avg Scheduling Lead Days], "Markers Within 60", [% Markers Set Within 60 Days], "Grounds Score", [Avg Grounds Score])
+  EVALUATE ROW("Interments", [Total Interments], "Avg Lead Days", [Avg Scheduling Lead Days], "Markers Within 60", [% Markers Set Within 60 Days], "Grounds Score", [Avg Grounds Score])
 agent:
   instructions: >-
     Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs

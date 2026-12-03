@@ -22,17 +22,17 @@ gold_tables:
   - gold_va_ccare_eligibility_mix
   - gold_va_ccare_provider_timeliness
 measures:
-  - {name: Referrals, table: gold_va_ccare_referral_kpis, expression: "SUM(gold_va_ccare_referral_kpis[referrals])", format: "#,0"}
+  - {name: Total Referrals, table: gold_va_ccare_referral_kpis, expression: "SUM(gold_va_ccare_referral_kpis[referrals])", format: "#,0"}
   - {name: Avg Days Referral to Appt, table: gold_va_ccare_referral_kpis, expression: "DIVIDE(SUM(gold_va_ccare_referral_kpis[total_days_referral_to_appt]), SUM(gold_va_ccare_referral_kpis[referrals]))", format: "0.0"}
   - {name: Cost per Episode, table: gold_va_ccare_referral_kpis, expression: "DIVIDE(SUM(gold_va_ccare_referral_kpis[total_episode_cost]), SUM(gold_va_ccare_referral_kpis[referrals]))", format: "$#,0"}
   - {name: "% Paid Within 30 Days", table: gold_va_ccare_referral_kpis, expression: "DIVIDE(SUM(gold_va_ccare_referral_kpis[paid_within_30_count]), SUM(gold_va_ccare_referral_kpis[claims_paid]))", format: "0.0%"}
 visual:
   category_table: gold_va_ccare_referral_kpis
   category_column: service_line
-  value_measure: Referrals
+  value_measure: Total Referrals
   table_columns: [facility_name, state, referral_month, service_line, referrals, avg_days_referral_to_appt, cost_per_episode, pct_paid_within_30]
 dax_smoke: >-
-  EVALUATE ROW("Referrals", [Referrals], "Avg Days", [Avg Days Referral to Appt], "Cost per Episode", [Cost per Episode], "Paid Within 30", [% Paid Within 30 Days])
+  EVALUATE ROW("Referrals", [Total Referrals], "Avg Days", [Avg Days Referral to Appt], "Cost per Episode", [Cost per Episode], "Paid Within 30", [% Paid Within 30 Days])
 agent:
   instructions: >-
     You answer questions about synthetic VA-style community care using the gold lakehouse tables:
