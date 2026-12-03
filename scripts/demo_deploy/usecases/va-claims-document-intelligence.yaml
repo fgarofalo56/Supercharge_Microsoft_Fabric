@@ -11,6 +11,7 @@ uploads:
   - {source: bronze_va_claimsdi_extracted.parquet, target: Files/output/va_claimsdi/bronze_va_claimsdi_extracted.parquet}
 notebooks:
   bronze:
+    - notebooks/bronze/62_va_claimsdi_extract.py
     - notebooks/bronze/62_va_claimsdi.py
   silver:
     - notebooks/silver/62_va_claimsdi_cleansed.py
