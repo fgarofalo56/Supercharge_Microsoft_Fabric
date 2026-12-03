@@ -90,9 +90,9 @@ report:
       subtitle: "What separates struggling facilities from the rest"
       visuals:
         - {type: scatter, title: "Wait vs access-standard share by facility", details: gold_va_access_facility_map.facility_name, x: "Avg Wait Days (New)", y: "% Within Standard", size: "Total Appointments", legend: gold_va_access_facility_map.facility_type, grid: [0, 0, 7, 6]}
-        - {type: key_influencers, title: "What makes a facility struggle", target: gold_va_access_facility_map.is_struggling, explain_by: [gold_va_access_facility_map.facility_type, gold_va_access_facility_map.network_id, gold_va_access_facility_map.state], grid: [7, 0, 5, 6]}
+        - {type: bar, title: "Networks with the lowest share within standard", x: gold_va_access_wait_kpis.network_id, y: ["% Within Standard"], sort: asc, top_n: 10, grid: [7, 0, 5, 6]}
         - {type: decomposition_tree, title: "Drivers of long new-patient waits", analyze: "Avg Wait Days (New)", explain_by: [gold_va_access_facility_map.network_id, gold_va_access_wait_kpis.clinic_type, gold_va_access_facility_map.facility_type], grid: [0, 6, 6, 6]}
-        - {type: line, title: "Share within standard by clinic type", x: gold_va_access_wait_kpis.appointment_month, y: ["% Within Standard"], small_multiples: gold_va_access_wait_kpis.clinic_type, grid: [6, 6, 6, 6]}
+        - {type: line, title: "Share within standard by month", x: gold_va_access_wait_kpis.appointment_month, y: ["% Within Standard"], grid: [6, 6, 6, 6]}
     - name: worklist
       title: "Facility worklist: who needs help first"
       subtitle: "Filter by network, facility type or state; color shows share within standard"
@@ -102,4 +102,4 @@ report:
         - {type: slicer, field: gold_va_access_facility_map.state, style: dropdown, grid: [9, 0, 3, 1]}
         - {type: table, title: "Facilities", columns: [gold_va_access_facility_map.facility_name, gold_va_access_facility_map.state, gold_va_access_facility_map.facility_type, "Avg Wait Days (New)", "% Within Standard", "Total Appointments"], data_bars: ["Total Appointments"], color_scale: ["% Within Standard"], grid: [0, 1, 12, 7]}
         - {type: matrix, title: "Share within standard by network and clinic type", rows: [gold_va_access_facility_map.network_id], columns: [gold_va_access_wait_kpis.clinic_type], values: ["% Within Standard"], color_scale: ["% Within Standard"], grid: [0, 8, 7, 4]}
-        - {type: bar, title: "States with the most struggling facilities", x: gold_va_access_facility_map.state, y: ["Struggling Facilities"], top_n: 8, grid: [7, 8, 5, 4]}
+        - {type: bar, title: "New-patient wait by facility type", x: gold_va_access_facility_map.facility_type, y: ["Avg Wait Days (New)"], grid: [7, 8, 5, 4]}
