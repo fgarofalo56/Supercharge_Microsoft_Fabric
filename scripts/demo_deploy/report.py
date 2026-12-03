@@ -137,6 +137,17 @@ def _visual(
     return out
 
 
+def title_size(text: str, width: int) -> float:
+    """Largest header font (18pt down to 12pt) that keeps ``text`` on one line.
+
+    Bold Segoe at N pt averages about 0.67*N px per character (measured on a live render).
+    """
+    for size in (18, 16, 14, 13, 12):
+        if len(text) * size * 0.67 <= width:
+            return size
+    return 12
+
+
 def _textbox(
     name: str,
     pos: tuple[int, int, int, int],
@@ -553,7 +564,7 @@ def _page_files(ctx: _Ctx, page: PageSpec, all_pages: list[PageSpec]) -> dict[st
             "hdr_title",
             (MARGIN, 10, title_w, 46),
             page.title,
-            size=18,
+            size=title_size(page.title, title_w),
             color=st["title"],
             bold=True,
         ),

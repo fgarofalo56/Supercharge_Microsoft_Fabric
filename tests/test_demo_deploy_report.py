@@ -305,3 +305,11 @@ def test_bound_to_model_id() -> None:
 def test_definition_parts_are_base64() -> None:
     parts = report.report_definition(_files())["parts"]
     assert any(p["path"] == "definition.pbir" for p in parts)
+
+
+def test_title_size_shrinks_long_titles_to_one_line() -> None:
+    assert report.title_size("Short title", 690) == 18
+    long_title = "Ravenhaven is both the slowest center and the one with the highest backlog share"
+    size = report.title_size(long_title, 690)
+    assert size < 18
+    assert len(long_title) * size * 0.67 <= 690 or size == 12
