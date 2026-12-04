@@ -11,13 +11,27 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Operations_%26_DevOps-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-September_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-Public_Preview-orange?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-09-07` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
+
+---
+
+
+## 🏷️ Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability.
+
+| Capability | Availability | Official source | Verified | Restrictions |
+|------------|--------------|-----------------|----------|--------------|
+| Approval activity in Data Factory pipelines | **Public preview** | [Approval activity](https://learn.microsoft.com/fabric/data-factory/approval-activity) | 2026-12-04 | Approvers are notified through Outlook or Teams; behavior and limits can change before GA. Commercial documentation does not establish GCC or FedRAMP availability |
+
+> 🧪 **Hands-on walkthrough:** [Pipelines, orchestration and gateways](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md)
 
 ---
 
@@ -112,6 +126,8 @@ Combine with **If Condition** (branch on approval results), **Switch** (route on
 ---
 
 ## 🔗 Related Documents
+
+- [Data Factory Pipeline Orchestration](data-factory-pipeline-orchestration.md) -- other pipeline orchestration capabilities
 
 - [Deployment Pipelines](deployment-pipelines.md) — Stage-based promotion (complementary governance layer)
 - [Data Activator](data-activator.md) — Rule-based automated actions (the no-human counterpart)

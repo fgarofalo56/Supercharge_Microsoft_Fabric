@@ -11,13 +11,37 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Database-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-GA_(some_features_Preview)-green?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
+
+---
+
+
+## 🏷️ Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability.
+
+| Capability | Availability | Official source | Verified | Restrictions |
+|------------|--------------|-----------------|----------|--------------|
+| SQL database in Fabric (core) | **GA** | [Overview](https://learn.microsoft.com/fabric/database/sql/overview) | 2026-12-04 | Workspace-level private links are preview |
+| Built-in mirroring to OneLake | **GA** | [Mirroring overview](https://learn.microsoft.com/fabric/database/sql/mirroring-overview) | 2026-12-04 | Automatically configured |
+| Migration Assistant | **GA** | [Migration Assistant](https://learn.microsoft.com/fabric/database/sql/migration-assistant) | 2026-12-04 | Validate the DACPAC before provisioning |
+| Vector indexes | **GA** | [CREATE VECTOR INDEX](https://learn.microsoft.com/sql/t-sql/statements/create-vector-index-transact-sql?view=fabric-sqldb) | 2026-12-04 | Syntax only linked here; use the official article for statements |
+| Change event streaming | **Public preview** | [Change event streaming](https://learn.microsoft.com/sql/relational-databases/track-changes/change-event-streaming/overview?view=fabric-sqldb) | 2026-12-04 | Publishes CloudEvents to Eventstream or Event Hubs |
+| Data virtualization (T-SQL over OneLake files) | **Public preview** | [Data virtualization (preview)](https://learn.microsoft.com/fabric/database/sql/data-virtualization) | 2026-12-04 | Reads Parquet and CSV (JSON indirectly) from a Fabric Lakehouse, read-only, Entra passthrough with READ access |
+| Maximum vCores, agent skills and workspace-level private links | **Public preview** | [Release notes](https://learn.microsoft.com/fabric/fundamentals/whats-new) | 2026-12-04 | Three preview entries; private links are workspace-level only |
+| Auditing | **GA** | [Auditing](https://learn.microsoft.com/fabric/database/sql/auditing) | 2026-12-04 | Logs land in OneLake (`sqldbauditlogs`); no extra charge currently |
+| Database Hub visibility | **Inventory only** | [Database Hub](database-hub.md) | 2026-12-04 | SQL database in Fabric is on the Estate page but not yet on the Performance page |
+
+Commercial documentation does not establish GCC or FedRAMP availability.
+
+> 🧪 **Hands-on walkthrough:** [Operational databases and Database Hub](../tutorials/capability-refresh/data-movement/07-operational-databases-hub/README.md)
 
 ---
 
@@ -371,100 +395,34 @@ FROM [sqldb-casino-operations].[dbo].[players];
 
 ---
 
-## 🔄 Data Virtualization
+## 🔄 Data Virtualization (Public Preview)
 
-Data virtualization in Fabric SQL Database enables cross-database queries to Lakehouse and Warehouse items in the same workspace using standard three-part naming syntax. This eliminates the need for data duplication or ETL pipelines when operational queries need to join transactional data with analytical data.
+Data virtualization in SQL database in Fabric lets T-SQL query **files in OneLake** (Parquet and CSV; JSON indirectly through CSV plus `JSON_VALUE` and `OPENJSON`) and join them with local relational data, read-only, without copying the data. Stage: **public preview** ([official article](https://learn.microsoft.com/fabric/database/sql/data-virtualization)).
 
-### Virtualization Architecture
+> **Correction.** An earlier revision of this page described data virtualization as three-part-name cross-database queries to Lakehouse and Warehouse items. That is a different capability and is not what the official data virtualization article describes. The documented feature uses `OPENROWSET (BULK)`, `CREATE EXTERNAL DATA SOURCE`, `CREATE EXTERNAL FILE FORMAT` and `CREATE EXTERNAL TABLE`.
 
-```mermaid
-flowchart TB
-    subgraph SQLDb["🗄️ Fabric SQL Database"]
-        Q["T-SQL Query<br/>Three-Part Naming"]
-    end
+**Supported:** `CREATE DATABASE SCOPED CREDENTIAL`, `CREATE EXTERNAL DATA SOURCE`, `CREATE EXTERNAL FILE FORMAT`, `CREATE EXTERNAL TABLE`, `OPENROWSET (BULK)`, and the `filename()`, `filepath()` and `sp_describe_first_result_set` helpers. Only Fabric Lakehouse is natively supported as a source; OneLake shortcuts extend reach to other stores.
 
-    subgraph Sources["💾 Virtualized Sources"]
-        LH["🏠 Lakehouse<br/>lh_gold.dbo.gold_slot_performance"]
-        WH["🏢 Warehouse<br/>wh_analytics.dbo.player_lifetime_value"]
-        SQL2["🗄️ Other SQL DB<br/>sqldb-compliance.dbo.ctr_filings"]
-    end
+**Security:** Microsoft Entra ID passthrough. The caller needs READ access to the file or folder in OneLake (and permission on the Lakehouse).
 
-    subgraph Results["📊 Query Results"]
-        RES["Unified Result Set<br/>Joined Across Sources"]
-    end
-
-    Q --> LH
-    Q --> WH
-    Q --> SQL2
-    LH --> RES
-    WH --> RES
-    SQL2 --> RES
-
-    style SQLDb fill:#6C3483,stroke:#4A235A,color:#fff
-    style Sources fill:#2471A3,stroke:#1A5276,color:#fff
-    style Results fill:#27AE60,stroke:#1E8449,color:#fff
-```
-
-### Cross-Database Query Examples
+Example from the official article (find the ABFS path under the Lakehouse folder **Properties**):
 
 ```sql
--- Join local players table with Lakehouse gold analytics
-SELECT 
-    p.player_id,
-    p.first_name,
-    p.last_name,
-    p.loyalty_tier,
-    g.total_coin_in,
-    g.total_coin_out,
-    g.avg_hold_pct
-FROM dbo.players p
-INNER JOIN [lh_gold].[dbo].[gold_player_summary] g
-    ON p.player_id = g.player_id
-WHERE p.loyalty_tier = 'Platinum'
-ORDER BY g.total_coin_in DESC;
-
--- Cross-join with Warehouse for compliance enrichment
-SELECT
-    p.player_id,
-    p.loyalty_card_no,
-    c.filing_type,
-    c.filing_date,
-    c.transaction_amount
-FROM dbo.players p
-INNER JOIN [wh_compliance].[dbo].[ctr_filings] c
-    ON p.player_id = c.player_id
-WHERE c.filing_date >= DATEADD(DAY, -30, GETDATE())
-ORDER BY c.filing_date DESC;
+SELECT TOP 100 *
+FROM OPENROWSET(
+    BULK 'abfss://<workspace ID>@<tenant>.dfs.fabric.microsoft.com/<lakehouse ID>/Files/Contoso/customer.parquet',
+    FORMAT = 'parquet'
+) AS customer_dataset;
 ```
-
-### Virtualization Considerations
-
-| Consideration | Details |
-|--------------|---------|
-| **Performance** | Cross-database queries may be slower than local queries due to network hops |
-| **Permissions** | User must have read access to both the SQL Database and the target Lakehouse/Warehouse |
-| **Scope** | Limited to items in the same Fabric workspace |
-| **Write Support** | Virtualized queries are read-only; writes go only to the local SQL Database |
-| **Functions** | Not all T-SQL functions are supported across virtualized sources |
-
-> 💡 **Tip**: For frequently joined datasets, consider creating a view in the SQL Database that encapsulates the cross-database join. This simplifies application code and centralizes the join logic.
 
 ```sql
--- Create a view encapsulating the cross-database join
-CREATE VIEW dbo.vw_player_analytics AS
-SELECT 
-    p.player_id,
-    p.first_name,
-    p.last_name,
-    p.loyalty_tier,
-    g.total_coin_in,
-    g.total_coin_out,
-    g.avg_hold_pct,
-    g.last_gaming_date
-FROM dbo.players p
-INNER JOIN [lh_gold].[dbo].[gold_player_summary] g
-    ON p.player_id = g.player_id;
+CREATE EXTERNAL DATA SOURCE [Cold_Lake]
+WITH ( LOCATION = 'abfss://<workspace ID>@<tenant>.dfs.fabric.microsoft.com/<lakehouse ID>/Files/');
 ```
+
+**Limitations:** CSV external tables must be queried with schema-qualified names (for example `dbo.Customer_CSV`); `BULK INSERT` works only together with `OPENROWSET (BULK)`.
+
+Any three-part-name cross-database querying of Lakehouse or Warehouse items is a separate pattern that the data virtualization article does not cover; verify it separately before relying on it.
 
 ---
 

@@ -11,18 +11,47 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Factory-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-GA_(some_features_Preview)-green?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+
+## 🏷️ Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability. Official sources were checked on 2026-12-04; rows whose article was not re-fetched in this pass say so.
+
+| Capability | Availability | Official source | Restrictions |
+|------------|--------------|-----------------|--------------|
+| Dataflow Gen2 core (Power Query authoring, destinations, staging) | **GA** | [Dataflow Gen2 overview](https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-overview) | Fabric capacity required |
+| CI/CD and Git support by default; **Save As** conversion | **GA** | [Dataflow Gen2 overview](https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-overview) | Since April 2026 new items are always created with CI/CD and Git support; classic creation was removed; existing classic items keep working; Save As converts them |
+| Partitioned compute | **Public preview** | [Partitioned compute](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-partitioned-compute) | Release-tracker stage |
+| New destinations (Snowflake, Excel and others) | **GA** | [Data destinations](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-data-destinations-excel-advanced) | September 2026 release notes list these as GA; this supersedes the "Preview" labels under the FabCon section below. Snowflake is third-party |
+| Optimized Lakehouse copy / staged data options | **GA** | [Staged data options](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-staged-data-options) | Release-tracker stage |
+| My queries | **GA** | [My and shared queries](https://aka.ms/DFGen2MySharedQueries) | aka.ms redirect from the tracker; target not independently fetched |
+| Shared queries | **Public preview** | [My and shared queries](https://aka.ms/DFGen2MySharedQueries) | aka.ms redirect from the tracker |
+| Diagnostics download | **GA** | [Monitor Dataflow Gen2](https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-monitor) | Release-tracker stage |
+| Monitoring hub details | **Public preview** | [Monitor Dataflow Gen2](https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-monitor) | Release-tracker stage |
+| Destination expressions and schema options | **Public preview** | [Dynamic expression editor for destinations](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-dynamic-expression-editor-data-destinations) | Two preview entries |
+| Public API with parameters | **Public preview** | [Dataflow Gen2 public APIs](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-public-apis) | Dataflows with CI/CD support only; use the documented API only |
+| Authoring enhancements (seven preview entries) | **Public preview** | [What's new](https://learn.microsoft.com/fabric/fundamentals/whats-new) | UI only; see the release notes preview table for the seven entries |
+
+Commercial documentation does not establish GCC, GCC High or FedRAMP availability. The AI prompt column and MDF transforms have their own pages: [AI Prompt Transform](dataflow-gen2-ai-prompt-transform.md) (Preview) and [Migration and Upgrade](dataflow-gen2-migration-and-upgrade.md).
+
+> 🧪 **Hands-on walkthrough:** [Dataflow Gen2 authoring](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md)
+
+> **Corrections in this revision.** "No Git integration" is removed (Dataflow Gen2 with CI/CD supports Git, and new items are CI/CD by default). The FabCon destination table below carried Preview labels that the September 2026 release notes supersede. The unverified "15-minute minimum refresh interval" and Copy job "5 min" comparisons were removed.
+
+---
 
 ## 🎯 Overview
 
@@ -751,8 +780,7 @@ With staging enabled, Dataflow Gen2 first loads data into a temporary Lakehouse 
 | **Memory Limit (No Staging)** | ~1 GB in-memory processing without staging | Enable staging lakehouse for large datasets |
 | **No Streaming** | Batch execution only; no real-time/streaming | Use Eventstream or Real-Time Intelligence for streaming |
 | **Limited Error Handling** | No try/catch or per-row error routing | Handle errors in downstream notebooks |
-| **Schedule Minimum** | 15-minute minimum refresh interval | Use Copy Job (5 min) or Eventstream (real-time) for lower latency |
-| **No Git Integration** | Dataflow Gen2 definitions are not yet supported in Fabric Git integration | Export M queries to `.pq` files for version control manually |
+| **Latency** | Batch refresh, not streaming | Use Eventstream or Real-Time Intelligence when you need streaming latency |
 | **Parameter Types** | Limited parameter types (text, number, date, boolean) | Use text parameters with `Text.From` / `Number.From` conversion |
 | **Cross-Workspace** | Cannot write to destinations in a different workspace | Create dataflow in the target workspace, read from source via shortcut |
 
@@ -788,16 +816,18 @@ With staging enabled, Dataflow Gen2 first loads data into a temporary Lakehouse 
 
 ## 🆕 FabCon 2026 Announcements
 
+> **Verification note (2026-12-04).** Only the destinations table in this section was re-checked against the release notes. The failure-notification and "now GA" step lists below were not independently re-verified in this pass; confirm them on Microsoft Learn before relying on them.
+
 The following enhancements were announced at **FabCon Atlanta, March 2026**, expanding Dataflow Gen2 capabilities for multi-platform strategies and production reliability.
 
-### New Destinations (Preview)
+### New Destinations (GA per the September 2026 release notes)
 
 Dataflow Gen2 now supports additional output destinations, enabling broader data distribution patterns:
 
 | Destination | Status | Description |
 |-------------|--------|-------------|
-| **Snowflake** | ![Preview](https://img.shields.io/badge/Preview-blue) | Write Dataflow Gen2 outputs directly to Snowflake tables for multi-platform analytics strategies |
-| **Excel** | ![Preview](https://img.shields.io/badge/Preview-blue) | Write to Excel files (.xlsx) in OneLake or SharePoint for business user consumption |
+| **Snowflake** | ![GA](https://img.shields.io/badge/GA-green) | Write Dataflow Gen2 outputs directly to Snowflake tables for multi-platform analytics strategies |
+| **Excel** | ![GA](https://img.shields.io/badge/GA-green) | Write to Excel files (.xlsx) in OneLake or SharePoint for business user consumption |
 | **ADLS Gen2** | ![GA](https://img.shields.io/badge/GA-green) | Write directly to Azure Data Lake Storage Gen2 containers (Parquet, CSV, or Delta) |
 | **Lakehouse Files** | ![GA](https://img.shields.io/badge/GA-green) | Write to the Lakehouse **Files** area (not just managed Tables), enabling unstructured/semi-structured output |
 
