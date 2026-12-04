@@ -21,8 +21,11 @@ import json
 import os
 import re
 import sys
-from collections.abc import Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 REQUIRED_ENV = (
     "FABRIC_TENANT_ID",

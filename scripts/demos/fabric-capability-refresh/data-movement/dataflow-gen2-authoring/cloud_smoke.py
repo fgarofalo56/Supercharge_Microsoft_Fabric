@@ -122,11 +122,11 @@ def call(method: str, path: str, token: str) -> tuple[int, dict[str, Any]]:
         raise ValueError("only /v1/ Fabric API paths are allowed")
     url = API_ROOT + path
     for attempt in range(1, MAX_RETRIES + 1):
-        req = urllib.request.Request(url, method=method, headers={"Authorization": f"Bearer {token}"})  # noqa: S310
+        req = urllib.request.Request(url, method=method, headers={"Authorization": f"Bearer {token}"})
         if method == "POST":
             req.add_header("Content-Length", "0")
         try:
-            with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:  # noqa: S310
+            with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
                 raw = resp.read().decode("utf-8") or "{}"
                 return resp.status, json.loads(raw)
         except urllib.error.HTTPError as exc:
