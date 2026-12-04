@@ -4,7 +4,9 @@
 
 ## Active
 
-_none_
+| PRP | Priority | Progress | Items | Models | Review |
+|---|---|---|---|---|---|
+| [fabric-capability-refresh](active/fabric-capability-refresh.md) | P1 | 0/10 (0%) | todo 10 | opus / sonnet | none |
 
 ## Backlog
 
