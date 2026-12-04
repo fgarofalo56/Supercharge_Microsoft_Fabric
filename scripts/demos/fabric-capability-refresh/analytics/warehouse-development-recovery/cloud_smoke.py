@@ -1,0 +1,236 @@
+"""Cloud smoke test for the warehouse-development-recovery demo. NOT EXECUTED IN FABRIC (as of 2026-12-04).
+
+Default mode is a dry run: it prints the operations and portal steps it would
+perform and makes no network call. ``--execute`` additionally requires
+``--scope-file`` naming the approved workspace, capacity and budget. Only REST
+endpoints documented on Microsoft Learn are used, and every one cites its page.
+Anything without a verified endpoint is printed as a portal step instead.
+
+Usage, from the repository root:
+
+    python scripts/demos/fabric-capability-refresh/analytics/warehouse-development-recovery/cloud_smoke.py
+    python scripts/demos/fabric-capability-refresh/analytics/warehouse-development-recovery/cloud_smoke.py --execute --scope-file <path-to-scope.json>
+
+This file never deletes anything. Created resource ids are written to the state
+file so cleanup can target exactly those ids in the portal.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+GROUP = "warehouse-development-recovery"
+FABRIC_SCOPE = "https://api.fabric.microsoft.com/.default"
+PBI_SCOPE = "https://analysis.windows.net/powerbi/api/.default"
+ALLOWED_HOSTS = {"api.fabric.microsoft.com", "api.powerbi.com"}
+MAX_RETRIES = 3
+HTTP_TIMEOUT_SECONDS = 60
+REQUIRED_SCOPE_KEYS = (
+    "workspace_id",
+    "capacity_name",
+    "budget_usd",
+    "approved_by",
+    "warehouse_display_name",
+)
+
+
+@dataclass
+class Operation:
+    """One REST call the smoke test would make."""
+
+    name: str
+    method: str
+    url: str
+    scope: str
+    doc: str
+    body: dict[str, Any] | None = None
+    poll: str | None = None  # "fabric_lro", "pbi_refresh" or None
+    record_id: bool = False
+    note: str = ""
+
+
+@dataclass
+class Plan:
+    """Operations plus the portal-only steps for this group."""
+
+    operations: list[Operation] = field(default_factory=list)
+    portal_steps: list[str] = field(default_factory=list)
+
+
+def build_plan(scope: dict[str, Any]) -> Plan:
+    """Build the plan from scope values (placeholders are used for a dry run)."""
+    ws = str(scope.get("workspace_id", "<workspace-id>"))
+    plan = Plan()
+    name = str(scope.get("warehouse_display_name", "<warehouse-display-name>"))
+    plan.operations.append(Operation(
+        name="create the demo warehouse (long-running)",
+        method="POST",
+        url=f"https://api.fabric.microsoft.com/v1/workspaces/{ws}/warehouses",
+        scope=FABRIC_SCOPE,
+        # https://learn.microsoft.com/rest/api/fabric/warehouse/items/create-warehouse
+        doc="https://learn.microsoft.com/rest/api/fabric/warehouse/items/create-warehouse",
+        body={"displayName": name, "description": "capability-refresh demo 06 (synthetic data)"},
+        poll="fabric_lro",
+        record_id=True,
+        note="requires Contributor; the workspace must be on a supported Fabric capacity",
+    ))
+    plan.portal_steps = [
+        "Run the T-SQL in the README (CREATE TABLE, time travel, CLONE OF) in the warehouse query editor.",
+        "Create a user-defined restore point: Warehouse Settings > Restore points > Add a restore point.",
+        "Restore in place as Workspace Admin from that restore point; resubmit on Error 5064.",
+        "Create a warehouse snapshot: ribbon Management > New warehouse snapshot.",
+        "Drop-and-recover: delete only the demo warehouse id recorded in the state file, then Restore from Recycle bin.",
+        "Preview items (retention config, ALTER COLUMN, AI functions, regex, Bulk Copy API, CI/CD, MCP): only on an approved preview tenant.",
+    ]
+    return plan
+
+
+def validate_scope(scope: dict[str, Any]) -> list[str]:
+    """Return problems with an approved-scope object (no network)."""
+    problems = []
+    for key in REQUIRED_SCOPE_KEYS:
+        value = scope.get(key)
+        if value in (None, "") or (isinstance(value, str) and "<" in value):
+            problems.append(f"scope is missing or has a placeholder for '{key}'")
+    budget = scope.get("budget_usd")
+    if isinstance(budget, bool) or not isinstance(budget, (int, float)) or budget <= 0:
+        problems.append("scope 'budget_usd' must be a positive number")
+    return problems
+
+
+def print_plan(plan: Plan, executing: bool) -> None:
+    """Print the plan in a form a reviewer can approve."""
+    mode = "EXECUTE" if executing else "DRY RUN (no network calls)"
+    print(f"== {GROUP} cloud smoke: {mode} ==")
+    print("Status: not executed in Fabric (as of 2026-12-04).")
+    for index, op in enumerate(plan.operations, start=1):
+        print(f"[{index}] {op.name}: {op.method} {op.url}")
+        print(f"    doc: {op.doc}")
+        if op.body is not None:
+            print(f"    body: {json.dumps(op.body, sort_keys=True)}")
+        if op.note:
+            print(f"    note: {op.note}")
+    if not plan.operations:
+        print("(no REST operations: every step for this group is a portal step)")
+    print("Portal steps (no verified REST endpoint, or UI-only):")
+    for step in plan.portal_steps:
+        print(f"  - {step}")
+
+
+def _request(op: Operation, token: str, url: str, method: str) -> tuple[int, dict[str, str], Any]:
+    """Send one HTTPS request with bounded retries on 429 and 5xx."""
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
+        raise ValueError(f"refusing to call non-allow-listed URL: {url}")
+    data = json.dumps(op.body).encode("utf-8") if op.body is not None and method == "POST" else None
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    last_error = "no attempt made"
+    for _ in range(MAX_RETRIES):
+        request = urllib.request.Request(url, data=data, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as response:
+                raw = response.read().decode("utf-8")
+                return response.status, dict(response.headers), json.loads(raw) if raw else {}
+        except urllib.error.HTTPError as exc:
+            last_error = f"HTTP {exc.code}"
+            if exc.code == 429 or exc.code >= 500:
+                wait = min(int(exc.headers.get("Retry-After", "5") or 5), 60)
+                time.sleep(wait)
+                continue
+            raise
+    raise RuntimeError(f"gave up after {MAX_RETRIES} attempts ({last_error}) for {op.name}")
+
+
+def _poll(op: Operation, token: str, location: str, polls: int, seconds: int) -> str:
+    """Poll a long-running operation a bounded number of times."""
+    for _ in range(polls):
+        time.sleep(seconds)
+        _, _, body = _request(op, token, location, "GET")
+        status = str(body.get("status", "")).lower()
+        if op.poll == "fabric_lro" and status in {"succeeded", "failed"}:
+            return status
+        if op.poll == "pbi_refresh" and status in {"completed", "failed", "cancelled", "disabled"}:
+            return status
+    return "timed-out"
+
+
+def execute(plan: Plan, scope: dict[str, Any], polls: int, seconds: int, state_file: Path) -> int:
+    """Run the plan. Imports azure-identity lazily so import stays side-effect free."""
+    from azure.identity import DefaultAzureCredential  # lazy: no auth on import
+
+    credential = DefaultAzureCredential()
+    created: list[dict[str, str]] = []
+    for op in plan.operations:
+        token = credential.get_token(op.scope).token
+        print(f"-> {op.name}")
+        status, headers, body = _request(op, token, op.url, op.method)
+        print(f"   HTTP {status}")
+        if op.record_id and isinstance(body, dict) and body.get("id"):
+            created.append({"operation": op.name, "id": str(body["id"])})
+        location = headers.get("Location") or headers.get("location")
+        if op.poll and location and status == 202:
+            outcome = _poll(op, token, location, polls, seconds)
+            print(f"   poll outcome: {outcome}")
+            if outcome != "succeeded" and outcome != "completed":
+                print("   stopping: operation did not complete; inspect in the portal")
+                state_file.write_text(json.dumps(created, indent=2), encoding="utf-8")
+                return 1
+    state_file.write_text(json.dumps(created, indent=2), encoding="utf-8")
+    print(f"created resource ids recorded in {state_file}: {len(created)}")
+    print("Cleanup: delete only the recorded ids in the portal; never delete by name pattern.")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Entry point."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--execute", action="store_true",
+                        help="perform the operations (requires --scope-file)")
+    parser.add_argument("--scope-file", type=Path, default=None,
+                        help="JSON naming the approved workspace, capacity and budget")
+    parser.add_argument("--max-polls", type=int, default=20, help="bounded polling attempts")
+    parser.add_argument("--poll-seconds", type=int, default=15, help="seconds between polls")
+    parser.add_argument("--state-file", type=Path,
+                        default=Path("temp/fabric-capability-refresh/item4b/created_resources.json"))
+    args = parser.parse_args(argv)
+
+    scope: dict[str, Any] = {}
+    if args.scope_file is not None:
+        if not args.scope_file.is_file():
+            print(f"scope file not found: {args.scope_file}")
+            return 1
+        scope = json.loads(args.scope_file.read_text(encoding="utf-8"))
+    if args.execute:
+        if args.scope_file is None:
+            print("--execute requires --scope-file naming the approved workspace, capacity and budget")
+            return 2
+        problems = validate_scope(scope)
+        if problems:
+            print("scope file rejected:")
+            for problem in problems:
+                print(f"  - {problem}")
+            return 2
+        if not 1 <= args.max_polls <= 120:
+            print("--max-polls must be between 1 and 120")
+            return 2
+
+    plan = build_plan(scope)
+    print_plan(plan, args.execute)
+    if not args.execute:
+        print("Dry run only. Re-run with --execute --scope-file <path> after approval.")
+        return 0
+    args.state_file.parent.mkdir(parents=True, exist_ok=True)
+    return execute(plan, scope, args.max_polls, args.poll_seconds, args.state_file)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
