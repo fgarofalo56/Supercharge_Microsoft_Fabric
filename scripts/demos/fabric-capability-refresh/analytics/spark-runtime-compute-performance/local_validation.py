@@ -12,8 +12,8 @@ import argparse
 import json
 import math
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
+from xml.parsers import expat
 
 import pandas as pd
 
@@ -59,11 +59,28 @@ def scaledown_prereqs(nee: bool, runtime: str, store_hns: bool, store_type: str)
     return problems
 
 
+def count_pom_dependencies(pom: Path) -> int:
+    """Count <dependency> elements with expat, refusing DTDs and entity declarations (no XXE)."""
+    count = 0
+
+    def refuse(*_args: object) -> None:
+        raise ValueError("pom.xml must not declare a DOCTYPE or entities")
+
+    def start(name: str, _attrs: object) -> None:
+        nonlocal count
+        if name == "http://maven.apache.org/POM/4.0.0 dependency":
+            count += 1
+
+    parser = expat.ParserCreate(namespace_separator=" ")
+    parser.StartDoctypeDeclHandler = refuse
+    parser.EntityDeclHandler = refuse
+    parser.StartElementHandler = start
+    parser.Parse(pom.read_bytes(), True)
+    return count
+
+
 def pom_gate(pom: Path, spark: str, publish_mode: str, oap: bool) -> list[str]:
-    root = ET.parse(pom).getroot()
-    ns = {"m": "http://maven.apache.org/POM/4.0.0"}
-    deps = root.findall(".//m:dependency", ns)
-    problems = [] if deps else ["pom has no dependencies"]
+    problems = [] if count_pom_dependencies(pom) else ["pom has no dependencies"]
     if tuple(int(p) for p in spark.split(".")) < (4, 0):
         problems.append("pom.xml import needs Spark 4.0+")
     if publish_mode != "Full":

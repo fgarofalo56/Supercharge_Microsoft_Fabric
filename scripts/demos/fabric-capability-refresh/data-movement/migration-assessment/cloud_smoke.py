@@ -26,6 +26,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -172,6 +173,46 @@ def load_scope(path: Path) -> dict[str, Any]:
     return scope
 
 
+# --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
+_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
+_VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
+_QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
+_HOSTS = ("api.fabric.microsoft.com",)
+
+
+def seg(value: object) -> str:
+    """Validate an id as a GUID and return it URL-quoted for use as one path segment."""
+    text = str(value)
+    if not _ID_RE.match(text):
+        raise SystemExit(f"refusing to build a URL from a non-GUID id: {text[:40]!r}")
+    return urllib.parse.quote(text, safe="")
+
+
+def safe_url(url: str) -> str:
+    """Return a request URL rebuilt from a hard-coded host and validated path segments.
+
+    Every path segment must be a GUID, a plain API word (``workspaces``, ``items``)
+    or a version (``v1``); anything else (``..``, ``@``, ``%2f``, full URLs) is
+    rejected before any network call. Query keys/values are checked and re-encoded.
+    """
+    parts = urllib.parse.urlsplit(url)
+    host = next((h for h in _HOSTS if h == parts.hostname), None)
+    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+        raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
+    segments = parts.path.split("/")[1:]
+    for segment in segments:
+        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
+            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
+    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+    for key, value in pairs:
+        if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
+            raise ValueError(f"refusing query parameter {key[:40]!r}")
+    quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
+    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    return "https://" + host + "/" + quoted + query
+
+
 def _request(
     method: str, path: str, token: str, body: dict[str, Any] | None
 ) -> tuple[int, Any]:
@@ -179,7 +220,7 @@ def _request(
     data = json.dumps(body).encode("utf-8") if body is not None else None
     for attempt in range(1, MAX_HTTP_ATTEMPTS + 1):
         req = urllib.request.Request(
-            FABRIC_API + path,
+            safe_url(FABRIC_API + path),
             data=data,
             method=method,
             headers={
@@ -204,7 +245,7 @@ def _request(
 
 
 def _find_by_name(workspace_id: str, token: str, name: str) -> str | None:
-    status, payload = _request("GET", f"/workspaces/{workspace_id}/items", token, None)
+    status, payload = _request("GET", f"/workspaces/{seg(workspace_id)}/items", token, None)
     if status != 200 or not isinstance(payload, dict):
         return None
     for item in payload.get("value", []):
@@ -239,12 +280,12 @@ def execute(args: argparse.Namespace) -> int:
     created_id: str | None = None
     failures = 0
     try:
-        status, _ = _request("GET", f"/workspaces/{workspace_id}/items", token, None)
+        status, _ = _request("GET", f"/workspaces/{seg(workspace_id)}/items", token, None)
         print(f"step 1 list items -> HTTP {status}")
         if status != 200:
             return 1
         if CREATE_ITEM_TYPE is not None:
-            plan = build_plan(workspace_id, args.run_id)
+            plan = build_plan(seg(workspace_id), args.run_id)
             status, _ = _request("POST", plan[1].path, token, plan[1].body)
             print(f"step 2 create -> HTTP {status}")
             deadline = time.monotonic() + args.max_poll_seconds
@@ -259,14 +300,14 @@ def execute(args: argparse.Namespace) -> int:
                 failures += 1
             else:
                 status, item = _request(
-                    "GET", f"/workspaces/{workspace_id}/items/{created_id}", token, None
+                    "GET", f"/workspaces/{seg(workspace_id)}/items/{seg(created_id)}", token, None
                 )
                 print(f"step 4 verify -> HTTP {status}")
                 failures += int(status != 200)
     finally:
         if created_id is not None:
             status, item = _request(
-                "GET", f"/workspaces/{workspace_id}/items/{created_id}", token, None
+                "GET", f"/workspaces/{seg(workspace_id)}/items/{seg(created_id)}", token, None
             )
             if (
                 status == 200
@@ -275,7 +316,7 @@ def execute(args: argparse.Namespace) -> int:
             ):
                 dstatus, _ = _request(
                     "DELETE",
-                    f"/workspaces/{workspace_id}/items/{created_id}",
+                    f"/workspaces/{seg(workspace_id)}/items/{seg(created_id)}",
                     token,
                     None,
                 )

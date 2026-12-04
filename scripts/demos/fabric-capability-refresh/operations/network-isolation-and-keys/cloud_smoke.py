@@ -36,6 +36,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -116,6 +117,46 @@ def get_token() -> str:
     return DefaultAzureCredential().get_token(TOKEN_SCOPE).token
 
 
+# --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
+_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
+_VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
+_QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
+_HOSTS = ("api.fabric.microsoft.com",)
+
+
+def seg(value: object) -> str:
+    """Validate an id as a GUID and return it URL-quoted for use as one path segment."""
+    text = str(value)
+    if not _ID_RE.match(text):
+        raise SystemExit(f"refusing to build a URL from a non-GUID id: {text[:40]!r}")
+    return urllib.parse.quote(text, safe="")
+
+
+def safe_url(url: str) -> str:
+    """Return a request URL rebuilt from a hard-coded host and validated path segments.
+
+    Every path segment must be a GUID, a plain API word (``workspaces``, ``items``)
+    or a version (``v1``); anything else (``..``, ``@``, ``%2f``, full URLs) is
+    rejected before any network call. Query keys/values are checked and re-encoded.
+    """
+    parts = urllib.parse.urlsplit(url)
+    host = next((h for h in _HOSTS if h == parts.hostname), None)
+    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+        raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
+    segments = parts.path.split("/")[1:]
+    for segment in segments:
+        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
+            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
+    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+    for key, value in pairs:
+        if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
+            raise ValueError(f"refusing query parameter {key[:40]!r}")
+    quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
+    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    return "https://" + host + "/" + quoted + query
+
+
 def call(method: str, path: str, token: str, body: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
     """One bounded HTTP call to the fixed Fabric API host.
 
@@ -124,7 +165,7 @@ def call(method: str, path: str, token: str, body: dict[str, Any] | None = None)
     """
     if not path.startswith("/v1/"):
         raise ValueError("only /v1/ Fabric API paths are allowed")
-    url = API_ROOT + path
+    url = safe_url(API_ROOT + path)
     for attempt in range(1, MAX_RETRIES + 1):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": f"Bearer {token}"})
@@ -144,7 +185,7 @@ def call(method: str, path: str, token: str, body: dict[str, Any] | None = None)
 
 def fill(path: str, values: dict[str, str]) -> str:
     """Substitute the documented placeholders with environment values."""
-    return path.replace("<workspace-id>", values.get("FABRIC_WORKSPACE_ID", "")).replace("<item-id>", values.get("FABRIC_ITEM_ID", ""))
+    return path.replace("<workspace-id>", seg(values.get("FABRIC_WORKSPACE_ID", ""))).replace("<item-id>", seg(values.get("FABRIC_ITEM_ID", "")))
 
 
 def assess(admin: bool) -> int:
@@ -167,10 +208,29 @@ def assess(admin: bool) -> int:
     return 0 if ok else 1
 
 
+def checked_scope_file(path: Path) -> Path:
+    """Accept only an existing .json/.yaml/.yml file whose given path has no '..' component."""
+    if ".." in path.parts:
+        raise SystemExit(f"--scope-file rejected: path must not contain '..': {path}")
+    if path.suffix.lower() not in (".json", ".yaml", ".yml"):
+        raise SystemExit("--scope-file rejected: expected a .json, .yaml or .yml file")
+    if not path.is_file():
+        raise SystemExit(f"--scope-file rejected: file not found: {path}")
+    return path.resolve()
+
+
+def rollback_path(raw: object) -> Path:
+    """The rollback record is always a .json file directly under ./temp (only the file name is taken)."""
+    name = os.path.basename(str(raw).replace("\\", "/"))
+    if not name.endswith(".json") or name.startswith("."):
+        raise SystemExit(f"rollback_file rejected: expected a *.json file name, got {str(raw)[:60]!r}")
+    return Path("temp") / name
+
+
 def load_scope(path: Path) -> dict[str, Any]:
     """Load and validate the approval scope; exit 2 on any problem."""
     try:
-        scope = json.loads(path.read_text(encoding="utf-8"))
+        scope = json.loads(checked_scope_file(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         sys.stderr.write(f"ERROR: scope file unreadable: {exc}\n")
         raise SystemExit(2) from exc
@@ -186,6 +246,20 @@ def load_scope(path: Path) -> dict[str, Any]:
         sys.stderr.write("ERROR: invalid scope file:\n" + "".join(f"  - {p}\n" for p in problems))
         raise SystemExit(2)
     return scope
+
+
+_ACTIONS = {"Allow": "Allow", "Deny": "Deny"}
+
+
+def rebuild_policy(body: dict[str, Any]) -> dict[str, Any]:
+    """Rebuild the policy payload from fixed keys and the two allowed action values only."""
+    rebuilt: dict[str, Any] = {}
+    for direction in ("inbound", "outbound"):
+        rules = (body.get(direction) or {}).get("publicAccessRules", {})
+        action = _ACTIONS.get(str(rules.get("defaultAction")))
+        if action is not None:
+            rebuilt[direction] = {"publicAccessRules": {"defaultAction": action}}
+    return rebuilt
 
 
 def execute(scope: dict[str, Any], *, restore: bool) -> int:
@@ -205,13 +279,17 @@ def execute(scope: dict[str, Any], *, restore: bool) -> int:
     if not isinstance(body, dict) or not body or problems:
         sys.stderr.write("ERROR: scope network_policy_body is missing or unsafe:\n" + "".join(f"  - {p}\n" for p in problems))
         return 2
-    rollback = Path(scope["rollback_file"])
+    body = rebuild_policy(body)
+    if not body:
+        sys.stderr.write("ERROR: scope network_policy_body must set inbound/outbound defaultAction to Allow or Deny.\n")
+        return 2
+    rollback = rollback_path(scope["rollback_file"])
     if rollback.exists():
         sys.stderr.write(f"ERROR: rollback file {rollback} already exists; refusing to overwrite a recorded rollback.\n")
         return 2
     ws = str(scope["workspace_id"])
     token = get_token()
-    path = op["path"].replace("<workspace-id>", ws)
+    path = op["path"].replace("<workspace-id>", seg(ws))
     status, before = call("GET", path, token)
     if status != 200:
         sys.stderr.write(f"ERROR: could not read the current policy (HTTP {status}); nothing was changed.\n")
@@ -228,14 +306,14 @@ def execute(scope: dict[str, Any], *, restore: bool) -> int:
 
 def restore_policy(scope: dict[str, Any]) -> int:
     """PUT the policy recorded before the change (both directions stated explicitly)."""
-    saved = json.loads(Path(scope["rollback_file"]).read_text(encoding="utf-8"))
+    saved = json.loads(rollback_path(scope["rollback_file"]).read_text(encoding="utf-8"))
     if str(saved["workspace_id"]).lower() != str(scope["workspace_id"]).lower():
         sys.stderr.write("ERROR: rollback file belongs to a different workspace.\n")
         return 2
     policy = saved["policy"]
-    body = {d: {"publicAccessRules": {"defaultAction": policy.get(d, {}).get("publicAccessRules", {}).get("defaultAction", "Allow")}} for d in ("inbound", "outbound")}
+    body = {d: {"publicAccessRules": {"defaultAction": _ACTIONS.get(str(policy.get(d, {}).get("publicAccessRules", {}).get("defaultAction")), "Allow")}} for d in ("inbound", "outbound")}
     token = get_token()
-    path = MUTATIONS[0]["path"].replace("<workspace-id>", str(scope["workspace_id"]))
+    path = MUTATIONS[0]["path"].replace("<workspace-id>", seg(scope["workspace_id"]))
     status, resp = call("PUT", path, token, body)
     print(f"  restore PUT -> HTTP {status} {json.dumps(resp)[:160]}")
     return 0 if status < 400 else 1

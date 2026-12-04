@@ -143,11 +143,51 @@ def load_scope(path: Path) -> dict[str, Any]:
     return scope
 
 
+# --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
+_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
+_VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
+_QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
+_HOSTS = ("api.fabric.microsoft.com",)
+
+
+def seg(value: object) -> str:
+    """Validate an id as a GUID and return it URL-quoted for use as one path segment."""
+    text = str(value)
+    if not _ID_RE.match(text):
+        raise SystemExit(f"refusing to build a URL from a non-GUID id: {text[:40]!r}")
+    return urllib.parse.quote(text, safe="")
+
+
+def safe_url(url: str) -> str:
+    """Return a request URL rebuilt from a hard-coded host and validated path segments.
+
+    Every path segment must be a GUID, a plain API word (``workspaces``, ``items``)
+    or a version (``v1``); anything else (``..``, ``@``, ``%2f``, full URLs) is
+    rejected before any network call. Query keys/values are checked and re-encoded.
+    """
+    parts = urllib.parse.urlsplit(url)
+    host = next((h for h in _HOSTS if h == parts.hostname), None)
+    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+        raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
+    segments = parts.path.split("/")[1:]
+    for segment in segments:
+        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
+            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
+    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+    for key, value in pairs:
+        if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
+            raise ValueError(f"refusing query parameter {key[:40]!r}")
+    quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
+    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    return "https://" + host + "/" + quoted + query
+
+
 def _request(path: str, token: str) -> tuple[int, Any]:
     """GET with bounded retry on 429/503 (honours Retry-After, capped)."""
     for attempt in range(1, MAX_HTTP_ATTEMPTS + 1):
         req = urllib.request.Request(
-            FABRIC_API + path,
+            safe_url(FABRIC_API + path),
             method="GET",
             headers={"Authorization": f"Bearer {token}"},
         )
@@ -170,7 +210,7 @@ def _request(path: str, token: str) -> tuple[int, Any]:
 def count_items(workspace_id: str, item_type: str, token: str) -> tuple[int, int]:
     """Return (http_status, item_count) over at most MAX_PAGES pages."""
     total = 0
-    path = f"/workspaces/{workspace_id}/items?type={item_type}"
+    path = f"/workspaces/{seg(workspace_id)}/items?type={item_type}"
     for _ in range(MAX_PAGES):
         status, payload = _request(path, token)
         if status != 200 or not isinstance(payload, dict):
@@ -180,7 +220,7 @@ def count_items(workspace_id: str, item_type: str, token: str) -> tuple[int, int
         if not cont:
             break
         path = (
-            f"/workspaces/{workspace_id}/items?type={item_type}"
+            f"/workspaces/{seg(workspace_id)}/items?type={item_type}"
             f"&continuationToken={urllib.parse.quote(str(cont))}"
         )
     return 200, total

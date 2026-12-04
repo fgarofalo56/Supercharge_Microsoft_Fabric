@@ -18,6 +18,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import date
@@ -90,7 +91,48 @@ def _token() -> str:
     return DefaultAzureCredential().get_token(SCOPE).token
 
 
+# --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
+_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
+_VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
+_QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
+_HOSTS = ("api.fabric.microsoft.com",)
+
+
+def seg(value: object) -> str:
+    """Validate an id as a GUID and return it URL-quoted for use as one path segment."""
+    text = str(value)
+    if not _ID_RE.match(text):
+        raise SystemExit(f"refusing to build a URL from a non-GUID id: {text[:40]!r}")
+    return urllib.parse.quote(text, safe="")
+
+
+def safe_url(url: str) -> str:
+    """Return a request URL rebuilt from a hard-coded host and validated path segments.
+
+    Every path segment must be a GUID, a plain API word (``workspaces``, ``items``)
+    or a version (``v1``); anything else (``..``, ``@``, ``%2f``, full URLs) is
+    rejected before any network call. Query keys/values are checked and re-encoded.
+    """
+    parts = urllib.parse.urlsplit(url)
+    host = next((h for h in _HOSTS if h == parts.hostname), None)
+    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+        raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
+    segments = parts.path.split("/")[1:]
+    for segment in segments:
+        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
+            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
+    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+    for key, value in pairs:
+        if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
+            raise ValueError(f"refusing query parameter {key[:40]!r}")
+    quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
+    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    return "https://" + host + "/" + quoted + query
+
+
 def call(token: str, method: str, url: str, body: dict[str, Any] | None) -> tuple[int, dict[str, str], Any]:
+    url = safe_url(url)
     data = json.dumps(body).encode() if body is not None else None
     for attempt in range(MAX_RETRIES + 1):
         request = urllib.request.Request(url, data=data, method=method)
@@ -110,7 +152,7 @@ def call(token: str, method: str, url: str, body: dict[str, Any] | None) -> tupl
 
 def find_lakehouse(token: str, workspace: str) -> str | None:
     """Exact displayName match only (never a wildcard)."""
-    _, _, body = call(token, "GET", f"{API}/workspaces/{workspace}/lakehouses", None)
+    _, _, body = call(token, "GET", f"{API}/workspaces/{seg(workspace)}/lakehouses", None)
     ids = [i["id"] for i in (body or {}).get("value", []) if i["displayName"] == NAME]
     return ids[0] if len(ids) == 1 else None
 
@@ -134,7 +176,7 @@ def execute(scope: dict[str, Any], ledger: Path) -> int:
     if "pool" in created:
         print("ledger already records a pool; run --cleanup first", file=sys.stderr)
         return 2
-    _, _, body = call(token, "POST", f"{API}/workspaces/{workspace}/spark/pools",
+    _, _, body = call(token, "POST", f"{API}/workspaces/{seg(workspace)}/spark/pools",
                       {"name": NAME, "nodeFamily": "MemoryOptimized", "nodeSize": "Small",
                        "autoScale": {"enabled": True, "minNodeCount": 1, "maxNodeCount": 2},
                        "dynamicExecutorAllocation": {"enabled": True, "minExecutors": 1, "maxExecutors": 1}})
@@ -148,7 +190,7 @@ def execute(scope: dict[str, Any], ledger: Path) -> int:
     print(f"created pool {pool_id}")
     notebook = scope.get("notebook_id")
     if notebook:
-        _, headers, _ = call(token, "POST", f"{API}/workspaces/{workspace}/notebooks/{notebook}/jobs/execute/instances?jobType=RunNotebook", None)
+        _, headers, _ = call(token, "POST", f"{API}/workspaces/{seg(workspace)}/notebooks/{seg(notebook)}/jobs/execute/instances?jobType=RunNotebook", None)
         location = headers.get("Location")
         outcome = wait_for_job(token, location) if location else "NoLocation"
         print(f"notebook job: {outcome}")
@@ -167,7 +209,7 @@ def cleanup(scope: dict[str, Any], ledger: Path) -> int:
     created: dict[str, str] = json.loads(ledger.read_text())
     pool_id = created.get("pool")
     if pool_id:
-        call(token, "DELETE", f"{API}/workspaces/{scope['workspace_id']}/spark/pools/{pool_id}", None)
+        call(token, "DELETE", f"{API}/workspaces/{seg(scope['workspace_id'])}/spark/pools/{seg(pool_id)}", None)
         print(f"deleted pool {pool_id}")
     ledger.unlink()
     return 0
