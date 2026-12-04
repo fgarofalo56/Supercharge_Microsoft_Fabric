@@ -24,13 +24,39 @@ type: feature
 !!! warning "Not available in GCC High"
     Graph in Fabric (graph model and graph queryset, part of Fabric IQ items) is **not supported** in Microsoft Fabric for US Government GCC High (as of December 2026; see [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). It **is** available in Commercial Microsoft Fabric, including Commercial Fabric for eligible GCC customers (Azure public regions). See [Microsoft Fabric for US Government](fabric-us-government.md) for the environment comparison.
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The **Status: Complete** badge describes authoring progress only. Verified **2026-12-04** against the [Graph in Microsoft Fabric overview](https://learn.microsoft.com/fabric/graph/overview). Commercial documentation does not establish GCC or FedRAMP availability; Graph is not supported in GCC High.
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Graph in Microsoft Fabric item (labeled property graph over OneLake, GQL) | Public preview | [Graph overview](https://learn.microsoft.com/fabric/graph/overview) | Listed regions only (36 at verification time); compute pauses after about 20 minutes idle; 100 GB minimum storage; the Graph articles carry no stage banner, while the Fabric IQ catalog lists Graph with the IQ preview workload |
+| NL2GQL: graph as a Fabric data agent source | Public preview | [Graph overview, graph-powered AI reasoning](https://learn.microsoft.com/fabric/graph/overview) | Preview terms apply |
+| Ontology graph materialization | Public preview | [Materialize a graph from an ontology](https://learn.microsoft.com/fabric/iq/ontology/how-to-use-ontology-graph) | Opt-in; see [Fabric IQ](fabric-iq.md) |
+| KQL graph operators (`make-graph`, `graph-match`, `graph-shortest-paths`) in Eventhouse | GA (KQL language operators) | [Kusto graph semantics](https://learn.microsoft.com/kusto/query/graph-match-operator) | A different technique from the Fabric Graph item; see the note below |
+
+!!! note "Earlier version of this page was incorrect"
+    Before 2026-12-04 this page stated that Graph in Fabric is "generally available", was announced at FabCon Atlanta in March 2026 and is "built on Eventhouse and KQL databases" queried with KQL. Microsoft Learn describes Fabric Graph as its own item over OneLake queried with GQL. The KQL `make-graph` / `graph-match` operators documented in the sections below are real, but they are Eventhouse query-time projections, not the Fabric Graph item.
+
+Hands-on walkthrough: [Ontology, graph, plan and twin](../tutorials/capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md) (created by the tutorial lanes).
+
+### Fabric Graph (GQL) in brief
+
+1. Enable the graph item in a supported region on a Fabric capacity and create a **Graph model** in a workspace.
+2. Load data from OneLake tables, define node types and edge types in terms of those tables, then refresh the graph.
+3. Query with GQL in the query editor (pattern matching, path constructs, aggregations), use the low-code query builder, or add the graph as a data source to a [data agent](data-agents.md) for NL2GQL (preview).
+
+For GQL syntax see the [GQL language guide](https://learn.microsoft.com/fabric/graph/gql-language-guide).
+
+---
+
 ## 🎯 Overview
 
-Graph in Fabric is a generally available capability announced at FabCon Atlanta in March 2026 that brings native entity-relationship modeling and graph querying to Microsoft Fabric. Built on top of Eventhouse and KQL databases, Graph in Fabric lets organizations model complex relationships between entities -- patrons, transactions, machines, employees, vendors, facilities -- and query those relationships using graph semantics directly within KQL.
+Graph in Microsoft Fabric is a **separate Fabric item** that models a **labeled property graph over structured data in OneLake** and queries it with the ISO/IEC 39075 **Graph Query Language (GQL)**. It is not built on Eventhouse or KQL databases. Nodes and edges are defined from tabular data in OneLake, with a scale-out engine, a no-code and low-code query builder, built-in graph algorithms and natural-language-to-GQL (NL2GQL) through a data agent. See the availability table above for the stage of each capability.
 
-Traditional relational queries struggle with multi-hop relationship traversal. Finding whether two patrons share a common intermediary who also transacts at a specific machine requires complex self-joins that become exponentially expensive as hop depth increases. Graph in Fabric solves this by representing entities as **nodes** and relationships as **edges** in a property graph model, then exposing graph traversal operators (`make-graph`, `graph-match`, `graph-shortest-paths`) as first-class KQL constructs.
+Traditional relational queries struggle with multi-hop relationship traversal. Finding whether two patrons share a common intermediary who also transacts at a specific machine requires complex self-joins that become expensive as hop depth increases. A graph represents entities as **nodes** and relationships as **edges**, so traversal, pattern matching and path questions become first-class operations.
 
-### Key Capabilities
+### Key Capabilities (KQL graph semantics in Eventhouse)
 
 | Capability | Description |
 |-----------|-------------|
@@ -44,9 +70,11 @@ Traditional relational queries struggle with multi-hop relationship traversal. F
 
 ### Where Graph in Fabric Fits
 
-Graph in Fabric is not a standalone graph database -- it is a **query-time graph projection** layer on top of Eventhouse KQL databases. Existing tables are projected into a graph model using `make-graph`, and graph queries run on that projection. This means no data duplication, no separate graph infrastructure, and full KQL interoperability.
+Fabric Graph operates directly on OneLake, so there is no separate graph database to provision and no ETL into one. Compute pauses automatically after roughly 20 minutes of inactivity and graph storage has a 100 GB minimum (billed like OneLake cache). Governance follows OneLake security and workspace roles.
 
 ---
+
+> **Scope of the sections below.** Everything from here to the end of the page demonstrates **KQL graph semantics in an Eventhouse** (`make-graph`, `graph-match`, `graph-shortest-paths`). That is a query-time projection technique that works on KQL tables. It is not the Fabric Graph item and it does not use GQL.
 
 ## 🏗️ Architecture Overview
 
@@ -556,7 +584,8 @@ Transactions
 
 ## 🔗 Related Documents
 
-- [Real-Time Intelligence](real-time-intelligence.md) -- Eventhouse and KQL databases that power graph queries
+- [Real-Time Intelligence](real-time-intelligence.md) -- Eventhouse and KQL databases that power the KQL graph examples
+- [Fabric IQ](fabric-iq.md) -- ontology, plan and the IQ item stages
 - [Digital Twin Builder](digital-twin-builder.md) -- Entity-relationship modeling with real-time state tracking
 - [Data Agents](data-agents.md) -- AI agents that can execute graph queries via MCP
 - [Fabric MCP](fabric-mcp.md) -- MCP Server for programmatic graph query execution

@@ -21,9 +21,29 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The **Status** badge describes authoring progress only. Stage labels were verified **2026-12-04** on Microsoft Learn. Conflict note: the AI and Copilot release-status page lists data agent as Preview while the [data agent concepts](https://learn.microsoft.com/fabric/data-science/concept-data-agent) article says generally available; this page follows the specific article.
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Data agent core | **GA** | [Concepts](https://learn.microsoft.com/fabric/data-science/concept-data-agent) | F2+ or P1+; cross-geo AI settings |
+| Data agent as MCP server, including MCP tasks for long-running questions | **GA** (September 2026) | [MCP server](https://learn.microsoft.com/fabric/data-science/data-agent-mcp-server) | Published agent; bearer token for `https://api.fabric.microsoft.com/.default`; no dynamic client registration; responses may leave Fabric's compliance boundary depending on the client |
+| Python SDK and evaluation | Public preview | [SDK](https://learn.microsoft.com/fabric/data-science/fabric-data-agent-sdk) | Python 3.10+; management plane |
+| Service principal authentication | Public preview | [Service principal](https://learn.microsoft.com/fabric/data-science/data-agent-service-principal) | Tenant setting; not for KQL-backed agents; no managed identities |
+| Microsoft Foundry Agent Service tool | Public preview | [Foundry](https://learn.microsoft.com/fabric/data-science/data-agent-foundry) | One data agent per Foundry agent; same tenant; same-region capacities |
+
+Hands-on walkthrough: [Data agents and operations agent](../tutorials/capability-refresh/intelligence/05-data-agents-operations-agent/README.md) (created by the tutorial lanes).
+
+### Querying a published agent through MCP
+
+After you publish, open the agent settings, **Model Context Protocol** tab, and copy the server URL. It has the form `https://api.fabric.microsoft.com/v1/mcp/workspaces/{WorkspaceId}/dataagents/{DataAgentId}/agent` and exposes a single tool; the agent description becomes the tool description. Clients that support the `io.modelcontextprotocol/tasks` extension receive a task identifier for slow questions and poll with `tasks/get` (cancel with `tasks/cancel`); other clients get a normal response. Use a bearer token for the user or service principal. For a runnable client, use the Python sample in [Data agent as an MCP server](https://learn.microsoft.com/fabric/data-science/data-agent-mcp-server).
+
+---
+
 ## 🎯 Overview
 
-The **Fabric data agent public API** (announced July 2026) lets you manage data sources and data agents **programmatically** — from local development, CI/CD pipelines, internal portals, containers, Azure Functions, and backend services. Combined with the [Fabric data agent SDK](https://aka.ms/fabric/data-agent/sdk/docs), the API turns data agents from portal-only artifacts into fully automatable platform resources.
+The **Fabric data agent Python SDK (public preview)** and the published-agent **MCP endpoint** let you manage and query data agents **programmatically** — from local development, CI/CD pipelines, internal portals, containers, Azure Functions, and backend services. The SDK is a management-plane tool (create, configure, publish); the MCP endpoint is the runtime surface for asking questions. Together they turn data agents from portal-only artifacts into automatable platform resources.
 
 Data agents can also be invoked as a **tool inside Microsoft Foundry Agent Service**, where the Fabric data agent handles NL2SQL over enterprise data while the Foundry agent handles orchestration and response generation.
 
@@ -68,7 +88,7 @@ curl --request POST \
 This integration uses **identity passthrough (On-Behalf-Of)** — the Fabric tool runs queries using the identity of the signed-in user:
 
 - Give each end user access to the Fabric data agent **and** its underlying data sources, or the tool call fails
-- **User identity authentication only** — service principal authentication is **not** supported for the Fabric data agent
+- **User identity (On-Behalf-Of) is what the Foundry integration uses.** Service principal authentication for calling a published data agent directly is a separate **public preview** capability (see below); it is not the Foundry tool path
 - Row-level and column-level security continue to apply
 
 ### Minimum Permissions by Data Source
@@ -130,6 +150,7 @@ This integration uses **identity passthrough (On-Behalf-Of)** — the Fabric too
 - [Data Agents](data-agents.md) — Creating and configuring data agents in the portal
 - [Fabric IQ Conversational Analytics](fabric-iq-conversational-analytics.md) — The M365 Copilot surface for data answers
 - [Fabric MCP](fabric-mcp.md) — Model Context Protocol access to Fabric items
+- [Operations agent](operations-agent.md) — the autonomous monitoring agent
 - [Fabric REST APIs](fabric-rest-apis.md) — The broader platform API surface
 - [AI Copilot Configuration](ai-copilot-configuration.md) — Capacity and tenant prerequisites
 

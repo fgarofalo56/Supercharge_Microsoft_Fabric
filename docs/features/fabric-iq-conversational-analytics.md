@@ -21,9 +21,27 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The **Status: Complete** badge describes authoring progress only. Stage labels below were verified **2026-12-04** against the [Fabric IQ integrations overview](https://learn.microsoft.com/fabric/iq/connectors/overview). Commercial documentation does not establish GCC or FedRAMP availability.
+
+| Integration | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Fabric IQ in Microsoft 365 Copilot Chat | **GA** | [Copilot Chat](https://learn.microsoft.com/fabric/iq/connectors/microsoft-365-copilot-overview) | Microsoft 365 Copilot Premium; three tenant settings; cross-geo processing outside US/EU |
+| Fabric IQ plugin in Copilot Cowork | **GA** | [Cowork](https://learn.microsoft.com/fabric/iq/connectors/cowork-overview) | Microsoft 365 Copilot Premium plus usage-based Cowork billing |
+| Fabric capability in Microsoft 365 Agent Builder | **GA** | [Agent Builder](https://learn.microsoft.com/fabric/iq/connectors/agent-builder-overview) | Microsoft 365 Copilot Premium; permission to create agents |
+| Copilot Studio with Fabric IQ | See Copilot Studio docs | [Connect Fabric IQ](https://learn.microsoft.com/microsoft-copilot-studio/agents-experience/fabric-iq-connect) | Copilot Credits may apply |
+| Microsoft Copilot in Power BI and Fabric (embedded) | Public preview | [Copilot in Power BI and Fabric](https://learn.microsoft.com/fabric/iq/connectors/copilot-power-bi-fabric) | Basic and Premium licenses supported |
+| Fabric IQ in Microsoft Foundry | Public preview | [Foundry tool](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/fabric-iq) | Foundry project and model costs |
+| Fabric IQ MCP server | **GA** | [Fabric IQ MCP](https://learn.microsoft.com/fabric/iq/connectors/fabric-iq-mcp) | Not available in sovereign clouds |
+
+Hands-on walkthrough: [Copilot, MCP and industry](../tutorials/capability-refresh/intelligence/08-copilot-mcp-industry/README.md) (created by the tutorial lanes).
+
+---
+
 ## 🎯 Overview
 
-Fabric IQ conversational analytics (announced July 2026) brings **Power BI data answers directly into Microsoft 365 Copilot Chat and Copilot Cowork**. Business teams can incorporate governed data into their decision-making without switching to Power BI to look up numbers or trends — users ask natural-language questions about their organization's data right where they already work: in Copilot Chat alongside their files, emails, and conversations.
+Fabric IQ conversational analytics brings **Power BI data answers directly into Microsoft 365 Copilot Chat and Copilot Cowork**. Data answering from Power BI content in Copilot Chat is **generally available**. Business teams can incorporate governed data into their decision-making without switching to Power BI to look up numbers or trends — users ask natural-language questions about their organization's data right where they already work: in Copilot Chat alongside their files, emails, and conversations.
 
 For specialized analysis, conversational analytics works alongside **Fabric data agents**, which provide curated, domain-specific Q&A over Lakehouses, Warehouses, KQL databases, semantic models, and ontologies.
 
@@ -67,7 +85,8 @@ flowchart LR
 | Requirement | Detail |
 |-------------|--------|
 | **Microsoft 365 Copilot Premium license** | Required for all users |
-| **Frontier access** | Data answering grounded in Power BI reports is initially available in Frontier |
+| **Tenant settings** | Microsoft 365 admin center: **Fabric data available in M365 Copilot** (on by default). Fabric admin portal: **Share Fabric data with your Microsoft 365 services** (discoverability) and the cross-geography Azure OpenAI processing setting for tenants outside the US and EU |
+| **Cowork** | Copilot Cowork additionally needs usage-based Cowork billing enabled for the account |
 | **Power BI access** | User must have both permission and licensed access to view the reports and semantic models they ask about |
 | **Copilot in Fabric** | **Not** required — the user doesn't need access to Copilot in Fabric |
 
@@ -93,7 +112,10 @@ flowchart LR
 
 | Consideration | Detail |
 |---------------|--------|
-| **Frontier program** | Initially available only in Frontier — check tenant eligibility |
+| **Release stage** | Copilot Chat, the Copilot Cowork plugin, the Agent Builder capability and the Fabric IQ MCP server are GA. Microsoft Copilot embedded in Power BI and Fabric and the Foundry integration are public preview. The earlier "Frontier only" statement was incorrect and was removed on 2026-12-04 |
+| **Region** | Supported in regions with broad Fabric support; not in regions where Power BI is the only Fabric workload. The MCP server is not available in sovereign clouds |
+| **Supported content** | Reports and semantic models (by URL). Dashboards and paginated reports are not supported. Data agents and ontologies need an explicitly published Microsoft 365 agent |
+| **Freshness** | Answers reflect the last successful semantic-model refresh |
 | **Premium license** | M365 Copilot Premium required per user — this is a separate cost from Fabric capacity |
 | **Permissions honored** | Answers respect each user's Power BI permissions, RLS, and CLS — no elevation |
 | **Discoverability setting** | Item-attachment menu requires the "Share Fabric data with your Microsoft 365 services" tenant setting |
@@ -112,7 +134,7 @@ flowchart LR
 
 ## 📚 Microsoft Learn References
 
-- [Fabric IQ in Microsoft 365 Copilot Chat (Frontier)](https://learn.microsoft.com/fabric/iq/connectors/microsoft-365-copilot-overview)
+- [Fabric IQ in Microsoft 365 Copilot Chat](https://learn.microsoft.com/fabric/iq/connectors/microsoft-365-copilot-overview)
 - [What is Fabric IQ?](https://learn.microsoft.com/fabric/iq/overview)
 - [Analyze and train data in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/analyze-train-data)
 - [Prepare data for AI](https://learn.microsoft.com/power-bi/create-reports/copilot-prepare-data-ai)
