@@ -1,4 +1,16 @@
-[Home](../../README.md) > [PRPs](../README.md) > [Plans](./) > Example Feature Plan
+---
+name: example-feature
+status: backlog
+priority: P3
+order: 99
+depends_on: []
+review: none
+orchestrator_model: opus
+implementer_model: sonnet
+created: 2026-01-23
+---
+
+[Home](../../README.md) > [PRPs](../README.md) > [Backlog](./) > Example Feature Plan
 
 # 🔧 Implementation Plan: JWT & Refresh Tokens (Phase 1)
 
@@ -595,4 +607,4 @@ Key decisions made:
 
 ---
 
-> **Execute this plan**: `#prp-implement PRPs/plans/example-feature.plan.md`
+> **Execute this plan**: `#prp-implement PRPs/backlog/example-feature.md`

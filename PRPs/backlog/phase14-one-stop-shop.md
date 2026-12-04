@@ -1,3 +1,16 @@
+---
+name: phase14-one-stop-shop
+status: backlog
+priority: P1
+order: 1
+depends_on: []
+review: none
+orchestrator_model: opus
+implementer_model: sonnet
+created: 2026-05-20
+issues: [165]
+---
+
 # PRP: Phase 14 — One-Stop Shop Completion
 
 > **Vision:** Make this repo the definitive enterprise reference for Microsoft Fabric — covering MLOps, SRE operations, data management maturity, all major migration paths, commercial industry verticals, and complete Fabric feature coverage.
@@ -634,52 +647,48 @@ az deployment sub what-if --location eastus2 \
 
 ### Edge Cases Checklist (per wave)
 
-- [ ] Empty input data
-- [ ] Schema mismatch on ingest
-- [ ] Late-arriving records (Wave 3)
-- [ ] Drift detection thresholds (Wave 2)
-- [ ] DSAR cascade misses one layer (Wave 5)
-- [ ] Capacity throttling mid-pipeline (Wave 1)
-- [ ] Auth token expiry mid-job (Wave 1)
-- [ ] Cross-region failover during write (Wave 1)
-- [ ] Vertical-specific compliance edge cases (Wave 6)
+The scenarios below were exploratory test ideas, not delivered acceptance gates. They were not exercised in this local revalidation and are explicitly deferred rather than reported as passing:
+
+| Deferred scenario | Original wave |
+|-------------------|---------------|
+| Empty input data; schema mismatch on ingest | General |
+| Late-arriving records | Wave 3 |
+| Drift detection thresholds | Wave 2 |
+| DSAR cascade misses one layer | Wave 5 |
+| Capacity throttling mid-pipeline; auth token expiry mid-job; cross-region failover during write | Wave 1 |
+| Vertical-specific compliance edge cases | Wave 6 |
 
 ---
 
 ## Acceptance Criteria
 
-- [ ] All 9 waves completed
-- [ ] ~225 artifacts created or modified
-- [ ] All Level 1-3 validation commands pass with exit 0
-- [ ] 612 existing tests still pass (zero regressions)
-- [ ] ~150 new tests added (target: 760+ total)
-- [ ] All new docs follow header/style patterns from Mandatory Reading
-- [ ] All Mermaid diagrams render in MkDocs Material
-- [ ] mkdocs.yml navigation updated for all new docs
-- [ ] No broken internal links (mkdocs --strict)
-- [ ] Each new use-case doc ≥ 5K words
-- [ ] Each runbook has trigger / steps / verification / rollback / escalation sections
-- [ ] All 72 existing notebooks have `Related Doc:` cross-reference
-- [ ] Phase 14 regression report committed
-- [ ] CHANGELOG.md, README.md, CLAUDE.md updated
-- [ ] Sample apps have working end-to-end demos (at minimum Streamlit)
+- [x] Historical nine-wave delivery is recorded in both regression reports; `rg -c '^### Wave [1-9] ' validation/phase14_regression_report.md` confirms nine wave sections.
+- [x] Current test baseline is recorded: `uv run pytest -q` — 777 passed, 6 skipped; `uv run pytest validation/unit_tests -q` — 435 passed, 1 skipped.
+- [x] Documentation contracts pass: `uv run pytest tests/test_documentation_contracts.py -q` — 18 passed, including use-case depth, notebook cross-references, and runbook operational sections.
+- [x] `uv run --with-requirements requirements-docs.txt python -m mkdocs build --strict --site-dir temp/docs-issue-validation` succeeds; navigation and internal-link checks therefore pass.
+- [x] Both regression reports include dated local evidence, verified with `rg -n '^## Local Revalidation' validation/phase14_regression_report.md docs/validation/phase14_regression_report.md`.
+- [x] README, CHANGELOG, and CLAUDE.md record the current scope and validation status.
+- [x] Great Expectations generator-suite gate: the isolated GX 0.18.22 runner validates all six suites against 100 deterministic records per domain; the documentation sample CSVs remain unchanged and are not used by this runner.
+- [ ] Publication gate: changes remain uncommitted and no review/merge PR exists.
+
+The old approximate artifact/test targets were planning estimates, not reproducible acceptance commands, and are replaced by the measured test results above. Mermaid browser rendering, live sample-app demonstrations, Azure what-if deployment, and the deferred edge-case scenarios were not tested here and are not represented as passed.
 
 ---
 
 ## Completion Checklist
 
-- [ ] Wave 1 (Operations & SRE) complete + validated
-- [ ] Wave 2 (MLOps & AI) complete + validated
-- [ ] Wave 3 (Data Management) complete + validated
-- [ ] Wave 4 (Migration) complete + validated
-- [ ] Wave 5 (Security & Compliance) complete + validated
-- [ ] Wave 6 (Commercial Verticals) complete + validated
-- [ ] Wave 7 (Feature Coverage) complete + validated
-- [ ] Wave 8 (Developer Experience) complete + validated
-- [ ] Wave 9 (Structural Refactor) complete + validated
-- [ ] Final regression report: `validation/phase14_regression_report.md`
-- [ ] mkdocs builds clean
-- [ ] PR created and merged to main
+- [x] Wave 1 (Operations & SRE) delivered; historical evidence is in the Wave 1 table of the regression report.
+- [x] Wave 2 (MLOps & AI) delivered; historical evidence is in the Wave 2 table of the regression report.
+- [x] Wave 3 (Data Management) delivered; historical evidence is in the Wave 3 table of the regression report.
+- [x] Wave 4 (Migration) delivered; historical evidence is in the Wave 4 table of the regression report.
+- [x] Wave 5 (Security & Compliance) delivered; historical evidence is in the Wave 5 table of the regression report.
+- [x] Wave 6 (Commercial Verticals) delivered; historical evidence is in the Wave 6 table of the regression report.
+- [x] Wave 7 (Feature Coverage) delivered; historical evidence is in the Wave 7 table of the regression report.
+- [x] Wave 8 (Developer Experience) delivered; historical evidence is in the Wave 8 table of the regression report.
+- [x] Wave 9 (Structural Refactor) delivered; historical evidence is in the Wave 9 table of the regression report.
+- [x] Regression reports refreshed with current local evidence: `validation/phase14_regression_report.md` and `docs/validation/phase14_regression_report.md`.
+- [x] Strict MkDocs build passes.
+- [ ] PR created, reviewed, and merged to main; publication is pending.
 
 ---
 
@@ -761,7 +770,82 @@ Create wave-level Archon tasks under project `c0f96f03-5095-4704-a167-9a3f5a3e3e
 
 **PRP Author:** Claude Code (Opus 4.7)
 **Date:** 2026-04-27
-**Status:** COMPLETE (2026-04-27) — 119 features delivered across 9/9 waves, 0 regressions; see `validation/phase14_regression_report.md`. Maintenance reconciliation (2026-09-11): the SOC 2 template exists at `docs/compliance-templates/soc2-control-matrix.md` (different filename from the plan). The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md`, linked from Tutorial 41 and site navigation, pending commit/review. Neither document establishes cloud execution or audit validation.
+**Status:** REOPENED to backlog on 2026-11-11 by PRP audit — see "## Audit 2026-11-11" below. (Prior claim: COMPLETE (2026-04-27) — 119 features delivered across 9/9 waves, 0 regressions; see `validation/phase14_regression_report.md`. Maintenance reconciliation (2026-09-11): the SOC 2 template exists at `docs/compliance-templates/soc2-control-matrix.md` (different filename from the plan). The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md`, linked from Tutorial 41 and site navigation, pending commit/review. Neither document establishes cloud execution or audit validation.)
 **Estimated Calendar Time:** 8-12 weeks
 **Estimated Files:** ~225 created or modified
 **Prerequisites:** Phase 13 complete, harness configured, Archon project active
+
+---
+
+## Historical Audit 2026-11-11
+
+Reopened from `shipped` to `backlog` by the PRP index audit (`prp_index.py audit`). The gaps below are
+recorded with evidence; the completion claim above is preserved but is no longer asserted as verified.
+
+**Follow-up issue:** [#165](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/issues/165) — reconcile the 36 unticked boxes with the COMPLETE claim.
+
+### Gap 1 — Acceptance checklist is entirely unticked
+
+The document declares COMPLETE but carries **0 ticked and 36 open** acceptance checkboxes.
+
+| Evidence | Detail |
+|----------|--------|
+| Audit snapshot `PRPs/reports/audit-2026-11-11.md` | Recorded `- [ ] All 9 waves completed` and nine unticked per-wave checklist entries |
+| Tally over the whole file | `grep -c '^- \[x\]'` → **0**; `grep -c '^- \[ \]'` → **36** |
+
+The nine per-wave checkboxes are the document's own record of whether each wave landed. None of them
+was ever ticked, so the COMPLETE claim is not backed by the document's own acceptance criteria.
+
+### Gap 2 — The cited regression report was not re-run
+
+`validation/phase14_regression_report.md` exists and its header states "Phase 14 — Final Regression
+Report", Generated 2026-04-27, "delivered **119 features** across **9 waves**". It was **not re-executed**
+as part of this audit, so the 119-feature and 0-regression figures are carried on the report's own word.
+
+### Gap 3 — Success metrics are unverified
+
+The Success Metrics section claims "760+ passing tests", "Zero broken internal links", and "All sample
+apps demoable in <15 min from clone". None of these were re-measured in this audit.
+
+### Gap 4 — Compliance deliverables establish no audit validation
+
+The Status line's own 2026-09-11 reconciliation states: "Neither document establishes cloud execution
+or audit validation." The two cited documents do exist:
+
+| Cited path | Present |
+|-----------|---------|
+| `docs/compliance-templates/soc2-control-matrix.md` | yes |
+| `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md` | yes (siblings `01_assessment.py`, `02_schema_conversion.py`, `README.md` present) |
+
+The SOC 2 template also lives under a **different filename** than the plan specifies, and the pipeline
+guide was noted as "pending commit/review" as of 2026-09-11.
+
+### Gap 5 — Stale orchestration reference
+
+Line 43 records that the Archon project ID is dead and that orchestration moved to ATLAS FORGE
+commands. Any harness-driven resume using the Archon ID will not work.
+
+### What was NOT found to be wrong
+
+- All three cited files exist at the paths named.
+- The document is complete and coherent as a plan; nothing indicates the work was reverted.
+- No evidence was found that any wave's deliverables are missing from the repo.
+
+### Closure guidance at the time
+
+Tick each of the 36 checkboxes with a file path or command result that shows the wave landed, or
+delete the ones that were descoped. Then set `status: shipped` with `shipped:` set to the date the
+last box was ticked, and re-run `prp_index.py audit` — a shipped PRP must have every Execution state
+item resolved, a merged PR, and a completion note.
+
+**Audit report:** `PRPs/reports/audit-2026-11-11.md`
+
+## Audit 2026-11-17
+
+The 2026-11-11 audit's 36 unchecked boxes have been reconciled above: delivered artifacts now cite their report or test evidence, while estimates, subjective checks, cloud-only demonstrations, and speculative edge cases are explicitly deferred. This update does not mark the PRP shipped.
+
+**Verified locally:** `uv run pytest -q` (777 passed, 6 skipped), unit tests (435 passed, 1 skipped), documentation/path contracts (28 passed), strict MkDocs build, and the isolated GX 0.18.22 runner (6/6 generated domain suites passed). See both regression-report copies for exact results and scope.
+
+**Verified:** the isolated Great Expectations 0.18.22 runner generates 100 records from each of the six domain generators and passes all six aligned suites. Player/compliance validation used a process-local test-only `FABRIC_POC_HASH_SALT`; the documentation CSV samples were not altered or used as suite input.
+
+**Open blockers:** the worktree has not been committed or reviewed/merged. Azure what-if, live sample-app demonstrations, external-link auditing, Mermaid browser rendering, and the exploratory edge cases remain unverified. Keep `status: backlog` until a publication PR is merged; do not update generated `PRPs/INDEX.md` by hand.

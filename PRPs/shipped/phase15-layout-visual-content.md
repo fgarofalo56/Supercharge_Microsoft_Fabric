@@ -1,3 +1,17 @@
+---
+name: phase15-layout-visual-content
+status: shipped
+priority: P2
+order: 3
+depends_on: []
+review: none
+orchestrator_model: opus
+implementer_model: sonnet
+created: 2026-05-20
+shipped: 2026-05-05
+pr: 77
+---
+
 # PRP: Phase 15 — Layout, Visual Impact & CSA-in-a-Box Content Reframing
 
 > **Vision:** Transform the Supercharge Microsoft Fabric site from a flat documentation listing into a visually polished, navigable, enterprise-grade knowledge hub — applying the battle-tested patterns from the CSA-in-a-Box sister repository and porting its high-value content (industries, decision trees, compliance frameworks, research, runbooks) rewritten for Fabric.
@@ -61,7 +75,7 @@ Before implementing, every worker MUST understand:
 
 - **CSA-in-a-Box homepage** (`docs/index.md`): Material grid cards, hero image, three-paradigm explanation
 - **CSA-in-a-Box industry pages** (`docs/industries/financial-services.md`): Scope quote, scenario table, regulatory landscape, Mermaid data flow, getting-started steps
-- **CSA-in-a-Box decision trees** (`docs/decisions/fabric-vs-databricks-vs-synapse.md`): Mermaid flowchart with per-recommendation detail, tradeoffs, anti-patterns
+- **CSA-in-a-Box decision trees** (`docs/decisions/fabric-databricks-synapse.md`): Mermaid flowchart with per-recommendation detail, tradeoffs, anti-patterns
 - **CSA-in-a-Box compliance** (`docs/compliance/`): NIST control families mapped to platform implementations
 - **CSA-in-a-Box quickstarts** (`docs/quickstarts/`): Role-segmented onboarding with persona-specific paths
 
@@ -864,3 +878,47 @@ With `max_workers: 5`, wall-clock time is approximately 25-50 minutes (two batch
 - [x] All 10 PRs created and mergeable
 
 **Status:** COMPLETE (2026-05-05) — all 10 work items merged via PR #77-#86 (`nav-restructure`, `visual-foundation`, `copilot-chat-enhance`, `role-quickstarts`, `decision-trees`, `industry-pages`, `compliance-frameworks`, `research-whitepapers`, `operational-runbooks`, `reference-architecture`). Checklist above was never ticked at the time; corrected retroactively 2026-09-03 after verifying every target file/page exists in the repo.
+
+---
+
+## Completion note
+
+All 10 work items shipped via PRs #77–#86, merged 2026-05-05 between 13:57:12Z and 13:57:47Z.
+
+| Work item | PR | Merged |
+|-----------|----|--------|
+| visual-foundation | #77 | 2026-05-05T13:57:12Z |
+| role-quickstarts | #78 | 2026-05-05T13:57:17Z |
+| copilot-chat-enhance | #79 | 2026-05-05T13:57:20Z |
+| decision-trees | #80 | 2026-05-05T13:57:24Z |
+| nav-restructure | #81 | 2026-05-05T13:57:28Z |
+| industry-pages | #82 | 2026-05-05T13:57:32Z |
+| compliance-frameworks | #83 | 2026-05-05T13:57:35Z |
+| operational-runbooks | #84 | 2026-05-05T13:57:39Z |
+| reference-architecture | #85 | 2026-05-05T13:57:43Z |
+| research-whitepapers | #86 | 2026-05-05T13:57:47Z |
+
+Merged commits (one per work item): `85eb186` (navigation & mkdocs.yml restructure),
+`ccd38a7` (role-based quickstart pages), `b310462` (interactive Mermaid decision trees),
+`6ca0f1b` (commercial industry verticals), `d52a07c` (compliance framework mappings),
+`ab98804` (fabric operational runbooks), `d884419` (reference architecture pages),
+`1f3bc98` (research & white papers), plus `14a1852` (Phase 15 changelog) and the
+`99bd2f2` / `20dc43a` / `3ab86f3` nav follow-ups.
+
+**Verified against the repo on 2026-11-11** (PRP audit):
+
+- `grep -c "flowchart TD" docs/decision-trees.md` → 10 Mermaid decision trees
+- 6 industry pages under `docs/industries/`, each with a Mermaid diagram
+- 6 compliance pages under `docs/compliance/`, each with a "Shared Responsibility Model" section
+- 3 research papers at 3143, 3629 and 3724 words (all ≥ 3000)
+- 13 runbooks under `docs/runbooks/`, each with a Mermaid diagram
+- 4 reference architectures under `docs/reference-architecture/`, each with a Mermaid diagram
+- `navigation.indexes` enabled in `mkdocs.yml` with no `expand:` key — sidebar is collapsible
+- `docs/index.md` carries a hero SVG and four `<div class="grid cards">` blocks
+
+**Acceptance criteria were ticked retroactively.** The checklist above was never ticked at merge
+time; it was corrected on 2026-09-03 after verifying that each target file exists in the repo.
+
+**Not verified:** `mkdocs build` was not executed as part of this audit, and "All 55 files created
+or modified" and "No file overlaps between work items" were checked by deliverable-tree presence
+rather than by diffing each PR's file list against the others.

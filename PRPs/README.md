@@ -85,7 +85,7 @@ Get started by reviewing the included examples:
 | Example | Description | Link |
 |---------|-------------|------|
 | **Sample PRD** | User Authentication System (multi-phase) | [example-feature.prd.md](./prds/example-feature.prd.md) |
-| **Sample Plan** | JWT & Refresh Tokens (Phase 1 implementation) | [example-feature.plan.md](./plans/example-feature.plan.md) |
+| **Sample Plan** | JWT & Refresh Tokens (Phase 1 implementation) | [example-feature.md](./backlog/example-feature.md) |
 
 ## Core Principles
 
