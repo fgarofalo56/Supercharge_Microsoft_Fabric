@@ -11,13 +11,13 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Lifecycle_Management-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-September_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-09-07` | **Version:** 1.1.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
@@ -32,10 +32,37 @@ Fabric Git Integration connects a workspace to a **Git repository** (Azure DevOp
 | **Bi-Directional Sync** | Workspace ↔ Git in both directions |
 | **Azure DevOps + GitHub + GitHub Enterprise** | Supports Azure DevOps, GitHub, and GitHub Enterprise (all cloud-based only) |
 | **Branch-Per-Developer** | Each developer works in their own feature branch |
-| **Selective Sync** | Choose which items to include in Git |
+| **Selective commit and file-level commit** | Choose which items (and, in preview, which files) to commit |
 | **Conflict Detection** | Identifies conflicting changes between workspace and Git |
 | **Supported Items** | Notebooks, Pipelines, Semantic Models, Reports, Lakehouses, Warehouses, Environments, and more |
 | **Item Serialization** | Fabric items are serialized as JSON/YAML/source files in Git |
+
+### Availability (verified 2026-12-04)
+
+| Capability | Availability | Official source | Restrictions |
+|---|---|---|---|
+| Git integration core (Azure DevOps, GitHub, GitHub Enterprise; workspace-level sync) | **GA** | [What is Fabric Git integration?](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration) | Cloud-only providers; unsupported items are ignored (not saved, synced or deleted); Git admin tenant settings; outbound access protection blocks Git unless Git access is allowed |
+| Git support for preview item types | **Public preview** per item | same article, "Supported items" | Preview in the official list: ML experiments, ML models, Mirrored Snowflake, Airflow, Operations Agent, Digital twin builder, Anomaly detection, Paginated report, Plan, Semantic model (some variants), Deployment plan, Fabric policies, Workspace monitoring, Ontology, Healthcare and HealthCare Cohort industry solutions |
+| Branch workspaces and selective branching (branch out, related branches, switch branch) | **GA** (selective branching GA Sep 2026 per matrix) | [Development process using branch workspace](https://learn.microsoft.com/fabric/cicd/git-integration/branched-workspace) | Git integration enabled, capacity, permissions per the official table; items not in Git can be lost when branching out to an existing workspace; settings are not copied |
+| Branch workspace admin profiles | **Public preview** | [Configure branch workspace admin profiles (preview)](https://learn.microsoft.com/fabric/cicd/git-integration/branch-workspace-admin-profile) | Preview |
+| Create Workspace Relation API (branch workspace automation) | **Public preview** | [Create Workspace Relation](https://learn.microsoft.com/rest/api/fabric/core/git/create-workspace-relation) | Preview API; call after the flow prepares the branch workspace, creates the Git branch and configures the Git connection |
+| File-level Git commit (compare and commit selected files) | **Public preview** per matrix | [Granular compare](https://learn.microsoft.com/fabric/cicd/git-integration/granular-compare) | Supported items only |
+| Lakehouse Git integration and deployment pipelines (metadata, shortcuts, object-type opt-in) | **GA** per matrix | [Lakehouse Git and deployment pipelines](https://learn.microsoft.com/fabric/data-engineering/lakehouse-git-deployment-pipelines) | Tables, Spark views and Files folders are never tracked; shortcut transformation definitions not tracked; tracking set in Lakehouse settings |
+| OneLake security data access role (DAR) tracking for lakehouses | **Public preview** per matrix | same article | Stored in `data-access-roles.json`; only workspace Admin or Member can sync DAR; Entra member IDs not tracked; preview object types not selected by default |
+| Notebook lakehouse auto-binding in Git and deployment pipelines | **Public preview** per matrix | [Notebook source control and deployment](https://learn.microsoft.com/fabric/data-engineering/notebook-source-control-deployment) | Off by default, enabled per notebook; deployment rules override auto-binding |
+| Warehouse source control (DacFx projects, SQL endpoint CI/CD) | **Public preview** per matrix | [Source control with Warehouse (preview)](https://learn.microsoft.com/fabric/data-warehouse/development-deployment) | See [Deployment Pipelines](deployment-pipelines.md) |
+
+**Verified 2026-12-04.** The core, supported-items and branch-workspace rows were verified against fetched articles; rows marked "per matrix" were not re-fetched in this lane. Commercial documentation does not establish GCC or FedRAMP availability.
+
+**Hands-on walkthroughs:** [DevOps lifecycle](../tutorials/capability-refresh/operations/06-devops-lifecycle/README.md) and the analytics notebook portability and warehouse development walkthroughs [notebook portability](../tutorials/capability-refresh/analytics/03-notebook-portability-authoring/README.md), [warehouse development](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md) (all created by later lanes of this refresh; the links resolve once they land).
+
+### Branch workspaces
+
+A **branch workspace** is linked to a source workspace when you **branch out**: Fabric creates a Git branch from the source workspace's connected branch and either creates a new workspace on it or switches an existing workspace to it. Steps: **Source control** > **Branch out** > choose a new or existing workspace and names > optionally **Select items individually** (selective branching; pick related items so dependencies are satisfied) > **Create branch**. Later, add skipped items with **Source control > More options > Add more items** and **Update all**. To work with a deployment plan, use **Branch out with deployment plan** (the plan must be committed to the current branch).
+
+**Switch branch** (More options > **Switch branch**) overrides all workspace items with the branch contents, deletes items missing from the new branch, and by default is restricted to workspace Admins (a per-workspace setting lets Contributors and Members change branches). You cannot switch with uncommitted changes. Disconnecting or deleting a workspace removes its branch relationships.
+
+**Rollback:** commit anything you want to keep before branching out to an existing workspace or switching branches (those operations can delete uncommitted items); to leave a branch workspace, disconnect it from Git or delete it, which turns the relationship into a plain workspace.
 
 ### Git Integration vs. Deployment Pipelines vs. fabric-cicd
 
@@ -360,7 +387,7 @@ casino-fabric/
 | **Not All Items** | Item support expands regularly — Dataflow Gen2, Copy Job, Mirrored DB, Data Agents, Activator, ML models (preview), dbt Job (preview), and more are now supported; check the [supported items list](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration#supported-items) | Track unsupported items manually or use fabric-cicd |
 | **Item-Level Diff** | No line-level diff in Fabric portal | Use Git client for detailed diffs |
 | **One Branch** | Workspace connects to one branch at a time | Use Branch-Per-Workspace pattern |
-| **No Partial Sync** | Cannot sync individual items (all or nothing) | Use selective commit instead |
+| **Partial sync** | You can commit and update selected items; file-level commit is in preview | Use selective commit; branch workspaces support selective branching |
 | **Serialization Format** | Item format may change between Fabric versions | Pin to API version in `.platform` |
 | **Large Semantic Models** | `.bim` files can be large and hard to diff | Use TMDL format when available |
 
@@ -384,6 +411,9 @@ casino-fabric/
 ## 🔗 Related Documents
 
 - [Deployment Pipelines](deployment-pipelines.md) — Stage-based promotion
+- [Variable Libraries](variable-libraries.md) — Environment values in Git
+- [Fabric REST APIs](fabric-rest-apis.md) — Create Workspace Relation and bulk definitions
+- [Network Isolation, OAP and Keys](network-isolation-oap-and-keys.md) — OAP and Git access
 - [Fabric CI/CD Deployment](../best-practices/fabric-cicd-deployment.md) — Programmatic deployment with fabric-cicd
 - [Identity & RBAC Patterns](../best-practices/identity-rbac-patterns.md) — Access control
 - [Architecture](../architecture.md) — System architecture

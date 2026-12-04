@@ -11,13 +11,48 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Platform_Management-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
+
+---
+
+!!! info "Third-party references — publicly sourced, good-faith comparison"
+    This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+---
+
+## ✅ Availability (verified 2026-12-04)
+
+!!! warning "Availability unconfirmed — official sources conflict (as of 2026-12-04)"
+    **Fabric Admin APIs.** What's New lists "Fabric Admin APIs" under *Features currently in preview* (December 2023 entry: "The initial set of Fabric Admin APIs is tailored to simplify the discovery of workspaces, Fabric items, and user access details") with no GA graduation entry, yet subsets are presented as generally available elsewhere (cloud connection admin APIs listed GA in What's New for Sep 2026, although the *Data source management* article still calls the admin connections APIs preview, and the networking communication policies admin API). Treat the Admin API surface as **per-API**; do not label the umbrella as GA.
+    **Terraform provider for Microsoft Fabric.** The Fabric release plan lists the provider as shipped (Q3 2024) with release type *Public preview*, while the [CI/CD best-practices article](https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd) recommends Terraform for provisioning at project startup without a stage banner, and the open-source provider is not covered by the Microsoft Fabric support policy. Availability is unconfirmed.
+
+| Capability | Availability | Official source | Restrictions |
+|---|---|---|---|
+| Fabric public REST APIs (core, items, definitions, long-running operations) | **GA** per matrix | [Fabric REST API reference](https://learn.microsoft.com/rest/api/fabric/articles/) and [item management overview](https://learn.microsoft.com/rest/api/fabric/articles/item-management/item-management-overview) | Per-item-type operation and service principal support varies; check the item type table |
+| Bulk Import / Export Item Definitions APIs | **Public preview** (entered public preview March 2026) | [Fabric CI/CD concepts and best practices](https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd) | Add `?beta=true` while in preview; only item types with definition-based CRUD; may run as long-running operations |
+| Fabric Admin APIs (umbrella) | **Availability unconfirmed — official sources conflict (as of 2026-12-04)** | [Admin - Items](https://learn.microsoft.com/rest/api/fabric/admin/items) | Fabric admin or service principal with `Tenant.Read.All` or `Tenant.ReadWrite.All`; per-API stages vary |
+| Terraform provider for Microsoft Fabric | **Availability unconfirmed — official sources conflict (as of 2026-12-04)** | [Fabric CI/CD concepts and best practices](https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd) | Provider `microsoft/fabric`; Azure capacity needs `azurerm` or `azapi`; open-source project outside Microsoft Fabric support |
+
+**Verified 2026-12-04.** A "fabric-cicd GA Feb 2026" claim, which the refresh brief flagged for this area, is not supported by official text and is not repeated here; the official article only recommends `fabric-cicd` as the preferred release approach. Commercial documentation does not establish GCC or FedRAMP availability.
+
+**Hands-on walkthrough:** [DevOps lifecycle](../tutorials/capability-refresh/operations/06-devops-lifecycle/README.md) (created by a later lane of this refresh; the link resolves once that tutorial lands).
+
+**Automation guidance from the official CI/CD article:** run automation as service principals, not user principals; use Terraform (if you adopt it, subject to the availability note above) at project startup to provision resources, Fabric CLI or REST APIs for post-sync and post-deploy jobs, and `fabric-cicd` with parameterization for release. Service principals must be allowed by the tenant setting **Service principals can use Fabric APIs** (see [Tenant Settings Reference](tenant-settings-reference.md)).
+
+### Bulk export and import (preview)
+
+```http
+POST https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/items/bulkExportDefinitions?beta=true
+{ "mode": "All" }
+```
+
+`mode` is `All` or `Selective` (then list `items[].id`). The response has `itemDefinitionsIndex` and `definitionParts` (base64 payloads). Import with the Bulk Import Item Definitions API; if a display name and type match but the `logicalId` differs, the call fails with `DuplicateDisplayNameAndType` unless `options.allowPairingByName` is `true`. **Rollback:** imports create or update items, so export the target workspace first so you can re-import the previous definitions.
 
 ---
 
@@ -33,7 +68,7 @@ The API surface spans three categories: Core APIs for workspace and item managem
 |-----------|-------------|
 | **Workspace Provisioning** | Create, configure, and assign workspaces to capacities programmatically |
 | **Item CRUD** | Create, read, update, and delete any Fabric item type via API |
-| **Capacity Management** | Scale, pause, resume capacities; monitor CU consumption |
+| **Capacity Management** | Scale, pause and resume capacities through the Azure Resource Manager API (not the Fabric REST API); monitor CU consumption with the Capacity Metrics app |
 | **Long-Running Operations** | Async polling pattern for operations that take minutes to complete |
 | **Admin Governance** | Tenant-wide scanning, access reviews, compliance reporting |
 | **Deployment Pipelines** | Promote items between dev/test/prod environments |
@@ -401,7 +436,6 @@ def get_all_pages(headers, url):
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `continuationToken` | Opaque token for next page | None (first page) |
-| `maxResults` | Items per page (some endpoints) | 100 |
 | `continuationUri` | Full URL for next page in response body | None when exhausted |
 
 ---
@@ -599,6 +633,8 @@ def provision_usda_grant_workspaces(headers, capacity_id, fiscal_year):
 ## 🔗 Related Documents
 
 - [Workspace Monitoring](workspace-monitoring.md) — Monitor API usage and capacity metrics
+- [Tenant Settings Reference](tenant-settings-reference.md) — Developer and admin API settings
+- [Deployment Pipelines](deployment-pipelines.md) — Promotion between stages
 - [fabric-cicd Deployment](../best-practices/fabric-cicd-deployment.md) — CI/CD pipeline using fabric-cicd SDK
 - [Identity & RBAC Patterns](../best-practices/identity-rbac-patterns.md) — Service principal and role management
 - [Capacity Planning](../best-practices/capacity-planning-cost-optimization.md) — Capacity scaling strategies

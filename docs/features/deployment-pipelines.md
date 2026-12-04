@@ -11,13 +11,13 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Lifecycle_Management-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
@@ -26,6 +26,27 @@ type: feature
 Deployment Pipelines is Fabric's **native, built-in ALM (Application Lifecycle Management) tool** for promoting workspace items through development stages. It provides a visual comparison between Dev, Test, and Production workspaces, with one-click deployment, deployment rules for environment-specific configuration, and full deployment history.
 
 Deployment Pipelines complement (but differ from) Git-based CI/CD with `fabric-cicd`. While Git integration manages source-controlled item definitions, Deployment Pipelines manage the runtime promotion of compiled/instantiated Fabric items between workspaces.
+
+### Availability (verified 2026-12-04)
+
+| Capability | Availability | Official source | Restrictions |
+|---|---|---|---|
+| Deployment pipelines (stages, rules, compare, API) | **GA** | [Introduction to deployment pipelines](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/intro-to-deployment-pipelines) | Items must be on a Fabric capacity; up to 300 items per deployment; semantic models need enhanced metadata (since Feb 12 2026); PBIR reports unsupported; GCC members need extra checks |
+| Deployment pipelines new UI | **Public preview** | [Deploy content](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/deploy-content) (note) and [new UI](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/deployment-pipelines-new-ui) | Opt in per user |
+| Deployment plans (ordered groups, pre/post-deploy actions) | **Public preview** | [What is a deployment plan (preview)?](https://learn.microsoft.com/fabric/cicd/deployment-plan/deployment-plan-overview) | Tenant setting *Users can create deployment plan (preview) items*; Contributor or higher; one plan per operation and one workspace per run; no rollback of completed work; actions limited to supported item and job types; `fabric-cicd` does not support plans |
+| UDF as a deployment plan action | **Public preview** | [Deployment plan actions](https://learn.microsoft.com/fabric/cicd/deployment-plan/deployment-plan-actions) | Plans are preview; user data function return values over 512 KB are truncated (the action still succeeds) |
+| Pre- and post-deployment scripts for Fabric Data Warehouse | **Public preview** | [Deployment scripts](https://learn.microsoft.com/fabric/data-warehouse/deployment-scripts) | Preview; Git needs the latest source-control experience |
+| Warehouse source control and CI/CD (DacFx projects, SQL endpoint CI/CD) | **Public preview** | [Source control with Warehouse (preview)](https://learn.microsoft.com/fabric/data-warehouse/development-deployment) | All preview; DacFx; SQL Database Projects extension in VS Code; see [Git Integration](git-integration.md) |
+
+**Verified 2026-12-04.** The deployment plan, new UI and API rows were verified against the fetched articles; the warehouse rows rely on the capability matrix. Commercial documentation does not establish GCC or FedRAMP availability.
+
+**Hands-on walkthrough:** [DevOps lifecycle](../tutorials/capability-refresh/operations/06-devops-lifecycle/README.md) (created by a later lane of this refresh; the link resolves once that tutorial lands).
+
+### Deployment plans (preview)
+
+A deployment plan is a workspace item that adds explicit order and automated actions to a deployment. It has deployment groups (one item each) with up to 20 pre-deploy and 20 post-deploy actions per group. You attach it (optionally) when running a Git operation, a deployment pipeline deployment or a supported REST call; the attachment applies to that operation only. For each group Fabric runs pre-deploy actions, deploys the item, then runs post-deploy actions. Plans do not deploy workspace-level configuration (workspace identities, connections, gateway bindings, Spark settings), and **a failed deployment is not rolled back**: items already deployed stay in the target. **Rollback:** deploy the previous item versions (from Git or the earlier stage) or redeploy from the previous stage after fixing the cause.
+
+Plan limits: plan size 1 MB, names 60 characters, 1,000 groups, 20 parameters per action. Only one Dataflow Gen2 item per action in a plan.
 
 ### Deployment Pipelines vs. fabric-cicd
 
@@ -49,7 +70,7 @@ Deployment Pipelines complement (but differ from) Git-based CI/CD with `fabric-c
 | **Selective Deployment** | Deploy all items or pick specific items to promote |
 | **Deployment Rules** | Per-stage parameter overrides (connections, datasets, Lakehouse bindings) |
 | **Auto-Bind** | Automatically rebind semantic models and reports to stage-specific data sources |
-| **Backwards Deployment** | Deploy from higher stage back to lower (e.g., Prod → Dev) |
+| **Backwards Deployment** | Deploy from a later stage to an earlier one; only possible when the target stage is empty (no workspace assigned) |
 | **Deployment History** | Full audit trail of who deployed what, when |
 | **REST API** | Programmatic deployment via Fabric REST API |
 | **Supported Items** | Notebooks, Lakehouses, Warehouses, Pipelines, Dataflows, Reports, Semantic Models, and more |
@@ -332,92 +353,17 @@ For federal deployments, create separate deployment pipelines per agency to main
 
 ### REST API for Deployment Pipelines
 
-Automate deployments via the Fabric REST API:
+The deployment pipelines Fabric REST APIs ([reference](https://learn.microsoft.com/rest/api/fabric/core/deployment-pipelines), [automation guide](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/pipeline-automation-fabric)) provide:
 
-#### List Deployment Pipelines
+| Function | Purpose |
+|---|---|
+| Get / List Deployment Pipelines | Pipelines the caller can access |
+| List Deployment Pipeline Stages | Stage IDs, names, descriptions and whether a stage is public |
+| List Deployment Pipeline Stage Items | Supported items in the workspace assigned to a stage |
+| Deploy Stage Content | Deploy all items or a selection from one stage to another; optionally attach a deployment plan |
+| Long Running Operations (Get Operation State) | Monitor deployment status |
 
-```http
-GET https://api.fabric.microsoft.com/v1/deploymentPipelines
-Authorization: Bearer {token}
-```
-
-#### Get Pipeline Stages
-
-```http
-GET https://api.fabric.microsoft.com/v1/deploymentPipelines/{pipelineId}/stages
-```
-
-#### Deploy to Stage
-
-```http
-POST https://api.fabric.microsoft.com/v1/deploymentPipelines/{pipelineId}/deploy
-Content-Type: application/json
-
-{
-    "sourceStageOrder": 0,
-    "targetStageOrder": 1,
-    "items": [
-        {
-            "sourceItemId": "{item-id}",
-            "itemType": "Notebook"
-        }
-    ],
-    "options": {
-        "allowCreateArtifact": true,
-        "allowOverwriteArtifact": true
-    }
-}
-```
-
-#### Check Deployment Status
-
-```http
-GET https://api.fabric.microsoft.com/v1/deploymentPipelines/{pipelineId}/operations/{operationId}
-```
-
-### GitHub Actions Integration
-
-```yaml
-# .github/workflows/promote-to-prod.yml
-name: Promote to Production
-
-on:
-  workflow_dispatch:
-    inputs:
-      confirm:
-        description: 'Type "promote" to confirm'
-        required: true
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    if: github.event.inputs.confirm == 'promote'
-    steps:
-      - name: Authenticate
-        run: |
-          az login --service-principal \
-            -u ${{ secrets.AZURE_CLIENT_ID }} \
-            -p ${{ secrets.AZURE_CLIENT_SECRET }} \
-            --tenant ${{ secrets.AZURE_TENANT_ID }}
-
-      - name: Deploy Test → Prod
-        run: |
-          TOKEN=$(az account get-access-token \
-            --resource https://api.fabric.microsoft.com \
-            --query accessToken -o tsv)
-
-          curl -X POST \
-            "https://api.fabric.microsoft.com/v1/deploymentPipelines/${{ vars.PIPELINE_ID }}/deploy" \
-            -H "Authorization: Bearer $TOKEN" \
-            -H "Content-Type: application/json" \
-            -d '{
-              "sourceStageOrder": 1,
-              "targetStageOrder": 2,
-              "options": {
-                "allowOverwriteArtifact": true
-              }
-            }'
-```
+Use *List Deployment Pipeline Stages* to find the stage IDs that *Deploy Stage Content* requires (it takes stage IDs, not stage order numbers, as an earlier version of this page showed). Deployment is a long-running operation: poll the operation until it completes. If no items are selected, all items are deployed. Earlier request bodies and the `curl` workflow on this page used undocumented fields and were removed; build requests from the reference page. Run automation as a service principal that is at least a **Contributor** on both the source and target workspaces, with the tenant setting **Service principals can use Fabric APIs** enabled (see [Tenant Settings Reference](tenant-settings-reference.md)).
 
 ---
 
@@ -464,6 +410,9 @@ jobs:
 ## 🔗 Related Documents
 
 - [Fabric CI/CD Deployment](../best-practices/fabric-cicd-deployment.md) — Git-based CI/CD with fabric-cicd Python CLI
+- [Git Integration](git-integration.md) — Source control and branch workspaces
+- [Variable Libraries](variable-libraries.md) — Per-stage values for deployment
+- [Fabric REST APIs](fabric-rest-apis.md) — Bulk import and export, long-running operations
 - [Workspace Monitoring](workspace-monitoring.md) — Monitor deployed workspaces
 - [Identity & RBAC Patterns](../best-practices/identity-rbac-patterns.md) — Role-based access for deployment stages
 - [Architecture](../architecture.md) — System architecture overview
