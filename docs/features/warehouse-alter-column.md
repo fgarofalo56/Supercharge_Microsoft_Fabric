@@ -11,17 +11,32 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Engineering-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-September_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-09-12` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 > **Validation scope:** Reviewed against Microsoft Learn. SQL examples have not been executed against a Fabric capacity; confirm the specific source-to-target conversion before use.
 
 ---
+
+!!! info "Third-party references — publicly sourced, good-faith comparison"
+    This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source |
+|---|---|---|---|
+| `ALTER TABLE ... ALTER COLUMN` for Fabric Data Warehouse | **Public preview** (What's new, "Features currently in preview") | See the restriction table in the body; warehouse only, not the SQL analytics endpoint | [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
+
+**Verified 2026-12-04.** Preview features have no SLA; test in a non-production warehouse. Commercial-cloud documentation does not establish GCC or FedRAMP availability.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md) (created by a later lane).
 
 ## 🎯 Overview
 
