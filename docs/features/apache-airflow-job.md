@@ -11,13 +11,29 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Orchestration-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-GA-green?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-27` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
+
+---
+
+## Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability.
+
+| Capability | Availability | Official source | Verified | Restrictions |
+|------------|--------------|-----------------|----------|--------------|
+| Apache Airflow job | **GA** (stage inferred) | [Apache Airflow job concepts](https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-concepts) | 2026-12-04 | No stage banner on the article, so GA is inferred. Airflow 2.10.5 and Python 3.12; Airflow version fixed per job; private networks and virtual networks are not supported; not available on Free or PPU workspaces; region list in the article |
+| Running Fabric items from DAGs (`MSFabricRunJobOperator`) | **GA** (stage inferred) | [Tutorial: Run a Fabric item using Apache Airflow DAGs](https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-run-fabric-item-job) | 2026-12-04 | Runs notebooks, dbt jobs, Copy jobs, Spark job definitions, pipelines, semantic model refresh and user data functions. Service principal authentication is documented; the tenant setting **Service principals can call Fabric public APIs** must be enabled. Workspace identity authentication is **not** documented in this article, so earlier claims on this page were removed |
+
+Commercial documentation does not establish GCC, GCC High or FedRAMP availability.
+
+> 🧪 **Hands-on walkthrough:** [Pipelines, orchestration and gateways](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md)
 
 ---
 
@@ -32,11 +48,11 @@ This is the right choice when your orchestration needs exceed what Fabric Pipeli
 | Capability | Description |
 |------------|-------------|
 | **Managed infrastructure** | No VMs, no Kubernetes, no Airflow metadata DB to manage |
-| **Airflow 2.9+** | Current Airflow version with TaskFlow API support |
-| **Fabric operators** | Native operators for Notebooks, Pipelines, Lakehouses, Eventhouses |
+| **Airflow 2.10.5** | Managed Airflow version (fixed per job) with Python 3.12 |
+| **Fabric provider** | `MSFabricRunJobOperator` runs Fabric items (notebooks, pipelines, Copy jobs, dbt jobs, Spark job definitions, semantic model refresh, user data functions) |
 | **Git sync** | DAGs sync from Git repo (GitHub, Azure DevOps) |
 | **Python packages** | Install custom packages via requirements.txt |
-| **Workspace Identity** | Authenticate to Fabric services automatically |
+| **Service principal auth** | Authenticate DAG calls to Fabric APIs with a service principal stored in an Airflow connection |
 | **CU-based billing** | Compute charged against Fabric capacity |
 
 ---
@@ -182,241 +198,65 @@ ENVIRONMENT = "prod"
 
 ## DAG Authoring Patterns
 
-### Pattern 1: Bronze-Silver-Gold Medallion Pipeline
+All Fabric item calls in this page use the one operator documented by Microsoft, `MSFabricRunJobOperator` from `airflow.providers.microsoft.fabric.operators.run_item` ([tutorial](https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-run-fabric-item-job)). Earlier revisions of this page used operators and clients (`FabricNotebookOperator`, `FabricPipelineOperator`, `FabricLakehouseSensor`, `FabricSqlOperator`, `FabricRestOperator`, `FabricSparkJobOperator`, `fabric.onelake`, `fabric.eventhouse`, `fabric.sqlendpoint`) that cannot be found in official documentation; they were removed. Portal alternative: on the Airflow job canvas select **Run Fabric artifact**, pick connection, workspace, item type and item, name the DAG, set max timeout and **Deferrable execution**, then **Create**.
+
+### Prerequisites for the DAG
+
+1. In the Airflow job **Settings > Environment configuration**, enable **triggers** (needed for deferrable operators).
+2. Enable the tenant setting that lets service principals call Fabric public APIs, create a service principal, grant it `Item.Read.All` and `Item.Execute.All` (or item-specific permissions) and add it as a **Contributor** on the workspace holding the items.
+3. Add an Airflow connection (Fabric UI **Add connection**, or the Airflow UI with `tenantId`, `scopes` and optional `clientSecret` in **Extra**). Keep the secret out of the DAG.
+
+### Pattern 1: Medallion chain (casino)
 
 ```python
-"""
-Casino Medallion Pipeline
-Orchestrates the full bronze → silver → gold data flow for casino data.
-"""
-from datetime import datetime, timedelta
-from airflow.decorators import dag, task
-from airflow.providers.microsoft.fabric.operators.notebook import FabricNotebookOperator
-from airflow.providers.microsoft.fabric.operators.pipeline import FabricPipelineOperator
-from airflow.providers.microsoft.fabric.sensors.lakehouse import FabricLakehouseSensor
+from datetime import datetime
+from airflow import DAG
+from airflow.providers.microsoft.fabric.operators.run_item import MSFabricRunJobOperator
 
-default_args = {
-    "owner": "data-engineering",
-    "depends_on_past": False,
-    "retries": 2,
-    "retry_delay": timedelta(minutes=5),
-    "email_on_failure": True,
-    "email": ["data-team@contoso.com"],
-}
-
-@dag(
+with DAG(
     dag_id="casino_medallion_pipeline",
-    description="Daily medallion pipeline for casino data",
-    schedule="0 6 * * *",  # 6 AM daily
+    schedule_interval="@daily",
     start_date=datetime(2026, 1, 1),
     catchup=False,
-    default_args=default_args,
-    tags=["casino", "medallion", "daily"],
-)
-def casino_medallion():
-    
-    # ---- BRONZE LAYER ----
-    
-    ingest_slot_telemetry = FabricNotebookOperator(
-        task_id="bronze_slot_telemetry",
-        workspace_id="{{ var.value.workspace_id }}",
-        notebook_name="01_bronze_slot_telemetry",
-        parameters={"date": "{{ ds }}", "env": "{{ var.value.environment }}"},
-    )
-    
-    ingest_table_games = FabricNotebookOperator(
-        task_id="bronze_table_games",
-        workspace_id="{{ var.value.workspace_id }}",
-        notebook_name="02_bronze_table_game_results",
-        parameters={"date": "{{ ds }}"},
-    )
-    
-    ingest_player_tracking = FabricNotebookOperator(
-        task_id="bronze_player_tracking",
-        workspace_id="{{ var.value.workspace_id }}",
-        notebook_name="03_bronze_player_tracking",
-        parameters={"date": "{{ ds }}"},
-    )
-    
-    # ---- DATA QUALITY GATE ----
-    
-    @task
-    def validate_bronze(ds=None):
-        """Run Great Expectations on bronze tables."""
-        import great_expectations as gx
-        
-        context = gx.get_context()
-        results = context.run_checkpoint(checkpoint_name="bronze_checkpoint")
-        
-        if not results.success:
-            raise ValueError(f"Bronze quality check failed for {ds}")
-        return {"status": "passed", "date": ds}
-    
-    bronze_quality = validate_bronze()
-    
-    # ---- SILVER LAYER ----
-    
-    cleanse_slots = FabricNotebookOperator(
-        task_id="silver_slot_cleansed",
-        workspace_id="{{ var.value.workspace_id }}",
-        notebook_name="01_silver_slot_cleansed",
-        parameters={"date": "{{ ds }}"},
-    )
-    
-    cleanse_table_games = FabricNotebookOperator(
-        task_id="silver_table_games_cleansed",
-        workspace_id="{{ var.value.workspace_id }}",
-        notebook_name="02_silver_table_games_cleansed",
-        parameters={"date": "{{ ds }}"},
-    )
-    
-    cleanse_players = FabricNotebookOperator(
-        task_id="silver_player_profiles",
-        workspace_id="{{ var.value.workspace_id }}",
-        notebook_name="03_silver_player_profiles",
-        parameters={"date": "{{ ds }}"},
-    )
-    
-    # ---- GOLD LAYER ----
-    
-    gold_slot_kpis = FabricNotebookOperator(
-        task_id="gold_slot_performance",
-        workspace_id="{{ var.value.workspace_id }}",
-        notebook_name="01_gold_slot_performance",
-        parameters={"date": "{{ ds }}"},
-    )
-    
-    gold_compliance = FabricNotebookOperator(
-        task_id="gold_compliance_report",
-        workspace_id="{{ var.value.workspace_id }}",
-        notebook_name="05_gold_compliance_monitoring",
-        parameters={"date": "{{ ds }}"},
-    )
-    
-    gold_revenue = FabricNotebookOperator(
-        task_id="gold_revenue_dashboard",
-        workspace_id="{{ var.value.workspace_id }}",
-        notebook_name="03_gold_revenue_analysis",
-        parameters={"date": "{{ ds }}"},
-    )
-    
-    # ---- DEPENDENCIES ----
-    
-    # Bronze tasks run in parallel
-    [ingest_slot_telemetry, ingest_table_games, ingest_player_tracking] >> bronze_quality
-    
-    # Silver depends on bronze quality gate
-    bronze_quality >> [cleanse_slots, cleanse_table_games, cleanse_players]
-    
-    # Gold depends on all silver
-    [cleanse_slots, cleanse_table_games, cleanse_players] >> [gold_slot_kpis, gold_compliance, gold_revenue]
+) as dag:
 
-casino_medallion()
+    def run_notebook(task_id, item_id):
+        return MSFabricRunJobOperator(
+            task_id=task_id,
+            fabric_conn_id="fabric_conn",
+            workspace_id="<workspace_id>",
+            item_id=item_id,
+            job_type="RunNotebook",      # case sensitive
+            wait_for_termination=True,
+            deferrable=True,
+        )
+
+    bronze = run_notebook("bronze_slot_telemetry", "<bronze_notebook_id>")
+    silver = run_notebook("silver_slot_cleansed", "<silver_notebook_id>")
+    gold = run_notebook("gold_slot_performance", "<gold_notebook_id>")
+
+    bronze >> silver >> gold
 ```
 
-### Pattern 2: Dynamic Task Generation
+`job_type` examples from the article: `RunNotebook`, `sparkjob`, `Pipeline` (case sensitive). For other item types, follow the article for the correct value.
 
-```python
-"""
-Federal Agency Dynamic Pipeline
-Generates tasks dynamically based on configured agencies.
-"""
-from airflow.decorators import dag, task
-from airflow.providers.microsoft.fabric.operators.notebook import FabricNotebookOperator
+### Pattern 2: Dynamic per-agency fan-out (federal)
 
-AGENCIES = ["usda", "sba", "noaa", "epa", "doi", "doj"]
-LAYERS = ["bronze", "silver", "gold"]
+Standard Airflow dynamic task mapping works with the same operator: generate one task per agency from a Python list and pass each agency's notebook or pipeline item ID. Only the Fabric call is Fabric-specific; branching, mapping and TaskFlow behave as in Apache Airflow.
 
-@dag(
-    dag_id="federal_multi_agency_pipeline",
-    schedule="0 4 * * 1",  # Weekly on Monday at 4 AM
-    start_date=datetime(2026, 1, 1),
-    catchup=False,
-    tags=["federal", "multi-agency"],
-)
-def federal_pipeline():
-    
-    @task
-    def check_data_freshness(agency: str) -> dict:
-        """Check if source data has been updated since last run."""
-        from fabric.onelake import OneLakeClient
-        client = OneLakeClient()
-        stats = client.get_table_stats(f"lh_bronze.Lakehouse/Tables/{agency}")
-        return {"agency": agency, "needs_refresh": stats["last_modified_hours_ago"] < 168}
-    
-    for agency in AGENCIES:
-        freshness = check_data_freshness(agency)
-        
-        bronze = FabricNotebookOperator(
-            task_id=f"bronze_{agency}",
-            notebook_name=f"10_bronze_{agency}_ingest",
-            parameters={"agency": agency, "date": "{{ ds }}"},
-        )
-        
-        silver = FabricNotebookOperator(
-            task_id=f"silver_{agency}",
-            notebook_name=f"10_silver_{agency}_cleansed",
-            parameters={"agency": agency},
-        )
-        
-        gold = FabricNotebookOperator(
-            task_id=f"gold_{agency}",
-            notebook_name=f"10_gold_{agency}_analytics",
-            parameters={"agency": agency},
-        )
-        
-        freshness >> bronze >> silver >> gold
+### Pattern 3: Waiting for data
 
-federal_pipeline()
-```
-
-### Pattern 3: Sensor-Based Orchestration
-
-```python
-from airflow.providers.microsoft.fabric.sensors.lakehouse import FabricLakehouseSensor
-
-# Wait for upstream data to arrive before processing
-wait_for_slot_data = FabricLakehouseSensor(
-    task_id="wait_for_slot_data",
-    workspace_id="{{ var.value.workspace_id }}",
-    lakehouse_name="lh_bronze",
-    table_name="slot_telemetry",
-    partition_filter={"date": "{{ ds }}"},
-    min_row_count=1000,
-    poke_interval=300,  # Check every 5 minutes
-    timeout=3600,  # Give up after 1 hour
-    mode="reschedule",  # Free up worker while waiting
-)
-```
+No Fabric-specific sensor is documented. Gate downstream tasks on an upstream Fabric item that validates arrival (a notebook or pipeline run by `MSFabricRunJobOperator` that fails when data is missing), or use standard Apache Airflow sensors.
 
 ---
 
-## Fabric-Specific Operators
+## Fabric Item Operator Reference
 
-### Available Operators
+| Operator | Purpose | Key parameters (as documented) |
+|----------|---------|--------------------------------|
+| `MSFabricRunJobOperator` | Run a Fabric item job | `fabric_conn_id`, `workspace_id`, `item_id`, `job_type`, `wait_for_termination`, `deferrable` |
 
-| Operator | Purpose | Key Parameters |
-|----------|---------|----------------|
-| `FabricNotebookOperator` | Run a Fabric notebook | `notebook_name`, `parameters`, `timeout` |
-| `FabricPipelineOperator` | Trigger a Fabric pipeline | `pipeline_name`, `parameters` |
-| `FabricLakehouseSensor` | Wait for data in Lakehouse | `table_name`, `min_row_count` |
-| `FabricSqlOperator` | Execute SQL on warehouse/SQL DB | `sql`, `warehouse_name` |
-| `FabricRestOperator` | Call Fabric REST API | `endpoint`, `method`, `body` |
-| `FabricSparkJobOperator` | Run a Spark Job Definition | `sjd_name`, `arguments` |
-
-### FabricRestOperator Example
-
-```python
-from airflow.providers.microsoft.fabric.operators.rest import FabricRestOperator
-
-refresh_dataset = FabricRestOperator(
-    task_id="refresh_semantic_model",
-    method="POST",
-    endpoint=f"/v1/workspaces/{workspace_id}/semanticModels/{model_id}/refresh",
-    json_body={"type": "full"},
-    expected_status_code=202,
-)
-```
+See the [operators tutorial](https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-run-fabric-item-job) for supported item types.
 
 ---
 
@@ -433,43 +273,7 @@ The managed Airflow job provides the full Airflow web UI:
 
 ### Integration with Fabric Monitoring
 
-```python
-# In your DAG, emit custom metrics to Fabric
-@task
-def emit_metrics(run_stats: dict):
-    """Push DAG run metrics to Eventhouse for unified monitoring."""
-    from fabric.eventhouse import EventhouseClient
-    
-    client = EventhouseClient(database="platform_monitoring")
-    client.ingest({
-        "dag_id": "casino_medallion_pipeline",
-        "run_date": run_stats["date"],
-        "duration_seconds": run_stats["duration"],
-        "task_count": run_stats["tasks"],
-        "failed_tasks": run_stats["failures"],
-        "timestamp": datetime.utcnow().isoformat()
-    }, table="airflow_runs")
-```
-
-### KQL Queries for Airflow Monitoring
-
-```kql
-// DAG execution trends
-airflow_runs
-| where timestamp > ago(30d)
-| summarize
-    AvgDuration = avg(duration_seconds),
-    FailureRate = countif(failed_tasks > 0) * 100.0 / count(),
-    TotalRuns = count()
-    by dag_id, bin(timestamp, 1d)
-| render timechart
-
-// Slowest tasks across all DAGs
-airflow_task_metrics
-| where timestamp > ago(7d)
-| summarize P95Duration = percentile(duration_seconds, 95) by task_id, dag_id
-| top 20 by P95Duration desc
-```
+Monitor DAG runs in the Airflow job UI (results pane under the DAG file) or in the Airflow UI, where an external link opens the Fabric item run and XCom shows task outputs. A custom Eventhouse client call shown in earlier revisions is not documented and was removed; to centralize run metrics, query run history through documented Fabric monitoring surfaces (for example [Workspace Monitoring](workspace-monitoring.md)).
 
 ---
 
@@ -565,26 +369,7 @@ The full casino medallion DAG (shown above in Pattern 1) orchestrates:
 
 ### Compliance-Specific Tasks
 
-```python
-@task
-def check_ctr_backlog(ds=None):
-    """Verify all CTR-eligible transactions have been reported."""
-    from fabric.sqlendpoint import SqlClient
-    
-    sql = SqlClient(lakehouse="lh_gold")
-    result = sql.query(f"""
-        SELECT COUNT(*) as unreported
-        FROM gold_compliance_monitoring
-        WHERE transaction_date = '{ds}'
-          AND ctr_required = true
-          AND ctr_filed = false
-    """)
-    
-    unreported = result[0]["unreported"]
-    if unreported > 0:
-        raise ValueError(f"{unreported} unfiled CTRs for {ds}")
-    return {"status": "compliant", "date": ds}
-```
+Run the CTR backlog check as a Fabric notebook or pipeline (for example the gold compliance validation notebook) triggered with `MSFabricRunJobOperator`; the DAG fails when that item fails, so no direct SQL client is needed inside the DAG. An earlier inline `fabric.sqlendpoint` client example was removed because it is not documented.
 
 ---
 
@@ -623,15 +408,13 @@ def cross_agency_quality_report(agency_results: list):
 
 ## Limitations
 
-| Limitation | Details | Workaround |
-|------------|---------|------------|
-| **Airflow version** | Managed version, cannot pin arbitrary versions | Use compatible operator versions |
-| **No custom plugins** | Cannot install Airflow plugins (only providers) | Use TaskFlow Python tasks instead |
-| **Worker scaling** | Limited by capacity CU allocation | Plan capacity for peak DAG loads |
-| **No Celery/Kubernetes executor** | Local executor only in managed mode | Design DAGs with appropriate parallelism |
-| **DAG size** | Max 200 tasks per DAG recommended | Split large DAGs into sub-DAGs |
-| **Secrets** | No native Airflow secrets backend | Use Fabric Variable Libraries + Key Vault |
-| **XCom size** | 48 KB per XCom value | Use OneLake for large intermediate data |
+| Limitation | Details |
+|------------|---------|
+| **Networking** | Private networks and virtual networks are not supported |
+| **Airflow version** | Fixed per job (Airflow 2.10.5, Python 3.12 at verification) |
+| **Workspace type** | Not available on Free or PPU workspaces; region list applies |
+| **Authentication** | Service principal documented for Fabric API calls; workspace identity not documented for this scenario |
+| **Other limits** | Earlier revisions listed task, XCom and executor limits that are not in the official articles; check the concepts article for current limits |
 
 ---
 
