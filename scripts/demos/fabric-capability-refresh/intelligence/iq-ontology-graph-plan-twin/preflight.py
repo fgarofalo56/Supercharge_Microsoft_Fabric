@@ -51,12 +51,29 @@ def check_environment(env: dict[str, str]) -> list[str]:
     return problems
 
 
+SCOPE_SUFFIXES = (".json", ".yaml", ".yml")
+
+
+def resolve_scope_path(path: Path) -> tuple[Path | None, str | None]:
+    """Resolve a scope path taken from the CLI or env; reject traversal, odd suffixes, non-files."""
+    if ".." in path.parts:
+        return None, f"scope file path must not contain '..': {path}"
+    resolved = path.resolve()
+    if resolved.suffix.lower() not in SCOPE_SUFFIXES:
+        return None, "scope file must be a .json, .yaml or .yml file"
+    if not resolved.is_file():
+        return None, f"scope file not found: {path}"
+    return resolved, None
+
+
 def check_scope(path: Path | None, env: dict[str, str]) -> list[str]:
     """Return problems with the approved-scope file (workspace, capacity, budget)."""
     if path is None:
         return ["no scope file: pass --scope-file or set DEMO_SCOPE_FILE"]
-    if not path.is_file():
-        return [f"scope file not found: {path}"]
+    resolved, error = resolve_scope_path(path)
+    if resolved is None:
+        return [error or "scope file is not usable"]
+    path = resolved
     try:
         scope = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -99,13 +116,9 @@ def check_scope(path: Path | None, env: dict[str, str]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--scope-file", type=Path, default=None)
+    parser.add_argument("--scope-file", type=Path, default=os.environ.get("DEMO_SCOPE_FILE") or None)
     args = parser.parse_args(argv)
-    scope_path = args.scope_file or (
-        Path(os.environ["DEMO_SCOPE_FILE"])
-        if os.environ.get("DEMO_SCOPE_FILE")
-        else None
-    )
+    scope_path = args.scope_file
     problems = check_environment(dict(os.environ)) + check_scope(
         scope_path, dict(os.environ)
     )

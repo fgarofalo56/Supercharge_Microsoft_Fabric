@@ -33,6 +33,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -114,10 +115,51 @@ def get_token() -> str:
     return str(DefaultAzureCredential().get_token(TOKEN_SCOPE).token)
 
 
+# --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
+_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
+_VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
+_QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
+_HOSTS = ("api.fabric.microsoft.com",)
+
+
+def seg(value: object) -> str:
+    """Validate an id as a GUID and return it URL-quoted for use as one path segment."""
+    text = str(value)
+    if not _ID_RE.match(text):
+        raise SystemExit(f"refusing to build a URL from a non-GUID id: {text[:40]!r}")
+    return urllib.parse.quote(text, safe="")
+
+
+def safe_url(url: str) -> str:
+    """Return a request URL rebuilt from a hard-coded host and validated path segments.
+
+    Every path segment must be a GUID, a plain API word (``workspaces``, ``items``)
+    or a version (``v1``); anything else (``..``, ``@``, ``%2f``, full URLs) is
+    rejected before any network call. Query keys/values are checked and re-encoded.
+    """
+    parts = urllib.parse.urlsplit(url)
+    host = next((h for h in _HOSTS if h == parts.hostname), None)
+    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+        raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
+    segments = parts.path.split("/")[1:]
+    for segment in segments:
+        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
+            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
+    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+    for key, value in pairs:
+        if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
+            raise ValueError(f"refusing query parameter {key[:40]!r}")
+    quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
+    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    return "https://" + host + "/" + quoted + query
+
+
 def get_json(url: str, token: str) -> tuple[int, dict[str, Any], dict[str, str]]:
     """One bounded GET to the fixed Fabric API host; retries 429/5xx only."""
     if not url.startswith(API_ROOT + "/v1/"):
         raise ValueError("only https://api.fabric.microsoft.com/v1/ URLs are allowed")
+    url = safe_url(url)
     for attempt in range(1, MAX_RETRIES + 1):
         req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Bearer {token}"})
         try:
@@ -134,7 +176,7 @@ def get_json(url: str, token: str) -> tuple[int, dict[str, Any], dict[str, str]]
 
 def run_op(op: dict[str, Any], workspace: str, token: str) -> bool:
     """Run one read-only operation; bounded polling for long running operations."""
-    path = op["path"].replace("<workspace-id>", workspace)
+    path = op["path"].replace("<workspace-id>", seg(workspace))
     status, body, headers = get_json(API_ROOT + path, token)
     print(f"  GET {op['name']} -> HTTP {status} {json.dumps(body)[:160]}")
     if status != 202 or not op.get("lro"):

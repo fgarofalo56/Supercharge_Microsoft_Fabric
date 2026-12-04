@@ -38,12 +38,22 @@ def hash_id(salt: str, label: str) -> str:
     return hashlib.sha256(f"{salt}:{label}".encode()).hexdigest()
 
 
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def neutralize(value: Any) -> Any:
+    """Prefix a quote so spreadsheet apps never read a text cell as a formula."""
+    if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
 def write_csv(path: Path, header: list[str], rows: list[list[Any]]) -> None:
     """Write a CSV with a fixed line ending so output is byte-identical."""
     with path.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.writer(fh, lineterminator="\n")
-        writer.writerow(header)
-        writer.writerows(rows)
+        writer = csv.writer(fh, lineterminator="\n", quoting=csv.QUOTE_ALL)
+        writer.writerow([neutralize(v) for v in header])
+        writer.writerows([neutralize(v) for v in row] for row in rows)
 
 
 def write_json(path: Path, obj: Any) -> None:

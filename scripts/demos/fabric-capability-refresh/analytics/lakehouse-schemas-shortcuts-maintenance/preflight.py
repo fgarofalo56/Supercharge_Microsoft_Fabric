@@ -22,10 +22,25 @@ SKU = re.compile(r"^(F(2|4|8|16|32|64|128|256|512|1024|2048)|Trial)$")
 REQUIRED = ["FABRIC_WORKSPACE_ID", "FABRIC_CAPACITY_SKU", "FABRIC_REGION", "FABRIC_DEMO_CONFIRMED"]
 
 
+CONFIG_SUFFIXES = (".json", ".yaml", ".yml")
+
+
+def resolve_config_path(path: Path) -> Path:
+    """Resolve a config path from the CLI; reject traversal, odd suffixes and non-files."""
+    if ".." in path.parts:
+        raise SystemExit(f"--config rejected: path must not contain '..': {path}")
+    resolved = path.resolve()
+    if resolved.suffix.lower() not in CONFIG_SUFFIXES:
+        raise SystemExit("--config rejected: must be a .json, .yaml or .yml file")
+    if not resolved.is_file():
+        raise SystemExit(f"--config rejected: file not found: {path}")
+    return resolved
+
+
 def collect(config: Path | None) -> dict[str, str]:
     values = {k: os.environ.get(k, "") for k in REQUIRED}
     if config is not None:
-        loaded = json.loads(config.read_text(encoding="utf-8"))
+        loaded = json.loads(resolve_config_path(config).read_text(encoding="utf-8"))
         for key in REQUIRED:
             values[key] = str(loaded.get(key, values[key]))
     return values
