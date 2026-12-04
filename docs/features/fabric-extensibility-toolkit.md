@@ -11,21 +11,46 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Development_%26_Integration-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-August_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-08-22` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
 ## 🎯 Overview
 
-The **Microsoft Fabric Extensibility Toolkit** (GA March 2026) lets partners and enterprises build **custom workloads** that run natively inside the Fabric portal. A workload can define new item types — with their own creation flow, editor UI, job execution, and OneLake integration — that appear alongside Lakehouses, Warehouses, and Pipelines as first-class Fabric citizens.
+The **Microsoft Fabric Extensibility Toolkit** (availability unconfirmed, see the table below) lets partners and enterprises build **custom workloads** that run natively inside the Fabric portal. A workload can define new item types — with their own creation flow, editor UI, job execution, and OneLake integration — that appear alongside Lakehouses, Warehouses, and Pipelines as first-class Fabric citizens.
 
 Where the REST APIs let you *automate* Fabric from the outside, the Extensibility Toolkit lets you *extend* Fabric from the inside: your application's frontend is embedded in a sandboxed `<iframe>` in the portal, wired into Fabric's item lifecycle, security, and governance through the Workload Client SDK.
+
+### Availability (verified 2026-12-04)
+
+!!! warning "Availability unconfirmed — official sources conflict (as of 2026-12-04)"
+    **Extensibility Toolkit.** The [overview](https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview) carries no release-stage statement for the toolkit itself; it calls the toolkit "the modern evolution of the Workload Development Kit". Earlier versions of this page said "GA March 2026"; no official text supports that, so it was removed. The tenant setting *Workspace admins can add and remove additional workloads (preview)* is labelled preview, while the capacity-level setting carries no label, and workload publishing offers preview and GA stages through the Workload Hub form. Do not present the toolkit as generally available.
+
+| Capability | Availability | Official source | Restrictions |
+|---|---|---|---|
+| Fabric Extensibility Toolkit (custom workloads; evolution of the Workload Development Kit) | **Availability unconfirmed — official sources conflict (as of 2026-12-04)** | [Overview](https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview) | Not supported in Power BI Pro capacities; blocked under tenant or workspace Private Link per matrix; you host the workload |
+| Workload Hub (tenant, capacity and workspace availability of partner workloads) | **GA** per matrix | [How to consume workloads](https://learn.microsoft.com/fabric/extensibility-toolkit/consume-workloads) | Admin controls availability; individual workloads carry their own preview or GA flags |
+| Workload Hub: workspace-level workload assignment | **Public preview** | [Tenant settings for additional workloads](https://learn.microsoft.com/fabric/admin/service-admin-portal-additional-workloads) | Tenant setting *Workspace admins can add and remove additional workloads (preview)*; capacity and tenant assignment carry no preview label; user data and tokens (including name and email) go to the publisher; sensitivity labels and protection (including encryption) are not applied to workload items |
+
+**Verified 2026-12-04.** Workload Hub GA relies on the capability matrix; the other rows were verified against the fetched articles. Commercial documentation does not establish GCC or FedRAMP availability.
+
+**Hands-on walkthrough:** [Extensibility and UDF](../tutorials/capability-refresh/operations/07-extensibility-and-udf/README.md) (created by a later lane of this refresh; the link resolves once that tutorial lands).
+
+### Consuming workloads (Workload Hub)
+
+| Level | Who | Steps |
+|---|---|---|
+| Tenant | Tenant admin | Workload Hub > select workload > **Add to Tenant** > review permissions > confirm |
+| Capacity | Capacity admin | Workload Hub > **Add to Capacity** > choose capacities (workload is then available in workspaces on those capacities) |
+| Workspace | Workspace admin (needs the preview tenant setting) | Workload Hub from the workspace > **Add to Workspace** |
+
+Unvalidated workloads additionally need the tenant setting *Users can see and work with additional workloads not validated by Microsoft*, and the first user (or a tenant admin on behalf of the organization) must consent to the workload's Entra application. **Rollback:** deactivate the workload under **OneLake catalog > Govern > Configurations > Workloads** (the active version cannot be deleted until deactivated), or clear all capacities under **Manage capacities**. Existing items keep working when the add/remove settings are turned off.
 
 ### When to Use the Extensibility Toolkit
 
@@ -92,33 +117,13 @@ flowchart TB
 
 ## 🚀 Getting Started
 
-### 1. Clone the Sample
+### 1. Start from the Starter-Kit
 
-Start from the [Microsoft Fabric workload development sample repository](https://github.com/microsoft/Microsoft-Fabric-workload-development-sample). The sample frontend is a standard React app that:
-
-- Showcases most available SDK calls
-- Demonstrates a Fluent UI-based extensible ribbon matching Fabric's look and feel
-- Allows easy customization
-- Reflects changes in real time with Fabric developer mode enabled
+Use the official [Starter-Kit](https://aka.ms/fabric-extensibility-starter-kit) (local and cloud development are supported) and the [Extensibility Samples](https://aka.ms/fabric-extensibility-toolkit-samples). Earlier versions of this page pointed to the Workload Development Kit sample repository, which is the predecessor.
 
 ### 2. Define Your Item Type
 
-The manifest declares what your item can do — create experience, editor route, job types, OneLake interactions:
-
-```json
-{
-  "workloadName": "Contoso.CasinoCompliance",
-  "items": [
-    {
-      "name": "ComplianceRulePack",
-      "displayName": "Compliance Rule Pack",
-      "editor": { "path": "/editor" },
-      "jobs": [ "Validate", "Publish" ],
-      "oneLake": { "read": true, "write": true }
-    }
-  ]
-}
-```
+Entry points, capabilities and permissions are declared in the workload **manifest**. The workload name must have the form `[Publisher].[Workload]` (for example `Contoso.SalesInsights`; the workload part is at most 32 characters). See the official [manifest overview](https://learn.microsoft.com/fabric/extensibility-toolkit/manifest-overview) for the schema; the earlier inline JSON example on this page was not taken from the documentation and was removed.
 
 ### 3. Implement the Backend
 
@@ -126,7 +131,7 @@ Your backend implements the workload API contract — item CRUD, job execution c
 
 ### 4. Test in Developer Mode
 
-Enable Fabric developer mode, register the workload in a dev tenant, and iterate: portal changes and your local frontend update live.
+Enable the development tenant setting (*Workspace admins can develop partner workloads*), connect your local DevGateway, and iterate. While DevGateway is connected, the developer workload takes precedence over the activated tenant workload for registered workspaces.
 
 ---
 
@@ -159,7 +164,7 @@ This turns the POC from "a repo you clone" into "a workload you install" — the
 |---------------|--------|
 | **You host the frontend** | The web app runs on your infrastructure — plan for availability, TLS, and scaling |
 | **Backend contract** | Job execution and item lifecycle callbacks must meet Fabric's reliability expectations |
-| **Tenant opt-in** | Admins control which workloads are available; distribution may require marketplace listing or tenant registration |
+| **Tenant opt-in** | Admins control which workloads are available. Publishing to other tenants goes through **OneLake catalog > Govern > Configurations > Workloads** (up to 20 selected tenant IDs for testing before broader distribution; the Workload Name is permanently reserved once confirmed) |
 | **Not for automation** | If you only need to script existing item types, use the [REST APIs](fabric-rest-apis.md) or [fabric-cicd](../best-practices/fabric-cicd-deployment.md) |
 
 ---
@@ -170,6 +175,8 @@ This turns the POC from "a repo you clone" into "a workload you install" — the
 - [Fabric MCP](fabric-mcp.md) — Model Context Protocol integration for AI agents
 - [Git Integration](git-integration.md) — Source control for Fabric items
 - [Fabric CI/CD Deployment](../best-practices/fabric-cicd-deployment.md) — Deploy Fabric items via CI/CD
+- [Tenant Settings Reference](tenant-settings-reference.md) — Additional workloads settings
+- [Network Isolation, OAP and Keys](network-isolation-oap-and-keys.md) — Workloads are blocked under Private Link
 - [Multi-Tenant Workspace Architecture](../best-practices/multi-tenant-workspace-architecture.md) — Workspace patterns for ISV scenarios
 
 ---
