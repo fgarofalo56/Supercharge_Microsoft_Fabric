@@ -42,7 +42,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/features/whats-new.md` — rolling "What's New in Microsoft Fabric" release tracker (Sept/Aug/Jul 2026 highlights), grounded in Microsoft Learn, with per-feature GA/preview status and links to where this repo already covers each capability. Registered in the Feature Catalog nav.
 - `docs/best-practices/fabric-dr-authoritative-answers.md` — new §7 "Two details customers routinely miss": OneLake **soft delete** (7-day retention, independent of the DR toggle) and **BCDR billing** (BCDR Storage + higher write CU consumption, with per-tier CU rates), plus supporting sources.
 
+### Changed
+
+- Great Expectations domain suites now validate deterministic records from their canonical generators; the runner no longer pairs suites with documentation sample CSVs.
+
 ### Fixed
+
+- `docs/runbooks/capacity-throttling.md` — replace the Azure CLI resize example with Microsoft's Azure portal procedure, required RBAC actions, and the F256/F512 interruption warning.
+- `docs/runbooks/*.md` — add operator verification and rollback/failback guidance; align disaster-recovery checks with Microsoft's OneLake recovery guidance.
 
 - `docs/disaster-recovery.md` — reconciled with the authoritative DR guidance (version → 2.1): removed the fabricated `Microsoft.Fabric/replicationPolicies` Bicep API (OneLake geo-replication is the capacity-level DR toggle, not per-workspace Bicep); rewrote Scenario 1 failover to the Microsoft-declared model (no customer-triggered failover, no Traffic Manager/DNS cutover); reframed RTO/RPO tables as POC targets rather than platform guarantees; clarified the testing schedule drills the customer-owned rebuild, not Microsoft's failover; added a scope banner and cross-links to the authoritative-answers doc and both DR runbooks.
 

@@ -6,7 +6,7 @@
 **Type:** Infrastructure + Documentation + Data Engineering
 **Primary Stack:** Bicep, Python, PySpark, KQL, DAX
 **Target Platform:** Microsoft Fabric (F64 SKU)
-**Phase Status:** Phase 14 ("One-Stop Shop Completion") Complete (2026-04-27, 119 features across 9 waves — see `validation/phase14_regression_report.md`) and Phase 15 Complete (Layout, Visual Impact & CSA-in-a-Box, 2026-05-05). Since then: doc-site polish, tutorial-57 (Databricks Better Together), positioning/branding/CI fixes, and a repo-grounded Copilot agent (2026-05 to 2026-09) have shipped as unphased maintenance — see `git log --since=2026-05-05`. **Maintenance reconciliation (2026-09-11):** The Phase 14 plan already records COMPLETE. The SOC 2 matrix exists as `docs/compliance-templates/soc2-control-matrix.md` rather than the originally planned filename. The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md` and is linked from Tutorial 41 and site navigation; it still requires commit/review. These documentation deliverables do not establish cloud migration or audit validation.
+**Phase Status:** Phase 14 ("One-Stop Shop Completion") Complete (2026-04-27, 119 features across 9 waves — see `validation/phase14_regression_report.md`) and Phase 15 Complete (Layout, Visual Impact & CSA-in-a-Box, 2026-05-05). Since then: doc-site polish, tutorial-57 (Databricks Better Together), positioning/branding/CI fixes, and a repo-grounded Copilot agent (2026-05 to 2026-09) have shipped as unphased maintenance — see `git log --since=2026-05-05`. **Maintenance reconciliation (2026-09-11):** The Phase 14 plan already records COMPLETE. The SOC 2 matrix exists as `docs/compliance-templates/soc2-control-matrix.md` rather than the originally planned filename. The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md` and is linked from Tutorial 41 and site navigation; it still requires commit/review. These documentation deliverables do not establish cloud migration or audit validation. **Local revalidation (2026-11-17):** `uv run pytest -q` reports 777 passed and 6 skipped; documentation/path contracts pass (28), and the isolated Great Expectations 0.18.22 runner passes all six generator-backed suites. It requires `FABRIC_POC_HASH_SALT` for player/compliance generation; sample CSVs remain unchanged. See `validation/great_expectations/README.md` and the dated regression report. Phase 14 remains in the PRP backlog pending publication review.
 
 ## Key Technologies
 
@@ -261,3 +261,61 @@ The project previously tracked tasks in an Archon MCP server
 installed, and is not the intended system. The id is recorded here only so that
 older references in `PRPs/plans/` can be recognised as dead. Do not try to
 connect to it.
+
+<!-- MANAGED:hygiene BEGIN sha256=c032cdd810ac -- maintained by claude-tools; edit templates/managed/hygiene.md, not this block -->
+## Repo hygiene
+
+These rules are fleet-wide and maintained centrally in agent-command-center
+(`templates/managed/hygiene.md`). Edit them there, not here.
+
+### Files and folders
+
+- Source lives in the directories this repo already uses. Before creating a new
+  top-level directory or a file at the repo root, check whether an existing
+  location fits.
+- Scratch, probes, logs and one-off scripts go in `temp/` (gitignored) — never
+  the repo root, never committed.
+- Generated artefacts (build output, coverage, caches, `__pycache__`,
+  `node_modules`) are never committed. If one appears in `git status`, fix
+  `.gitignore` rather than deleting it by hand each time.
+- Delete what you replace. A superseded script, a dead shim or a backup copy
+  left beside the real file is a future wrong answer.
+
+### Worktrees and branches
+
+- Remove a worktree once its branch is merged or abandoned
+  (`git worktree remove <path>`, then `git worktree prune`). Never remove one
+  that has uncommitted changes or unpushed commits without saying so first.
+- A worktree untouched for 14 days is a cleanup candidate; report it rather
+  than deleting it.
+- Delete local branches after their PR merges.
+
+### Documentation stays true
+
+- A change to behaviour updates the docs that describe it **in the same PR**.
+- A doc that names a file, command, flag or path that no longer exists is a
+  bug, not stale prose.
+- Record decisions and their reasons where the next reader will look;
+  don't restate what the code, `git log` or `gh` already say.
+
+### Changes and versions
+
+- Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:` …).
+- User-visible changes are recorded in `CHANGELOG.md`. Where release-please
+  manages it, do not hand-edit the changelog or version numbers.
+<!-- MANAGED:hygiene END -->
+
+## Project notes
+
+<!-- Per-repo facts: stack, how to run it, deployment gotchas.
+     Gate commands live in .claude/hooks/config.ps1, NOT here.
+     The orchestration constitution (operating mode, verification, asking vs
+     proceeding, WIP limit) is global, in ~/.claude/CLAUDE.md. Do not copy it
+     here - duplicating it is how constitutions drift. -->
+
+- Stack:
+- Run locally:
+- Gates: `powershell -NoProfile -ExecutionPolicy Bypass -File ~/.claude/hooks/verify-gates.ps1 -Mode full`
+  (The `~/` spelling is deliberate: agents run this through **bash**, where
+  `$env:USERPROFILE\...` expands `$env` to empty and exits 127 before any
+  gate runs. Do not "correct" it back.)
