@@ -1,0 +1,76 @@
+# VA Mission Showcase: workforce and HR (NN 86). All data is synthetic; employees are opaque IDs, facilities and networks are invented.
+id: va-workforce-hr
+title: Workforce HR
+workspace: VA - Enterprise
+description: Headcount, hires, separations, vacancy rates and a facility scorecard from a synthetic workforce. All data is synthetic.
+generators:
+  - {key: va_workforce, records: 40000}
+uploads:
+  - {source: bronze_va_workforce_employees.parquet, target: Files/output/va_workforce/bronze_va_workforce_employees.parquet}
+  - {source: bronze_va_workforce_vacancies.parquet, target: Files/output/va_workforce/bronze_va_workforce_vacancies.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/86_va_workforce.py
+  silver:
+    - notebooks/silver/86_va_workforce_cleansed.py
+  gold:
+    - notebooks/gold/86_va_workforce_kpis.py
+gold_tables:
+  - gold_va_workforce_headcount_kpis
+  - gold_va_workforce_vacancy_kpis
+  - gold_va_workforce_facility_scorecard
+measures:
+  - {name: Total Headcount, table: gold_va_workforce_headcount_kpis, expression: "CALCULATE(SUM(gold_va_workforce_headcount_kpis[headcount]), gold_va_workforce_headcount_kpis[month_start] = MAX(gold_va_workforce_headcount_kpis[month_start]))", format: "#,0"}
+  - {name: Total Separations, table: gold_va_workforce_headcount_kpis, expression: "SUM(gold_va_workforce_headcount_kpis[separations])", format: "#,0"}
+  - {name: Monthly Attrition Rate, table: gold_va_workforce_headcount_kpis, expression: "DIVIDE(SUM(gold_va_workforce_headcount_kpis[separations]), SUM(gold_va_workforce_headcount_kpis[headcount]))", format: "0.00%"}
+  - {name: Vacancy Rate, table: gold_va_workforce_vacancy_kpis, expression: "DIVIDE(SUM(gold_va_workforce_vacancy_kpis[vacant_positions]), SUM(gold_va_workforce_vacancy_kpis[authorized_positions]))", format: "0.0%"}
+visual:
+  category_table: gold_va_workforce_vacancy_kpis
+  category_column: occupation
+  value_measure: Vacancy Rate
+  table_columns: [quarter_start, occupation, network_id, authorized_positions, filled_positions, vacant_positions, vacancy_rate_pct]
+dax_smoke: >-
+  EVALUATE ROW("Headcount", [Total Headcount], "Separations", [Total Separations], "Attrition", [Monthly Attrition Rate], "Vacancy", [Vacancy Rate])
+agent:
+  instructions: >-
+    You answer questions about a synthetic workforce using the gold lakehouse tables:
+    gold_va_workforce_headcount_kpis (one row per month_start, fiscal_year, occupation and
+    network_id: headcount in that month, hires, separations, veteran_headcount),
+    gold_va_workforce_vacancy_kpis (one row per quarter_start, fiscal_year, occupation and
+    network_id: facilities, authorized_positions, filled_positions, vacant_positions,
+    avg_days_to_fill, vacancy_rate_pct) and gold_va_workforce_facility_scorecard (one row per
+    facility_id with network_id, state, headcount_end, separations_fy26, attrition_pct_fy26,
+    authorized_positions, vacant_positions, vacancy_rate_pct, avg_days_to_fill, vacancy_rank).
+    Headcount is a monthly snapshot: never add it across months; use the latest month_start
+    for a current view. Occupations, facilities and networks are invented and employees are
+    opaque IDs. Demo built with synthetic data. Not an official U.S. Department of Veterans
+    Affairs system and not endorsed by VA. Say that the data is synthetic whenever you quote
+    numbers, state the period used, prefer aggregates, and never fabricate data.
+  fewshots:
+    - question: Which occupations have the highest vacancy rate in the latest quarter?
+      query: >-
+        SELECT occupation, SUM(vacant_positions) * 100.0 / NULLIF(SUM(authorized_positions), 0) AS vacancy_rate_pct,
+        SUM(vacant_positions) AS vacant_positions
+        FROM gold_va_workforce_vacancy_kpis
+        WHERE quarter_start = (SELECT MAX(quarter_start) FROM gold_va_workforce_vacancy_kpis)
+        GROUP BY occupation ORDER BY vacancy_rate_pct DESC
+    - question: How many hires and separations were there each fiscal year?
+      query: >-
+        SELECT fiscal_year, SUM(hires) AS hires, SUM(separations) AS separations
+        FROM gold_va_workforce_headcount_kpis GROUP BY fiscal_year ORDER BY fiscal_year
+    - question: What is the latest headcount by occupation?
+      query: >-
+        SELECT occupation, SUM(headcount) AS headcount
+        FROM gold_va_workforce_headcount_kpis
+        WHERE month_start = (SELECT MAX(month_start) FROM gold_va_workforce_headcount_kpis)
+        GROUP BY occupation ORDER BY headcount DESC
+    - question: Which 10 facilities have the highest vacancy rate?
+      query: >-
+        SELECT TOP 10 facility_id, state, network_id, headcount_end, vacancy_rate_pct, attrition_pct_fy26, vacancy_rank
+        FROM gold_va_workforce_facility_scorecard WHERE authorized_positions >= 20 ORDER BY vacancy_rank
+    - question: How long does it take to fill positions by occupation in the latest quarter?
+      query: >-
+        SELECT occupation, AVG(avg_days_to_fill) AS avg_days_to_fill
+        FROM gold_va_workforce_vacancy_kpis
+        WHERE quarter_start = (SELECT MAX(quarter_start) FROM gold_va_workforce_vacancy_kpis)
+        GROUP BY occupation ORDER BY avg_days_to_fill DESC

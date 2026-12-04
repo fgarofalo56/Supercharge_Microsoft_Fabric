@@ -1,0 +1,71 @@
+# VA Mission Showcase: veteran population and service demand (NN 89). All data is synthetic; Census ACS-SHAPED estimates, invented counties.
+id: va-veteran-population-demand
+title: Veteran Population Demand
+workspace: VA - Enterprise
+description: Veteran population by state, county setting, age band and service era, with service demand and capacity gaps. Census ACS-shaped synthetic estimates. All data is synthetic.
+generators:
+  - {key: va_popdemand, records: 54000}
+uploads:
+  - {source: bronze_va_popdemand_population.parquet, target: Files/output/va_popdemand/bronze_va_popdemand_population.parquet}
+  - {source: bronze_va_popdemand_demand.parquet, target: Files/output/va_popdemand/bronze_va_popdemand_demand.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/89_va_popdemand.py
+  silver:
+    - notebooks/silver/89_va_popdemand_cleansed.py
+  gold:
+    - notebooks/gold/89_va_popdemand_kpis.py
+gold_tables:
+  - gold_va_popdemand_veteran_counts
+  - gold_va_popdemand_county_demand
+  - gold_va_popdemand_service_lines
+measures:
+  - {name: Veterans FY26, table: gold_va_popdemand_county_demand, expression: "CALCULATE(SUM(gold_va_popdemand_county_demand[veterans]), gold_va_popdemand_county_demand[fiscal_year] = \"FY26\")", format: "#,0"}
+  - {name: Demand per 1000 Veterans FY26, table: gold_va_popdemand_county_demand, expression: "CALCULATE(DIVIDE(SUM(gold_va_popdemand_county_demand[demand_units]) * 1000, SUM(gold_va_popdemand_county_demand[veterans])), gold_va_popdemand_county_demand[fiscal_year] = \"FY26\")", format: "#,0"}
+  - {name: Capacity Gap FY26, table: gold_va_popdemand_county_demand, expression: "CALCULATE(SUM(gold_va_popdemand_county_demand[capacity_gap_units]), gold_va_popdemand_county_demand[fiscal_year] = \"FY26\")", format: "#,0"}
+  - {name: Senior Share FY26, table: gold_va_popdemand_county_demand, expression: "CALCULATE(DIVIDE(SUM(gold_va_popdemand_county_demand[senior_veterans]), SUM(gold_va_popdemand_county_demand[veterans])), gold_va_popdemand_county_demand[fiscal_year] = \"FY26\")", format: "0.0%"}
+relationships: []
+visual:
+  category_table: gold_va_popdemand_service_lines
+  category_column: service_line
+  value_measure: Capacity Gap FY26
+  table_columns: [fiscal_year, state, setting, service_line, counties, demand_units, capacity_units, gap_units, gap_pct]
+dax_smoke: >-
+  EVALUATE ROW("Veterans", [Veterans FY26], "Demand per 1000", [Demand per 1000 Veterans FY26], "Gap", [Capacity Gap FY26], "Senior Share", [Senior Share FY26])
+agent:
+  instructions: >-
+    You answer questions about synthetic veteran population and service demand using the gold
+    lakehouse tables: gold_va_popdemand_veteran_counts (one row per fiscal_year, state,
+    setting Urban/Suburban/Rural, age_band 18-34 to 85+ and service_era: counties, veterans,
+    margin_of_error), gold_va_popdemand_county_demand (one row per county_id and fiscal_year
+    with county_name, state, setting, veterans, senior_veterans, senior_share_pct,
+    demand_units, capacity_units, demand_per_1000, capacity_gap_units, gap_pct, gap_rank) and
+    gold_va_popdemand_service_lines (fiscal_year, state, setting, service_line Primary
+    Care/Mental Health/Specialty Care/Disability Claims/Education Benefits: counties,
+    demand_units, capacity_units, gap_units, gap_pct). Population estimates are Census
+    ACS-shaped but generated, not downloaded; counties are invented. Population is a yearly
+    estimate: never add it across fiscal years. A positive gap means demand above capacity.
+    Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs
+    system and not endorsed by VA. Say that the data is synthetic whenever you quote numbers,
+    state the fiscal year used, prefer aggregates, and never fabricate data.
+  fewshots:
+    - question: How has the veteran population changed by fiscal year?
+      query: >-
+        SELECT fiscal_year, SUM(veterans) AS veterans
+        FROM gold_va_popdemand_veteran_counts GROUP BY fiscal_year ORDER BY fiscal_year
+    - question: What share of veterans is 75 or older by fiscal year?
+      query: >-
+        SELECT fiscal_year, SUM(CASE WHEN age_band IN ('75-84', '85+') THEN veterans ELSE 0 END) * 100.0 / NULLIF(SUM(veterans), 0) AS senior_share_pct
+        FROM gold_va_popdemand_veteran_counts GROUP BY fiscal_year ORDER BY fiscal_year
+    - question: Which 10 counties have the largest capacity gap percent in FY26?
+      query: >-
+        SELECT TOP 10 county_name, state, setting, veterans, demand_per_1000, gap_pct
+        FROM gold_va_popdemand_county_demand WHERE fiscal_year = 'FY26' ORDER BY gap_rank
+    - question: Which service lines have the largest unmet demand in rural counties in FY26?
+      query: >-
+        SELECT service_line, SUM(demand_units) AS demand_units, SUM(capacity_units) AS capacity_units, SUM(gap_units) AS gap_units
+        FROM gold_va_popdemand_service_lines WHERE fiscal_year = 'FY26' AND setting = 'Rural' GROUP BY service_line ORDER BY gap_units DESC
+    - question: How many veterans are there by service era in FY26?
+      query: >-
+        SELECT service_era, SUM(veterans) AS veterans
+        FROM gold_va_popdemand_veteran_counts WHERE fiscal_year = 'FY26' GROUP BY service_era ORDER BY veterans DESC

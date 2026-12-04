@@ -96,6 +96,14 @@ Real-world analytics scenarios demonstrating Microsoft Fabric capabilities acros
 
     [:octicons-arrow-right-24: Tribal health](tribal-health-analytics.md)
 
+-   :material-flag-variant:{ .lg .middle } __VA Mission Showcase__
+
+    ---
+
+    31 synthetic Veterans-mission use cases across benefits, health, memorial and enterprise domains, with AI flagships and real-time IT operations.
+
+    [:octicons-arrow-right-24: VA Mission](va/index.md)
+
 </div>
 
 ## Cross-Industry

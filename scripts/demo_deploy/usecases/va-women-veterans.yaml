@@ -1,0 +1,68 @@
+# VA Mission Showcase: long-tail health use case (VA Health Programs - Women Veterans Health). Synthetic data only.
+id: va-women-veterans
+title: VA Health Programs - Women Veterans Health
+workspace: VA - Health Programs
+description: Enrolled women veterans by facility, women's health primary care provider coverage, maternity care coordination referrals and mammography screening rate from synthetic aggregate counts.
+generators:
+- key: va_women
+  records: 6120
+uploads:
+- source: bronze_va_women_facilities.parquet
+  target: Files/output/va_women/bronze_va_women_facilities.parquet
+- source: bronze_va_women_facility_monthly.parquet
+  target: Files/output/va_women/bronze_va_women_facility_monthly.parquet
+notebooks:
+  bronze:
+  - notebooks/bronze/84_va_women_facility_monthly.py
+  silver:
+  - notebooks/silver/84_va_women_facility_monthly_cleansed.py
+  gold:
+  - notebooks/gold/84_va_women_facility_monthly_kpis.py
+gold_tables:
+- gold_va_women_facility_kpis
+- gold_va_women_network_trend
+measures:
+- name: Avg Monthly Enrolled Women Veterans
+  table: gold_va_women_facility_kpis
+  expression: DIVIDE(SUM(gold_va_women_facility_kpis[enrolled_women_veterans]), DISTINCTCOUNT(gold_va_women_facility_kpis[month]))
+  format: '#,0'
+- name: WH PCP Coverage Rate
+  table: gold_va_women_facility_kpis
+  expression: DIVIDE(SUM(gold_va_women_facility_kpis[women_with_wh_pcp]), SUM(gold_va_women_facility_kpis[enrolled_women_veterans]))
+  format: 0.0%
+- name: Mammography Screening Rate
+  table: gold_va_women_facility_kpis
+  expression: DIVIDE(SUM(gold_va_women_facility_kpis[mammography_screened]), SUM(gold_va_women_facility_kpis[mammography_eligible]))
+  format: 0.0%
+- name: Maternity Coordination Rate
+  table: gold_va_women_facility_kpis
+  expression: DIVIDE(SUM(gold_va_women_facility_kpis[maternity_coordinated_7d]), SUM(gold_va_women_facility_kpis[maternity_referrals]))
+  format: 0.0%
+- name: Maternity Referrals
+  table: gold_va_women_facility_kpis
+  expression: SUM(gold_va_women_facility_kpis[maternity_referrals])
+  format: '#,0'
+visual:
+  category_table: gold_va_women_network_trend
+  category_column: network_id
+  value_measure: Maternity Referrals
+  table_columns:
+  - facility_name
+  - state
+  - month
+  - enrolled_women_veterans
+  - wh_pcp_coverage_rate
+  - mammography_screening_rate
+  - maternity_coordination_rate
+dax_smoke: EVALUATE ROW("Avg Monthly Enrolled Women Veterans", [Avg Monthly Enrolled Women Veterans], "WH PCP Coverage Rate", [WH PCP Coverage Rate], "Mammography Screening Rate", [Mammography Screening Rate], "Maternity Coordination Rate", [Maternity Coordination Rate], "Maternity Referrals", [Maternity Referrals])
+agent:
+  instructions: 'You answer questions about synthetic VA-style women veterans health metrics using the gold lakehouse tables: gold_va_women_facility_kpis (facility x month with enrolled_women_veterans, wh_pcp_count, women_with_wh_pcp, maternity_referrals, maternity_coordinated_7d, mammography_eligible, mammography_screened, and the 0-1 fractions wh_pcp_coverage_rate, mammography_screening_rate and maternity_coordination_rate) and gold_va_women_network_trend (network x month, same measures). Enrolment counts are monthly snapshots, so never sum them across months; average them instead. All figures are facility-level aggregates with no person-level rows. Facilities are fictional. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never fabricate data.'
+  fewshots:
+  - question: Which facilities have the lowest women's health provider coverage?
+    query: SELECT TOP 10 facility_name, state, SUM(women_with_wh_pcp) * 1.0 / SUM(enrolled_women_veterans) AS wh_pcp_coverage_rate FROM gold_va_women_facility_kpis GROUP BY facility_name, state HAVING SUM(enrolled_women_veterans) >= 5000 ORDER BY wh_pcp_coverage_rate ASC
+  - question: How has the mammography screening rate changed by month?
+    query: SELECT month, SUM(mammography_screened) * 1.0 / SUM(mammography_eligible) AS mammography_screening_rate FROM gold_va_women_network_trend GROUP BY month ORDER BY month
+  - question: What share of maternity referrals were coordinated within 7 days, by network?
+    query: SELECT network_id, SUM(maternity_coordinated_7d) * 1.0 / SUM(maternity_referrals) AS maternity_coordination_rate FROM gold_va_women_network_trend GROUP BY network_id ORDER BY maternity_coordination_rate ASC
+  - question: How many enrolled women veterans did each network have on average each month?
+    query: SELECT network_id, SUM(enrolled_women_veterans) * 1.0 / COUNT(DISTINCT month) AS avg_monthly_enrolled FROM gold_va_women_network_trend GROUP BY network_id ORDER BY avg_monthly_enrolled DESC

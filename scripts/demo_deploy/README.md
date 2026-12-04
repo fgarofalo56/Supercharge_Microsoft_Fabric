@@ -74,8 +74,67 @@ One YAML per use case in `usecases/`, documented in `usecases/_schema.yaml` and
 validated by `manifest.py` (record counts are capped at `MAX_FACT_ROWS`, at least
 `MIN_FEWSHOTS` agent few-shots are required).
 
+### Report spec (`report:`)
+
+Optional top-level block; `report.py` turns it into a themed multi-page PBIR report
+(dark navy `va` theme for ids starting `va-`, neutral `default` otherwise; each page
+gets a title, subtitle, footer disclaimer and, with 2+ pages, a page navigator).
+Without it, a 3-page default (Overview / Explore / Details) is derived from
+`measures` and the `visual:` hints. Unknown types/keys, unknown measures, columns
+whose table is not in `gold_tables`, missing roles or grid boxes outside the 12x12
+grid raise `ManifestError`.
+
+```yaml
+report:
+  theme: va                      # va | default
+  pages:                         # 1-5, name matches [a-z0-9_]+
+    - name: overview
+      title: "Claims backlog command center"
+      subtitle: "Pending and backlog across centers (synthetic)"
+      visuals:                   # grid: [col, row, width, height] on 12x12
+        - {type: kpi_row, measures: [Pending Claims, Backlog %], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Trend", x: tbl.month_start, y: [Pending Claims], grid: [0, 2, 8, 5]}
+```
+
+Measures are referenced by name, columns as `table.column`. Keys per type:
+`kpi_row` measures; `card` measure; `line|area|column|bar|stacked_column|ribbon|waterfall|funnel|donut|treemap`
+x, y, [legend, small_multiples, top_n]; `combo` x, columns, lines; `scatter` details, x, y,
+[size, legend]; `gauge` value, [target, min, max]; `filled_map|map` (Azure Maps bubbles) location, value, [tooltips];
+`decomposition_tree` analyze, explain_by; `key_influencers` target, explain_by; `table` columns,
+[data_bars, color_scale]; `matrix` rows, values, [columns, color_scale]; `slicer` field,
+[style]; `text` text, [size]. Every visual takes `grid` and optional `title`.
+Accepted but currently ignored with a log warning: `small_multiples`, `data_bars`, slicer
+`style: tile` (PBIR shapes not verified). Columns named `state`, `primary_state` or `*_state`
+are tagged `StateOrProvince` in the model so maps geocode.
+
 Capacity: build at `F64`; close out with `capacity.close_out()` which scales to
 `TARGET_SKU_AT_CLOSE` (`F16`).
+
+## Shared workspaces
+
+Several use cases can deploy into one workspace (set the same `workspace:` key, e.g.
+`VA - Benefits`). They then share `lh_bronze`/`lh_silver`/`lh_gold`, so names must not
+overlap.
+
+- **`va_<short>` prefix rule** - every table of a VA manifest is
+  `[layer]_va_<short>_<entity>`, including its own prefixed copies of shared dimensions.
+- **Collision check** - `deploy` and `validate` load ALL manifests in `usecases/` and fail
+  (exit 2) if two manifests in the same workspace claim the same table name (bronze,
+  silver or gold; silver/bronze names are read from `lh_<layer>.<name>` references in the
+  layer notebooks), `Files/` upload target or notebook stem. The message names both
+  manifest ids and the colliding name. Manifests in different workspaces never collide.
+- **`validate --workspace "<name>"`** - validates every manifest whose workspace name
+  equals `<name>`, so a whole domain validates in one run.
+- **One deploy at a time** - a real `deploy` (not `--dry-run`) writes
+  `temp/va-showcase/deploy.lock` (pid, id, start time) and removes it on exit. A second
+  deploy refuses to start while the lock names a live pid; a stale lock (dead pid) is
+  replaced with a notice. Override the path with `DEMO_DEPLOY_LOCK` (used by tests).
+
+The 28 `va-*` manifests (VA mission showcase, see `docs/use-cases/va/index.md`) share six
+`VA - <Domain>` workspaces (AI Agents, Benefits, Health Access, Health Programs, Memorial,
+Enterprise), so the collision check above applies to them; for example
+`python -m scripts.demo_deploy validate --workspace "VA - Benefits"` validates the whole
+Benefits domain.
 
 ## Demo pack (non-use-case demos)
 

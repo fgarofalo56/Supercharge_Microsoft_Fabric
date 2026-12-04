@@ -569,6 +569,54 @@ nav:
       - Retail Demand Forecasting: use-cases/retail-demand-forecasting.md
       - Telecom Churn & Network: use-cases/telecom-churn-network.md
       - Media Audience Analytics: use-cases/media-audience-analytics.md
+    - VA Mission:
+      - Overview: use-cases/va/index.md
+      - Governance and Marketplace: use-cases/va/governance-marketplace.md
+      - Executive Copilot: use-cases/va/executive-copilot.md
+      - Platform Showcase: use-cases/va/platform-showcase.md
+      - Flagships:
+        - AI Agents:
+          - Claims Document Intelligence: use-cases/va/claims-document-intelligence.md
+          - Benefits Assistant with Grounded RAG: use-cases/va/benefits-assistant.md
+        - Benefits:
+          - Disability Claims Backlog Analytics: use-cases/va/disability-claims-backlog.md
+          - GI Bill Education Benefits Analytics: use-cases/va/gi-bill-education.md
+        - Health Access:
+          - Access and Wait Times: use-cases/va/health-access-wait-times.md
+          - Community Care: use-cases/va/community-care.md
+        - Health Programs:
+          - PACT Act Toxic Exposure Screening: use-cases/va/pact-act-toxic-exposure.md
+          - Homelessness and HUD-VASH-style Housing: use-cases/va/homelessness-hud-vash.md
+          - Population Health on Synthea: use-cases/va/population-health-synthea.md
+        - Memorial:
+          - Cemetery Operations: use-cases/va/cemetery-operations.md
+        - Enterprise:
+          - Budget Execution: use-cases/va/budget-execution.md
+          - Real-Time IT Operations Monitoring: use-cases/va/it-ops-realtime.md
+      - Long Tail:
+        - Benefits:
+          - Decision Reviews and Appeals: use-cases/va/appeals.md
+          - Home Loan Guaranty: use-cases/va/home-loans.md
+          - Life Insurance: use-cases/va/insurance.md
+          - Pension and Survivor Benefits: use-cases/va/pension-survivors.md
+          - Readiness and Employment: use-cases/va/vre.md
+        - Health Access:
+          - Caregiver Support: use-cases/va/caregivers.md
+          - EHR Go-Live Operations: use-cases/va/ehr-golive-ops.md
+          - Pharmacy and Opioid Safety: use-cases/va/pharmacy-opioid-safety.md
+          - Telehealth: use-cases/va/telehealth.md
+        - Health Programs:
+          - Long-Term Care: use-cases/va/long-term-care.md
+          - Suicide Prevention Program Aggregates: use-cases/va/suicide-prevention.md
+          - Women Veterans Health: use-cases/va/women-veterans.md
+        - Memorial:
+          - Gravesite Locator Analytics: use-cases/va/gravesite-locator.md
+          - Burial and Memorial Benefits: use-cases/va/memorial-benefits.md
+        - Enterprise:
+          - Acquisition and Supply Chain Analytics: use-cases/va/acquisition-supply-chain.md
+          - Improper Payment Analytics: use-cases/va/oig-improper-payments.md
+          - Veteran Population and Demand Analytics: use-cases/va/veteran-population-demand.md
+          - Workforce and HR Analytics: use-cases/va/workforce-hr.md
     - Published References: use-cases/references/README.md
 
   # ============================================================

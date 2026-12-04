@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- VA mission showcase: 31 synthetic VA use cases (12 flagships) with generators, medallion notebooks, demo_deploy manifests, AI flagships (Document Intelligence, Foundry benefits assistant, data agents), real-time IT ops, and governance guidance. Landing page at `docs/use-cases/va/index.md`, new VA Mission nav group and use-case category card.
 - US Government cloud coverage: new `docs/features/fabric-us-government.md` hub (Commercial / Commercial-for-GCC / GCC High / DoD comparison, GCC High workload and not-supported matrix, repo feature mapping) and `docs/decisions/fabric-cloud-environment.md` decision record, under a new Architecture → US Government Cloud nav group; `docs/features/whats-new.md` gains a December 2026 entry.
 - Demo pack (`scripts/demo_deploy`): three synthetic demos - Program Command Center, Power BI Usage & Adoption, Veteran Access Explorer - each with bronze/silver/gold notebooks (59-61), a manifest and a Data Agent; manifests gain an optional `workspace:` key that overrides the default `UC - <title>` workspace name.
 - Every use case is deployable as a working Fabric demo (`scripts/demo_deploy`): generators wired, notebook chains fixed, Direct Lake model + report + Data Agent per use case, local Spark harness, CI contract guards. Each `docs/use-cases/*.md` page gains a "Deploy this demo" block; dead notebook links and renamed gold table references corrected.

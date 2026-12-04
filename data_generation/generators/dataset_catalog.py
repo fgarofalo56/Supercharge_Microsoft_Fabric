@@ -150,6 +150,20 @@ DEFAULT_COUNTS: dict[str, int] = {
     "va_access": 100,
 }
 
+# VA Mission Showcase keys are auto-registered by generators/va/ (see its __init__);
+# merged here once so DATASET_OUTPUTS below covers them.
+from .va import VA_DEFAULT_COUNTS, VA_REQUIRES_ENV, VA_STEMS  # noqa: E402
+
+DATASET_STEMS.update(VA_STEMS)
+DEFAULT_COUNTS.update(VA_DEFAULT_COUNTS)
+
+# dataset key -> env vars that must be set for the key to run. ``--dataset all``
+# skips keys whose variables are missing (with a printed notice).
+REQUIRES_ENV: dict[str, tuple[str, ...]] = {
+    "va_access": ("VA_FACILITIES_CSV",),
+    **VA_REQUIRES_ENV,
+}
+
 OUTPUT_FORMAT = "parquet"
 
 # key -> output file names (with extension)

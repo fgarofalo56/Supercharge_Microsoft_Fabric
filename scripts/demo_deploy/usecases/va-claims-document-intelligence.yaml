@@ -1,0 +1,112 @@
+# VA Mission Showcase - claims document intelligence (NN 62). Synthetic data only: invented claim forms, names and
+# file numbers; the extraction is simulated (or a live Document Intelligence run over the synthetic PDFs).
+id: va-claims-document-intelligence
+title: VA Claims Document Intelligence
+workspace: VA - AI Agents
+description: Document Intelligence extraction quality over synthetic disability-claim intake forms, claims intake and a human-review queue.
+generators:
+  - {key: va_claimsdi, records: 200}
+uploads:
+  - {source: bronze_va_claimsdi_ground_truth.parquet, target: Files/output/va_claimsdi/bronze_va_claimsdi_ground_truth.parquet}
+  - {source: bronze_va_claimsdi_extracted.parquet, target: Files/output/va_claimsdi/bronze_va_claimsdi_extracted.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/62_va_claimsdi_extract.py
+    - notebooks/bronze/62_va_claimsdi.py
+  silver:
+    - notebooks/silver/62_va_claimsdi_cleansed.py
+  gold:
+    - notebooks/gold/62_va_claimsdi_kpis.py
+gold_tables:
+  - gold_va_claimsdi_extraction_quality
+  - gold_va_claimsdi_claims_intake
+  - gold_va_claimsdi_review_queue
+measures:
+  - {name: Field Accuracy %, table: gold_va_claimsdi_extraction_quality, expression: "DIVIDE(SUM(gold_va_claimsdi_extraction_quality[correct]), SUM(gold_va_claimsdi_extraction_quality[forms]))", format: "0.0%"}
+  - {name: Avg Field Confidence, table: gold_va_claimsdi_extraction_quality, expression: "AVERAGE(gold_va_claimsdi_extraction_quality[avg_confidence])", format: "0.000"}
+  - {name: Forms Processed, table: gold_va_claimsdi_claims_intake, expression: "SUM(gold_va_claimsdi_claims_intake[forms])", format: "#,0"}
+  - {name: Needs Review, table: gold_va_claimsdi_review_queue, expression: "COUNTROWS(gold_va_claimsdi_review_queue)", format: "#,0"}
+  - {name: Low-Confidence Fields, table: gold_va_claimsdi_extraction_quality, expression: "SUM(gold_va_claimsdi_extraction_quality[low_confidence_count])", format: "#,0"}
+  - {name: Intake Review Rate, table: gold_va_claimsdi_claims_intake, expression: "DIVIDE(SUM(gold_va_claimsdi_claims_intake[needs_review]), SUM(gold_va_claimsdi_claims_intake[forms]))", format: "0.0%"}
+  - {name: Intake Forms Needing Review, table: gold_va_claimsdi_claims_intake, expression: "SUM(gold_va_claimsdi_claims_intake[needs_review])", format: "#,0"}
+  - {name: Queue Low-Confidence Fields, table: gold_va_claimsdi_review_queue, expression: "SUM(gold_va_claimsdi_review_queue[low_conf_fields])", format: "#,0"}
+  - {name: Lowest Field Confidence, table: gold_va_claimsdi_review_queue, expression: "MIN(gold_va_claimsdi_review_queue[min_confidence])", format: "0.000"}
+visual:
+  category_table: gold_va_claimsdi_extraction_quality
+  category_column: field_name
+  value_measure: Field Accuracy %
+  table_columns: [field_name, forms, correct, field_accuracy, avg_confidence, low_confidence_count]
+dax_smoke: >-
+  EVALUATE ROW("Field Accuracy", [Field Accuracy %], "Forms Processed", [Forms Processed], "Needs Review", [Needs Review])
+agent:
+  instructions: >-
+    Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs
+    system and not endorsed by VA. You answer questions about document-extraction quality
+    and intake for SYNTHETIC disability-claim-style forms using the gold lakehouse tables:
+    gold_va_claimsdi_extraction_quality (one row per extracted field: forms, correct,
+    field_accuracy as a 0-1 fraction, avg_confidence, low_confidence_count),
+    gold_va_claimsdi_claims_intake (forms and needs_review counts by claim_type,
+    service_era, processing_center and received_month) and gold_va_claimsdi_review_queue
+    (one row per form with at least one low-confidence field: claim_id, claim_type,
+    processing_center, min_confidence). All data is synthetic; accuracy is measured
+    against the generated answer key by normalised exact match. Express accuracy as a
+    percentage, say that the extraction may be simulated, prefer aggregates, and never
+    fabricate data or claim to describe real VA claims or processing.
+  fewshots:
+    - question: What is the overall field extraction accuracy?
+      query: >-
+        SELECT SUM(correct) * 100.0 / SUM(forms) AS overall_accuracy_pct,
+        SUM(forms) AS field_values_scored
+        FROM gold_va_claimsdi_extraction_quality
+    - question: Which field has the lowest extraction accuracy?
+      query: >-
+        SELECT TOP 1 field_name, field_accuracy, avg_confidence, low_confidence_count
+        FROM gold_va_claimsdi_extraction_quality ORDER BY field_accuracy ASC
+    - question: How many forms need human review by processing center?
+      query: >-
+        SELECT processing_center, COUNT(*) AS forms_needing_review, AVG(min_confidence) AS avg_min_confidence
+        FROM gold_va_claimsdi_review_queue GROUP BY processing_center ORDER BY forms_needing_review DESC
+    - question: How many claims were received by claim type?
+      query: >-
+        SELECT claim_type, SUM(forms) AS claims_received, SUM(needs_review) AS needing_review
+        FROM gold_va_claimsdi_claims_intake GROUP BY claim_type ORDER BY claims_received DESC
+    - question: How many claims were received per month?
+      query: >-
+        SELECT received_month, SUM(forms) AS claims_received
+        FROM gold_va_claimsdi_claims_intake GROUP BY received_month ORDER BY received_month
+
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "96.9% of fields are extracted correctly; conditions_claimed is the weak spot"
+      subtitle: "Document Intelligence on 200 synthetic claim forms: accuracy, confidence and intake volume"
+      visuals:
+        - {type: kpi_row, measures: ["Field Accuracy %", "Avg Field Confidence", "Forms Processed", "Needs Review"], grid: [0, 0, 12, 2]}
+        - {type: gauge, title: "Overall field accuracy", value: "Field Accuracy %", min: 0, max: 1, grid: [0, 2, 4, 5]}
+        - {type: bar, title: "conditions_claimed is the weakest field at 80.5% accuracy", sort: asc, x: gold_va_claimsdi_extraction_quality.field_name, y: ["Field Accuracy %"], grid: [4, 2, 8, 5]}
+        - {type: line, title: "Forms received by month", x: gold_va_claimsdi_claims_intake.received_month, y: ["Forms Processed"], grid: [0, 7, 8, 5]}
+        - {type: donut, title: "Forms by claim type", x: gold_va_claimsdi_claims_intake.claim_type, y: ["Forms Processed"], grid: [8, 7, 4, 5]}
+    - name: quality
+      title: "Where extraction struggles, field by field"
+      subtitle: "Accuracy, confidence and low-confidence counts for each extracted field"
+      visuals:
+        - {type: combo, title: "Low-confidence fields against accuracy", x: gold_va_claimsdi_extraction_quality.field_name, columns: ["Low-Confidence Fields"], lines: ["Field Accuracy %"], grid: [0, 0, 7, 6]}
+        - {type: scatter, title: "Confidence vs accuracy per field", details: gold_va_claimsdi_extraction_quality.field_name, x: "Avg Field Confidence", y: "Field Accuracy %", size: "Low-Confidence Fields", grid: [7, 0, 5, 6]}
+        - {type: matrix, title: "Field scorecard", rows: [gold_va_claimsdi_extraction_quality.field_name], values: ["Field Accuracy %", "Avg Field Confidence", "Low-Confidence Fields"], color_scale: ["Field Accuracy %"], grid: [0, 6, 12, 6]}
+    - name: intake
+      title: "Intake volume and review load by center and claim type"
+      subtitle: "Where forms arrive and where human review is needed"
+      visuals:
+        - {type: stacked_column, title: "Monthly intake by claim type", x: gold_va_claimsdi_claims_intake.received_month, y: ["Forms Processed"], legend: gold_va_claimsdi_claims_intake.claim_type, grid: [0, 0, 8, 6]}
+        - {type: bar, title: "Review rate by claim type", x: gold_va_claimsdi_claims_intake.claim_type, y: ["Intake Review Rate"], grid: [8, 0, 4, 6]}
+        - {type: matrix, title: "Forms by processing center and service era", rows: [gold_va_claimsdi_claims_intake.processing_center], columns: [gold_va_claimsdi_claims_intake.service_era], values: ["Forms Processed"], color_scale: ["Forms Processed"], grid: [0, 6, 8, 6]}
+        - {type: decomposition_tree, title: "What drives human review", analyze: "Intake Forms Needing Review", explain_by: [gold_va_claimsdi_claims_intake.claim_type, gold_va_claimsdi_claims_intake.processing_center, gold_va_claimsdi_claims_intake.service_era], grid: [8, 6, 4, 6]}
+    - name: worklist
+      title: "39 forms are waiting in the human-review queue"
+      subtitle: "Lowest-confidence documents first; filter by claim type or processing center"
+      visuals:
+        - {type: slicer, field: gold_va_claimsdi_review_queue.claim_type, style: tile, grid: [0, 0, 8, 1]}
+        - {type: slicer, field: gold_va_claimsdi_review_queue.processing_center, style: dropdown, grid: [8, 0, 4, 1]}
+        - {type: kpi_row, measures: ["Needs Review", "Queue Low-Confidence Fields", "Lowest Field Confidence"], grid: [0, 1, 12, 2]}
+        - {type: table, title: "Review queue", columns: [gold_va_claimsdi_review_queue.doc_id, gold_va_claimsdi_review_queue.claim_id, gold_va_claimsdi_review_queue.claim_type, gold_va_claimsdi_review_queue.processing_center, gold_va_claimsdi_review_queue.date_received, "Queue Low-Confidence Fields", "Lowest Field Confidence"], data_bars: ["Queue Low-Confidence Fields"], color_scale: ["Lowest Field Confidence"], grid: [0, 3, 12, 9]}
