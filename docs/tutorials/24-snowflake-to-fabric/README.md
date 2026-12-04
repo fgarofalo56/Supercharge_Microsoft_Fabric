@@ -1680,18 +1680,19 @@ Continue to **[Tutorial 25: IBM DB2 Source](../25-ibm-db2-source/README.md)** to
 
 ---
 
-## 📁 Included Resources
+## 📁 Tutorial Resources
 
-This tutorial includes the following supplementary files:
+Examples are provided inline in this README. Standalone supplementary scripts, notebooks, and assessment or cost-calculator templates are not supplied with this tutorial.
 
-| Resource | Description |
-|----------|-------------|
-| [`scripts/snowflake_assessment_queries.sql`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | Snowflake inventory and complexity assessment queries |
-| [`scripts/sql_translation_patterns.sql`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | Side-by-side SQL translation examples |
-| [`scripts/snowflake_migration_notebook.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | PySpark notebook for full and incremental migration |
-| [`scripts/udf_migration_examples.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | JavaScript UDF to PySpark UDF conversion examples |
-| [`templates/snowflake_migration_assessment.md`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | Assessment template for your Snowflake environment |
-| [`templates/cost_comparison_calculator.md`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | TCO comparison worksheet |
+| Inline material | Location in this tutorial |
+|-----------------|---------------------------|
+| Inventory queries and complexity assessment | Step 1: Assess Your Snowflake Environment |
+| SQL translation examples | Step 4: SQL Translation Patterns |
+| Full and incremental load examples | Step 5: Migrate Data |
+| UDF conversion examples | Step 7: UDF Migration |
+| Cost comparison and TCO example | Step 8: Cost Comparison |
+
+Copy and adapt the relevant inline examples for your environment; these are not downloadable companion files.
 
 ---
 

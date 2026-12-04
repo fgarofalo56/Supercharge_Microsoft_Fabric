@@ -93,33 +93,11 @@ flowchart TD
 
 ### Phase 2 — Verify Replication State (15–30 min)
 
-**Step 5.** Check OneLake replication status for all critical Lakehouses:
+**Step 5.** In the capacity settings, confirm that disaster recovery was enabled before the outage and review **Workspaces assigned to this capacity → OneLake Geo-replication**. A workspace item listing does not prove that its data has replicated.
 
-```bash
-# List OneLake shortcut targets to verify DR copies exist
-az rest --method get \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$drWorkspaceId/items" \
-  --query "value[?type=='Lakehouse'].{name:displayName, id:id}"
-```
+**Step 6.** Do not infer a precise replication lag by comparing file timestamps. OneLake replication is asynchronous and file-level; after regional failover, the secondary region can have missing or inconsistent files rather than a point-in-time copy. Record the last confirmed successful writes and the time of the outage. After Microsoft completes service failover, use the OneLake global endpoint and validate recovered data with the application owners. If targeted recovery is required, ask Microsoft Support for the failover timestamp.
 
-**Step 6.** Assess the replication lag (RPO — Recovery Point Objective):
-
-```python
-# Compare latest file timestamps between primary and DR OneLake
-from datetime import datetime, timezone
-
-primary_latest = mssparkutils.fs.ls("abfss://primary-lakehouse@onelake.dfs.fabric.microsoft.com/Tables/gold/fact_daily_slot_performance/")
-dr_latest = mssparkutils.fs.ls("abfss://dr-lakehouse@onelake.dfs.fabric.microsoft.com/Tables/gold/fact_daily_slot_performance/")
-
-primary_max = max(f.modifyTime for f in primary_latest)
-dr_max = max(f.modifyTime for f in dr_latest)
-
-lag_minutes = (primary_max - dr_max) / 60000
-print(f"Replication lag: {lag_minutes:.0f} minutes")
-```
-
-   - If lag is within **RPO target** (e.g., < 60 min), proceed to Step 8.
-   - If lag exceeds RPO, document the data gap and proceed — missing data will be backfilled after failback.
+See Microsoft's [OneLake disaster recovery guidance](https://learn.microsoft.com/fabric/onelake/onelake-disaster-recovery) for prerequisites, geo-replication status, and failover behavior.
 
 ### Phase 3 — Deploy and Activate DR (30–90 min)
 
@@ -185,15 +163,15 @@ assert result.returncode == 0, f"DR validation failed: {result.stderr}"
 
 ---
 
-## OneLake Replication Verification
+## Verification
 
-| Check | Command / Method | Expected Result |
-|-------|-----------------|-----------------|
-| Shortcut targets exist | `GET /workspaces/{id}/items?type=Lakehouse` | All Lakehouses present |
-| Table row counts match | `spark.table("dr.table").count()` vs primary count | Within 1% tolerance |
-| Latest partition present | `ls` on partition directory | Latest date partition exists |
-| Delta log consistent | `DESCRIBE HISTORY table` | No corrupt commits |
-| Schema matches | `df.schema` comparison | Identical schemas |
+| Check | Method | Expected Result |
+|-------|--------|-----------------|
+| Geo-replication was enabled | Capacity settings → assigned workspaces → OneLake Geo-replication | Status confirms the required workspace replication was enabled before the outage |
+| Recovered lakehouse is accessible | Use the OneLake global endpoint after service failover, or recreate the lakehouse in a recovery workspace following Microsoft's experience-specific guidance | Required tables and files are accessible |
+| Table contents are usable | Compare schemas, row counts, and latest business partitions against known-good manifests or source-system records | Differences are documented and accepted by the data owner |
+| Delta history is readable | Inspect the recovered table's Delta history and run the applicable data-quality checkpoints | No unresolved corruption; validation results are recorded |
+| Consumer workloads recover | Run the critical report, pipeline, and query checks listed above | Owners confirm service and data freshness are acceptable |
 
 ---
 
@@ -253,6 +231,8 @@ for table in tables_to_validate:
 
 ## Failback Procedure
 
+Failback is a controlled recovery step, not an automatic reversal of regional failover. Confirm with Microsoft that the primary region and Fabric workspaces are writable, reconcile writes made during the outage, and obtain data-owner approval before redirecting consumers or removing recovery resources. OneLake's asynchronous replication can result in data loss or inconsistent files during failover, so do not claim a point-in-time recovery without validation.
+
 After the primary region recovers:
 
 **Step 13.** Verify the primary region is fully operational:
@@ -279,6 +259,8 @@ az resource delete \
   --name fabric-casino-dr \
   --resource-type "Microsoft.Fabric/capacities"
 ```
+
+For experience-specific recovery steps and limitations, see [Microsoft Fabric disaster recovery guidance](https://learn.microsoft.com/fabric/security/experience-specific-guidance#data-engineering).
 
 ---
 

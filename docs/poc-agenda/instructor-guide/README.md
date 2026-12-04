@@ -676,7 +676,7 @@ Scan shows errors
 |----------|------|
 | Microsoft Fabric Overview | [learn.microsoft.com/fabric](https://learn.microsoft.com/fabric/get-started/microsoft-fabric-overview) |
 | Medallion Architecture | [Lakehouse Medallion](https://learn.microsoft.com/fabric/data-engineering/lakehouse-medallion-architecture) |
-| Direct Lake Mode | [Direct Lake Docs](https://learn.microsoft.com/fabric/data-warehouse/direct-lake-mode) |
+| Direct Lake Mode | [Direct Lake Docs](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
 
 ### Reference Cards (Print/PDF)
 

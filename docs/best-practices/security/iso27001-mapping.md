@@ -786,7 +786,7 @@ Before declaring "ISO 27001 ready":
 - [Microsoft Defender Threat Intelligence](https://learn.microsoft.com/defender/threat-intelligence/)
 - [Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/)
 - [Workspace Identity (GA 2026)](https://learn.microsoft.com/fabric/security/workspace-identity)
-- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/onelake-security)
+- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 
 ### Related Wave 5 Docs
 - [SOC 2 Type II Readiness](soc2-type2-readiness.md) *(anchor)*

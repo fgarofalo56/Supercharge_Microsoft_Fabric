@@ -921,7 +921,7 @@ Before declaring "Data Exfiltration Prevention ready":
 - [Outbound Access Protection (Fabric)](https://learn.microsoft.com/fabric/security/outbound-access-protection)
 - [Microsoft Purview Data Loss Prevention](https://learn.microsoft.com/purview/dlp-learn-about-dlp)
 - [Sensitivity Labels in Fabric](https://learn.microsoft.com/fabric/governance/information-protection)
-- [OneLake Security Overview](https://learn.microsoft.com/fabric/onelake/security/onelake-security)
+- [OneLake Security Overview](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 - [Microsoft Defender for Cloud Apps (UEBA)](https://learn.microsoft.com/defender-cloud-apps/anomaly-detection-policy)
 - [Microsoft Sentinel UEBA](https://learn.microsoft.com/azure/sentinel/identify-threats-with-entity-behavior-analytics)
 - [Conditional Access Documentation](https://learn.microsoft.com/entra/identity/conditional-access/overview)

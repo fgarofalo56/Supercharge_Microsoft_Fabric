@@ -939,15 +939,19 @@ Continue to **[Tutorial 26: Multi-Source Real-Time Intelligence](../26-multi-sou
 
 ---
 
-## 📁 Included Resources
+## 📁 Tutorial Resources
 
-| Resource | Description |
-|---|---|
-| [`scripts/db2_migration_utils.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/25-ibm-db2-source) | Python utilities (EBCDIC, packed decimal converters) |
-| [`scripts/db2_type_mapping.sql`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/25-ibm-db2-source) | Complete type mapping reference |
-| [`scripts/db2_sql_translation.sql`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/25-ibm-db2-source) | SQL translation examples |
-| [`scripts/db2_catalog_queries.sql`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/25-ibm-db2-source) | System catalog queries for all variants |
-| [`templates/db2_migration_checklist.md`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/25-ibm-db2-source) | Migration checklist |
+Examples are provided inline in this README. Standalone supplementary scripts and a migration-checklist template are not supplied with this tutorial.
+
+| Inline material | Location in this tutorial |
+|-----------------|---------------------------|
+| System catalog queries for z/OS, LUW, and iSeries | Step 1: Assess Your DB2 Environment |
+| Type mapping, EBCDIC conversion, and packed decimal examples | Step 3: Data Type Mapping |
+| SQL translation examples | Step 4: SQL Translation Patterns |
+| Combined EBCDIC and packed decimal processing example | Step 7: z/OS Specific Patterns |
+| Migration validation examples | Step 9: Validate Migrated Data |
+
+Copy and adapt the relevant inline examples for your environment; these are not downloadable companion files.
 
 ---
 

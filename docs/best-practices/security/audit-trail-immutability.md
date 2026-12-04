@@ -876,7 +876,7 @@ Before declaring "audit immutability ready":
 - [Azure Storage Immutable Blob Storage](https://learn.microsoft.com/azure/storage/blobs/immutable-storage-overview)
 - [Azure Confidential Ledger](https://learn.microsoft.com/azure/confidential-ledger/overview)
 - [Microsoft Fabric Workspace Monitoring](https://learn.microsoft.com/fabric/admin/workspace-monitoring-overview)
-- [Microsoft Fabric OneLake Security](https://learn.microsoft.com/fabric/onelake/security/onelake-security)
+- [Microsoft Fabric OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 - [Log Analytics archive tier](https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-archive)
 - [Microsoft Purview Audit](https://learn.microsoft.com/purview/audit-solutions-overview)
 
