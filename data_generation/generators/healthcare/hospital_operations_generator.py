@@ -247,7 +247,7 @@ class HospitalOperationsGenerator(BaseGenerator):
         allowed_amt = round(billed_amt * allowed_pct, 2)
 
         # Paid is 80-100% of allowed (unless denied)
-        denial_reason = self.rng.choice(DENIAL_REASONS)
+        denial_reason = DENIAL_REASONS[int(self.rng.choice(len(DENIAL_REASONS)))]
         if denial_reason is not None:
             denial_reason = str(denial_reason)
             paid_amt = 0.0

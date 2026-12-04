@@ -294,8 +294,8 @@ class TestPrivateEndpointNaming:
         for bicep_file in all_bicep_files:
             content = bicep_file.read_text(encoding="utf-8")
 
-            if ("privateEndpoint" in content.lower() and "'pe-${" in content) or (
-                "privateEndpoint" in content.lower() and "'pe-" in content
+            if ("privateendpoint" in content.lower() and "'pe-${" in content) or (
+                "privateendpoint" in content.lower() and "'pe-" in content
             ):
                 pe_found = True
                 break

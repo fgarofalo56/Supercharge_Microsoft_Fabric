@@ -9,7 +9,7 @@ import json
 import random
 from datetime import datetime, timedelta
 from math import atan2, cos, radians, sin, sqrt
-from typing import Any
+from typing import Any, TypedDict
 
 # Import casino locations for reference
 try:
@@ -19,8 +19,28 @@ except ImportError:
     US_GAMING_MARKETS = []
 
 
+class PopulationCenter(TypedDict):
+    city: str
+    state: str
+    lat: float
+    lon: float
+    zip_prefix: str
+    pop_weight: int
+    median_income: int
+
+
+class MarketSummary(TypedDict):
+    total_players: int
+    by_market_type: dict[str, int]
+    by_loyalty_tier: dict[str, int]
+    by_segment: dict[str, int]
+    by_state: dict[str, int]
+    avg_ltv_by_market: dict[str, float]
+    distance_stats: dict[str, float]
+
+
 # US population centers with demographics
-POPULATION_CENTERS = [
+POPULATION_CENTERS: list[PopulationCenter] = [
     # West Coast - Las Vegas feeders
     {
         "city": "Los Angeles",
@@ -815,9 +835,9 @@ def create_player_geojson(players: list[dict[str, Any]]) -> dict[str, Any]:
     return {"type": "FeatureCollection", "features": features}
 
 
-def generate_market_summary(players: list[dict[str, Any]]) -> dict[str, Any]:
+def generate_market_summary(players: list[dict[str, Any]]) -> MarketSummary:
     """Generate market analysis summary from player data."""
-    summary = {
+    summary: MarketSummary = {
         "total_players": len(players),
         "by_market_type": {},
         "by_loyalty_tier": {},
@@ -828,8 +848,8 @@ def generate_market_summary(players: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
     total_distance = 0
-    ltv_by_market = {}
-    count_by_market = {}
+    ltv_by_market: dict[str, float] = {}
+    count_by_market: dict[str, int] = {}
 
     for player in players:
         # Market type
@@ -868,7 +888,7 @@ def generate_market_summary(players: list[dict[str, Any]]) -> dict[str, Any]:
     return summary
 
 
-def main():
+def main() -> None:
     """Generate player demographic data and export to various formats."""
     # Generate casino locations first (if module available)
     try:

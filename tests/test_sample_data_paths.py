@@ -1,6 +1,5 @@
 """Check runner input paths without executing Great Expectations suites."""
 
-import ast
 from pathlib import Path
 
 
@@ -33,41 +32,22 @@ def test_relocated_generator_cli_from_other_directory(tmp_path: Path) -> None:
     assert namespace["_REPO_ROOT"] == root
 
 
-def test_gx_runner_sample_inputs_exist() -> None:
-    """Every configured sample and expectation suite must exist after moves."""
+def test_gx_runner_uses_generator_suites() -> None:
+    """The domain runner uses current generators and checked-in suites."""
     root = Path(__file__).resolve().parents[1]
     runner = root / "validation" / "great_expectations" / "run_all_suites.py"
-    tree = ast.parse(runner.read_text(encoding="utf-8"))
-    names = {"ROOT", "EXPECT_DIR", "SAMPLE", "PAIRS"}
-    assignments = {
-        target.id: node.value
-        for node in tree.body
-        if isinstance(node, ast.Assign)
-        for target in node.targets
-        if isinstance(target, ast.Name) and target.id in names
-    }
-
-    def path_value(node: ast.expr) -> Path | str:
-        if isinstance(node, ast.Name) and node.id == "ROOT":
-            return runner.parent
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            return node.value
-        if isinstance(node, ast.Attribute) and node.attr == "parent":
-            return Path(path_value(node.value)).parent
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
-            return Path(path_value(node.left)) / path_value(node.right)
-        raise AssertionError(f"Unsupported path expression: {ast.dump(node)}")
-
-    namespace = {
-        "SAMPLE": Path(path_value(assignments["SAMPLE"])),
-        "EXPECT_DIR": Path(path_value(assignments["EXPECT_DIR"])),
-        "PAIRS": ast.literal_eval(assignments["PAIRS"]),
-    }
-
-    for csv_name, suite_name in namespace["PAIRS"]:
-        sample = namespace["SAMPLE"] / csv_name
-        suite = namespace["EXPECT_DIR"] / f"{suite_name}.json"
-        assert sample.is_file(), f"Missing runner sample: {sample}"
+    source = runner.read_text(encoding="utf-8")
+    assert "generate_suite_data" in source
+    assert "docs/sample-data" not in source
+    for suite_name in (
+        "slot_machine_suite",
+        "player_suite",
+        "compliance_suite",
+        "financial_suite",
+        "security_suite",
+        "table_games_suite",
+    ):
+        suite = runner.parent / "expectations" / f"{suite_name}.json"
         assert suite.is_file(), f"Missing expectation suite: {suite}"
 
 

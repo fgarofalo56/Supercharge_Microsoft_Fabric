@@ -162,7 +162,7 @@ class TableGamesGenerator(BaseGenerator):
 
     def generate_record(self) -> dict[str, Any]:
         """Generate a single table game event."""
-        table = self.rng.choice(self._tables)
+        table = self._tables[int(self.rng.choice(len(self._tables)))]
         timestamp = self.random_datetime()
 
         # Select event type (weighted toward player activity)
@@ -176,7 +176,9 @@ class TableGamesGenerator(BaseGenerator):
             d for d in self._dealers if table["game_type"] in d["certifications"]
         ]
         dealer = (
-            self.rng.choice(eligible_dealers) if eligible_dealers else self._dealers[0]
+            eligible_dealers[int(self.rng.choice(len(eligible_dealers)))]
+            if eligible_dealers
+            else self._dealers[0]
         )
 
         record = {

@@ -101,3 +101,23 @@ def test_federal_runtime_checkpoint(gx_context):
     )
     assert result.success
     assert len(result.run_results) == 1
+
+
+def test_generated_domain_suites(gx_context, monkeypatch):
+    """Run all six checked-in suites against the corresponding generators."""
+    monkeypatch.setenv("FABRIC_POC_HASH_SALT", "gx-integration-test-only-salt")
+    from validation.great_expectations.run_all_suites import (
+        generate_suite_data,
+        validate_suite,
+    )
+
+    datasource = gx_context.sources.add_pandas(name="generated_runtime")
+    summaries = [
+        validate_suite(gx_context, datasource, suite_name, dataframe)
+        for suite_name, dataframe in generate_suite_data()
+    ]
+
+    assert len(summaries) == 6
+    for summary in summaries:
+        assert summary["rows"] == 100
+        assert summary["success"], f"{summary['suite']} failed: {summary['failed']}"
