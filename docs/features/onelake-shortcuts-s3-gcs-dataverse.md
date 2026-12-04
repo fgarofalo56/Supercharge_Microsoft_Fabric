@@ -11,13 +11,13 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Architecture-purple?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-12-02` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
 
@@ -27,6 +27,29 @@ type: feature
 !!! note "Limited in GCC High"
     In GCC High, shortcuts are limited to **Azure Blob Storage and ADLS Gen2**. External connectivity such as Amazon S3, Google Cloud Storage and Dataverse is **not supported** there; it is available in Commercial Fabric (including Commercial Fabric for GCC). See [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high) (as of December 2026) and [Microsoft Fabric for US Government](fabric-us-government.md).
 
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability. Status is split per capability:
+
+| Capability | Availability | Restrictions | Official source (verified 2026-12-04) |
+|---|---|---|---|
+| **OneLake shortcuts** (internal, ADLS Gen2, Blob, S3 and S3-compatible, GCS, Dataverse, Iceberg, OneDrive and SharePoint, on-premises through a gateway) | **GA** (no stage banner on the overview or security articles) | 100,000 shortcuts per item; 100 unique connections per item; 10 shortcuts per path; 5 shortcut-to-shortcut hops; no shortcuts in subdirectories of `Tables`; Direct Lake over SQL and delegated T-SQL use the **item owner's** identity instead of the caller's | [OneLake shortcuts](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts) |
+| **Shortcut caching** | **GA** (no stage banner) | Workspace setting (OneLake tab), 1-28 day retention; supported for GCS, S3, S3-compatible and gateway shortcuts; files over 1 GB are not cached | [Caching](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts#caching) |
+| **Delegated OneLake shortcuts** (including cross-tenant) | **Public preview** (What's new "Delegated OneLake Shortcuts (Preview)"; the security article has no stage banner, so the sources are silent rather than contradictory) | Same-tenant OneLake shortcuts are passthrough unless delegated is chosen at creation (switching needs delete and recreate); cross-tenant shortcuts are delegated-only; consumers see the intersection of consumer and delegated-identity security; RLS only on the producer side, CLS on both | [Shortcut security](https://learn.microsoft.com/fabric/onelake/onelake-shortcut-security) |
+| **SQL analytics endpoint metadata sync V2** (reads shortcut tables) | **GA** (November 2026) | Assessment and upgrade required for existing endpoints; see [SQL analytics endpoint sync](sql-analytics-endpoint-sync.md) | [Metadata sync](https://learn.microsoft.com/fabric/data-engineering/sql-analytics-endpoint-metadata-sync) |
+
+!!! danger "Corrections made on 2026-12-04"
+    1. The caching description (about one hour of metadata caching, no data caching by default) contradicted the official **Caching** section and was replaced.
+    2. The invented `mssparkutils.lakehouse.refreshShortcut` call and the per-source freshness table were removed.
+    3. Limits were wrong ("about 1000 shortcuts per lakehouse", "cannot create a shortcut to a shortcut"); the official limits are shown above.
+    4. Authentication was misdescribed (OneLake shortcuts use the caller's identity, with the Direct Lake over SQL exception).
+    5. Unsourced egress prices were removed.
+
+!!! warning "Sovereign clouds"
+    The GCC High article states shortcuts are **partial**: only Azure Blob Storage and ADLS Gen2 shortcuts are supported; S3, GCS, Dataverse and other external connectivity are not. Commercial documentation does not establish GCC or FedRAMP availability. See [Fabric for US Government](fabric-us-government.md).
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/05-onelake-open-formats-interop/README.md) (created by a later lane). Structured-file shortcut transformations are covered on [Lakehouse schemas, transformations and maintenance](lakehouse-schemas-transformations-maintenance.md).
+
 ## Overview
 
 OneLake shortcuts are symbolic links that make data stored in external locations appear as if it lives natively in a Fabric Lakehouse. They enable data federation across cloud providers and storage systems without physically copying data, reducing storage costs and eliminating ETL latency for read-heavy scenarios.
@@ -35,14 +58,19 @@ A shortcut is a metadata pointer -- when a Spark notebook, SQL query, or Power B
 
 ### Supported Sources
 
-| Source Type | GA Status | Authentication | Use Case |
-|-------------|-----------|----------------|----------|
-| **OneLake (same tenant)** | GA | Workspace Identity | Cross-workspace federation |
-| **ADLS Gen2** | GA | Service Principal, Key, SAS | Azure data lake federation |
-| **Amazon S3** | GA | IAM Role, Access Key | Multi-cloud federation |
-| **Google Cloud Storage** | GA | Service Account Key | Multi-cloud federation |
-| **Dataverse** | GA | Entra ID (automatic) | Dynamics 365 / Power Platform data |
-| **On-premises (gateway)** | Preview | Data Gateway | Hybrid cloud scenarios |
+| Source Type | Authorization | Notes |
+|-------------|----------------|-------|
+| **Internal OneLake** (lakehouse, warehouse, SQL database, mirrored items, KQL database, semantic models, mirrored Azure Databricks catalog) | The **calling user's identity** (passthrough) is used by default; delegated mode only if chosen at creation | Same or different workspace; item types need not match. **Exception:** Direct Lake over SQL and T-SQL delegated mode pass the **item owner's** identity, not the caller's |
+| **ADLS Gen2** | Cloud connection (bind permission needed) | |
+| **Azure Blob Storage** | Cloud connection | |
+| **Amazon S3** and **S3-compatible** | Cloud connection | Caching supported |
+| **Google Cloud Storage** | Cloud connection | Caching supported |
+| **Dataverse** | Cloud connection | |
+| **Iceberg** | See [Iceberg interop](onelake-iceberg-interop.md) | Virtualized as Delta |
+| **OneDrive and SharePoint** | Cloud connection | |
+| **On-premises or network-restricted** (data gateway) | On-premises data gateway | Caching supported |
+
+Stage: shortcuts are **GA** (no stage banner on the overview or security articles). **Delegated OneLake shortcuts** are **public preview** per What's new. Source: [OneLake shortcuts](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts) (verified 2026-12-04). The earlier table listed on-premises shortcuts as "Preview" and OneLake shortcuts as using "Workspace Identity"; neither is stated by the official article.
 
 ---
 
@@ -90,7 +118,7 @@ graph TB
 2. **Metadata registration** -- OneLake records the mapping (no data movement)
 3. **Read access** -- queries against the shortcut path are transparently routed to the source
 4. **Authentication** -- credentials (IAM role, SAS, service principal) are resolved at read time
-5. **Caching** -- OneLake caches metadata (file listing) and optionally data blocks for performance
+5. **Caching** -- optional, per workspace, for GCS, S3, S3-compatible and on-premises gateway shortcuts (see Caching below)
 
 ---
 
@@ -305,36 +333,22 @@ IAM Trust Policy (in AWS):
 
 ## Refresh Behavior and Caching
 
-### Metadata vs Data
+!!! danger "Corrected 2026-12-04"
+    The previous version of this section stated that file listings are cached for about one hour, that file content has no data caching by default, and showed a `mssparkutils.lakehouse.refreshShortcut(...)` call and a per-source staleness table (1 to 60 minutes). **None of that is documented.** The `refreshShortcut` call does not appear in the official shortcuts documentation and has been removed.
 
-| Aspect | Behavior |
-|--------|----------|
-| **File listing (metadata)** | Cached for ~1 hour, refreshable |
-| **File content** | Read-through on every query (no data caching by default) |
-| **Delta log** | Cached, refreshed on query or manual refresh |
-| **Schema** | Cached, refreshed when shortcut is updated |
+### Caching (official)
 
-### Refresh Triggers
+Shortcut caching can reduce egress costs for cross-cloud access. As OneLake reads files through an external shortcut, it stores them in a **cache for the Fabric workspace** and serves later reads from the cache. You set the **retention period to 1-28 days**; each access resets it. If the remote provider has a newer version, OneLake serves it from the provider and updates the cache. Files larger than **1 GB are not cached**. Caching currently supports **GCS, S3, S3-compatible and on-premises data gateway** shortcuts (and on-premises S3 shortcuts that use Entra service principal authentication).
 
-```python
-# Force metadata refresh programmatically
-from notebookutils import mssparkutils
+To enable: **Workspace settings > OneLake** tab, toggle the cache **On**, choose the **Retention Period**. **Reset cache** clears all cached shortcut files in the workspace. Source: [OneLake shortcuts: Caching](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts#caching).
 
-mssparkutils.lakehouse.refreshShortcut(
-    lakehouse="lh_bronze",
-    shortcut_name="s3_iot_data"
-)
-```
+### Synchronisation
 
-### Staleness Considerations
+Shortcut tables synchronise schema and metadata with the source automatically; propagation time varies with source performance, cached views and network, and the Table API can take up to a minute to recognise a new shortcut. Table shortcuts must be at the top level of **Tables** (no shortcuts in subdirectories of `Tables`), and a name containing a space is not recognised as a Delta table.
 
-| Source | Typical Freshness | Notes |
-|--------|-------------------|-------|
-| OneLake shortcut | Near real-time | Same platform, no cross-network |
-| ADLS Gen2 | ~1-5 minutes | Delta log polling |
-| S3 | ~5-15 minutes | Cross-cloud metadata sync |
-| GCS | ~5-15 minutes | Cross-cloud metadata sync |
-| Dataverse | ~15-60 minutes | Dataverse sync cadence |
+### SQL analytics endpoint metadata sync
+
+The SQL analytics endpoint reads shortcut tables through its metadata sync. The new metadata sync (V2) is **GA (November 2026)** and has an assessment and upgrade path; see [SQL analytics endpoint sync](sql-analytics-endpoint-sync.md).
 
 ---
 
@@ -344,11 +358,12 @@ mssparkutils.lakehouse.refreshShortcut(
 
 | Scenario | Egress Cost | Mitigation |
 |----------|-------------|------------|
-| S3 → Fabric (Azure) | AWS egress: ~$0.09/GB | Place Fabric in same region as S3 |
-| GCS → Fabric (Azure) | GCP egress: ~$0.12/GB | Consider data copy for heavy reads |
-| ADLS → Fabric (same region) | Free | Best-case scenario |
-| ADLS → Fabric (cross-region) | ~$0.02/GB | Co-locate resources |
-| OneLake → OneLake | Free | Always free within tenant |
+| S3 to Fabric | Billed by the source provider; check current provider pricing (no rate is quoted here) | Enable shortcut caching (1-28 days); place Fabric near the bucket |
+| GCS to Fabric | Billed by the source provider; check current provider pricing | Enable shortcut caching; consider a copy for heavy reads |
+| ADLS to Fabric | Check Azure bandwidth pricing for cross-region reads | Co-locate resources |
+| OneLake to OneLake | No cross-cloud egress | |
+
+The earlier per-GB figures were unsourced and were removed.
 
 ### Cost Decision Framework
 
@@ -740,13 +755,13 @@ print(f"East Coast weather observations: {east_coast.count()}")
 | Limitation | Details | Workaround |
 |------------|---------|------------|
 | **Write-through** | Cannot write to shortcuts (read-only) | Write to native tables, use shortcuts for reads |
-| **File format** | Source must be Delta, Parquet, CSV, or JSON | Convert source data before creating shortcut |
-| **Cross-tenant** | Cannot shortcut to another Entra tenant's OneLake | Use ADLS shortcut with service principal |
-| **Max shortcuts** | ~1000 shortcuts per Lakehouse | Organize into multiple Lakehouses |
-| **Nested shortcuts** | Cannot create a shortcut to a shortcut | Shortcut directly to the original source |
+| **File format** | In **Tables**, the shortcut target must contain a supported table format such as Delta (or an Iceberg table) to be recognised as a table; in **Files** any format is allowed | Convert source data before creating a Tables shortcut |
+| **Cross-tenant** | Cross-tenant OneLake shortcuts are **delegated-only** (organizational account or service principal in the producer tenant; producer grants Viewer plus a OneLake security Read role); this capability is **preview** | Use delegated shortcuts or an ADLS shortcut with a service principal |
+| **Max shortcuts** | Up to **100,000 shortcuts per Fabric item**, **100 unique data-source connections per item**, **10 shortcuts per path**; names and paths cannot contain `%` or `+` or non-Latin characters | Organize into multiple lakehouses only when you approach a limit |
+| **Nested shortcuts** | Up to **5** direct shortcut-to-shortcut hops are supported | Prefer pointing at the original source |
 | **Delta time travel** | Limited to source's Delta log retention | Set appropriate log retention on source |
 | **Direct Lake** | Shortcuts to non-Delta formats may cause Direct Lake fallback | Ensure source data is Delta format |
-| **Latency** | Cross-cloud reads add 3-15s latency | Use copy for latency-sensitive workloads |
+| **Latency** | Cross-cloud reads add network latency; no figure is documented | Measure; use caching or a copy for latency-sensitive workloads |
 
 ---
 

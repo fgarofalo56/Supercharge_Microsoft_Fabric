@@ -11,15 +11,29 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Engineering-teal?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-27` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source (verified 2026-12-04) |
+|---|---|---|---|
+| Spark job definitions (PySpark, Scala, SparkR; batch and streaming) | **GA** | Main definition file and default lakehouse required; **custom live pools do not support Spark job definitions**; Quick-mode environment libraries are notebook-only | [What is a Spark job definition?](https://learn.microsoft.com/fabric/data-engineering/spark-job-definition) |
+| Built-in retry policy (maximum attempts or unlimited, retry interval) | **GA** | Jobs must be idempotent; **90-day lifetime limit**, after which the job must be restarted manually | [Create a Spark job definition](https://learn.microsoft.com/fabric/data-engineering/create-spark-job-definition) |
+| Spark job monitoring and concurrency views | **GA** (What's new, July 2026; feature article not retrieved) | See [Spark compute and drivers](spark-compute-and-drivers.md) | [What's new](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
+
+**Verified 2026-12-04.** The page shows Python-level retry (with a third-party retry library) and pipeline-level retry. Microsoft's own documented mechanism is the **Retry Policy** on the **Optimization** tab of the job definition settings (portal) for streaming resilience, plus checkpointing in OneLake; use those first. The page does not previously state that the job runs Runtime 1.3 (Spark 3.5) or Runtime 2.0 (Spark 4.1) depending on the item's environment, nor the custom live pool limitation; both are now stated here. Commercial documentation does not establish GCC or FedRAMP availability; the GCC High article lists Spark job definitions as available.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md) (created by a later lane).
 
 ## Overview
 

@@ -11,15 +11,29 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Engineering-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source |
+|---|---|---|---|
+| Cross-database queries in Fabric Data Warehouse (three-part names across warehouses, SQL analytics endpoints, mirrored databases and SQL database in the same workspace) | **GA** (no stage banner on the query or ingestion articles) | Items must be added to **Explorer** and reside in the **same workspace**; direct cross-workspace table access is not supported (use a lakehouse shortcut); items must be in the **same region**; cross-database queries are not eligible for result set caching | [Query the warehouse](https://learn.microsoft.com/fabric/data-warehouse/query-warehouse#write-a-cross-database-query) |
+| Cross-warehouse transactions | **GA** | Transactions can span warehouses in the same workspace, including reads from a lakehouse SQL analytics endpoint | [Transactions](https://learn.microsoft.com/fabric/data-warehouse/transactions) |
+| Warehouse overview (SQL analytics endpoint read-only, shared engine) | **GA** | The endpoint is read-only for table data; tables and DML exist only in a warehouse | [What is Fabric Data Warehouse?](https://learn.microsoft.com/fabric/data-warehouse/data-warehousing) |
+
+**Verified 2026-12-04.** Official behaviour to apply when reading this page: add each source item to **Explorer** (**+ Warehouses**) before referencing it by `item.schema.table`; `INSERT ... SELECT` from a lakehouse endpoint into a warehouse is supported, the reverse is not (the endpoint is read-only). Commercial-cloud documentation does not establish GCC or FedRAMP availability.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md) (created by a later lane).
 
 ## 🎯 Overview
 
@@ -515,9 +529,9 @@ ORDER BY TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME;
 | **Performance on large unfiltered joins** | Full table scans cause significant data movement | Always add WHERE filters to reduce data movement |
 | **No distributed transactions** | No ACID guarantees across databases | Handle consistency in application logic |
 | **Statistics lag** | Lakehouse SQL endpoint statistics may be stale | Run `DBCC SHOW_STATISTICS` to check; auto-updates periodically |
-| **UDF limitations** | User-defined functions cannot reference cross-database tables | Inline the logic or use views |
+| **UDF limitations** | Not confirmed by any official article as of 2026-12-04 (the scalar-UDF article documents only that SCHEMABINDING requires same-database references); test before relying on this | Inline the logic or use views |
 | **Temp tables** | Local temp tables cannot be joined with cross-database references in all scenarios | Use CTEs instead |
-| **Preview caveats** | Some cross-database patterns may change before GA | Follow Fabric release notes |
+| **Preview caveats** | Cross-database queries are documented without a preview banner; scalar UDFs and some T-SQL features are preview or unconfirmed (see the T-SQL enhancements page) | Follow Fabric release notes |
 
 ---
 

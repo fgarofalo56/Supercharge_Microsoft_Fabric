@@ -11,22 +11,44 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Integration-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
 
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability. Status is split per capability:
+
+| Capability | Availability | Restrictions | Official source (verified 2026-12-04) |
+|---|---|---|---|
+| **Delta to Iceberg virtualization** and **Iceberg shortcut to Delta** (metadata virtualization) | **GA** (the article carries no stage banner; the earlier "GA Feb 2026" statement is not repeated by the article, so this is "GA by absence of preview marking") | Iceberg V2 output; Parquet only; fewer than **5,000 commits**; 5 s to 2 min latency; `IcebergCompatV2`/`V3` recommended; V3-only features dropped; not with private links; not in Qatar Central or Norway West; OneLake shortcut targets must be same-region; conversion log in `_delta_log/` or `metadata/` | [Use Iceberg tables with OneLake](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-tables) |
+| **Delta column mapping** (name mode supported downstream; `IcebergCompat` requires it) | **GA** | Enabling it upgrades the Delta protocol irreversibly (writer 5, reader 2); `id` mode only at table creation; the SQL analytics endpoint supports by-name mapping only (preview there) | [Delta column mapping](https://learn.microsoft.com/fabric/data-engineering/delta-lake-column-mapping) |
+| **OneLake Iceberg metadata API** (Iceberg REST Catalog) | **GA by absence of a preview marking** (stage word not stated) | Endpoint `https://onelake.table.fabric.microsoft.com/iceberg`; namespaces are schemas; create, commit and drop only for native Iceberg tables; no rename; reading Delta tables through Iceberg metadata needs the automatic conversion setting for the tenant or workspace | [Iceberg metadata API](https://learn.microsoft.com/fabric/onelake/table-apis/iceberg-table-apis-overview) |
+| **OneLake table read API** | **Public preview** | Returns Arrow streams; enforces OneLake security (RLS, CLS); sessions expire after 60 minutes; no cross-region shortcuts; `POST /read` is billed | [Read OneLake table data (preview)](https://learn.microsoft.com/fabric/onelake/table-apis/read-table-data-rest-api) |
+| **Additional table metadata API** (descriptions and tags) | **Public preview** | | [OneLake table APIs overview](https://learn.microsoft.com/fabric/onelake/table-apis/table-apis-overview) |
+
+!!! danger "Corrections made on 2026-12-04"
+    1. The page labelled **all** OneLake Table APIs "GA". The table read API and the additional table metadata API are **preview**.
+    2. The REST endpoint was wrong (`<workspace>.onelake.fabric.microsoft.com`); the documented endpoint is `onelake.table.fabric.microsoft.com`.
+    3. The page listed operations that do not exist (rename table, "load table" via POST, namespaces equal to lakehouses) and several invented settings blades, caching modes and configuration JSON. These were replaced with the documented operations and the official PyIceberg sample.
+    4. The IcebergCompat requirements, the 5,000-commit limit and the conversion log were missing and are now documented.
+
+Commercial documentation does not establish GCC, GCC High or FedRAMP availability. The GCC High article states OneLake has the same functionality as public Fabric except for shortcut limits, but does not list the Iceberg table APIs.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/05-onelake-open-formats-interop/README.md) (created by a later lane).
+
 ## 🎯 Overview
 
-OneLake now supports **Apache Iceberg format** alongside Delta Lake as a Generally Available feature (February 2026). Delta tables stored in OneLake can be **virtualized as Iceberg** without any data movement or duplication, enabling external compute engines to read Fabric-managed data through the industry-standard Iceberg protocol. Snowflake **bidirectional interoperability** reached GA simultaneously, allowing Snowflake to write Iceberg tables directly into OneLake and Fabric to read Snowflake-managed Iceberg data via shortcuts.
+OneLake supports **Apache Iceberg format** alongside Delta Lake through metadata virtualization (stage per capability: see the availability section; the OneLake table read API is **preview**). Delta tables stored in OneLake can be **virtualized as Iceberg** without any data movement or duplication, enabling external compute engines to read Fabric-managed data through the industry-standard Iceberg protocol. Snowflake **bidirectional interoperability** reached GA simultaneously, allowing Snowflake to write Iceberg tables directly into OneLake and Fabric to read Snowflake-managed Iceberg data via shortcuts.
 
 ### Key Capabilities
 
@@ -35,7 +57,7 @@ OneLake now supports **Apache Iceberg format** alongside Delta Lake as a General
 | **Delta-as-Iceberg Virtualization** | Any Delta table in OneLake is automatically readable as Iceberg -- no ETL, no data copy |
 | **Iceberg REST Catalog** | OneLake exposes a standards-compliant Iceberg REST Catalog for external engine discovery |
 | **Snowflake Bidirectional** | Snowflake writes Iceberg to OneLake; Fabric reads Snowflake Iceberg via shortcuts |
-| **OneLake Table APIs (GA)** | Programmatic table management via REST -- create, read, update, delete across both formats |
+| **OneLake table APIs** | Iceberg REST Catalog metadata API at `https://onelake.table.fabric.microsoft.com/iceberg` (create, commit, drop for **native Iceberg** tables); additional table metadata API (preview); table read API (**preview**) that returns rows as Apache Arrow |
 | **Multi-Engine Read** | Spark, Trino, Presto, Databricks, DuckDB, and Snowflake all read the same physical data |
 | **Zero-Copy Sharing** | Share data with partners and agencies without moving or duplicating files |
 
@@ -103,9 +125,9 @@ flowchart LR
     end
 
     subgraph APIs["🔌 Access Layer"]
-        RC["Iceberg REST Catalog<br/>(GA)"]
-        DL["Delta Lake APIs<br/>(GA)"]
-        AB["ABFS / OneLake APIs<br/>(GA)"]
+        RC["Iceberg REST Catalog<br/>(no preview marking)"]
+        DL["Delta metadata API"]
+        AB["ABFS / OneLake APIs"]
     end
 
     subgraph Readers["👁️ Data Readers"]
@@ -165,25 +187,26 @@ onelake://<workspace>/<lakehouse>/Tables/<table_name>/
 
 ### How It Works
 
-Delta-as-Iceberg virtualization is the cornerstone of OneLake's interoperability strategy. When an external engine requests a table through the Iceberg REST Catalog, OneLake performs the following steps:
+Delta-as-Iceberg virtualization is **metadata virtualization**: OneLake generates virtual Iceberg metadata next to the Delta table, and Iceberg readers read the same Parquet data files (no copy). The reverse direction generates a virtual Delta log for an Iceberg table folder or shortcut.
 
-1. **Catalog Lookup** -- The REST Catalog maps the requested table namespace and name to a OneLake path
-2. **Delta Log Read** -- OneLake reads the Delta transaction log (`_delta_log/`) to determine the current table state
-3. **Metadata Translation** -- The Delta schema, partitioning, and file statistics are translated into Iceberg metadata format
-4. **Metadata Caching** -- Generated Iceberg metadata is cached and invalidated when the Delta log changes
-5. **Data File Reference** -- Iceberg metadata points to the same physical Parquet files that Delta uses -- no data copy occurs
-6. **Response** -- The external engine receives standard Iceberg metadata and reads Parquet files directly
+- **Delta to Iceberg:** the table (or a shortcut to it) must be in the `Tables` section of a data item. Conversion produces Iceberg **V2** metadata in a `metadata` folder, including a conversion log (`latest_conversion_log.txt`).
+- **Iceberg to Delta:** a table shortcut placed **directly under `Tables` of a non-schema-enabled lakehouse** pointing at the Iceberg table folder (the folder that contains `metadata` and `data`) produces a virtual `_delta_log/` with `latest_conversion_log.txt`.
+- Only the latest metadata version is converted; generation takes **5 seconds to 2 minutes**, so keep source updates less frequent than once per two minutes.
+
+Source: [Use Iceberg tables with OneLake](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-tables) (verified 2026-12-04).
+
+!!! warning "Corrected 2026-12-04"
+    Earlier versions of this page described a REST-catalog-driven translation, a "Table Format Interoperability" settings blade, a per-workspace endpoint of the form `https://<workspace>.onelake.fabric.microsoft.com/iceberg`, and 200-500 ms metadata latencies. None of that is documented. The documented endpoint is `https://onelake.table.fabric.microsoft.com/iceberg`.
 
 ### Enabling Virtualization
 
-Delta-as-Iceberg is enabled by default for all Lakehouse tables in OneLake. No explicit configuration is required. To verify and manage the feature:
+To read Delta tables through Iceberg metadata, enable **automatic Delta Lake to Iceberg metadata conversion** for your tenant or workspace (tenant or workspace setting; see the official article for the current setting location). Then confirm conversion:
 
-```
-Lakehouse Settings → OneLake → Table Format Interoperability
-  ├── Delta-as-Iceberg Virtualization → Enabled (default)
-  ├── Iceberg REST Catalog Endpoint → https://<workspace>.onelake.fabric.microsoft.com/iceberg
-  └── Catalog Authentication → Microsoft Entra ID (OAuth 2.0)
-```
+1. Open the table folder (lakehouse: right-click the table, **View files**; other items: use Azure Storage Explorer or OneLake file explorer).
+2. Check that a `metadata` directory exists and read the conversion log for the timestamp of the latest conversion and any errors (`Status`, `Error Category` of `USER` or `SYSTEM`).
+3. Point the Iceberg reader at the table directory or the highest-numbered `*.metadata.json` file.
+
+For the most complete conversion to Iceberg V2 use the `IcebergCompatV2` table property when the source has no deletion vectors; use `IcebergCompatV3` when it does (deletion vectors become Iceberg V2 position deletes). Delta tables without an `IcebergCompat` writer feature can drop nested `array` and `map` columns (no stable field IDs) and expose INT96 timestamps that Iceberg engines cannot read.
 
 ### Schema Compatibility
 
@@ -204,18 +227,18 @@ Delta and Iceberg support overlapping but not identical type systems. OneLake ha
 | `MAP<K,V>` | `map<K,V>` | Key/value types recursively mapped |
 | `STRUCT<...>` | `struct<...>` | Field types recursively mapped |
 
-> ⚠️ **Warning:** Delta's `VOID` type and certain complex nested types with column mapping modes may not translate cleanly to Iceberg. Test schema compatibility before exposing complex tables to external consumers.
+> ⚠️ **Limits (official):** source tables must have **fewer than 5,000 transactions or commits** (compact logs or manifests first); `void` columns are dropped; nested `array`/`map` need `IcebergCompat` field IDs; column renames are preserved only when the Delta table uses column mapping (`id` or `name`), which `IcebergCompat` requires; narrowing type changes fail conversion; shortcuts to OneLake locations must be in the same region; not supported with private links; not available in Qatar Central and Norway West. Test every complex table before exposing it to external consumers.
 
 ### Performance Characteristics
 
-| Aspect | Detail |
+| Aspect | Detail (official, verified 2026-12-04) |
 |--------|--------|
-| **First Read Latency** | 200-500ms overhead for initial metadata generation |
-| **Subsequent Reads** | Near-zero overhead -- metadata is cached until Delta log changes |
-| **Cache Invalidation** | Automatic when new commits appear in `_delta_log/` |
-| **Data Scan Performance** | Identical to native Iceberg -- same Parquet files, same column statistics |
-| **Concurrent Readers** | No limit -- metadata is read-only for external engines |
-| **Write Path** | External engines cannot write through the virtualized Iceberg view (use Iceberg REST Catalog for writes) |
+| **Metadata generation latency** | 5 seconds to 2 minutes after a source commit |
+| **Update frequency guidance** | Update the source less often than once every 2 minutes, otherwise readers can see an inconsistent view |
+| **Data files** | Same Parquet files for both formats; Parquet is the only supported data file format |
+| **Write path** | Virtual Iceberg metadata for Delta tables is read-only: it supports Iceberg readers, not Iceberg catalog commits. To update a Delta table, write with a Delta-compatible writer |
+
+No latency or throughput benchmark is claimed by this page.
 
 ---
 
@@ -313,24 +336,32 @@ Snowflake reads Fabric Delta tables through the Iceberg REST Catalog exposed by 
 
 ```sql
 -- In Snowflake, create a catalog integration for OneLake
-CREATE OR REPLACE CATALOG INTEGRATION onelake_catalog
-  CATALOG_SOURCE = REST
-  TABLE_FORMAT = ICEBERG
-  CATALOG_NAMESPACE = '<workspace_name>.<lakehouse_name>'
-  REST_CONFIG = (
-    CATALOG_URI = 'https://<workspace>.onelake.fabric.microsoft.com/iceberg'
-    WAREHOUSE = '<lakehouse_id>'
-  )
-  REST_AUTHENTICATION = (
-    TYPE = OAUTH
-    OAUTH_CLIENT_ID = '<client_id>'
-    OAUTH_CLIENT_SECRET = '<client_secret>'
-    OAUTH_TOKEN_URI = 'https://login.microsoftonline.com/<tenant_id>/oauth2/v2.0/token'
-  );
+CREATE CATALOG INTEGRATION IRC_CATINT
+    CATALOG_SOURCE = ICEBERG_REST
+    TABLE_FORMAT = ICEBERG
+    REST_CONFIG = (
+        CATALOG_URI = 'https://onelake.table.fabric.microsoft.com/iceberg'
+        CATALOG_NAME = '<workspace-id>/<data-item-id>'
+        ACCESS_DELEGATION_MODE = VENDED_CREDENTIALS
+    )
+    REST_AUTHENTICATION = (
+        TYPE = OAUTH
+        OAUTH_TOKEN_URI = 'https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token'
+        OAUTH_CLIENT_ID = '<client-id>'
+        OAUTH_CLIENT_SECRET = '<store in a secret manager, never in the script>'
+        OAUTH_ALLOWED_SCOPES = ('https://storage.azure.com/.default')
+    )
+    ENABLED = TRUE;
+-- Source: official Iceberg table API samples (catalog-linked database and write examples there)
 
--- Query a Fabric Delta table as if it were native Snowflake
+-- Create a catalog-linked database and confirm that synchronization succeeds
+CREATE DATABASE IRC_CATALOG_LINKED
+    LINKED_CATALOG = (CATALOG = 'IRC_CATINT');
+SELECT SYSTEM$CATALOG_LINK_STATUS('IRC_CATALOG_LINKED');
+
+-- Query a Fabric Delta table (virtualized as Iceberg) from Snowflake
 SELECT *
-FROM onelake_catalog.lh_gold.gold_slot_performance
+FROM IRC_CATALOG_LINKED."dbo"."gold_slot_performance"
 WHERE gaming_date >= DATEADD(DAY, -7, CURRENT_DATE())
 ORDER BY hold_pct ASC
 LIMIT 100;
@@ -364,142 +395,57 @@ Workspace → + New → Snowflake (Preview)
 
 ## 🔌 OneLake Table APIs
 
-The OneLake Table APIs (GA) provide a unified programmatic interface for managing tables across both Delta and Iceberg formats. These APIs follow the Iceberg REST Catalog specification and extend it with Delta-specific operations.
+!!! info "Availability (verified 2026-12-04)"
+    - **Iceberg metadata API** (Iceberg REST Catalog): no stage banner in the overview; documented operations below. Treated as **GA by absence of a preview marking**; the matrix notes the stage word is not stated.
+    - **Additional table metadata API** (descriptions and tags): **preview**.
+    - **Table read API** (`POST /read`, `GET /readStream/{id}`): **public preview**. It was previously presented on this page as part of "OneLake Table APIs (GA)"; that was incorrect.
+    - **Delta metadata API** (Unity Catalog-compatible): documented alongside; stage not separately labelled in the overview.
 
-### API Endpoints
+The catalog endpoint is `https://onelake.table.fabric.microsoft.com`; the Iceberg REST Catalog base URL is `https://onelake.table.fabric.microsoft.com/iceberg`. Authenticate with a Microsoft Entra token for the Azure Storage audience (`https://storage.azure.com/.default`).
 
-| Operation | Method | Endpoint | Description |
-|-----------|--------|----------|-------------|
-| **List Namespaces** | `GET` | `/iceberg/v1/namespaces` | List all lakehouses in the workspace |
-| **List Tables** | `GET` | `/iceberg/v1/namespaces/{ns}/tables` | List tables in a lakehouse |
-| **Get Table Metadata** | `GET` | `/iceberg/v1/namespaces/{ns}/tables/{table}` | Retrieve full table metadata |
-| **Create Table** | `POST` | `/iceberg/v1/namespaces/{ns}/tables` | Create a new table |
-| **Drop Table** | `DELETE` | `/iceberg/v1/namespaces/{ns}/tables/{table}` | Delete a table |
-| **Load Table** | `POST` | `/iceberg/v1/namespaces/{ns}/tables/{table}` | Load table for reading |
-| **Rename Table** | `POST` | `/iceberg/v1/tables/rename` | Rename an existing table |
+### Iceberg metadata API operations (official)
 
-### Python Examples
+| Operation | Request | Notes |
+|-----------|--------|-------|
+| **Get configuration** | `GET <BaseUrl>/v1/config?warehouse=<WorkspaceID>/<DataItemID>` | Returns the `prefix` used in later calls |
+| **List namespaces** | `GET <BaseUrl>/v1/<Prefix>/namespaces` | Namespaces are **schemas** within a data item (a fixed `dbo` for items without schemas), not lakehouses |
+| **List / get / check table** | `GET` or `HEAD <BaseUrl>/v1/<Prefix>/namespaces/<Schema>/tables[/<Table>]` | |
+| **Create table** | `POST <BaseUrl>/v1/<Prefix>/namespaces/<Schema>/tables` | Creates a **native Iceberg** table |
+| **Commit table updates** | `POST <BaseUrl>/v1/<Prefix>/namespaces/<Schema>/tables/<Table>` | Native Iceberg only; **not** for table shortcuts or virtual Iceberg metadata |
+| **Drop table** | `DELETE <BaseUrl>/v1/<Prefix>/namespaces/<Schema>/tables/<Table>` | Deletes the OneLake directory including data |
+| **Load table credentials** | `GET .../tables/<Table>/credentials` | Temporary storage credentials (vended credentials) |
 
-#### List Tables in a Lakehouse
+Operations not listed (for example **rename table**) are not supported. The earlier "Load Table `POST`" and "Rename Table" rows were incorrect and were removed.
 
-```python
-import requests
-from azure.identity import DefaultAzureCredential
-
-credential = DefaultAzureCredential()
-token = credential.get_token("https://storage.azure.com/.default")
-
-base_url = "https://<workspace>.onelake.fabric.microsoft.com/iceberg/v1"
-headers = {
-    "Authorization": f"Bearer {token.token}",
-    "Content-Type": "application/json"
-}
-
-# List all tables in the lakehouse
-response = requests.get(
-    f"{base_url}/namespaces/lh_gold/tables",
-    headers=headers
-)
-
-tables = response.json()
-for table in tables["identifiers"]:
-    print(f"Table: {table['namespace']}.{table['name']}")
-```
-
-#### Get Table Metadata (Schema, Partitioning, Statistics)
-
-```python
-# Get full metadata for a specific table
-response = requests.get(
-    f"{base_url}/namespaces/lh_gold/tables/gold_slot_performance",
-    headers=headers
-)
-
-metadata = response.json()
-
-# Print schema information
-schema = metadata["metadata"]["schemas"][-1]  # Current schema
-print(f"Schema ID: {schema['schema-id']}")
-for field in schema["fields"]:
-    print(f"  {field['name']}: {field['type']} (nullable={field.get('required', True)})")
-
-# Print partition spec
-partition_spec = metadata["metadata"].get("partition-specs", [])
-for spec in partition_spec:
-    for field in spec["fields"]:
-        print(f"  Partition: {field['name']} ({field['transform']})")
-
-# Print snapshot summary (row count, file count)
-snapshots = metadata["metadata"].get("snapshots", [])
-if snapshots:
-    latest = snapshots[-1]
-    summary = latest.get("summary", {})
-    print(f"  Rows: {summary.get('total-records', 'N/A')}")
-    print(f"  Files: {summary.get('total-data-files', 'N/A')}")
-    print(f"  Size: {summary.get('total-files-size', 'N/A')} bytes")
-```
-
-#### Connect with PyIceberg
+### Python example from the official quickstart (PyIceberg)
 
 ```python
 from pyiceberg.catalog import load_catalog
+from azure.identity import DefaultAzureCredential
 
-# Connect to OneLake via the Iceberg REST Catalog
-catalog = load_catalog(
-    "onelake",
-    **{
-        "type": "rest",
-        "uri": "https://<workspace>.onelake.fabric.microsoft.com/iceberg",
-        "credential": "<oauth_token>",
-        "warehouse": "<lakehouse_id>",
-    }
-)
+table_api_url = "https://onelake.table.fabric.microsoft.com/iceberg"
+token = DefaultAzureCredential().get_token("https://storage.azure.com/.default").token
 
-# List namespaces (lakehouses)
-namespaces = catalog.list_namespaces()
-print(f"Namespaces: {namespaces}")
+fabric_workspace_id = "<workspace-id>"
+fabric_data_item_id = "<data-item-id>"
+warehouse = f"{fabric_workspace_id}/{fabric_data_item_id}"
 
-# Load a table
-table = catalog.load_table("lh_gold.gold_slot_performance")
-print(f"Schema: {table.schema()}")
-print(f"Snapshots: {len(table.history())}")
+catalog = load_catalog("onelake_catalog", **{
+    "uri": table_api_url,
+    "token": token,
+    "warehouse": warehouse,
+    "header.X-Iceberg-Access-Delegation": "vended-credentials",
+})
 
-# Scan the table with filters
-scan = table.scan(
-    row_filter="gaming_date >= '2026-04-01'",
-    selected_fields=("machine_id", "hold_pct", "coin_in", "gaming_date")
-)
-
-# Convert to pandas DataFrame
-df = scan.to_pandas()
-print(f"Rows: {len(df)}")
-print(df.head(10))
+for schema in catalog.list_namespaces():
+    print(schema, catalog.list_tables(schema))
 ```
 
-#### Connect with Apache Spark
+Install with `python -m pip install "pyiceberg[pyarrow]>=0.12.0" adlfs azure-identity`. Source: [Iceberg table API samples](https://learn.microsoft.com/fabric/onelake/table-apis/iceberg-table-apis-get-started#client-quickstart-examples).
 
-```python
-# PySpark configuration for reading OneLake tables via Iceberg
-spark = SparkSession.builder \
-    .appName("OneLake-Iceberg-Reader") \
-    .config("spark.sql.catalog.onelake", "org.apache.iceberg.spark.SparkCatalog") \
-    .config("spark.sql.catalog.onelake.type", "rest") \
-    .config("spark.sql.catalog.onelake.uri",
-            "https://<workspace>.onelake.fabric.microsoft.com/iceberg") \
-    .config("spark.sql.catalog.onelake.credential", "<oauth_token>") \
-    .config("spark.sql.catalog.onelake.warehouse", "<lakehouse_id>") \
-    .getOrCreate()
+### Table read API (preview)
 
-# Query a Fabric Delta table through the Iceberg catalog
-df = spark.sql("""
-    SELECT machine_id, gaming_date, hold_pct, coin_in
-    FROM onelake.lh_gold.gold_slot_performance
-    WHERE gaming_date >= '2026-04-01'
-    ORDER BY hold_pct ASC
-""")
-
-df.show(10)
-```
+Start a read session with `POST <TableReadBaseUrl>/v1.0/workspaces/<WorkspaceID>/items/<ItemID>/schemas/<SchemaName>/tables/<TableName>/read`, then download each stream with `GET .../readStream/<StreamID>` and decode the Apache Arrow IPC stream. Sessions expire after 60 minutes; OneLake security (RLS, CLS) is enforced for the caller; cross-region shortcuts are not supported; the `POST /read` operation is billed. Source: [Read OneLake table data (preview)](https://learn.microsoft.com/fabric/onelake/table-apis/read-table-data-rest-api).
 
 ---
 
@@ -679,136 +625,11 @@ LIMIT 50;
 
 ## ⚙️ Configuration Guide
 
-### Step 1: Enable Iceberg Virtualization (Workspace Level)
-
-Navigate to workspace settings to confirm Iceberg support is active:
-
-```
-Workspace Settings → OneLake → Interoperability
-  ├── Delta-as-Iceberg Virtualization → Enabled (default for new workspaces)
-  ├── Iceberg REST Catalog → Enabled
-  └── External Engine Access → Configure per security requirements
-```
-
-### Step 2: Configure the Iceberg REST Catalog Endpoint
-
-Retrieve the catalog endpoint for your workspace:
-
-```python
-# Discover the Iceberg REST Catalog endpoint
-import requests
-from azure.identity import DefaultAzureCredential
-
-credential = DefaultAzureCredential()
-token = credential.get_token("https://storage.azure.com/.default")
-
-# Catalog configuration endpoint
-workspace_id = "<workspace_guid>"
-catalog_url = f"https://onelake.fabric.microsoft.com/{workspace_id}/iceberg/v1/config"
-
-response = requests.get(
-    catalog_url,
-    headers={"Authorization": f"Bearer {token.token}"}
-)
-
-config = response.json()
-print(f"Catalog URI: {config['defaults']['uri']}")
-print(f"Warehouse: {config['defaults']['warehouse']}")
-```
-
-### Step 3: Configure Snowflake External Volume
-
-```sql
--- 1. Create storage integration (admin-level operation)
-CREATE OR REPLACE STORAGE INTEGRATION onelake_integration
-  TYPE = EXTERNAL_STAGE
-  STORAGE_PROVIDER = 'AZURE'
-  ENABLED = TRUE
-  AZURE_TENANT_ID = '<your_tenant_id>'
-  STORAGE_ALLOWED_LOCATIONS = (
-    'azure://onelake.dfs.fabric.microsoft.com/<workspace_id>/'
-  );
-
--- 2. Retrieve the Snowflake service principal for RBAC
-DESC STORAGE INTEGRATION onelake_integration;
--- Note: AZURE_CONSENT_URL and AZURE_MULTI_TENANT_APP_NAME
-
--- 3. Create external volume
-CREATE OR REPLACE EXTERNAL VOLUME onelake_vol
-  STORAGE_LOCATIONS = (
-    (
-      NAME = 'fabric_lakehouse'
-      STORAGE_BASE_URL = 'azure://onelake.dfs.fabric.microsoft.com/<workspace_id>/<lakehouse_id>/Tables/'
-      AZURE_TENANT_ID = '<tenant_id>'
-      STORAGE_INTEGRATION = onelake_integration
-    )
-  );
-```
-
-### Step 4: Grant OneLake RBAC to External Service Principals
-
-In the Azure portal or via CLI, assign the Snowflake service principal access to OneLake:
-
-```bash
-# Assign Storage Blob Data Contributor to the Snowflake SPN
-az role assignment create \
-  --assignee "<snowflake_service_principal_id>" \
-  --role "Storage Blob Data Contributor" \
-  --scope "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.Storage/storageAccounts/onelake/blobServices/default/containers/<workspace_id>"
-```
-
-### Step 5: Configure Catalog Federation (Multi-Workspace)
-
-For organizations with multiple workspaces (e.g., one per agency), set up catalog federation:
-
-```python
-# Federated catalog configuration
-federation_config = {
-    "catalogs": [
-        {
-            "name": "casino_ops",
-            "uri": "https://ws-casino.onelake.fabric.microsoft.com/iceberg",
-            "warehouse": "<casino_lakehouse_id>"
-        },
-        {
-            "name": "federal_usda",
-            "uri": "https://ws-federal.onelake.fabric.microsoft.com/iceberg",
-            "warehouse": "<usda_lakehouse_id>"
-        },
-        {
-            "name": "federal_epa",
-            "uri": "https://ws-federal.onelake.fabric.microsoft.com/iceberg",
-            "warehouse": "<epa_lakehouse_id>"
-        }
-    ]
-}
-```
-
-### Step 6: Validate Connectivity
-
-```python
-# Validate that external engines can reach the catalog
-from pyiceberg.catalog import load_catalog
-
-catalog = load_catalog("onelake", type="rest",
-    uri="https://<workspace>.onelake.fabric.microsoft.com/iceberg",
-    credential="<oauth_token>",
-    warehouse="<lakehouse_id>"
-)
-
-# List namespaces
-namespaces = catalog.list_namespaces()
-print(f"Available namespaces: {namespaces}")
-
-# List tables in each namespace
-for ns in namespaces:
-    tables = catalog.list_tables(ns)
-    print(f"  {ns}: {len(tables)} tables")
-    for table_id in tables[:5]:
-        table = catalog.load_table(table_id)
-        print(f"    - {table_id}: {len(table.schema().fields)} columns, "
-              f"{len(table.history())} snapshots")
-```
+1. **Enable conversion.** Turn on automatic Delta Lake to Iceberg metadata conversion for the tenant or workspace (see [Use Iceberg tables with OneLake](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-tables)). The earlier settings paths shown on this page are not documented.
+2. **Verify conversion.** Open the table folder and read `latest_conversion_log.txt`.
+3. **Connect an Iceberg client.** Use the Iceberg REST Catalog at `https://onelake.table.fabric.microsoft.com/iceberg` with `warehouse=<WorkspaceID>/<DataItemID>` (PyIceberg example above, or the DuckDB and Snowflake examples in the [official samples](https://learn.microsoft.com/fabric/onelake/table-apis/iceberg-table-apis-get-started#client-quickstart-examples)).
+4. **Snowflake.** For reading virtualized tables or writing Iceberg tables to OneLake, follow the official [Snowflake guide](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-snowflake); the Snowflake external-volume and Azure role-assignment snippets formerly on this page were not taken from it and were removed. When Snowflake writes an Iceberg table to OneLake, the tenant settings **Service principals can use Fabric APIs** and **Users can access data stored in OneLake with apps external to Fabric** must both be enabled.
+5. **Federation across workspaces.** The earlier multi-catalog JSON block was invented and was removed; configure one catalog per `warehouse` value.
 
 ---
 
@@ -816,47 +637,7 @@ for ns in namespaces:
 
 ### Iceberg vs Delta Query Performance
 
-When querying the same data through Delta (native) vs Iceberg (virtualized), expect the following characteristics:
-
-| Metric | Native Delta (Fabric) | Virtualized Iceberg (External) | Notes |
-|--------|----------------------|-------------------------------|-------|
-| **Metadata Overhead** | None (native format) | 200-500ms initial, cached thereafter | One-time per session or log change |
-| **File Pruning** | V-Order optimized | Standard Iceberg pruning | Delta V-Order benefits not available via Iceberg |
-| **Predicate Pushdown** | Full Delta statistics | Iceberg column-level min/max stats | Both support effective pushdown |
-| **Partition Pruning** | Delta partition filters | Iceberg partition spec filters | Equivalent effectiveness |
-| **Scan Throughput** | Identical | Identical | Same physical Parquet files |
-| **Concurrent Reads** | Unlimited | Unlimited | No locking on read path |
-
-### Metadata Overhead Analysis
-
-```mermaid
-flowchart LR
-    subgraph First["First Request (~500ms)"]
-        R1["External Engine<br/>Request"] --> C1["Catalog Lookup<br/>~50ms"]
-        C1 --> T1["Delta Log Read<br/>~100ms"]
-        T1 --> G1["Metadata Gen<br/>~200ms"]
-        G1 --> CA1["Cache Store<br/>~50ms"]
-        CA1 --> RS1["Response<br/>~100ms"]
-    end
-
-    subgraph Cached["Cached Request (~50ms)"]
-        R2["External Engine<br/>Request"] --> C2["Catalog Lookup<br/>~25ms"]
-        C2 --> CA2["Cache Hit<br/>~5ms"]
-        CA2 --> RS2["Response<br/>~20ms"]
-    end
-
-    style First fill:#E67E22,stroke:#CA6F1E,color:#fff
-    style Cached fill:#27AE60,stroke:#1E8449,color:#fff
-```
-
-### Caching Strategies
-
-| Strategy | Description | Best For |
-|----------|-------------|----------|
-| **Automatic (Default)** | OneLake caches Iceberg metadata until Delta log changes | Most workloads |
-| **Eager Refresh** | Pre-generate Iceberg metadata on Delta commit | High-frequency external reads |
-| **Snapshot Pinning** | Pin external reads to a specific snapshot version | Reproducible analytics |
-| **TTL Override** | Set max metadata age for time-sensitive workloads | Near-real-time external access |
+This page makes no measured performance claim. Both formats read the same physical Parquet files, so scan cost is the same file layout; V-Order, liquid clustering and Delta statistics are Delta features that Iceberg readers do not use. Measure your own workload and record the method.
 
 ### When to Use Native Delta vs Iceberg Virtualization
 
@@ -880,8 +661,8 @@ flowchart LR
 
 | Area | Limitation | Impact | Workaround |
 |------|-----------|--------|-----------|
-| **Deletion Vectors** | Iceberg readers cannot process Delta deletion vectors | Reads may include logically deleted rows until compaction | Run `OPTIMIZE` with `VACUUM` to compact before exposing tables |
-| **Column Mapping** | Delta column mapping modes (name, id) may not translate cleanly | Column renames in Delta may not reflect in Iceberg metadata | Avoid column renames on tables exposed via Iceberg; recreate if needed |
+| **Deletion Vectors** | Delta deletion vectors are written as Iceberg V2 position deletes (`IcebergCompatV3` is recommended for tables that use them); Iceberg V3 deletion vectors convert to Delta deletion vectors; Iceberg equality deletes make the conversion **fail** | Equality-delete tables cannot be virtualized | Use position deletes or compact before exposing |
+| **Column Mapping** | Delta to Iceberg preserves renames only when column mapping (`id` or `name`) is on, which `IcebergCompat` requires; Iceberg to Delta does **not** support column renames. Enabling column mapping raises the Delta protocol irreversibly (writer 5, reader 2) | Renames show as drop-and-add without column mapping | Enable `IcebergCompat` before exposing tables; recreate Iceberg tables to rename columns |
 | **V-Order** | Iceberg readers do not benefit from V-Order optimization | No performance degradation, but no V-Order speedup either | V-Order still benefits native Fabric/Power BI reads |
 | **Liquid Clustering** | Iceberg metadata does not expose Delta liquid clustering info | External engines cannot leverage clustering for query optimization | External engines rely on Iceberg partition pruning instead |
 | **Change Data Feed** | Delta CDF is not exposed through Iceberg | External engines cannot read incremental changes | Use timestamp-based filtering or Iceberg snapshots for incremental reads |
@@ -930,7 +711,7 @@ flowchart LR
 | Resource | URL |
 |----------|-----|
 | OneLake Iceberg Support Announcement | https://learn.microsoft.com/fabric/onelake/onelake-iceberg |
-| OneLake Table APIs | https://learn.microsoft.com/fabric/onelake/onelake-table-apis |
+| OneLake Table APIs | https://learn.microsoft.com/fabric/onelake/table-apis/table-apis-overview |
 | Iceberg REST Catalog Spec | https://iceberg.apache.org/spec/#iceberg-rest-catalog |
 | Apache Iceberg Format Specification | https://iceberg.apache.org/spec/ |
 | Snowflake Iceberg Tables | https://docs.snowflake.com/en/user-guide/tables-iceberg |
