@@ -280,16 +280,16 @@ Readiness caveat: This broad audit is planned, not already completed. The finite
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | | | |
-| 2 | todo | | | | |
-| 3 | todo | | | | |
-| 4 | todo | | | | |
-| 5 | todo | | | | |
-| 6 | todo | | | | |
-| 7 | todo | | | | |
-| 8 | todo | | | | |
-| 9 | todo | | | | |
-| 10 | todo | | | | |
+| 1 | merged | feat/fabric-capability-refresh | sonnet | 487729a (local, not pushed). 4 research lanes + assembler; 370 rows (21 unconfirmed/blocked), all sections partial w/ open enumeration listed in audit; assemble.py validation PASS; fast gate PASS (lint, 33 tests) | 2026-12-04 |
+| 2 | blocked | | | Operator gate: hold until docs/use-case-depth lands on main, then merge main into integration branch | 2026-12-04 |
+| 3 | blocked | | | Operator gate: same as Item 2 | 2026-12-04 |
+| 4 | blocked | | | Operator gate: same as Item 2 | 2026-12-04 |
+| 5 | blocked | | | Operator gate: same as Item 2 | 2026-12-04 |
+| 6 | blocked | | | Operator gate: same as Item 2 | 2026-12-04 |
+| 7 | blocked | | | Operator gate: same as Item 2 | 2026-12-04 |
+| 8 | blocked | | | Operator gate: same as Item 2 | 2026-12-04 |
+| 9 | blocked | | | Operator gate: same as Item 2 | 2026-12-04 |
+| 10 | blocked | | | Operator gate: same as Item 2 | 2026-12-04 |
 
 ## Completion note (filled at ship)
 
