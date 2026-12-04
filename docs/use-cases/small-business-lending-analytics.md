@@ -7,6 +7,16 @@ type: feature
 
 > Leveraging Microsoft Fabric to analyze PPP loan distribution, detect lending fraud patterns, and monitor small business capital access using SBA, SAM.gov, and SBIR public data.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy small-business-lending-analytics
+    python -m scripts.demo_deploy validate small-business-lending-analytics
+    python -m scripts.demo_deploy local-run small-business-lending-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Small Business Lending Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_sba_loan_portfolio`, `gold_sba_economic_impact`, `gold_sba_lender_scorecard`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary

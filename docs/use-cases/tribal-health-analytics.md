@@ -7,6 +7,16 @@ type: feature
 
 > Leveraging Microsoft Fabric to analyze health disparities, chronic disease burden, and facility utilization across Indian Health Service regions using publicly available federal health data while respecting tribal data sovereignty.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy tribal-health-analytics
+    python -m scripts.demo_deploy validate tribal-health-analytics
+    python -m scripts.demo_deploy local-run tribal-health-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Tribal Health Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_tribal_community_kpis`, `gold_tribal_population_health`, `gold_tribal_patient_360`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary
@@ -55,7 +65,7 @@ The constraint also turns out to be analytically honest. The questions this use 
 | **Indian Self-Determination Act** (P.L. 93-638) | Tribal control of health programs | Analysis supports tribal decision-making without usurping tribal authority |
 | **CARE Principles** | Indigenous data governance | Aggregate analysis designed to benefit tribal communities |
 | **OMB Circular A-130** | Federal data management | Federal datasets used per their published terms of service |
-| **FedRAMP** | Cloud security for federal data | Microsoft Fabric available on Azure Government with FedRAMP High |
+| **FedRAMP** | Cloud security for federal data | Commercial Fabric is FedRAMP High authorized; Fabric in GCC High is under assessment (as of December 2026). See [Fabric in US Government clouds](../features/fabric-us-government.md) |
 
 ### Data Classification
 
@@ -379,6 +389,9 @@ The capacity assessment is the most decision-relevant output in this section, an
 The thresholds (outpatient below 0.7× national, ER above 1.3× national) are set asymmetrically on purpose. The outpatient bar is below parity because the question is not "is this area average" but "is this area meaningfully behind"; 0.7 is the point at which the shortfall is large enough to be structural rather than statistical. The ER bar is above parity because ER overreliance is the *consequence* that confirms the access story. An area that trips both is flagged CAPACITY_GAP and routed to the top of the facility-expansion and workforce-recruitment list — which is the entire point of the exercise. The other categories (UNDERSERVED, ER_OVERRELIANCE) are real but lower-confidence signals, and keeping them distinct prevents a single ambiguous reading from triggering a capital commitment it cannot support.
 
 ---
+
+!!! note "Deployment environment (US Government)"
+    As of December 2026, eligible GCC organizations can run this use case in Commercial Fabric (FedRAMP High authorized; signed amendment required; GCC commitments such as data residency and personnel screening do not apply). Fabric in GCC High (US Gov Virginia and US Gov Texas, feature subset) is FedRAMP High under assessment. DoD impact levels are not announced. Choosing an environment is the customer's compliance determination; see [Fabric in US Government clouds](../features/fabric-us-government.md).
 
 ## Implementation in Fabric
 

@@ -17,9 +17,12 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-04-27` | **Version:** 1.0.0
+**Last Updated:** `2026-12-02` | **Version:** 1.0.0
 
 ---
+
+!!! warning "Not available in GCC High"
+    User Data Functions is **not supported** in Microsoft Fabric for US Government GCC High (as of December 2026; see [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). It **is** available in Commercial Microsoft Fabric, including Commercial Fabric for eligible GCC customers (Azure public regions). See [Microsoft Fabric for US Government](fabric-us-government.md) for the environment comparison.
 
 ## Overview
 

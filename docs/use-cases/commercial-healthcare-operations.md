@@ -8,6 +8,16 @@ type: feature
 > **Anchor Use Case for Phase 14 Wave 6 — Commercial Industry Verticals**
 > Leveraging Microsoft Fabric to optimize hospital operations, claims processing, readmission reduction, and population health management for commercial healthcare delivery systems while maintaining strict HIPAA + HITRUST compliance.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy commercial-healthcare-operations
+    python -m scripts.demo_deploy validate commercial-healthcare-operations
+    python -m scripts.demo_deploy local-run commercial-healthcare-operations
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Commercial Healthcare Operations`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_healthcare_kpis`, `gold_healthcare_readmission_risk`, a report, and a published Data Agent.
+
 ---
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"

@@ -9,6 +9,16 @@ type: feature
 > **Status**: Phase 14 - Commercial Verticals | **Vertical**: Energy & Utilities
 > **Compliance**: NERC CIP v7 | **Regulation**: FERC Order 2222, IEEE 1547
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy energy-grid-analytics
+    python -m scripts.demo_deploy validate energy-grid-analytics
+    python -m scripts.demo_deploy local-run energy-grid-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Energy Grid Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_grid_reliability`, `gold_energy_forecasts`, `gold_revenue_protection`, a report, and a published Data Agent.
+
 ---
 
 <div align="center" markdown>

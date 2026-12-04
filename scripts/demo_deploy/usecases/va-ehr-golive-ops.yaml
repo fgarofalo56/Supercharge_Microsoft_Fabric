@@ -1,0 +1,76 @@
+# VA Mission Showcase: long-tail health use case (VA Health Access - EHR Go-Live Operations). Synthetic data only.
+id: va-ehr-golive-ops
+title: VA Health Access - EHR Go-Live Operations
+workspace: VA - Health Access
+description: 'EHR modernization-style go-live waves by site: help-desk tickets by category and severity, time to resolve, user training completion, active use and downtime minutes from synthetic data.'
+generators:
+- key: va_ehr
+  records: 30000
+uploads:
+- source: bronze_va_ehr_sites.parquet
+  target: Files/output/va_ehr/bronze_va_ehr_sites.parquet
+- source: bronze_va_ehr_tickets.parquet
+  target: Files/output/va_ehr/bronze_va_ehr_tickets.parquet
+- source: bronze_va_ehr_adoption.parquet
+  target: Files/output/va_ehr/bronze_va_ehr_adoption.parquet
+notebooks:
+  bronze:
+  - notebooks/bronze/81_va_ehr_golive_ops.py
+  silver:
+  - notebooks/silver/81_va_ehr_golive_ops_cleansed.py
+  gold:
+  - notebooks/gold/81_va_ehr_golive_ops_kpis.py
+gold_tables:
+- gold_va_ehr_ticket_kpis
+- gold_va_ehr_adoption_kpis
+measures:
+- name: Total Tickets
+  table: gold_va_ehr_ticket_kpis
+  expression: SUM(gold_va_ehr_ticket_kpis[tickets])
+  format: '#,0'
+- name: Avg Hours to Resolve
+  table: gold_va_ehr_ticket_kpis
+  expression: DIVIDE(SUM(gold_va_ehr_ticket_kpis[hours_total]), SUM(gold_va_ehr_ticket_kpis[resolved_tickets]))
+  format: '0.0'
+- name: '% Resolved'
+  table: gold_va_ehr_ticket_kpis
+  expression: DIVIDE(SUM(gold_va_ehr_ticket_kpis[resolved_tickets]), SUM(gold_va_ehr_ticket_kpis[tickets]))
+  format: 0.0%
+- name: Training Completion Rate
+  table: gold_va_ehr_adoption_kpis
+  expression: DIVIDE(SUM(gold_va_ehr_adoption_kpis[users_trained]), SUM(gold_va_ehr_adoption_kpis[users_total]))
+  format: 0.0%
+- name: Active User Rate
+  table: gold_va_ehr_adoption_kpis
+  expression: DIVIDE(SUM(gold_va_ehr_adoption_kpis[active_users]), SUM(gold_va_ehr_adoption_kpis[users_total]))
+  format: 0.0%
+- name: Downtime Minutes
+  table: gold_va_ehr_adoption_kpis
+  expression: SUM(gold_va_ehr_adoption_kpis[downtime_minutes])
+  format: '#,0'
+visual:
+  category_table: gold_va_ehr_ticket_kpis
+  category_column: category
+  value_measure: Total Tickets
+  table_columns:
+  - site_name
+  - state
+  - wave
+  - opened_month
+  - category
+  - severity
+  - tickets
+  - avg_hours_to_resolve
+  - pct_resolved
+dax_smoke: EVALUATE ROW("Tickets", [Total Tickets], "Avg Hours to Resolve", [Avg Hours to Resolve], "% Resolved", [% Resolved], "Training Completion Rate", [Training Completion Rate], "Active User Rate", [Active User Rate], "Downtime Minutes", [Downtime Minutes])
+agent:
+  instructions: 'You answer questions about synthetic EHR modernization-style go-live operations using the gold lakehouse tables: gold_va_ehr_ticket_kpis (site x month x category x severity with tickets, resolved_tickets, hours_total, avg_hours_to_resolve, pct_resolved as a 0-1 fraction, plus site_name, state, wave and go_live_date) and gold_va_ehr_adoption_kpis (site x month with users_total, users_trained, active_users, downtime_minutes, training_completion_rate and active_user_rate as 0-1 fractions). Waves are Wave 1 to Wave 4. Sites, waves, dates and tickets are fictional. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never fabricate data.'
+  fewshots:
+  - question: Which ticket categories take the longest to resolve?
+    query: SELECT category, SUM(tickets) AS tickets, SUM(hours_total) / SUM(resolved_tickets) AS avg_hours_to_resolve FROM gold_va_ehr_ticket_kpis GROUP BY category ORDER BY avg_hours_to_resolve DESC
+  - question: How many tickets did each go-live wave generate?
+    query: SELECT wave, SUM(tickets) AS tickets, SUM(hours_total) / SUM(resolved_tickets) AS avg_hours_to_resolve FROM gold_va_ehr_ticket_kpis GROUP BY wave ORDER BY wave
+  - question: Which sites have the lowest training completion rate?
+    query: SELECT TOP 10 site_name, wave, SUM(users_trained) * 1.0 / SUM(users_total) AS training_completion_rate FROM gold_va_ehr_adoption_kpis GROUP BY site_name, wave ORDER BY training_completion_rate ASC
+  - question: How many downtime minutes did each wave record?
+    query: SELECT wave, SUM(downtime_minutes) AS downtime_minutes FROM gold_va_ehr_adoption_kpis GROUP BY wave ORDER BY wave

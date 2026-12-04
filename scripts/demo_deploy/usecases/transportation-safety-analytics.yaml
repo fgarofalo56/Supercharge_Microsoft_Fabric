@@ -1,0 +1,65 @@
+# DOT/FAA transportation safety demo. Synthetic data only (no real aviation records).
+id: transportation-safety-analytics
+title: Transportation Safety Analytics
+description: Airline on-time performance, safety incidents and airport traffic from synthetic DOT/FAA data.
+generators:
+  - {key: dot_faa, records: 5000}
+uploads:
+  - {source: bronze_dot_flight_operations.parquet, target: Files/output/bronze_dot_flight_operations.parquet}
+  - {source: bronze_dot_safety_incidents.parquet, target: Files/output/bronze_dot_safety_incidents.parquet}
+  - {source: bronze_dot_traffic_statistics.parquet, target: Files/output/bronze_dot_traffic_statistics.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/08_bronze_dot_faa.py
+  silver:
+    - notebooks/silver/08_silver_dot_faa.py
+  gold:
+    - notebooks/gold/08_gold_dot_faa_analytics.py
+gold_tables:
+  - gold_dot_carrier_performance
+  - gold_dot_safety_analytics
+  - gold_dot_airport_metrics
+measures:
+  - {name: Total Flights, table: gold_dot_carrier_performance, expression: "SUM(gold_dot_carrier_performance[total_flights])", format: "#,0"}
+  - {name: On-Time Rate, table: gold_dot_carrier_performance, expression: "DIVIDE(SUM(gold_dot_carrier_performance[on_time_flights]), SUM(gold_dot_carrier_performance[total_flights]))", format: "0.0%"}
+  - {name: Cancelled Flights, table: gold_dot_carrier_performance, expression: "SUM(gold_dot_carrier_performance[cancelled_flights])", format: "#,0"}
+  - {name: Total Safety Incidents, table: gold_dot_safety_analytics, expression: "SUM(gold_dot_safety_analytics[total_incidents])", format: "#,0"}
+relationships:
+  - {from_table: gold_dot_carrier_performance, from_column: report_period, to_table: gold_dot_safety_analytics, to_column: incident_period}
+visual:
+  category_table: gold_dot_carrier_performance
+  category_column: carrier_name_std
+  value_measure: Total Flights
+  table_columns: [carrier_name_std, report_period, total_flights, on_time_rate, cancellation_rate]
+dax_smoke: >-
+  EVALUATE ROW("Total Flights", [Total Flights], "On-Time Rate", [On-Time Rate], "Incidents", [Total Safety Incidents])
+agent:
+  instructions: >-
+    You answer questions about synthetic U.S. aviation operations and safety using the
+    gold lakehouse tables: gold_dot_carrier_performance (monthly on-time rate, delays by
+    cause, cancellations per carrier), gold_dot_safety_analytics (monthly safety incidents
+    by severity and type, incident rate per 100K departures) and gold_dot_airport_metrics
+    (passengers, operations, on-time rate and safety incidents per airport). Delay causes
+    are CARRIER, WEATHER, NAS, SECURITY and LATE_AIRCRAFT. Incident severities are
+    MINOR, MODERATE, SERIOUS and CRITICAL. On-time means arrival delay of 14 minutes or
+    less. All data is synthetic. Prefer aggregates, state the period used, and never
+    fabricate data.
+  fewshots:
+    - question: Which carriers have the best on-time rate?
+      query: >-
+        SELECT carrier_name_std, SUM(on_time_flights) * 100.0 / SUM(total_flights) AS on_time_pct,
+        SUM(total_flights) AS flights FROM gold_dot_carrier_performance
+        GROUP BY carrier_name_std ORDER BY on_time_pct DESC
+    - question: Which 10 airports have the most bird strikes?
+      query: >-
+        SELECT TOP 10 airport_code, airport_name, bird_strikes FROM gold_dot_airport_metrics
+        ORDER BY bird_strikes DESC
+    - question: How have safety incidents trended by month?
+      query: >-
+        SELECT incident_period, total_incidents, critical_incidents, serious_incidents
+        FROM gold_dot_safety_analytics ORDER BY incident_period
+    - question: What are the main causes of delays?
+      query: >-
+        SELECT SUM(carrier_delays) AS carrier, SUM(weather_delays) AS weather, SUM(nas_delays) AS nas,
+        SUM(security_delays) AS security, SUM(late_aircraft_delays) AS late_aircraft
+        FROM gold_dot_carrier_performance

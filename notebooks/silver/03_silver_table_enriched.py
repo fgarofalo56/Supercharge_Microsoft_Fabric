@@ -64,7 +64,10 @@ from pyspark.sql.functions import (
     row_number,
     session_window,
     sum,
+    to_date,
+    trim,
     unix_timestamp,
+    upper,
     when,
     window,
 )
@@ -72,8 +75,8 @@ from pyspark.sql.window import Window
 
 # Parameters
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
-source_table = "lh_bronze.dbo.bronze_table_games"
-target_table = "lh_silver.dbo.silver_table_enriched"
+source_table = "lh_bronze.bronze_table_games"
+target_table = "lh_silver.silver_table_enriched"
 
 print(f"Processing batch: {batch_id}")
 
@@ -100,8 +103,12 @@ print(f"Bronze records: {df_bronze.count():,}")
 
 # Define validation rules
 df_validated = df_bronze \
+    .withColumn("game_type", upper(trim(col("game_type")))) \
+    .withColumn("event_date", to_date(col("event_timestamp"))) \
+    .withColumn("net_result",
+        coalesce(col("win_amount"), lit(0)) - coalesce(col("bet_amount"), lit(0))) \
     .withColumn("is_valid_game_type",
-        col("game_type").isin("BLACKJACK", "CRAPS", "ROULETTE", "BACCARAT", "POKER")) \
+        col("game_type").isin("BLACKJACK", "CRAPS", "ROULETTE", "BACCARAT", "POKER", "PAI GOW")) \
     .withColumn("is_valid_event",
         col("event_type").isNotNull() & (col("event_type") != "")) \
     .withColumn("is_valid_amount",
@@ -111,7 +118,7 @@ df_validated = df_bronze \
         (col("event_timestamp") >= "2020-01-01") &
         (col("event_timestamp") <= current_timestamp())) \
     .withColumn("has_player_for_bet",
-        (col("event_type") != "BET_PLACED") | col("player_id").isNotNull())
+        (~col("event_type").isin("BET_PLACED", "BUY_IN", "CASH_OUT")) | col("player_id").isNotNull())
 
 # COMMAND ----------
 
@@ -203,25 +210,13 @@ df_silver = df_with_flags \
 
 # COMMAND ----------
 
-# Delta MERGE upsert — deduplicate on session + event timestamp
+# Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
 try:
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_silver.alias("source"),
-            "target.session_id = source.session_id "
-            "AND target.event_timestamp = source.event_timestamp"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        # First run — create the table
-        df_silver.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("event_date", "game_type") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    df_silver.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("event_date", "game_type") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     record_count = spark.table(target_table).count()
     print(f"Merged {spark.table(target_table).count():,} source records into {target_table} (total: {record_count:,})")

@@ -61,6 +61,22 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -73,8 +89,10 @@ from pyspark.sql.functions import (
     count,
     countDistinct,
     current_timestamp,
+    datediff,
     days,
     desc,
+    expr,
     filter,
     first,
     lag,
@@ -96,7 +114,7 @@ batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source tables (Silver)
 SOURCE_AQI_DATA = "lh_silver.silver_epa_air_quality"
-SOURCE_TRI_DATA = "lh_silver.silver_epa_tri_releases"
+SOURCE_TRI_DATA = "lh_silver.silver_epa_toxic_releases"
 SOURCE_WATER_DATA = "lh_silver.silver_epa_water_systems"
 SOURCE_VIOLATIONS = "lh_silver.silver_epa_water_violations"
 
@@ -155,8 +173,8 @@ df_aqi_daily = df_aqi \
         round(avg("aqi_value"), 0).alias("daily_aqi"),
         round(max("aqi_value"), 0).alias("peak_aqi"),
 
-        # Dominant pollutant (mode - most frequent)
-        first("dominant_pollutant").alias("dominant_pollutant"),
+        # Dominant pollutant (the pollutant with the highest AQI that day)
+        expr("max_by(pollutant, aqi_value)").alias("dominant_pollutant"),
 
         # Hours by AQI category
         sum(when(col("aqi_category") == "Good", col("hours_measured")).otherwise(0)).alias("good_hours"),
@@ -201,8 +219,8 @@ df_aqi_enriched = df_aqi_daily \
 
 # 30-day rolling average AQI
 rolling_30d_window = Window.partitionBy("county_fips") \
-    .orderBy(col("date").cast("long")) \
-    .rangeBetween(-30 * 86400, 0)
+    .orderBy(datediff(col("date"), lit("1970-01-01"))) \
+    .rangeBetween(-30, 0)
 
 df_aqi_with_rolling = df_aqi_enriched \
     .withColumn("rolling_30day_avg_aqi",
@@ -235,22 +253,13 @@ df_aqi_final = df_aqi_with_rolling \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_AIR_QUALITY):
-        deltaTable = DeltaTable.forName(spark, TARGET_AIR_QUALITY)
-        deltaTable.alias("target").merge(
-            df_aqi_final.alias("source"),
-            "target.state = source.state AND target.county_fips = source.county_fips AND target.date = source.date"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_aqi_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("state") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_AIR_QUALITY)
+    df_aqi_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("state") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_AIR_QUALITY)
 
-    print(f"Merged {spark.table(TARGET_AIR_QUALITY).count():,} records into {TARGET_AIR_QUALITY}")
+    print(f"Wrote {spark.table(TARGET_AIR_QUALITY).count():,} records into {TARGET_AIR_QUALITY}")
 except Exception as e:
     print(f"ERROR writing air quality (batch_id={batch_id}): {e}")
     raise
@@ -401,22 +410,13 @@ df_facility_final = df_facility_with_trend \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_FACILITY_RISK):
-        deltaTable = DeltaTable.forName(spark, TARGET_FACILITY_RISK)
-        deltaTable.alias("target").merge(
-            df_facility_final.alias("source"),
-            "target.facility_id = source.facility_id"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_facility_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("state") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_FACILITY_RISK)
+    df_facility_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("state") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_FACILITY_RISK)
 
-    print(f"Merged {df_facility_final.count():,} records into {TARGET_FACILITY_RISK}")
+    print(f"Wrote {df_facility_final.count():,} records into {TARGET_FACILITY_RISK}")
 except Exception as e:
     print(f"ERROR writing facility risk (batch_id={batch_id}): {e}")
     raise
@@ -443,6 +443,7 @@ df_water_base = df_water.select(
     "population_served",
     "source_type",
     "pws_type",
+    "sample_count",
 )
 
 # Violation aggregation by water system
@@ -467,8 +468,6 @@ df_violation_agg = df_violations \
         sum(when(col("enforcement_action").isNotNull(), 1).otherwise(0)).alias("enforcement_actions"),
         sum(when(col("returned_to_compliance") == True, 1).otherwise(0)).alias("resolved_violations"),
 
-        # Sample tracking
-        sum(coalesce(col("sample_count"), lit(0))).alias("total_samples"),
 
         # Timeline
         min("violation_date").alias("first_violation_date"),
@@ -496,7 +495,7 @@ df_water_compliance = df_water_base.alias("w") \
         col("w.population_served"),
         col("w.source_type"),
         col("w.pws_type"),
-        coalesce(col("v.total_samples"), lit(0)).alias("total_samples"),
+        coalesce(col("w.sample_count"), lit(0)).alias("total_samples"),
         coalesce(col("v.violation_count"), lit(0)).alias("violation_count"),
         coalesce(col("v.critical_violations"), lit(0)).alias("critical_violations"),
         coalesce(col("v.major_violations"), lit(0)).alias("major_violations"),
@@ -575,22 +574,13 @@ df_water_final = df_water_scored \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_WATER_COMPLIANCE):
-        deltaTable = DeltaTable.forName(spark, TARGET_WATER_COMPLIANCE)
-        deltaTable.alias("target").merge(
-            df_water_final.alias("source"),
-            "target.pwsid = source.pwsid"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_water_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("state") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_WATER_COMPLIANCE)
+    df_water_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("state") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_WATER_COMPLIANCE)
 
-    print(f"Merged {df_water_final.count():,} records into {TARGET_WATER_COMPLIANCE}")
+    print(f"Wrote {df_water_final.count():,} records into {TARGET_WATER_COMPLIANCE}")
 except Exception as e:
     print(f"ERROR writing water compliance (batch_id={batch_id}): {e}")
     raise
@@ -683,8 +673,8 @@ df_scorecard = df_state_aqi.alias("a") \
         col("t.carcinogen_releases"),
     ) \
     .join(
-        df_state_water.alias("w"),
-        col("state") == col("w.state"),
+        df_state_water.withColumnRenamed("state", "w_state").alias("w"),
+        col("state") == col("w_state"),
         "left"
     ) \
     .select(
@@ -770,22 +760,13 @@ df_scorecard_final = df_env_scorecard \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_ENV_SCORECARD):
-        deltaTable = DeltaTable.forName(spark, TARGET_ENV_SCORECARD)
-        deltaTable.alias("target").merge(
-            df_scorecard_final.alias("source"),
-            "target.state = source.state AND target.report_year = source.report_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_scorecard_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("report_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_ENV_SCORECARD)
+    df_scorecard_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("report_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_ENV_SCORECARD)
 
-    print(f"Merged {df_scorecard_final.count():,} records into {TARGET_ENV_SCORECARD}")
+    print(f"Wrote {df_scorecard_final.count():,} records into {TARGET_ENV_SCORECARD}")
 except Exception as e:
     print(f"ERROR writing environmental scorecard (batch_id={batch_id}): {e}")
     raise
@@ -798,16 +779,16 @@ except Exception as e:
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_AIR_QUALITY} ZORDER BY (county_fips, date)")
+optimize_table(TARGET_AIR_QUALITY, ["county_fips", "date"])
 print(f"Optimized {TARGET_AIR_QUALITY}")
 
-spark.sql(f"OPTIMIZE {TARGET_FACILITY_RISK} ZORDER BY (facility_id)")
+optimize_table(TARGET_FACILITY_RISK, ["facility_id"])
 print(f"Optimized {TARGET_FACILITY_RISK}")
 
-spark.sql(f"OPTIMIZE {TARGET_WATER_COMPLIANCE} ZORDER BY (pwsid)")
+optimize_table(TARGET_WATER_COMPLIANCE, ["pwsid"])
 print(f"Optimized {TARGET_WATER_COMPLIANCE}")
 
-spark.sql(f"OPTIMIZE {TARGET_ENV_SCORECARD} ZORDER BY (state, report_year)")
+optimize_table(TARGET_ENV_SCORECARD, ["state", "report_year"])
 print(f"Optimized {TARGET_ENV_SCORECARD}")
 
 # COMMAND ----------

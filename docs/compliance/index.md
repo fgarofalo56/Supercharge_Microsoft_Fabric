@@ -52,7 +52,7 @@ All guides follow a consistent structure:
 
     ---
 
-    Fabric's path to FedRAMP authorization, current certification status, gap analysis, and compensating controls for government cloud deployments.
+    FedRAMP status by environment as of December 2026 (Commercial Fabric and Commercial Fabric for GCC: FedRAMP High authorized; Fabric in GCC High: under assessment; DoD: not announced), gap analysis, and compensating controls.
 
     [:octicons-arrow-right-24: FedRAMP Mapping](fedramp.md)
 

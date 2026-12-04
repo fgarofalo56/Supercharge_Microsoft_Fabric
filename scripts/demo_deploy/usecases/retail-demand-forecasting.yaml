@@ -1,0 +1,60 @@
+id: retail-demand-forecasting
+title: Retail Demand Forecasting
+description: SKU x store daily demand features with moving averages and seasonal index, plus loyalty customer RFM and CLV.
+generators:
+  - {key: retail, records: 20000}
+uploads:
+  - {source: bronze_retail_pos.parquet, target: Files/output/bronze_retail_pos.parquet}
+  - {source: bronze_retail_product_master.parquet, target: Files/output/bronze_retail_product_master.parquet}
+  - {source: bronze_retail_store_master.parquet, target: Files/output/bronze_retail_store_master.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/53_retail_pos.py
+  silver:
+    - notebooks/silver/53_retail_cleansed.py
+  gold:
+    - notebooks/gold/53_retail_demand_forecast.py
+gold_tables:
+  - gold_retail_demand
+  - gold_retail_customer_360
+measures:
+  - {name: Total Revenue, table: gold_retail_demand, expression: "SUM(gold_retail_demand[daily_revenue])", format: "$#,0"}
+  - {name: Units Sold, table: gold_retail_demand, expression: "SUM(gold_retail_demand[daily_qty])", format: "#,0"}
+  - {name: Avg Seasonal Index, table: gold_retail_demand, expression: "AVERAGE(gold_retail_demand[seasonal_index])", format: "0.00"}
+  - {name: Total 12M CLV, table: gold_retail_customer_360, expression: "SUM(gold_retail_customer_360[clv_12m])", format: "$#,0"}
+visual:
+  category_table: gold_retail_demand
+  category_column: category
+  value_measure: Total Revenue
+  table_columns: [txn_date, category, region, store_format, daily_qty, daily_revenue, sales_ma_7d]
+dax_smoke: >-
+  EVALUATE ROW("Total Revenue", [Total Revenue], "Units Sold", [Units Sold])
+agent:
+  instructions: >-
+    You answer questions about a multi-format retailer using the gold lakehouse
+    tables: gold_retail_demand (one row per SKU, store and day with daily_qty,
+    daily_revenue, txn_count, avg_discount_pct, 7/14/28 day moving averages of
+    units sold, day_of_week, week_of_year, month_num and seasonal_index, which is
+    daily units divided by the 28 day average; also category, subcategory, region
+    and store_format) and gold_retail_customer_360 (one row per loyalty customer
+    with recency_days, frequency, monetary, RFM scores r_score/f_score/m_score,
+    rfm_segment such as Champions, Loyal, At Risk or Hibernating, clv_12m and
+    clv_tier Platinum, Gold, Silver or Bronze). Returns are excluded from both
+    tables. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: Which categories drive the most revenue?
+      query: >-
+        SELECT category, SUM(daily_revenue) AS revenue, SUM(daily_qty) AS units
+        FROM gold_retail_demand GROUP BY category ORDER BY revenue DESC
+    - question: What are the top 10 SKUs by units sold?
+      query: >-
+        SELECT TOP 10 sku, SUM(daily_qty) AS units FROM gold_retail_demand
+        GROUP BY sku ORDER BY units DESC
+    - question: Which store formats have the highest average daily units?
+      query: >-
+        SELECT store_format, AVG(daily_qty) AS avg_daily_units
+        FROM gold_retail_demand GROUP BY store_format ORDER BY avg_daily_units DESC
+    - question: How many customers are in each RFM segment and what is their average CLV?
+      query: >-
+        SELECT rfm_segment, COUNT(*) AS customers, AVG(clv_12m) AS avg_clv_12m
+        FROM gold_retail_customer_360 GROUP BY rfm_segment ORDER BY customers DESC

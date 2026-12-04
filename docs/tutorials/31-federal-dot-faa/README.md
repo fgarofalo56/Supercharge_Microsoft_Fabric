@@ -2,7 +2,7 @@
 
 # ✈️ Tutorial 31: Federal DOT/FAA
 
-> **Last Updated**: 2026-04-15 | **Version**: 2.0
+> **Last Updated**: 2026-12-02 | **Version**: 2.0
 > **Status**: ✅ Final | **Maintainer**: Documentation Team
 
 <div align="center" markdown>
@@ -10,7 +10,7 @@
 ![Difficulty](https://img.shields.io/badge/Difficulty-Advanced-orange?style=for-the-badge)
 ![Category](https://img.shields.io/badge/Category-Federal-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-Dec_2026-blue?style=for-the-badge)
 
 </div>
 
@@ -62,7 +62,7 @@
 
 The U.S. Department of Transportation (DOT) and the Federal Aviation Administration (FAA) publish some of the richest public datasets in the federal government. Every domestic flight's on-time performance, every wildlife strike at every airport, and every safety report flows through systems that are freely accessible to analysts, researchers, and government agencies. This tutorial teaches you to build a complete aviation analytics pipeline on Microsoft Fabric, ingesting data from BTS (Bureau of Transportation Statistics) and FAA public APIs, processing it through the medallion architecture, and surfacing carrier performance, safety trends, and airport utilization through Power BI dashboards.
 
-Federal agencies deploying Fabric must also navigate FedRAMP authorization, GCC/GCC-High environments, and data classification requirements. This tutorial addresses those considerations alongside the technical implementation, providing a blueprint that any DOT, FAA, or interagency analytics team can adapt.
+Federal agencies deploying Fabric must also navigate FedRAMP authorization, the US Government cloud environments (Commercial Fabric for GCC and Fabric in GCC High), and data classification requirements. This tutorial addresses those considerations alongside the technical implementation, providing a blueprint that any DOT, FAA, or interagency analytics team can adapt.
 
 > **💡 Why DOT/FAA Aviation Analytics on Fabric?**
 >
@@ -83,7 +83,7 @@ By the end of this tutorial, you will be able to:
 
 - [ ] Connect to BTS On-Time Performance and FAA public datasets using Data Factory REST connectors
 - [ ] Configure Fabric Data Factory pipelines for scheduled federal data ingestion from transtats.bts.gov
-- [ ] Understand FedRAMP Moderate/High authorization requirements for Fabric GCC and GCC-High deployments
+- [ ] Understand FedRAMP High status (Commercial authorized; GCC High under assessment) for Commercial Fabric for GCC and Fabric in GCC High
 - [ ] Classify DOT/FAA data domains (CUI, PII, FOUO, public) and apply appropriate handling controls
 - [ ] Ingest multi-domain aviation data (flight operations, safety incidents, traffic statistics, infrastructure) into Bronze Delta tables
 - [ ] Validate IATA airport codes, categorize delays, standardize carrier names, and cross-correlate sources in the Silver layer
@@ -246,15 +246,16 @@ Create a Data Factory pipeline `pl_ingest_dot_faa` with three Copy Activities:
 
 ## 🛠️ Step 2: FedRAMP Deployment Considerations
 
-Federal agencies must operate within authorized cloud environments. Microsoft Fabric is available in Government Community Cloud (GCC) and GCC-High configurations with FedRAMP authorization.
+Federal agencies must operate within authorized cloud environments. As of December 2026, GCC organizations use Commercial Fabric (FedRAMP High authorized) under a signed amendment, and GCC High organizations use Fabric in GCC High (FedRAMP High under assessment). See [Fabric in US Government clouds](../../features/fabric-us-government.md) and the [cloud environment decision guide](../../decisions/fabric-cloud-environment.md). Sources: [GCC](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-medium), [GCC High](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high).
 
-### 2.1 Fabric GCC and GCC-High Environments
+### 2.1 Fabric Environments for US Government Customers
 
-| Environment | FedRAMP Level | Suitable For | Fabric Availability |
+| Environment | FedRAMP High Status | Suitable For | Fabric Availability |
 |-------------|--------------|--------------|---------------------|
-| **Commercial** | N/A | Non-government, public data analysis | Full GA |
-| **GCC** | FedRAMP Moderate | CUI, FOUO, most federal workloads | GA (feature parity evolving) |
-| **GCC-High** | FedRAMP High | DoD IL4/IL5, ITAR, classified-adjacent | GA (limited features) |
+| **Commercial** | Authorized | Non-government and public data analysis | Full feature set |
+| **GCC** (Commercial Fabric for GCC) | Authorized (runs in the commercial cloud) | Federal workloads where GCC commitments (data residency, personnel screening) are not required; Power BI stays in GCC | Full feature parity with public Fabric; Azure public regions; signed amendment required |
+| **GCC High** | Under assessment (artifacts submitted) | Data subject to CJIS, DFARS or CMMC | Feature subset; US Gov Virginia and US Gov Texas only |
+| **DoD (IL4/IL5/IL6) and IC** | Not announced | n/a | Not announced; no impact level is claimed |
 
 ### 2.2 FedRAMP Authorization Requirements
 
@@ -274,14 +275,14 @@ Understanding data sensitivity determines which environment to deploy in and wha
 | Classification | Description | Examples | Environment |
 |---------------|-------------|----------|-------------|
 | **Public** | Openly available, no restrictions | BTS On-Time data, T-100 traffic stats | Commercial or GCC |
-| **FOUO** | For Official Use Only, not classified | Internal agency reports, draft analyses | GCC |
-| **CUI** | Controlled Unclassified Information | SSI (Sensitive Security Information), PII | GCC |
-| **SSI** | Sensitive Security Information | Vulnerability assessments, security plans | GCC-High |
-| **PII** | Personally Identifiable Information | Pilot records, passenger manifests | GCC with encryption |
+| **FOUO** | For Official Use Only, not classified | Internal agency reports, draft analyses | Commercial Fabric for GCC, subject to your agency determination |
+| **CUI** | Controlled Unclassified Information | SSI (Sensitive Security Information), PII | Commercial Fabric for GCC, subject to your agency determination; GCC High if CJIS, DFARS or CMMC applies |
+| **SSI** | Sensitive Security Information | Vulnerability assessments, security plans | Your agency determination; GCC High if CJIS, DFARS or CMMC applies |
+| **PII** | Personally Identifiable Information | Pilot records, passenger manifests | Commercial Fabric for GCC with encryption, subject to your agency determination |
 
 > **💡 For This Tutorial**
 >
-> All datasets used in this tutorial are **publicly available** through BTS and FAA portals. A commercial Fabric instance is sufficient for the POC. When agencies move to production with internal data, GCC or GCC-High deployment is required based on data classification.
+> All datasets used in this tutorial are **publicly available** through BTS and FAA portals. A commercial Fabric instance is sufficient for the POC. When agencies move to production with internal data, the environment depends on data classification and the agency's own compliance determination. GCC commitments (data residency, personnel screening) do not apply to Commercial Fabric for GCC, so data subject to CJIS, DFARS or CMMC belongs in Fabric in GCC High.
 
 ### 2.4 Network Security Architecture
 
@@ -867,8 +868,8 @@ Prepare aggregated, anonymized datasets for data.gov by selecting non-PII column
 | Delay minutes shows negative values | Early arrivals stored as negative delay | Apply `greatest(col("delay_minutes"), lit(0))` in Silver layer |
 | Carrier code not in `CARRIER_MAPPING` | New or regional carrier not yet mapped | Add to mapping dictionary; use fallback pattern `Other (XX)` |
 | FAA Wildlife data has NULL species | Reporter did not identify species | Map to `"Unknown"` in Silver; do not drop -- still valuable for location analysis |
-| GCC-High Fabric missing Data Factory | Feature parity lag in government cloud | Use alternative ingestion via Azure Data Factory (PaaS) with Private Link to Fabric |
-| Power BI Direct Lake connection fails in GCC | Tenant configuration mismatch | Verify Fabric capacity is provisioned in same GCC region as Power BI tenant |
+| Expected Data Factory item not found in Fabric in GCC High | Pipelines, Dataflow Gen2 and Copy job are available in GCC High; a different item type or feature may be the one that is unsupported | Check the [GCC High availability list](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high) for the exact item or feature |
+| Power BI Direct Lake connection fails in GCC | Power BI in GCC and Commercial Fabric are separate environments; Direct Lake runs in Commercial Fabric (or in GCC High) | Create the semantic model in the Fabric environment that hosts the lakehouse; see the [US Government hub](../../features/fabric-us-government.md) |
 | Delta table partition skew on `faa_region` | AWP and ASO regions have 60% of traffic | Repartition by `(faa_region, report_month)` for more even distribution |
 | Pipeline timeout on large BTS file download | File exceeds 2GB compressed for busy months | Split download by carrier using BTS field selection; parallel Copy Activities |
 
@@ -906,7 +907,7 @@ Congratulations! You have built a complete DOT/FAA aviation analytics pipeline o
 
 - ✅ Connected to BTS On-Time Performance, FAA Wildlife Strike, ASIAS, and T-100 datasets
 - ✅ Configured Data Factory pipelines for scheduled federal data ingestion
-- ✅ Understood FedRAMP Moderate/High requirements for GCC and GCC-High deployments
+- ✅ Understood FedRAMP High status by environment (Commercial authorized; GCC High under assessment)
 - ✅ Classified DOT/FAA data domains and applied appropriate handling controls
 - ✅ Ingested multi-domain aviation data into Bronze Delta tables with full lineage
 - ✅ Validated IATA codes, categorized delays, standardized carriers, and correlated safety data in Silver
@@ -920,8 +921,8 @@ Congratulations! You have built a complete DOT/FAA aviation analytics pipeline o
 | Concept | Key Point |
 |---------|-----------|
 | **Federal Data Access** | BTS and FAA publish rich aviation datasets freely; no API keys required for most sources |
-| **FedRAMP Compliance** | GCC/GCC-High Fabric environments provide FedRAMP Moderate/High authorization for federal workloads |
-| **Data Classification** | Public data (BTS, T-100) can run on commercial Fabric; CUI and SSI require GCC or GCC-High |
+| **FedRAMP Compliance** | Commercial Fabric (including for GCC customers) is FedRAMP High authorized; Fabric in GCC High is under assessment (as of December 2026); DoD is not announced |
+| **Data Classification** | Public data (BTS, T-100) can run on commercial Fabric; CUI and SSI placement is the agency's determination, and data subject to CJIS, DFARS or CMMC requires GCC High |
 | **Delay Categorization** | BTS defines on-time as within 14 minutes of schedule; delay causes decompose into five categories |
 | **Cross-Source Correlation** | Joining flight operations with safety incidents reveals patterns invisible in either dataset alone |
 | **Agency Reporting** | NTSB, Congressional, and data.gov outputs require different formats, aggregation levels, and metadata |

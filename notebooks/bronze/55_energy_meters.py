@@ -7,13 +7,13 @@
 # MAGIC
 # MAGIC ## Data Source
 # MAGIC - **Type:** Parquet files from AMI head-end export
-# MAGIC - **Location:** Files/landing/energy_meters/
+# MAGIC - **Location:** Files/output/bronze_energy_meters.parquet (+ bronze_energy_outage_events.parquet)
 # MAGIC - **Volume:** ~115M records/day (1.2M meters x 96 intervals)
 # MAGIC
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_energy_meters
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** Overwrite (full refresh per run so demo reruns are idempotent)
 # MAGIC - **Compliance:** NERC CIP audit trail
 
 # MAGIC ## Related Docs
@@ -40,6 +40,7 @@ from pyspark.sql.functions import (
 )
 from pyspark.sql.types import (
     BooleanType,
+    LongType,
     DoubleType,
     StringType,
     StructField,
@@ -48,10 +49,10 @@ from pyspark.sql.types import (
 )
 
 # Configuration
-SOURCE_PATH = "Files/landing/energy_meters/"
+SOURCE_PATH = "Files/output/bronze_energy_meters.parquet"
 TARGET_TABLE = "lh_bronze.bronze_energy_meters"
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
-CHECKPOINT_PATH = "abfss://onelake@onelake.dfs.fabric.microsoft.com/lh_bronze.Lakehouse/Files/checkpoints/energy_meters"
+CHECKPOINT_PATH = "Files/checkpoints/energy_meters"
 
 print(f"Source: {SOURCE_PATH}")
 print(f"Target: {TARGET_TABLE}")
@@ -87,13 +88,34 @@ meter_schema = StructType([
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Conform Helper
+# MAGIC
+# MAGIC The generators write parquet via pandas (int64, double, ISO-string dates), and Spark refuses to
+# MAGIC narrow those with a read schema. So we read the file's own schema, then select and cast to the
+# MAGIC declared StructType (the contract). Missing declared columns become typed nulls with a warning.
+
+# COMMAND ----------
+
+def conform(df, schema):
+    """Select and cast columns of df to the declared schema, in order."""
+    missing = [f.name for f in schema.fields if f.name not in df.columns]
+    if missing:
+        print(f"WARNING: declared columns absent from source, filled with NULL: {missing}")
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Source Data
 
 # COMMAND ----------
 
-df_raw = spark.read \
-    .schema(meter_schema) \
-    .parquet(SOURCE_PATH)
+df_raw = conform(spark.read.parquet(SOURCE_PATH), meter_schema)
 
 record_count = df_raw.count()
 print(f"Records read: {record_count:,}")
@@ -148,18 +170,61 @@ df_quarantine = df_bronze.filter(
 # Write good records
 df_good.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .saveAsTable(TARGET_TABLE)
 
 # Write quarantine
 if df_quarantine.count() > 0:
     df_quarantine.write \
         .format("delta") \
-        .mode("append") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
         .saveAsTable("lh_bronze.bronze_energy_meters_quarantine")
 
 print(f"Written {df_good.count():,} records to {TARGET_TABLE}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Ingest Outage Events
+# MAGIC
+# MAGIC Gold reliability indices (SAIDI/SAIFI) read `bronze_energy_outage_events`.
+
+# COMMAND ----------
+
+OUTAGE_SOURCE_PATH = "Files/output/bronze_energy_outage_events.parquet"
+OUTAGE_TABLE = "lh_bronze.bronze_energy_outage_events"
+
+outage_schema = StructType([
+    StructField("event_id", StringType(), False),
+    StructField("feeder_id", StringType(), True),
+    StructField("substation_id", StringType(), True),
+    StructField("district", StringType(), True),
+    StructField("start_datetime", StringType(), True),
+    StructField("restore_datetime", StringType(), True),
+    StructField("duration_minutes", DoubleType(), True),
+    StructField("cause_code", StringType(), True),
+    StructField("cause_description", StringType(), True),
+    StructField("customers_affected", LongType(), True),
+    StructField("equipment_failed", StringType(), True),
+    StructField("weather_related", BooleanType(), True),
+    StructField("major_event", BooleanType(), True),
+])
+
+df_outages = (
+    conform(spark.read.parquet(OUTAGE_SOURCE_PATH), outage_schema)
+    .withColumn("_fabric_ingested_at", current_timestamp())
+    .withColumn("_fabric_batch_id", lit(BATCH_ID))
+)
+
+df_outages.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(OUTAGE_TABLE)
+
+print(f"Written {spark.table(OUTAGE_TABLE).count():,} outage events to {OUTAGE_TABLE}")
 
 # COMMAND ----------
 

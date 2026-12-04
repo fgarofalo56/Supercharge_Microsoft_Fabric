@@ -7,6 +7,16 @@ type: feature
 
 > End-to-end analytics across the federal criminal justice system — from crime reporting through prosecution, sentencing, and incarceration — using publicly available FBI, DOJ, USSC, and BOP data on Microsoft Fabric.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy federal-justice-analytics
+    python -m scripts.demo_deploy validate federal-justice-analytics
+    python -m scripts.demo_deploy local-run federal-justice-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Federal Justice Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doj_crime_trends`, `gold_doj_sentencing_analytics`, `gold_doj_drug_enforcement`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary
@@ -327,6 +337,10 @@ df_mandatory_min.write.format("delta").mode("overwrite").saveAsTable(
 ```
 
 ---
+
+!!! note "Deployment environment (US Government)"
+    As of December 2026, eligible GCC organizations can run this use case in Commercial Fabric (FedRAMP High authorized; signed amendment required; GCC commitments such as data residency and personnel screening do not apply). Fabric in GCC High (US Gov Virginia and US Gov Texas, feature subset) is FedRAMP High under assessment. DoD impact levels are not announced. Choosing an environment is the customer's compliance determination; see [Fabric in US Government clouds](../features/fabric-us-government.md).
+    CJIS-regulated data does not belong in Commercial Fabric for GCC, which is not designed to meet CJIS, DFARS or CMMC. Use Fabric in GCC High for that data.
 
 ## End-to-End Architecture
 

@@ -7,6 +7,16 @@ type: feature
 
 > Leveraging Microsoft Fabric to analyze market concentration, merger activity, and cartel detection patterns using publicly available DOJ, FTC, and federal enforcement data.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy antitrust-analytics
+    python -m scripts.demo_deploy validate antitrust-analytics
+    python -m scripts.demo_deploy local-run antitrust-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Antitrust Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doj_antitrust_metrics`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary

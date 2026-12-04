@@ -1,0 +1,4 @@
+facility_id,facility_name,latitude,longitude,city,state,facility_type
+EX001,Example Valley Clinic,40.1234,-100.5678,Exampleton,NE,Clinic
+EX002,Sample Ridge Medical Center,35.4821,-97.3015,Sampleburg,OK,Medical Center
+EX003,Fictional Lakes Outpatient Site,44.9012,-93.2210,Lakeview,MN,Outpatient

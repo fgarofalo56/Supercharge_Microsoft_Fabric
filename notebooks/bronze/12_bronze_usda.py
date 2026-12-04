@@ -49,8 +49,8 @@ from pyspark.sql.types import (
 
 # Source paths - data generator parquet output (primary)
 SOURCE_PATHS = {
-    "crop_production": "Files/output/usda_crop_production.parquet",
-    "food_safety": "Files/output/usda_food_safety.parquet",
+    "crop_production": "Files/output/bronze_usda_crop_production.parquet",
+    "food_safety": "Files/output/bronze_usda_food_safety.parquet",
 }
 
 # CSV fallback paths - open data downloads
@@ -66,6 +66,16 @@ TARGET_TABLES = {
 }
 
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+
+def conform(df, schema):
+    """Select and cast parquet columns to the declared schema (tolerates float/bool drift)."""
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
 
 print(f"Batch ID: {BATCH_ID}")
 print(f"\nSource Paths (Parquet):")
@@ -146,9 +156,7 @@ for field in food_safety_schema.fields:
 
 # Read crop production data: try parquet first, fallback to CSV
 try:
-    df_crop_raw = spark.read \
-        .schema(crop_production_schema) \
-        .parquet(SOURCE_PATHS["crop_production"])
+    df_crop_raw = conform(spark.read.parquet(SOURCE_PATHS["crop_production"]), crop_production_schema)
     crop_source_format = "Parquet"
     print(f"Crop Production: loaded from Parquet ({SOURCE_PATHS['crop_production']})")
 except Exception as e:
@@ -184,9 +192,7 @@ df_crop_raw.printSchema()
 
 # Read food safety data: try parquet first, fallback to CSV
 try:
-    df_safety_raw = spark.read \
-        .schema(food_safety_schema) \
-        .parquet(SOURCE_PATHS["food_safety"])
+    df_safety_raw = conform(spark.read.parquet(SOURCE_PATHS["food_safety"]), food_safety_schema)
     safety_source_format = "Parquet"
     print(f"Food Safety: loaded from Parquet ({SOURCE_PATHS['food_safety']})")
 except Exception as e:
@@ -288,7 +294,8 @@ print("  - _bronze_load_date")
 # Write crop production to Bronze Delta table
 df_crop_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["crop_production"])
@@ -306,7 +313,8 @@ print(f"Successfully wrote {crop_final_count:,} records to {TARGET_TABLES['crop_
 # Write food safety to Bronze Delta table
 df_safety_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["food_safety"])

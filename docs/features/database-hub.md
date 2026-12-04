@@ -347,7 +347,7 @@ Database Hub aggregates performance metrics from all registered databases:
 | **Metadata Refresh** | 5-minute refresh interval for health metrics; not real-time | Configurable intervals at GA |
 | **No Cost Tracking** | Database Hub does not surface cost or billing information | Integration with Capacity Metrics planned |
 | **UI Only** | No REST API or programmatic access to Database Hub features | API expected at GA |
-| **Region Availability** | Available in commercial Azure regions only; no Gov Cloud | Gov Cloud support post-GA |
+| **Region Availability** | Available in commercial Azure regions; not listed by Microsoft for GCC High as of December 2026 | Verify availability for your environment |
 | **Max Registrations** | 500 databases per tenant during Early Access | Limit increase at GA |
 
 ---

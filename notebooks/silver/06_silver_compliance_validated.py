@@ -65,13 +65,16 @@ from pyspark.sql.functions import (
     filter,
     lit,
     size,
+    to_date,
+    trim,
+    upper,
     when,
 )
 
 # Parameters
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
-source_table = "lh_bronze.dbo.bronze_compliance"
-target_table = "lh_silver.dbo.silver_compliance_validated"
+source_table = "lh_bronze.bronze_compliance"
+target_table = "lh_silver.silver_compliance_validated"
 
 # Regulatory thresholds
 CTR_THRESHOLD = 10000
@@ -93,6 +96,30 @@ if not spark.catalog.tableExists(source_table):
     raise Exception(f"Source table {source_table} does not exist")
 
 df_bronze = spark.table(source_table)
+
+# Columns the downstream checks need that bronze does not declare are derived here:
+#  - ssn_hash: the filing's own ssn_hash when present, else the bronze player profile's (join on player_id)
+#  - filing_date is the calendar date of filing_timestamp
+#  - status is the normalised filing_status (bronze maps the generator's status to PENDING/SUBMITTED/REJECTED;
+#    rows with no status default to SUBMITTED)
+#  - transaction_date is parsed to a DATE so the deadline arithmetic is type safe
+df_players_ssn = (
+    spark.table("lh_bronze.bronze_player_profile")
+    .select("player_id", col("ssn_hash").alias("_profile_ssn_hash"))
+    .dropDuplicates(["player_id"])
+)
+df_bronze = (
+    df_bronze
+    .join(df_players_ssn, "player_id", "left")
+    .withColumn(
+        "ssn_hash",
+        coalesce(col("ssn_hash"), col("_profile_ssn_hash")) if "ssn_hash" in df_bronze.columns
+        else col("_profile_ssn_hash"))
+    .drop("_profile_ssn_hash")
+    .withColumn("filing_date", to_date(col("filing_timestamp")))
+    .withColumn("status", coalesce(upper(trim(col("filing_status"))), lit("SUBMITTED")))
+    .withColumn("transaction_date", to_date(col("transaction_date")))
+)
 print(f"Bronze records: {df_bronze.count():,}")
 
 # COMMAND ----------
@@ -114,7 +141,7 @@ df_validated = df_bronze \
         col("player_id").isNotNull() | col("ssn_hash").isNotNull()) \
     .withColumn("has_transaction_ref",
         col("transaction_date").isNotNull() |
-        col("transaction_amount").isNotNull() |
+        col("wager_amount").isNotNull() |
         col("machine_id").isNotNull())
 
 # Calculate DQ score
@@ -144,7 +171,7 @@ df_threshold_validated = df_quality \
         .otherwise(lit(True))) \
     .withColumn("meets_w2g_threshold",
         when(col("filing_type") == "W2G",
-            when(col("game_type") == "SLOTS", col("amount") >= W2G_SLOT_THRESHOLD)
+            when(upper(col("game_type")) == "SLOTS", col("amount") >= W2G_SLOT_THRESHOLD)
             .otherwise(col("amount") >= W2G_OTHER_THRESHOLD))
         .otherwise(lit(True))) \
     .withColumn("threshold_validation_passed",
@@ -281,23 +308,12 @@ df_silver = df_with_agency \
 # COMMAND ----------
 
 try:
-    # Delta MERGE upsert — deduplicate on filing_id
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_silver.alias("source"),
-            "target.filing_id = source.filing_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        # First run — create the table
-        df_silver.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("filing_date", "filing_type") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_silver.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("filing_date", "filing_type") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     record_count = spark.table(target_table).count()
     print(f"Merged {spark.table(target_table).count():,} source records into {target_table} (total: {record_count:,})")

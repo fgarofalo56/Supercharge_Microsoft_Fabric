@@ -1,0 +1,127 @@
+# Casino core POC. Notebook chain verified against the declared bronze StructTypes
+# (notebooks/bronze/0[1-6]_*.py). Bronze 04/05 map the generator's own columns onto the
+# declared contract, so table money, filing status and SAR fields are populated.
+# Gold order matters: 00 (dims, reads silver slot) first, then the facts. gold/06 (security)
+# and gold/07, gold/08 are left out: no bound table needs them and each notebook costs a
+# Spark session (3-6 min under tenant Private Link).
+id: casino
+title: Casino Floor Analytics
+description: Slot floor performance, financial flows, compliance filings, table games, player 360 and security for a casino.
+generators:
+  - {key: slot_telemetry, records: 200000, flag: --slots}
+  - {key: table_games, records: 50000, flag: --tables}
+  - {key: player_profile, records: 10000, flag: --players}
+  - {key: financial_txn, records: 50000, flag: --financial}
+  - {key: security_events, records: 25000, flag: --security}
+  - {key: compliance_filings, records: 10000, flag: --compliance}
+uploads:
+  - {source: bronze_slot_telemetry.parquet, target: Files/output/bronze_slot_telemetry.parquet}
+  - {source: bronze_table_games.parquet, target: Files/output/bronze_table_games.parquet}
+  - {source: bronze_player_profile.parquet, target: Files/output/bronze_player_profile.parquet}
+  - {source: bronze_financial_txn.parquet, target: Files/output/bronze_financial_txn.parquet}
+  - {source: bronze_security_events.parquet, target: Files/output/bronze_security_events.parquet}
+  - {source: bronze_compliance_filings.parquet, target: Files/output/bronze_compliance_filings.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/01_bronze_slot_telemetry.py
+    - notebooks/bronze/02_bronze_player_profile.py
+    - notebooks/bronze/03_bronze_financial_txn.py
+    - notebooks/bronze/04_bronze_compliance.py
+    - notebooks/bronze/05_bronze_table_games.py
+    - notebooks/bronze/06_bronze_security_events.py
+  silver:
+    - notebooks/silver/01_silver_slot_cleansed.py
+    - notebooks/silver/02_silver_player_master.py
+    - notebooks/silver/03_silver_table_enriched.py
+    - notebooks/silver/04_silver_financial_reconciled.py
+    - notebooks/silver/05_silver_security_enriched.py
+    - notebooks/silver/06_silver_compliance_validated.py
+  gold:
+    - notebooks/gold/00_gold_dim_tables.py
+    - notebooks/gold/01_gold_slot_performance.py
+    - notebooks/gold/02_gold_player_360.py
+    - notebooks/gold/03_gold_compliance_reporting.py
+    - notebooks/gold/04_gold_table_analytics.py
+    - notebooks/gold/05_gold_financial_summary.py
+gold_tables:
+  - dim_date
+  - dim_machine
+  - gold_slot_performance
+  - gold_player_360
+  - gold_compliance_reporting
+  - gold_table_analytics
+  - gold_financial_summary
+measures:
+  - {name: Total Coin In, table: gold_slot_performance, expression: "SUM(gold_slot_performance[total_coin_in])", format: "$#,0"}
+  - {name: Net Win, table: gold_slot_performance, expression: "SUM(gold_slot_performance[net_win])", format: "$#,0"}
+  - {name: Hold %, table: gold_slot_performance, expression: "DIVIDE([Net Win], [Total Coin In])", format: "0.00%"}
+  - {name: CTR Filed,table: gold_compliance_reporting, expression: "SUM(gold_compliance_reporting[ctr_count])", format: "#,0"}
+  - {name: Table Win, table: gold_table_analytics, expression: "SUM(gold_table_analytics[table_win])", format: "$#,0"}
+relationships:
+  - {from_table: gold_slot_performance, from_column: business_date, to_table: dim_date, to_column: date_key}
+  - {from_table: gold_compliance_reporting, from_column: report_date, to_table: dim_date, to_column: date_key}
+  - {from_table: gold_table_analytics, from_column: event_date, to_table: dim_date, to_column: date_key}
+  - {from_table: gold_financial_summary, from_column: report_date, to_table: dim_date, to_column: date_key}
+  - {from_table: gold_slot_performance, from_column: machine_id, to_table: dim_machine, to_column: machine_id}
+visual:
+  category_table: gold_slot_performance
+  category_column: zone
+  value_measure: Net Win
+  table_columns: [machine_id, zone, business_date, total_coin_in, net_win]
+dax_smoke: >-
+  EVALUATE ROW("Total Coin In", [Total Coin In], "Net Win", [Net Win], "Hold %", [Hold %])
+agent:
+  instructions: >-
+    You answer questions about a casino floor using the gold lakehouse tables:
+    dim_date (calendar) and dim_machine (one row per slot machine: manufacturer, type,
+    zone, denomination), gold_player_360 (one row per player: loyalty_tier, slot and table
+    activity, player_value_score, churn_risk, player_segment), gold_table_analytics (one row
+    per game type per day: total_drop, total_payouts, table_win, hold_pct, expected_hold_pct,
+    hold_variance_status), gold_slot_performance (one row per machine per day: total_coin_in,
+    total_coin_out, net_win, actual_hold_pct, jackpot_payouts, jackpot_count, unique_players,
+    by zone, manufacturer and machine_type), gold_compliance_reporting (one row per day: CTR,
+    SAR and W-2G filing counts and amounts, potential unfiled CTRs and structuring suspects)
+    and gold_financial_summary (daily cage buy-ins, cash-outs, markers, volume and CTR
+    metrics). The context is NIGC MICS regulated gaming. A Currency Transaction Report (CTR) is
+    required for cash transactions of $10,000 or more in a gaming day; structuring
+    means repeated transactions of $8,000 to $9,999 that avoid it, and drives SAR
+    review. W-2G jackpot reporting thresholds are $1,200 for slots, $600 for keno and
+    $5,000 for poker. Net win is coin in minus coin out and hold percentage is net win
+    divided by coin in. Table win is drop (buy-ins) minus payouts (cash-outs). Prefer
+    aggregates, state the period used, never expose player PII beyond player_id, and never
+    fabricate data.
+  fewshots:
+    - question: What is the total net win by zone?
+      query: >-
+        SELECT zone, SUM(net_win) AS net_win FROM gold_slot_performance
+        GROUP BY zone ORDER BY net_win DESC
+    - question: Which 10 machines had the highest coin in?
+      query: >-
+        SELECT TOP 10 machine_id, SUM(total_coin_in) AS coin_in
+        FROM gold_slot_performance GROUP BY machine_id ORDER BY coin_in DESC
+    - question: How many jackpots were paid and for how much?
+      query: >-
+        SELECT SUM(jackpot_count) AS jackpots, SUM(jackpot_payouts) AS payouts
+        FROM gold_slot_performance
+    - question: How many CTR, SAR and W-2G filings were made each day?
+      query: >-
+        SELECT report_date, ctr_count, sar_count, w2g_count, total_filings
+        FROM gold_compliance_reporting ORDER BY report_date DESC
+    - question: Which days had potential structuring suspects?
+      query: >-
+        SELECT report_date, structuring_suspect_count, structuring_suspect_amount
+        FROM gold_compliance_reporting WHERE structuring_suspect_count > 0
+        ORDER BY structuring_suspect_count DESC
+    - question: Which table games have the highest win and hold percentage?
+      query: >-
+        SELECT game_type, SUM(total_drop) AS drop_amount, SUM(table_win) AS table_win,
+        AVG(hold_pct) AS avg_hold_pct FROM gold_table_analytics
+        GROUP BY game_type ORDER BY table_win DESC
+    - question: How many players are in each segment and what is their average value score?
+      query: >-
+        SELECT player_segment, COUNT(*) AS players, AVG(player_value_score) AS avg_value_score
+        FROM gold_player_360 GROUP BY player_segment ORDER BY players DESC
+    - question: What was the net cash flow at the cage by day?
+      query: >-
+        SELECT report_date, total_buy_ins, total_cash_outs, net_cash_flow
+        FROM gold_financial_summary ORDER BY report_date DESC

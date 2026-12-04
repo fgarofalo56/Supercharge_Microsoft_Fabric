@@ -1,0 +1,105 @@
+# VA Mission Showcase: Health Access flagship (access and wait times). Synthetic data only; the access
+# standard (20 days primary care / mental health, 28 days specialty) is a synthetic demo threshold.
+id: va-health-access-wait-times
+title: VA Health Access - Wait Times
+workspace: VA - Health Access
+description: Appointment wait times, share within the access standard, facility map and network rollup from synthetic VA-style appointments.
+generators:
+  - {key: va_access_wait, records: 60000}
+uploads:
+  - {source: bronze_va_access_facilities.parquet, target: Files/output/va_access/bronze_va_access_facilities.parquet}
+  - {source: bronze_va_access_appointments.parquet, target: Files/output/va_access/bronze_va_access_appointments.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/65_va_access_wait_times.py
+  silver:
+    - notebooks/silver/65_va_access_wait_times_cleansed.py
+  gold:
+    - notebooks/gold/65_va_access_wait_times_kpis.py
+gold_tables:
+  - gold_va_access_wait_kpis
+  - gold_va_access_facility_map
+  - gold_va_access_network_summary
+measures:
+  - {name: Avg Wait Days (New), table: gold_va_access_wait_kpis, expression: "DIVIDE(SUM(gold_va_access_wait_kpis[total_wait_days_new]), SUM(gold_va_access_wait_kpis[appointments_new]))", format: "0.0"}
+  - {name: Avg Wait Days (Established), table: gold_va_access_wait_kpis, expression: "DIVIDE(SUM(gold_va_access_wait_kpis[total_wait_days_established]), SUM(gold_va_access_wait_kpis[appointments_established]))", format: "0.0"}
+  - {name: "% Within Standard", table: gold_va_access_wait_kpis, expression: "DIVIDE(SUM(gold_va_access_wait_kpis[within_standard_count]), SUM(gold_va_access_wait_kpis[appointments]))", format: "0.0%"}
+  - {name: Total Appointments, table: gold_va_access_wait_kpis, expression: "SUM(gold_va_access_wait_kpis[appointments])", format: "#,0"}
+  - {name: Struggling Facilities, table: gold_va_access_facility_map, expression: "CALCULATE(DISTINCTCOUNT(gold_va_access_facility_map[facility_id]), gold_va_access_facility_map[is_struggling] = TRUE())", format: "#,0"}
+relationships:
+  - {from_table: gold_va_access_wait_kpis, from_column: facility_id, to_table: gold_va_access_facility_map, to_column: facility_id}
+visual:
+  category_table: gold_va_access_wait_kpis
+  category_column: clinic_type
+  value_measure: "% Within Standard"
+  table_columns: [facility_name, state, clinic_type, appointment_month, appointments, avg_wait_days_new, pct_within_standard]
+dax_smoke: >-
+  EVALUATE ROW("Appointments", [Total Appointments], "Avg Wait New", [Avg Wait Days (New)], "Avg Wait Established", [Avg Wait Days (Established)], "Within Standard", [% Within Standard])
+agent:
+  instructions: >-
+    You answer questions about synthetic VA-style access and wait times using the gold lakehouse
+    tables: gold_va_access_wait_kpis (one row per facility, month and clinic type with facility
+    name, state, network_id, latitude, longitude, appointment counts, wait-day totals, avg_wait_days_new,
+    avg_wait_days_established and pct_within_standard as a 0-1 fraction), gold_va_access_facility_map
+    (one row per facility with trailing three-month KPIs, latitude/longitude and an is_struggling flag)
+    and gold_va_access_network_summary (network x month rollup). Clinic types are Primary Care, Mental
+    Health and Specialty Care. The synthetic access standard is 20 days for Primary Care and Mental
+    Health and 28 days for Specialty Care. Facilities, networks and every number are fictional. Demo
+    built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not
+    endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never
+    fabricate data.
+  fewshots:
+    - question: Which 10 facilities have the lowest share of appointments within the access standard right now?
+      query: >-
+        SELECT TOP 10 facility_name, state, network_id, appointments, avg_wait_days_new, pct_within_standard
+        FROM gold_va_access_facility_map WHERE appointments >= 10 ORDER BY pct_within_standard ASC
+    - question: What is the average new-patient wait in days by clinic type?
+      query: >-
+        SELECT clinic_type, SUM(total_wait_days_new) * 1.0 / SUM(appointments_new) AS avg_wait_days_new,
+        SUM(within_standard_count) * 1.0 / SUM(appointments) AS pct_within_standard
+        FROM gold_va_access_wait_kpis GROUP BY clinic_type ORDER BY avg_wait_days_new DESC
+    - question: How has the share of appointments within the standard changed month by month?
+      query: >-
+        SELECT appointment_month, SUM(appointments) AS appointments,
+        SUM(within_standard_count) * 1.0 / SUM(appointments) AS pct_within_standard
+        FROM gold_va_access_network_summary GROUP BY appointment_month ORDER BY appointment_month
+    - question: Which networks have the longest established-patient waits?
+      query: >-
+        SELECT TOP 5 network_id, SUM(total_wait_days_established) * 1.0 / SUM(appointments_established) AS avg_wait_days_established,
+        SUM(appointments) AS appointments
+        FROM gold_va_access_network_summary GROUP BY network_id ORDER BY avg_wait_days_established DESC
+    - question: Which states have the most facilities flagged as struggling?
+      query: >-
+        SELECT state, COUNT(*) AS struggling_facilities
+        FROM gold_va_access_facility_map WHERE is_struggling = 1 GROUP BY state ORDER BY struggling_facilities DESC
+
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "Specialty care has the longest new-patient waits at 26.5 days"
+      subtitle: "Wait days and share of appointments within the access standard across 170 facilities (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Avg Wait Days (New)", "Avg Wait Days (Established)", "% Within Standard", "Total Appointments"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "New vs established wait days by month", x: gold_va_access_wait_kpis.appointment_month, y: ["Avg Wait Days (New)", "Avg Wait Days (Established)"], grid: [0, 2, 7, 5]}
+        - {type: filled_map, title: "Share within the access standard by state", location: gold_va_access_wait_kpis.state, value: "% Within Standard", grid: [7, 2, 5, 5]}
+        - {type: bar, title: "New-patient wait by clinic type: Specialty Care is longest", x: gold_va_access_wait_kpis.clinic_type, y: ["Avg Wait Days (New)"], grid: [0, 7, 5, 5]}
+        - {type: bar, title: "Ten facilities with the longest new-patient waits", x: gold_va_access_facility_map.facility_name, y: ["Avg Wait Days (New)"], top_n: 10, grid: [5, 7, 7, 5]}
+    - name: why
+      title: "Facility outliers: long waits and a low share within standard"
+      subtitle: "What separates struggling facilities from the rest"
+      visuals:
+        - {type: scatter, title: "Wait vs access-standard share by facility", details: gold_va_access_facility_map.facility_name, x: "Avg Wait Days (New)", y: "% Within Standard", size: "Total Appointments", legend: gold_va_access_facility_map.facility_type, grid: [0, 0, 7, 6]}
+        - {type: bar, title: "Networks with the lowest share within standard", x: gold_va_access_wait_kpis.network_id, y: ["% Within Standard"], sort: asc, top_n: 10, grid: [7, 0, 5, 6]}
+        - {type: decomposition_tree, title: "Drivers of long new-patient waits", analyze: "Avg Wait Days (New)", explain_by: [gold_va_access_facility_map.network_id, gold_va_access_wait_kpis.clinic_type, gold_va_access_facility_map.facility_type], grid: [0, 6, 6, 6]}
+        - {type: line, title: "Share within standard by month", x: gold_va_access_wait_kpis.appointment_month, y: ["% Within Standard"], grid: [6, 6, 6, 6]}
+    - name: worklist
+      title: "Facility worklist: who needs help first"
+      subtitle: "Filter by network, facility type or state; color shows share within standard"
+      visuals:
+        - {type: slicer, field: gold_va_access_facility_map.network_id, style: dropdown, grid: [0, 0, 4, 1]}
+        - {type: slicer, field: gold_va_access_facility_map.facility_type, style: tile, grid: [4, 0, 5, 1]}
+        - {type: slicer, field: gold_va_access_facility_map.state, style: dropdown, grid: [9, 0, 3, 1]}
+        - {type: table, title: "Facilities", columns: [gold_va_access_facility_map.facility_name, gold_va_access_facility_map.state, gold_va_access_facility_map.facility_type, "Avg Wait Days (New)", "% Within Standard", "Total Appointments"], data_bars: ["Total Appointments"], color_scale: ["% Within Standard"], grid: [0, 1, 12, 7]}
+        - {type: matrix, title: "Share within standard by network and clinic type", rows: [gold_va_access_facility_map.network_id], columns: [gold_va_access_wait_kpis.clinic_type], values: ["% Within Standard"], color_scale: ["% Within Standard"], grid: [0, 8, 7, 4]}
+        - {type: bar, title: "New-patient wait by facility type", x: gold_va_access_facility_map.facility_type, y: ["Avg Wait Days (New)"], grid: [7, 8, 5, 4]}

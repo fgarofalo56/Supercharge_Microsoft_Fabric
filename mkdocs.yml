@@ -247,6 +247,10 @@ nav:
     - Security: security.md
     - Networking: networking.md
     - Disaster Recovery: disaster-recovery.md
+    - US Government Cloud:
+      - Fabric for US Government: features/fabric-us-government.md
+      - Commercial Fabric for GCC: features/federated-fabric-gcc.md
+      - Choosing a Fabric Cloud Environment: decisions/fabric-cloud-environment.md
     - Reference Architectures:
       - Overview: reference-architecture/index.md
       - Small-Medium Enterprise: reference-architecture/small-medium-enterprise.md
@@ -429,7 +433,6 @@ nav:
         - VNet Data Gateway: features/vnet-data-gateway.md
         - Gateway PowerShell Automation: features/gateway-powershell-automation.md
         - Workspace IP Firewall: features/workspace-ip-firewall.md
-        - Federated Fabric for GCC: features/federated-fabric-gcc.md
     - Tutorials:
       - Overview: tutorials/index.md
       - Cheat Sheet: tutorials/CHEAT_SHEET.md
@@ -543,6 +546,7 @@ nav:
       - Energy & Utilities: industries/energy-utilities.md
       - Telecommunications: industries/telecommunications.md
     - Federal & Public Sector:
+      - Fabric for US Government: features/fabric-us-government.md
       - Federal Justice Analytics: use-cases/federal-justice-analytics.md
       - Antitrust Analytics: use-cases/antitrust-analytics.md
       - Transportation Safety: use-cases/transportation-safety-analytics.md
@@ -565,6 +569,54 @@ nav:
       - Retail Demand Forecasting: use-cases/retail-demand-forecasting.md
       - Telecom Churn & Network: use-cases/telecom-churn-network.md
       - Media Audience Analytics: use-cases/media-audience-analytics.md
+    - VA Mission:
+      - Overview: use-cases/va/index.md
+      - Governance and Marketplace: use-cases/va/governance-marketplace.md
+      - Executive Copilot: use-cases/va/executive-copilot.md
+      - Platform Showcase: use-cases/va/platform-showcase.md
+      - Flagships:
+        - AI Agents:
+          - Claims Document Intelligence: use-cases/va/claims-document-intelligence.md
+          - Benefits Assistant with Grounded RAG: use-cases/va/benefits-assistant.md
+        - Benefits:
+          - Disability Claims Backlog Analytics: use-cases/va/disability-claims-backlog.md
+          - GI Bill Education Benefits Analytics: use-cases/va/gi-bill-education.md
+        - Health Access:
+          - Access and Wait Times: use-cases/va/health-access-wait-times.md
+          - Community Care: use-cases/va/community-care.md
+        - Health Programs:
+          - PACT Act Toxic Exposure Screening: use-cases/va/pact-act-toxic-exposure.md
+          - Homelessness and HUD-VASH-style Housing: use-cases/va/homelessness-hud-vash.md
+          - Population Health on Synthea: use-cases/va/population-health-synthea.md
+        - Memorial:
+          - Cemetery Operations: use-cases/va/cemetery-operations.md
+        - Enterprise:
+          - Budget Execution: use-cases/va/budget-execution.md
+          - Real-Time IT Operations Monitoring: use-cases/va/it-ops-realtime.md
+      - Long Tail:
+        - Benefits:
+          - Decision Reviews and Appeals: use-cases/va/appeals.md
+          - Home Loan Guaranty: use-cases/va/home-loans.md
+          - Life Insurance: use-cases/va/insurance.md
+          - Pension and Survivor Benefits: use-cases/va/pension-survivors.md
+          - Readiness and Employment: use-cases/va/vre.md
+        - Health Access:
+          - Caregiver Support: use-cases/va/caregivers.md
+          - EHR Go-Live Operations: use-cases/va/ehr-golive-ops.md
+          - Pharmacy and Opioid Safety: use-cases/va/pharmacy-opioid-safety.md
+          - Telehealth: use-cases/va/telehealth.md
+        - Health Programs:
+          - Long-Term Care: use-cases/va/long-term-care.md
+          - Suicide Prevention Program Aggregates: use-cases/va/suicide-prevention.md
+          - Women Veterans Health: use-cases/va/women-veterans.md
+        - Memorial:
+          - Gravesite Locator Analytics: use-cases/va/gravesite-locator.md
+          - Burial and Memorial Benefits: use-cases/va/memorial-benefits.md
+        - Enterprise:
+          - Acquisition and Supply Chain Analytics: use-cases/va/acquisition-supply-chain.md
+          - Improper Payment Analytics: use-cases/va/oig-improper-payments.md
+          - Veteran Population and Demand Analytics: use-cases/va/veteran-population-demand.md
+          - Workforce and HR Analytics: use-cases/va/workforce-hr.md
     - Published References: use-cases/references/README.md
 
   # ============================================================
@@ -598,6 +650,7 @@ nav:
     - Compliance Frameworks:
       - Overview: compliance/index.md
       - FedRAMP: compliance/fedramp.md
+      - Fabric for US Government: features/fabric-us-government.md
       - HIPAA: compliance/hipaa.md
       - SOC 2: compliance/soc2.md
       - PCI DSS: compliance/pci-dss.md

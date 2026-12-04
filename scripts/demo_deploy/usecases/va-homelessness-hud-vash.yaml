@@ -1,0 +1,121 @@
+# VA Mission Showcase - homelessness / HUD-VASH-style housing. ALL data is synthetic; vouchers are generic.
+id: va-homelessness-hud-vash
+title: Homelessness and HUD-VASH Housing
+workspace: VA - Health Programs
+description: Voucher allocation and utilisation by facility and network, referral-to-housing placements, days to housing, 12-month retention, outreach and returns to homelessness. All data is synthetic.
+generators:
+  - {key: va_homeless, records: 8000}
+uploads:
+  - {source: bronze_va_homeless_facilities.parquet, target: Files/output/va_homeless/bronze_va_homeless_facilities.parquet}
+  - {source: bronze_va_homeless_vouchers.parquet, target: Files/output/va_homeless/bronze_va_homeless_vouchers.parquet}
+  - {source: bronze_va_homeless_outreach.parquet, target: Files/output/va_homeless/bronze_va_homeless_outreach.parquet}
+  - {source: bronze_va_homeless_referrals.parquet, target: Files/output/va_homeless/bronze_va_homeless_referrals.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/68_va_homeless_housing.py
+  silver:
+    - notebooks/silver/68_va_homeless_cleansed.py
+  gold:
+    - notebooks/gold/68_va_homeless_kpis.py
+gold_tables:
+  - gold_va_homeless_placement_kpis
+  - gold_va_homeless_voucher_utilization
+  - gold_va_homeless_retention_cohorts
+measures:
+  - {name: Vouchers Allocated (Synthetic), table: gold_va_homeless_voucher_utilization, expression: "CALCULATE(SUM(gold_va_homeless_voucher_utilization[vouchers_allocated]), gold_va_homeless_voucher_utilization[month] = MAX(gold_va_homeless_voucher_utilization[month]))", format: "#,0"}
+  - {name: Voucher Utilization (Synthetic), table: gold_va_homeless_voucher_utilization, expression: "DIVIDE(SUM(gold_va_homeless_voucher_utilization[vouchers_utilized]), SUM(gold_va_homeless_voucher_utilization[vouchers_allocated]))", format: "0.0%"}
+  - {name: Placements (Synthetic), table: gold_va_homeless_placement_kpis, expression: "SUM(gold_va_homeless_placement_kpis[placements])", format: "#,0"}
+  - {name: Placement Rate (Synthetic), table: gold_va_homeless_placement_kpis, expression: "DIVIDE(SUM(gold_va_homeless_placement_kpis[placements]), SUM(gold_va_homeless_placement_kpis[referrals]))", format: "0.0%"}
+  - {name: Avg Days to Housing (Synthetic), table: gold_va_homeless_placement_kpis, expression: "DIVIDE(SUMX(gold_va_homeless_placement_kpis, gold_va_homeless_placement_kpis[avg_days_to_housing] * gold_va_homeless_placement_kpis[placements]), SUM(gold_va_homeless_placement_kpis[placements]))", format: "0.0"}
+  - {name: 12-Month Retention (Synthetic), table: gold_va_homeless_retention_cohorts, expression: "DIVIDE(SUM(gold_va_homeless_retention_cohorts[retained_12m]), SUM(gold_va_homeless_retention_cohorts[retention_eligible]))", format: "0.0%"}
+  - {name: Return to Homelessness Rate (Synthetic), table: gold_va_homeless_retention_cohorts, expression: "DIVIDE(SUM(gold_va_homeless_retention_cohorts[returned_to_homelessness]), SUM(gold_va_homeless_retention_cohorts[retention_eligible]))", format: "0.0%"}
+visual:
+  category_table: gold_va_homeless_voucher_utilization
+  category_column: network_id
+  value_measure: Voucher Utilization (Synthetic)
+  table_columns: [facility_name, network_id, month, vouchers_allocated, vouchers_utilized, utilization_pct]
+dax_smoke: >-
+  EVALUATE ROW("Allocated", [Vouchers Allocated (Synthetic)], "Utilization", [Voucher Utilization (Synthetic)], "Retention", [12-Month Retention (Synthetic)])
+agent:
+  instructions: >-
+    You answer questions about housing-first homelessness programs using the gold lakehouse
+    tables: gold_va_homeless_voucher_utilization (per facility and month: vouchers_allocated,
+    vouchers_utilized, utilization_pct, facility_name, network_id, state, fiscal_year),
+    gold_va_homeless_placement_kpis (per facility and fiscal_year: referrals, placements,
+    placement_rate_pct, avg_days_to_housing, outreach_contacts, veterans_engaged) and
+    gold_va_homeless_retention_cohorts (per placement cohort such as 'FY24 Q3' and network_id:
+    placements, retention_eligible, retained_12m, returned_to_homelessness, retention_rate_pct,
+    return_rate_pct; recent cohorts have no retention-eligible placements yet). Vouchers are
+    generic HUD-VASH-style constructs. Demo built with synthetic data. Not an official U.S.
+    Department of Veterans Affairs system and not endorsed by VA. Every figure is synthetic:
+    say so, draw no real-world conclusions, never identify individuals, prefer aggregates,
+    and never fabricate data.
+  fewshots:
+    - question: Which networks have the lowest voucher utilization?
+      query: >-
+        SELECT network_id, SUM(vouchers_allocated) AS allocated, SUM(vouchers_utilized) AS utilized,
+        SUM(vouchers_utilized) * 100.0 / SUM(vouchers_allocated) AS utilization_pct
+        FROM gold_va_homeless_voucher_utilization GROUP BY network_id ORDER BY utilization_pct
+    - question: How many days from referral to housing, by network?
+      query: >-
+        SELECT v.network_id, SUM(p.placements) AS placements,
+        SUM(p.avg_days_to_housing * p.placements) / SUM(p.placements) AS avg_days_to_housing
+        FROM gold_va_homeless_placement_kpis p
+        JOIN (SELECT DISTINCT facility_id, network_id FROM gold_va_homeless_voucher_utilization) v
+        ON p.facility_id = v.facility_id
+        WHERE p.placements > 0 GROUP BY v.network_id ORDER BY avg_days_to_housing DESC
+    - question: What is the 12-month housing retention rate by network?
+      query: >-
+        SELECT network_id, SUM(retention_eligible) AS eligible, SUM(retained_12m) AS retained,
+        SUM(retained_12m) * 100.0 / SUM(retention_eligible) AS retention_rate_pct,
+        SUM(returned_to_homelessness) * 100.0 / SUM(retention_eligible) AS return_rate_pct
+        FROM gold_va_homeless_retention_cohorts GROUP BY network_id HAVING SUM(retention_eligible) > 0
+        ORDER BY retention_rate_pct
+    - question: How do placements trend by fiscal year?
+      query: >-
+        SELECT fiscal_year, SUM(referrals) AS referrals, SUM(placements) AS placements,
+        SUM(placements) * 100.0 / SUM(referrals) AS placement_rate_pct, SUM(outreach_contacts) AS outreach_contacts
+        FROM gold_va_homeless_placement_kpis GROUP BY fiscal_year ORDER BY fiscal_year
+    - question: Which 10 facilities have the most vouchers sitting unused?
+      query: >-
+        SELECT TOP 10 facility_name, state, SUM(vouchers_allocated - vouchers_utilized) AS voucher_months_unused,
+        AVG(utilization_pct) AS avg_utilization_pct
+        FROM gold_va_homeless_voucher_utilization WHERE fiscal_year = 'FY26'
+        GROUP BY facility_name, state ORDER BY voucher_months_unused DESC
+
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "Three networks lag on voucher use at about 65% while the rest sit near 90%"
+      subtitle: "HUD-VASH voucher utilization, placements and housing retention (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Vouchers Allocated (Synthetic)", "Voucher Utilization (Synthetic)", "Placements (Synthetic)", "Avg Days to Housing (Synthetic)"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Voucher utilization by month", x: gold_va_homeless_voucher_utilization.month, y: ["Voucher Utilization (Synthetic)"], grid: [0, 2, 5, 5]}
+        - {type: filled_map, title: "Voucher utilization by state", location: gold_va_homeless_voucher_utilization.state, value: "Voucher Utilization (Synthetic)", grid: [5, 2, 4, 5]}
+        - {type: gauge, title: "12-month housing retention", value: "12-Month Retention (Synthetic)", min: 0, max: 1, grid: [9, 2, 3, 5]}
+        - {type: bar, title: "Networks 14, 03 and 09 are lowest on voucher utilization", sort: asc, x: gold_va_homeless_voucher_utilization.network_id, y: ["Voucher Utilization (Synthetic)"], grid: [0, 7, 12, 5]}
+    - name: placements
+      title: "Placement speed and conversion by facility"
+      subtitle: "How quickly referrals become housed veterans, and where it takes longest"
+      visuals:
+        - {type: scatter, title: "Days to housing vs placement rate by facility", details: gold_va_homeless_placement_kpis.facility_name, x: "Avg Days to Housing (Synthetic)", y: "Placement Rate (Synthetic)", size: "Placements (Synthetic)", grid: [0, 0, 7, 6]}
+        - {type: combo, title: "Placements and placement rate by fiscal year", x: gold_va_homeless_placement_kpis.fiscal_year, columns: ["Placements (Synthetic)"], lines: ["Placement Rate (Synthetic)"], grid: [7, 0, 5, 6]}
+        - {type: decomposition_tree, title: "What drives placements", analyze: "Placements (Synthetic)", explain_by: [gold_va_homeless_placement_kpis.network_id, gold_va_homeless_placement_kpis.state, gold_va_homeless_placement_kpis.facility_name], grid: [0, 6, 6, 6]}
+        - {type: bar, title: "Average days to housing by network", x: gold_va_homeless_placement_kpis.network_id, y: ["Avg Days to Housing (Synthetic)"], grid: [6, 6, 6, 6]}
+    - name: retention
+      title: "Network 14 keeps only 69.1% of placed veterans housed at 12 months"
+      subtitle: "12-month retention and return to homelessness by network and placement cohort"
+      visuals:
+        - {type: bar, title: "12-month retention by network", x: gold_va_homeless_retention_cohorts.network_id, y: ["12-Month Retention (Synthetic)"], grid: [0, 0, 7, 6]}
+        - {type: column, title: "Return to homelessness by cohort year", x: gold_va_homeless_retention_cohorts.placement_fiscal_year, y: ["Return to Homelessness Rate (Synthetic)"], grid: [7, 0, 5, 6]}
+        - {type: matrix, title: "Retention by network and placement year", rows: [gold_va_homeless_retention_cohorts.network_id], columns: [gold_va_homeless_retention_cohorts.placement_fiscal_year], values: ["12-Month Retention (Synthetic)"], color_scale: ["12-Month Retention (Synthetic)"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Facility voucher worklist"
+      subtitle: "Filter by network, state or fiscal year; bars show allocation, color shows utilization"
+      visuals:
+        - {type: slicer, field: gold_va_homeless_voucher_utilization.network_id, style: dropdown, grid: [0, 0, 4, 1]}
+        - {type: slicer, field: gold_va_homeless_voucher_utilization.state, style: dropdown, grid: [4, 0, 4, 1]}
+        - {type: slicer, field: gold_va_homeless_voucher_utilization.fiscal_year, style: tile, grid: [8, 0, 4, 1]}
+        - {type: table, title: "Facilities", columns: [gold_va_homeless_voucher_utilization.facility_name, gold_va_homeless_voucher_utilization.network_id, gold_va_homeless_voucher_utilization.state, "Vouchers Allocated (Synthetic)", "Voucher Utilization (Synthetic)"], data_bars: ["Vouchers Allocated (Synthetic)"], color_scale: ["Voucher Utilization (Synthetic)"], grid: [0, 1, 12, 7]}
+        - {type: matrix, title: "Utilization by network and fiscal year", rows: [gold_va_homeless_voucher_utilization.network_id], columns: [gold_va_homeless_voucher_utilization.fiscal_year], values: ["Voucher Utilization (Synthetic)"], color_scale: ["Voucher Utilization (Synthetic)"], grid: [0, 8, 12, 4]}

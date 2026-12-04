@@ -8,6 +8,18 @@ hero_alt: "Industry Use Cases — Applied analytics for healthcare, finance, ret
 
 Real-world analytics scenarios demonstrating Microsoft Fabric capabilities across federal agencies, regulated industries, and enterprise domains.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy casino
+    python -m scripts.demo_deploy validate casino
+    python -m scripts.demo_deploy local-run casino
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Casino Floor Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 18 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `dim_date`, `dim_machine`, `gold_slot_performance`, `gold_player_360`, `gold_compliance_reporting`, `gold_table_analytics`, `gold_financial_summary`, a report, and a published Data Agent.
+
+    Every use case below deploys the same way (`python -m scripts.demo_deploy list`).
+
 ## Federal & Government
 
 <div class="grid cards" markdown>
@@ -83,6 +95,14 @@ Real-world analytics scenarios demonstrating Microsoft Fabric capabilities acros
     HIPAA-compliant tribal healthcare analytics with 42 CFR Part 2 protections.
 
     [:octicons-arrow-right-24: Tribal health](tribal-health-analytics.md)
+
+-   :material-flag-variant:{ .lg .middle } __VA Mission Showcase__
+
+    ---
+
+    31 synthetic Veterans-mission use cases across benefits, health, memorial and enterprise domains, with AI flagships and real-time IT operations.
+
+    [:octicons-arrow-right-24: VA Mission](va/index.md)
 
 </div>
 

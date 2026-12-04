@@ -5,6 +5,16 @@ type: feature
 ---
 # Financial Services: Real-Time Fraud Detection & Regulatory Compliance
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy financial-fraud-detection
+    python -m scripts.demo_deploy validate financial-fraud-detection
+    python -m scripts.demo_deploy local-run financial-fraud-detection
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Financial Fraud Detection`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_fraud_scores`, `gold_aml_alerts`, `gold_daily_fraud_summary`, a report, and a published Data Agent.
+
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
 

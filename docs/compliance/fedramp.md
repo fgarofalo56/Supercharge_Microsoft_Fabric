@@ -1,23 +1,23 @@
 ---
 hero: assets/heroes/compliance-fedramp.svg
-hero_alt: "FedRAMP — Moderate + High baselines on Azure Government"
+hero_alt: "FedRAMP — Fabric authorization status across Commercial, GCC and GCC High"
 type: compliance
 ---
 # ☁️ FedRAMP Compliance Mapping for Microsoft Fabric
 
 <div align="center" markdown>
 
-**Federal Risk and Authorization Management Program — Fabric Authorization Path**
+**Federal Risk and Authorization Management Program — Fabric Authorization Status by Environment**
 
 ![Framework](https://img.shields.io/badge/Framework-FedRAMP-blue?style=for-the-badge)
 ![Controls](https://img.shields.io/badge/Controls-14_Mapped-green?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-May_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-Dec_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-05-05` | **Version:** 1.0.0
+**Last Updated:** `2026-12-02` | **Version:** 1.0.0
 
 ---
 
@@ -36,45 +36,50 @@ FedRAMP applies to Microsoft Fabric when:
 
 ### FedRAMP Impact Levels
 
-| Impact Level | Data Sensitivity | Cloud Requirement | Fabric Availability |
-|-------------|------------------|-------------------|---------------------|
-| **Low** | Public, non-sensitive | FedRAMP Low P-ATO | Via Azure Commercial (inherited) |
-| **Moderate** | CUI, PII, financial | FedRAMP Moderate P-ATO | Via Azure Commercial (inherited) |
-| **High** | Law enforcement, healthcare, critical infrastructure | FedRAMP High P-ATO | Azure Government only |
-| **DoD IL4/IL5** | DoD CUI, national security | DoD CC SRG | Azure Government / GCC High |
+Fabric availability depends on the environment, not only on the impact level. The three environments are detailed in [Fabric in US Government clouds](../features/fabric-us-government.md) and compared in the [cloud environment decision guide](../decisions/fabric-cloud-environment.md).
+
+| Impact Level | Data Sensitivity | Cloud Requirement | Fabric Availability (December 2026) |
+|-------------|------------------|-------------------|-------------------------------------|
+| **Low / Moderate** | Public, CUI, PII, financial | FedRAMP Low / Moderate authorization | Commercial Fabric (FedRAMP High authorized covers these baselines) |
+| **High** | Law enforcement, healthcare, critical infrastructure | FedRAMP High authorization | Commercial Fabric, including Commercial Fabric for GCC (authorized). Fabric in GCC High: FedRAMP High **under assessment**, not yet authorized |
+| **DoD IL4 / IL5 / IL6, IC** | DoD CUI, national security | DoD Cloud Computing SRG | **Not announced** for Fabric. No DoD impact level is claimed for Fabric |
 
 ---
 
 ## 📊 Fabric FedRAMP Authorization Status
 
-### Current State (May 2026)
+### Current State (as of December 2026)
 
-| Component | FedRAMP Status | Region | Notes |
-|-----------|---------------|--------|-------|
-| **Azure Commercial** | FedRAMP Moderate P-ATO | US regions | Foundation for Fabric |
-| **Microsoft Fabric (Commercial)** | Inherits Azure Moderate P-ATO | US regions | Fabric runs on FedRAMP-authorized Azure infrastructure |
-| **Azure Government** | FedRAMP High P-ATO | US Gov regions | Fabric availability limited |
-| **Microsoft Fabric (GCC)** | In progress | US Gov regions | Check Microsoft roadmap for GA date |
-| **Power BI (GCC)** | FedRAMP Moderate authorized | GCC regions | Subset of Fabric capabilities |
-| **Power BI (GCC High)** | FedRAMP High authorized | GCC High regions | BI-only, not full Fabric |
+Sources: [Fabric for US Government GCC customers](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-medium) and [Fabric for US Government GCC High customers](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high).
 
-> **Key Point:** Microsoft Fabric in Azure Commercial inherits the FedRAMP Moderate Provisional ATO through Azure's authorization. However, Fabric-specific capabilities (OneLake, Eventhouse, Data Engineering) may require additional agency-level assessment.
+| Environment | Fabric FedRAMP High Status | Regions | Notes |
+|-------------|---------------------------|---------|-------|
+| **Commercial Fabric** | Authorized | Azure public regions | Microsoft states Fabric is FedRAMP High authorized in commercial cloud environments. Full feature set |
+| **Commercial Fabric for GCC customers** | Authorized (runs in the Microsoft Commercial cloud) | Azure public regions, not Azure Government | Requires a signed amendment. Power BI stays in GCC (`app.powerbigov.us`); Fabric runs in Commercial (`app.fabric.microsoft.com`). GCC commitments (data residency, personnel screening) do **not** apply, and the offering is not designed to meet CJIS, DFARS or CMMC |
+| **Fabric in GCC High** | **Under assessment**: artifacts submitted, not yet authorized | US Gov Virginia and US Gov Texas only | Subset of features (see the [US Government hub](../features/fabric-us-government.md)). Eligibility form and Pro plus capacity required |
+| **DoD (IL4 / IL5 / IL6) and IC** | Not announced | n/a | No timeline is stated; do not assume one |
+
+> **Key Point:** Commercial Fabric is FedRAMP High authorized, and eligible GCC organizations can use it through the amendment. If your data falls under CJIS, DFARS or CMMC, or you need US-only sovereign regions, the route is Fabric in GCC High, whose FedRAMP High authorization is still under assessment. Whether a given environment satisfies your agency's laws and policies is your determination to make. An agency-level ATO is still required either way.
 
 ### Authorization Path
 
 ```mermaid
 flowchart LR
     subgraph CSP["Cloud Service Provider (Microsoft)"]
-        A[Azure FedRAMP P-ATO] --> B[Fabric Inherits P-ATO]
-        B --> C[3PAO Assessment of Fabric-Specific Controls]
+        A[Commercial Fabric: FedRAMP High authorized]
+        B[Commercial Fabric for GCC: uses the commercial authorization]
+        C[Fabric in GCC High: FedRAMP High under assessment]
+        D[DoD IL4/IL5/IL6: not announced]
     end
-    
+
     subgraph Agency["Federal Agency"]
-        D[Agency Security Assessment] --> E[Agency ATO for Fabric Workload]
-        E --> F[Continuous Monitoring]
+        E[Agency Security Assessment] --> F[Agency ATO for Fabric Workload]
+        F --> G[Continuous Monitoring]
     end
-    
-    C --> D
+
+    A --> E
+    B --> E
+    C -.->|after authorization| E
 ```
 
 ---
@@ -124,10 +129,12 @@ FedRAMP defines explicit CSP and customer responsibilities. In the Fabric contex
 
 | Gap | FedRAMP Requirement | Impact | Compensating Control |
 |-----|---------------------|--------|---------------------|
-| Fabric not separately FedRAMP authorized | Independent P-ATO for each service | Agency must assess Fabric-specific controls beyond inherited Azure P-ATO | Conduct agency-level security assessment; leverage Azure P-ATO inheritance |
-| No FIPS 140-2 attestation specific to Fabric | FIPS-validated cryptographic modules | High baseline may require explicit FIPS validation | Azure infrastructure uses FIPS-validated modules; request Microsoft attestation letter |
-| Limited GCC/GCC High Fabric availability | FedRAMP High requires Gov Cloud | Full Fabric not yet available in all Gov regions | Use Power BI GCC High for BI; plan Fabric GCC migration when available |
-| OneLake CMK not available | SC-28 requires customer key option for High | Cannot use customer-managed keys for Lakehouse data | Document MMK in SSP; use CMK for SQL Database; accept risk or use alternative storage |
+| Fabric in GCC High not yet FedRAMP High authorized | FedRAMP High authorization of the service | Artifacts are submitted and under assessment (as of December 2026); the agency cannot inherit an authorization that has not been granted | Track the assessment; run High workloads in Commercial Fabric only where its compliance terms fit; otherwise apply agency-level assessment and compensating controls |
+| Commercial Fabric for GCC does not carry GCC commitments | Data residency and personnel screening commitments | Data may leave the GCC environment; not designed to meet CJIS, DFARS or CMMC | Keep such data in Fabric in GCC High; document the determination in the SSP |
+| Fabric in GCC High feature subset | Capability needed by the workload | No CMK, outbound access protection, workspace identity, workspace monitoring, Fabric IQ or workspace Private Link; shortcuts and mirroring are partial (see the [hub](../features/fabric-us-government.md)) | Design around the available subset; use tenant Private Link, which is supported |
+| DoD IL4 / IL5 / IL6 not announced | DoD CC SRG authorization | No Fabric impact level can be claimed | Do not place DoD workloads in Fabric on the assumption of a future announcement |
+| No FIPS 140-2 attestation specific to Fabric | FIPS-validated cryptographic modules | High baseline may require explicit FIPS validation | Request a Microsoft attestation letter; document in the SSP |
+| CMK not supported in Fabric in GCC High | SC-28 requires customer key option for High | Lakehouse data uses Microsoft-managed keys in GCC High | Document MMK in SSP; use CMK for SQL Database; accept risk or use alternative storage |
 | PIV/CAC authentication | IA-2(12) requires PIV acceptance | Requires Entra CBA configuration | Configure Entra certificate-based authentication for PIV/CAC |
 | ConMon automation | CA-7 requires automated continuous monitoring | Manual monitoring gaps | Integrate Sentinel for automated monitoring; build ConMon dashboard |
 | FedRAMP inventory requirements | CM-8 requires automated discovery | Fabric item inventory requires API scripting | Use Fabric Admin API and OneLake Catalog for automated inventory |
@@ -139,9 +146,9 @@ FedRAMP defines explicit CSP and customer responsibilities. In the Fabric contex
 ### Pre-Authorization
 
 - [ ] Determine FedRAMP impact level (Low/Moderate/High) based on data classification
-- [ ] Verify Azure region has FedRAMP P-ATO at required impact level
-- [ ] Confirm Fabric availability in target region (Commercial vs. GCC)
-- [ ] Identify inherited controls from Azure P-ATO vs. customer-configured controls
+- [ ] Verify the environment has FedRAMP authorization at the required impact level (Commercial: authorized; GCC High: under assessment)
+- [ ] Choose the environment: Commercial Fabric for GCC vs. Fabric in GCC High (see the [decision guide](../decisions/fabric-cloud-environment.md))
+- [ ] Identify inherited controls from the Microsoft authorization vs. customer-configured controls
 - [ ] Engage 3PAO for Fabric-specific security assessment if required
 
 ### Identity & Access
@@ -165,9 +172,9 @@ FedRAMP defines explicit CSP and customer responsibilities. In the Fabric contex
 
 - [ ] Deploy managed VNet for Fabric workspace
 - [ ] Configure private endpoints for data sources
-- [ ] Enable Outbound Access Protection
+- [ ] Enable Outbound Access Protection (not supported in Fabric in GCC High)
 - [ ] Verify TLS 1.2+ enforcement for all connections
-- [ ] Configure CMK for Fabric SQL Database via Azure Key Vault
+- [ ] Configure CMK where the environment supports it (not supported in Fabric in GCC High)
 - [ ] Document encryption status for all data stores in SSP
 
 ### Configuration & Change Management
@@ -207,9 +214,12 @@ FedRAMP defines explicit CSP and customer responsibilities. In the Fabric contex
 - [FedRAMP Marketplace](https://marketplace.fedramp.gov/)
 - [FedRAMP Security Assessment Framework](https://www.fedramp.gov/assets/resources/documents/FedRAMP_Security_Assessment_Framework.pdf)
 - [Microsoft FedRAMP Documentation](https://learn.microsoft.com/en-us/compliance/regulatory/offering-fedramp)
-- [Azure Government Compliance](https://learn.microsoft.com/en-us/azure/compliance/)
+- [Fabric for US Government GCC customers](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-medium)
+- [Fabric for US Government GCC High customers](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)
+- [Fabric in US Government clouds (this site)](../features/fabric-us-government.md)
+- [Azure compliance documentation](https://learn.microsoft.com/en-us/azure/compliance/)
 - [NIST 800-53 Rev. 5](https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final)
 
 ---
 
-*This mapping reflects FedRAMP Moderate baseline requirements and Microsoft Fabric capabilities as of May 2026. Federal agencies must conduct their own security assessment and obtain an agency-specific ATO before processing federal data in Fabric.*
+*This mapping reflects FedRAMP Moderate baseline requirements and Microsoft Fabric capabilities as of December 2026. Federal agencies must conduct their own security assessment and obtain an agency-specific ATO before processing federal data in Fabric.*

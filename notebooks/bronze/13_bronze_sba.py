@@ -49,8 +49,8 @@ from pyspark.sql.types import (
 
 # Source paths - data generator parquet output (primary)
 SOURCE_PATHS = {
-    "ppp_loans": "Files/output/sba_ppp_loans.parquet",
-    "7a_504_loans": "Files/output/sba_7a_504_loans.parquet",
+    "ppp_loans": "Files/output/bronze_sba_ppp_loans.parquet",
+    "7a_504_loans": "Files/output/bronze_sba_7a_504_loans.parquet",
 }
 
 # CSV fallback paths - open data downloads
@@ -66,6 +66,16 @@ TARGET_TABLES = {
 }
 
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+
+def conform(df, schema):
+    """Select and cast parquet columns to the declared schema (tolerates float/bool drift)."""
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
 
 print(f"Batch ID: {BATCH_ID}")
 print(f"\nSource Paths (Parquet):")
@@ -118,15 +128,17 @@ loan_7a_504_schema = StructType([
     StructField("loan_id", StringType(), False),
     StructField("program_type", StringType(), False),
     StructField("borrower_name", StringType(), False),
+    StructField("borrower_city", StringType(), True),
     StructField("borrower_state", StringType(), True),
+    StructField("borrower_zip", StringType(), True),
     StructField("naics_code", StringType(), True),
-    StructField("approval_amount", DoubleType(), True),
-    StructField("gross_approval", DoubleType(), True),
+    StructField("loan_amount", DoubleType(), True),
     StructField("term_months", IntegerType(), True),
-    StructField("jobs_supported", IntegerType(), True),
+    StructField("jobs_retained", IntegerType(), True),
+    StructField("interest_rate", DoubleType(), True),
+    StructField("business_type", StringType(), True),
+    StructField("lender_name", StringType(), True),
     StructField("approval_date", StringType(), True),
-    StructField("paid_in_full_date", StringType(), True),
-    StructField("charge_off_date", StringType(), True),
     StructField("loan_status", StringType(), True),
 ])
 
@@ -146,9 +158,7 @@ for field in loan_7a_504_schema.fields:
 
 # Read PPP loans data: try parquet first, fallback to CSV
 try:
-    df_ppp_raw = spark.read \
-        .schema(ppp_loans_schema) \
-        .parquet(SOURCE_PATHS["ppp_loans"])
+    df_ppp_raw = conform(spark.read.parquet(SOURCE_PATHS["ppp_loans"]), ppp_loans_schema)
     ppp_source_format = "Parquet"
     print(f"PPP Loans: loaded from Parquet ({SOURCE_PATHS['ppp_loans']})")
 except Exception as e:
@@ -184,9 +194,7 @@ df_ppp_raw.printSchema()
 
 # Read 7(a)/504 loans data: try parquet first, fallback to CSV
 try:
-    df_7a_raw = spark.read \
-        .schema(loan_7a_504_schema) \
-        .parquet(SOURCE_PATHS["7a_504_loans"])
+    df_7a_raw = conform(spark.read.parquet(SOURCE_PATHS["7a_504_loans"]), loan_7a_504_schema)
     loan_7a_source_format = "Parquet"
     print(f"7(a)/504 Loans: loaded from Parquet ({SOURCE_PATHS['7a_504_loans']})")
 except Exception as e:
@@ -288,7 +296,8 @@ print("  - _bronze_load_date")
 # Write PPP loans to Bronze Delta table
 df_ppp_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["ppp_loans"])
@@ -306,7 +315,8 @@ print(f"Successfully wrote {ppp_final_count:,} records to {TARGET_TABLES['ppp_lo
 # Write 7(a)/504 loans to Bronze Delta table
 df_7a_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["7a_504_loans"])
@@ -350,7 +360,7 @@ print("\n7(a)/504 Loans Sample Records:")
 display(
     df_7a_verify.select(
         "loan_id", "program_type", "borrower_name",
-        "borrower_state", "approval_amount", "loan_status",
+        "borrower_state", "loan_amount", "loan_status",
         "_bronze_ingested_at"
     ).limit(10)
 )

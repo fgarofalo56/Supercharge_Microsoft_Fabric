@@ -1,0 +1,34 @@
+# Documentation of the use-case manifest. Enforced by scripts/demo_deploy/manifest.py.
+id: string                      # file stem, e.g. casino
+title: string                   # workspace becomes "UC - <title>" unless workspace: is set
+workspace: string               # optional; explicit workspace name, overrides "UC - <title>"
+description: string             # optional
+generators:                     # run locally before upload
+  - key: string                 # generate.py dataset key
+    records: int                # > 0 and <= MAX_FACT_ROWS (10,000,000)
+    flag: string                # optional explicit CLI flag (e.g. --slots); default --dataset <key> --records N
+uploads:                        # local generator output -> lh_bronze
+  - source: string              # file name in the generator output dir
+    target: string              # Files/output/... path in lh_bronze
+notebooks:                      # ordered, repo-relative .py paths; all three layers required
+  bronze: [string]
+  silver: [string]
+  gold: [string]
+gold_tables: [string]           # tables in lh_gold bound by the model and agent
+measures:
+  - name: string
+    table: string               # must be in gold_tables
+    expression: string          # DAX
+    format: string              # optional, default "#,0"
+relationships:                  # optional
+  - {from_table: string, from_column: string, to_table: string, to_column: string}
+visual:                         # optional report hints
+  category_table: string
+  category_column: string
+  value_measure: string
+  table_columns: [string]
+dax_smoke: string               # must return >= 1 row after refresh
+agent:
+  instructions: string          # aiInstructions
+  fewshots:                     # >= 3 (MIN_FEWSHOTS)
+    - {question: string, query: string}   # query is lakehouse SQL

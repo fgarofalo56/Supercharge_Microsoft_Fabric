@@ -1,0 +1,70 @@
+# VA Mission Showcase: long-tail health use case (VA Health Access - Telehealth). Synthetic data only.
+id: va-telehealth
+title: VA Health Access - Telehealth
+workspace: VA - Health Access
+description: Video and phone telehealth visits by facility, modality and specialty, rural versus urban patients, no-show rate and patient satisfaction from synthetic data.
+generators:
+- key: va_telehealth
+  records: 60000
+uploads:
+- source: bronze_va_telehealth_facilities.parquet
+  target: Files/output/va_telehealth/bronze_va_telehealth_facilities.parquet
+- source: bronze_va_telehealth_visits.parquet
+  target: Files/output/va_telehealth/bronze_va_telehealth_visits.parquet
+notebooks:
+  bronze:
+  - notebooks/bronze/79_va_telehealth_visits.py
+  silver:
+  - notebooks/silver/79_va_telehealth_visits_cleansed.py
+  gold:
+  - notebooks/gold/79_va_telehealth_visits_kpis.py
+gold_tables:
+- gold_va_telehealth_visit_kpis
+- gold_va_telehealth_modality_trend
+measures:
+- name: Scheduled Visits
+  table: gold_va_telehealth_visit_kpis
+  expression: SUM(gold_va_telehealth_visit_kpis[scheduled])
+  format: '#,0'
+- name: Completed Visits
+  table: gold_va_telehealth_visit_kpis
+  expression: SUM(gold_va_telehealth_visit_kpis[completed])
+  format: '#,0'
+- name: No-Show Rate
+  table: gold_va_telehealth_visit_kpis
+  expression: DIVIDE(SUM(gold_va_telehealth_visit_kpis[no_shows]), SUM(gold_va_telehealth_visit_kpis[scheduled]))
+  format: 0.0%
+- name: Avg Satisfaction
+  table: gold_va_telehealth_visit_kpis
+  expression: DIVIDE(SUM(gold_va_telehealth_visit_kpis[satisfaction_total]), SUM(gold_va_telehealth_visit_kpis[survey_responses]))
+  format: '0.00'
+- name: Video Share
+  table: gold_va_telehealth_visit_kpis
+  expression: DIVIDE(CALCULATE(SUM(gold_va_telehealth_visit_kpis[scheduled]), gold_va_telehealth_visit_kpis[modality] IN {"Video to Home", "Video to Clinic"}), SUM(gold_va_telehealth_visit_kpis[scheduled]))
+  format: 0.0%
+visual:
+  category_table: gold_va_telehealth_visit_kpis
+  category_column: modality
+  value_measure: Scheduled Visits
+  table_columns:
+  - facility_name
+  - state
+  - visit_month
+  - modality
+  - specialty
+  - patient_area
+  - scheduled
+  - no_show_rate
+  - avg_satisfaction
+dax_smoke: EVALUATE ROW("Scheduled Visits", [Scheduled Visits], "Completed Visits", [Completed Visits], "No-Show Rate", [No-Show Rate], "Avg Satisfaction", [Avg Satisfaction], "Video Share", [Video Share])
+agent:
+  instructions: 'You answer questions about synthetic VA-style telehealth using the gold lakehouse tables: gold_va_telehealth_visit_kpis (facility x month x modality x specialty x patient_area with scheduled, completed, no_shows, survey_responses, satisfaction_total, no_show_rate as a 0-1 fraction, avg_satisfaction on a 1-5 scale and avg_visit_minutes) and gold_va_telehealth_modality_trend (month x modality x patient_area). Modality is Video to Home, Video to Clinic or Phone; patient_area is Rural or Urban. Facilities are fictional and there are no patient identifiers. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never fabricate data.'
+  fewshots:
+  - question: What is the no-show rate by modality?
+    query: SELECT modality, SUM(scheduled) AS scheduled, SUM(no_shows) * 1.0 / SUM(scheduled) AS no_show_rate FROM gold_va_telehealth_modality_trend GROUP BY modality ORDER BY no_show_rate DESC
+  - question: Do rural and urban patients rate video visits differently?
+    query: SELECT patient_area, SUM(satisfaction_total) / SUM(survey_responses) AS avg_satisfaction FROM gold_va_telehealth_modality_trend WHERE modality LIKE 'Video%' GROUP BY patient_area
+  - question: Which specialties have the most telehealth visits?
+    query: SELECT specialty, SUM(scheduled) AS scheduled, SUM(no_shows) * 1.0 / SUM(scheduled) AS no_show_rate FROM gold_va_telehealth_visit_kpis GROUP BY specialty ORDER BY scheduled DESC
+  - question: How has the monthly visit volume by modality changed?
+    query: SELECT visit_month, modality, SUM(scheduled) AS scheduled FROM gold_va_telehealth_modality_trend GROUP BY visit_month, modality ORDER BY visit_month, modality

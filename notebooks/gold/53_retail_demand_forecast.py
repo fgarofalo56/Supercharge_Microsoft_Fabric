@@ -300,7 +300,7 @@ display(
 # COMMAND ----------
 
 # Checkpoint
-checkpoint_path = "abfss://retail@onelake.dfs.fabric.microsoft.com/checkpoints/gold"
+checkpoint_path = "Files/checkpoints/gold"
 mssparkutils.fs.put(
     f"{checkpoint_path}/last_run.txt",
     f"demand={demand_count}|customer360={cust_count}",

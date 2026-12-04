@@ -779,7 +779,8 @@ State and tribal gaming commission examiners receive:
 - Audit log lives in a dedicated workspace with Workspace Identity scoped to the DOJ tenant's Entra
 - Reader group gated by DOJ background-check attestation
 - Retention extended to 10 years for case-related records
-- Replication to a Confidential Ledger instance in a **GovCloud** subscription
+- Replication to a Confidential Ledger instance in a **GovCloud** subscription (Fabric in GCC High deployments)
+- Commercial Fabric for GCC variant: use a commercial Azure subscription for the ledger and storage; Purview for GCC captures activity from both the GCC and Commercial environments. See [Fabric in US Government clouds](../../features/fabric-us-government.md)
 - See [DOJ federal domain doc](../../use-cases/federal-justice-analytics.md) for case-handling specifics
 
 ### Tribal Health — HIPAA 6 Years
@@ -798,7 +799,7 @@ State and tribal gaming commission examiners receive:
 ### USDA / NOAA / EPA / DOI — FedRAMP AU-9 / AU-11
 
 - Retention 3 years minimum; longer per system-categorization (FIPS 199 Moderate / High)
-- WORM via Azure Government Storage with immutability lock
+- WORM via Azure Government Storage with immutability lock (Fabric in GCC High); for Commercial Fabric for GCC, use commercial Azure Blob storage with an immutability policy
 - Cross-region replication for AU-9(2) requirement (separate physical system)
 
 ### DOT/FAA — Aviation Safety Records

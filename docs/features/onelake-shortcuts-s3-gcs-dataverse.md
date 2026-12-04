@@ -17,12 +17,15 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-04-27` | **Version:** 1.0.0
+**Last Updated:** `2026-12-02` | **Version:** 1.0.0
 
 ---
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+!!! note "Limited in GCC High"
+    In GCC High, shortcuts are limited to **Azure Blob Storage and ADLS Gen2**. External connectivity such as Amazon S3, Google Cloud Storage and Dataverse is **not supported** there; it is available in Commercial Fabric (including Commercial Fabric for GCC). See [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high) (as of December 2026) and [Microsoft Fabric for US Government](fabric-us-government.md).
 
 ## Overview
 

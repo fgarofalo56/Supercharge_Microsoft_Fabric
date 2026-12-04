@@ -75,6 +75,8 @@ from pyspark.sql.functions import (
     lit,
     to_date,
     to_timestamp,
+    trim,
+    upper,
     when,
 )
 from pyspark.sql.functions import count as _count
@@ -174,6 +176,65 @@ except Exception as e:
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Map Generator Columns Onto the Declared Contract
+# MAGIC
+# MAGIC `ComplianceGenerator` names a few fields differently from the schema declared above. Derive the
+# MAGIC declared columns so Silver validation and Gold reporting see real values:
+# MAGIC
+# MAGIC | Declared column | Derived from |
+# MAGIC |-----------------|--------------|
+# MAGIC | `filing_status` | `status`: Filed/Amended -> `SUBMITTED`, Pending Review/Draft -> `PENDING`, Rejected -> `REJECTED` |
+# MAGIC | `suspicious_activity_type` | `sar_category` (SAR rows) |
+# MAGIC | `narrative` | `sar_narrative` (SAR rows) |
+# MAGIC | `transaction_type` | **Synthetic**: CTR -> `CASH_IN`/`CASH_OUT` (larger of `cash_in_amount`/`cash_out_amount`), W2G -> `JACKPOT`, SAR -> `SUSPICIOUS_ACTIVITY` |
+# MAGIC
+# MAGIC If a SAR row has no category or narrative, a deterministic placeholder is derived from the amount
+# MAGIC pattern (`$8,000`-`$9,999.99` = structuring). Those placeholders are **synthetic demo values**, not
+# MAGIC source data.
+
+# COMMAND ----------
+
+_status = upper(trim(col("status"))) if "status" in df_raw.columns else lit(None)
+_amount = col("amount")
+_is_sar = col("filing_type") == "SAR"
+
+if "filing_status" not in df_raw.columns:
+    df_raw = df_raw.withColumn(
+        "filing_status",
+        when(_status.isin("FILED", "AMENDED", "SUBMITTED", "ACCEPTED"), "SUBMITTED")
+        .when(_status.isin("PENDING REVIEW", "PENDING", "DRAFT"), "PENDING")
+        .when(_status == "REJECTED", "REJECTED"))
+
+_sar_type = col("sar_category") if "sar_category" in df_raw.columns else lit(None)
+_sar_text = col("sar_narrative") if "sar_narrative" in df_raw.columns else lit(None)
+_structuring = (_amount >= 8000) & (_amount < 10000)
+if "suspicious_activity_type" not in df_raw.columns:
+    df_raw = df_raw.withColumn(
+        "suspicious_activity_type",
+        when(_is_sar, coalesce(_sar_type, when(_structuring, "Structuring").otherwise("Unusual Transaction Pattern"))))
+if "narrative" not in df_raw.columns:
+    df_raw = df_raw.withColumn(
+        "narrative",
+        when(_is_sar, coalesce(
+            _sar_text,
+            when(_structuring, lit("Synthetic: multiple cash transactions just below the reporting threshold."))
+            .otherwise(lit("Synthetic: unusual transaction pattern flagged for review.")))))
+
+if "transaction_type" not in df_raw.columns:
+    _cash_in = col("cash_in_amount") if "cash_in_amount" in df_raw.columns else lit(None)
+    _cash_out = col("cash_out_amount") if "cash_out_amount" in df_raw.columns else lit(None)
+    df_raw = df_raw.withColumn(
+        "transaction_type",
+        when(col("filing_type") == "CTR",
+             when(coalesce(_cash_in, lit(0)) >= coalesce(_cash_out, lit(0)), "CASH_IN").otherwise("CASH_OUT"))
+        .when(col("filing_type") == "W2G", "JACKPOT")
+        .when(_is_sar, "SUSPICIOUS_ACTIVITY"))
+
+print("Derived filing_status / suspicious_activity_type / narrative / transaction_type from generator columns")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Schema Enforcement
 # MAGIC
 # MAGIC Apply the explicit StructType schema to enforce data types and catch mismatches.
@@ -201,6 +262,11 @@ df_enforced = df_raw
 for missing in missing_cols:
     field = [f for f in compliance_schema.fields if f.name == missing][0]
     df_enforced = df_enforced.withColumn(missing, lit(None).cast(field.dataType))
+
+# Read-then-cast: cast every declared column present in the source to its declared type
+for field in compliance_schema.fields:
+    if field.name in df_enforced.columns:
+        df_enforced = df_enforced.withColumn(field.name, col(field.name).cast(field.dataType))
 
 print("Schema enforcement applied successfully.")
 
@@ -350,8 +416,8 @@ print("  - _bronze_schema_version")
 # Write to Bronze Delta table with date partitioning
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .partitionBy("filing_date") \
     .saveAsTable(TARGET_TABLE)
 

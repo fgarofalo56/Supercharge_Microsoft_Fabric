@@ -6,13 +6,13 @@
 # MAGIC
 # MAGIC ## Data Source
 # MAGIC - **Type:** Parquet files (from IoT Hub via Eventstream landing)
-# MAGIC - **Location:** Files/landing/manufacturing_sensors/
+# MAGIC - **Location:** Files/output/bronze_manufacturing_sensors.parquet (+ bronze_manufacturing_work_orders.parquet)
 # MAGIC - **Volume:** ~86M readings/day (200 machines, 5 sensors each)
 # MAGIC
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_manufacturing_sensors
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** Overwrite (full refresh per run so demo reruns are idempotent)
 # MAGIC - **Compliance:** IEC 62443 (no PII -- OT telemetry only)
 
 # MAGIC ## Related Docs
@@ -80,13 +80,34 @@ sensor_schema = StructType([
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Conform Helper
+# MAGIC
+# MAGIC The generators write parquet via pandas (int64, double, ISO-string dates), and Spark refuses to
+# MAGIC narrow those with a read schema. So we read the file's own schema, then select and cast to the
+# MAGIC declared StructType (the contract). Missing declared columns become typed nulls with a warning.
+
+# COMMAND ----------
+
+def conform(df, schema):
+    """Select and cast columns of df to the declared schema, in order."""
+    missing = [f.name for f in schema.fields if f.name not in df.columns]
+    if missing:
+        print(f"WARNING: declared columns absent from source, filled with NULL: {missing}")
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Source Data
 
 # COMMAND ----------
 
-df_raw = spark.read \
-    .schema(sensor_schema) \
-    .parquet(SOURCE_PATH)
+df_raw = conform(spark.read.parquet(SOURCE_PATH), sensor_schema)
 
 record_count = df_raw.count()
 print(f"Source Statistics:")
@@ -137,12 +158,49 @@ print("Added Bronze metadata columns")
 
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLE)
 
 print(f"Successfully wrote {spark.table(TARGET_TABLE).count():,} records to {TARGET_TABLE}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Ingest Maintenance Work Orders
+# MAGIC
+# MAGIC Silver reads `bronze_manufacturing_work_orders` to compute days since last maintenance.
+
+# COMMAND ----------
+
+WORK_ORDERS_PATH = "Files/output/bronze_manufacturing_work_orders.parquet"
+WORK_ORDERS_TABLE = "lh_bronze.bronze_manufacturing_work_orders"
+
+work_order_schema = StructType([
+    StructField("wo_id", StringType(), False),
+    StructField("machine_id", StringType(), False),
+    StructField("machine_type", StringType(), True),
+    StructField("wo_type", StringType(), True),
+    StructField("scheduled_dt", StringType(), True),
+    StructField("completed_dt", StringType(), True),
+    StructField("parts_cost", DoubleType(), True),
+    StructField("labor_hrs", DoubleType(), True),
+])
+
+df_work_orders = (
+    conform(spark.read.parquet(WORK_ORDERS_PATH), work_order_schema)
+    .withColumn("_bronze_ingested_at", current_timestamp())
+    .withColumn("_bronze_batch_id", lit(BATCH_ID))
+)
+
+df_work_orders.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(WORK_ORDERS_TABLE)
+
+print(f"Wrote {spark.table(WORK_ORDERS_TABLE).count():,} work orders to {WORK_ORDERS_TABLE}")
 
 # COMMAND ----------
 

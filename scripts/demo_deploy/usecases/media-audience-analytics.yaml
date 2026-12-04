@@ -1,0 +1,63 @@
+id: media-audience-analytics
+title: Media Audience Analytics
+description: Streaming content performance, viewer engagement segments and user-content affinity for recommendations.
+generators:
+  - {key: media, records: 50000}
+uploads:
+  - {source: bronze_media_events.parquet, target: Files/output/bronze_media_events.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/58_media_events.py
+  silver:
+    - notebooks/silver/58_media_sessions.py
+  gold:
+    - notebooks/gold/58_media_recommendations.py
+gold_tables:
+  - gold_content_performance
+  - gold_user_segments
+  - gold_content_affinity
+measures:
+  - {name: Total Watch Hours, table: gold_content_performance, expression: "SUM(gold_content_performance[total_watch_hours])", format: "#,0.0"}
+  - {name: Total Sessions, table: gold_content_performance, expression: "SUM(gold_content_performance[total_sessions])", format: "#,0"}
+  - {name: Avg Completion, table: gold_content_performance, expression: "AVERAGE(gold_content_performance[avg_completion_pct])", format: "0.0%"}
+  - {name: Active Users, table: gold_user_segments, expression: "DISTINCTCOUNT(gold_user_segments[user_id])", format: "#,0"}
+relationships:
+  - {from_table: gold_content_affinity, from_column: content_id, to_table: gold_content_performance, to_column: content_id}
+  - {from_table: gold_content_affinity, from_column: user_id, to_table: gold_user_segments, to_column: user_id}
+visual:
+  category_table: gold_user_segments
+  category_column: segment
+  value_measure: Active Users
+  table_columns: [content_id, unique_viewers, total_sessions, total_watch_hours, avg_completion_pct, trending_score]
+dax_smoke: >-
+  EVALUATE ROW("Total Watch Hours", [Total Watch Hours], "Active Users", [Active Users])
+agent:
+  instructions: >-
+    You answer questions about a streaming media service using the gold lakehouse
+    tables: gold_content_performance (one row per content_id with unique_viewers,
+    total_sessions, total_watch_hours, avg_completion_pct from 0 to 1,
+    avg_quality_score, first_viewed, last_viewed and trending_score),
+    gold_user_segments (one row per adult user with watch_hours_30d, sessions_30d,
+    content_diversity, avg_completion, days_since_last, plan_tier free, basic or
+    premium, segment power, casual, at_risk or dormant, and churn_probability) and
+    gold_content_affinity (user_id and content_id pairs with total_watch_sec,
+    avg_completion, session_count and affinity_score for recommendations). Child
+    profiles are excluded from user segments and affinity for COPPA. Prefer
+    aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: Which content is trending right now?
+      query: >-
+        SELECT TOP 10 content_id, unique_viewers, total_watch_hours, trending_score
+        FROM gold_content_performance ORDER BY trending_score DESC
+    - question: How many users are in each engagement segment?
+      query: >-
+        SELECT segment, COUNT(*) AS users, AVG(churn_probability) AS avg_churn_prob
+        FROM gold_user_segments GROUP BY segment ORDER BY users DESC
+    - question: What is the average watch time by plan tier?
+      query: >-
+        SELECT plan_tier, AVG(watch_hours_30d) AS avg_watch_hours, COUNT(*) AS users
+        FROM gold_user_segments GROUP BY plan_tier ORDER BY avg_watch_hours DESC
+    - question: What are the strongest content affinities for each user?
+      query: >-
+        SELECT TOP 20 user_id, content_id, affinity_score
+        FROM gold_content_affinity ORDER BY affinity_score DESC

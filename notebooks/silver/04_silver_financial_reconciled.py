@@ -58,6 +58,7 @@ from pyspark.sql.functions import (
     filter,
     lit,
     sum,
+    to_date,
     unix_timestamp,
     when,
     window,
@@ -66,8 +67,8 @@ from pyspark.sql.window import Window
 
 # Parameters
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
-source_table = "lh_bronze.dbo.bronze_financial_txn"
-target_table = "lh_silver.dbo.silver_financial_reconciled"
+source_table = "lh_bronze.bronze_financial_txn"
+target_table = "lh_silver.silver_financial_reconciled"
 
 # Compliance thresholds
 CTR_THRESHOLD = 10000
@@ -99,10 +100,16 @@ print(f"Bronze records: {df_bronze.count():,}")
 
 # Validate transaction data
 df_validated = df_bronze \
+    .withColumn("transaction_date", to_date(col("transaction_timestamp"))) \
     .withColumn("is_valid_amount",
         col("amount").isNotNull() & (col("amount") > 0)) \
     .withColumn("is_valid_txn_type",
-        col("transaction_type").isin("BUY_IN", "CASH_OUT", "MARKER", "CHIP_EXCHANGE", "CHECK_CASH")) \
+        col("transaction_type").isin(
+            "BUY_IN", "CASH_OUT", "MARKER", "CHIP_EXCHANGE", "CHECK_CASH",
+            "CASH_IN", "CHIP_PURCHASE", "CHIP_REDEMPTION", "CHECK_CASHING",
+            "MARKER_ISSUE", "MARKER_PAYMENT", "FRONT_MONEY_DEPOSIT",
+            "FRONT_MONEY_WITHDRAWAL", "SAFEKEEPING_WITHDRAWAL",
+            "WIRE_TRANSFER_IN", "WIRE_TRANSFER_OUT", "JACKPOT_PAYOUT")) \
     .withColumn("is_valid_timestamp",
         col("transaction_timestamp").isNotNull()) \
     .withColumn("is_valid_player",
@@ -187,9 +194,9 @@ df_enriched = df_with_structuring \
     .withColumn("player_daily_total",
         sum("amount").over(player_daily_window)) \
     .withColumn("player_daily_buy_ins",
-        sum(when(col("transaction_type") == "BUY_IN", col("amount")).otherwise(0)).over(player_daily_window)) \
+        sum(when(col("transaction_type").isin("BUY_IN", "CASH_IN", "CHIP_PURCHASE"), col("amount")).otherwise(0)).over(player_daily_window)) \
     .withColumn("player_daily_cash_outs",
-        sum(when(col("transaction_type") == "CASH_OUT", col("amount")).otherwise(0)).over(player_daily_window)) \
+        sum(when(col("transaction_type").isin("CASH_OUT", "CHIP_REDEMPTION"), col("amount")).otherwise(0)).over(player_daily_window)) \
     .withColumn("player_daily_net",
         col("player_daily_cash_outs") - col("player_daily_buy_ins"))
 
@@ -232,23 +239,12 @@ df_silver = df_reconciled \
 # COMMAND ----------
 
 try:
-    # Delta MERGE upsert — deduplicate on transaction_id
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_silver.alias("source"),
-            "target.transaction_id = source.transaction_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        # First run — create the table
-        df_silver.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("transaction_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_silver.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("transaction_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     record_count = spark.table(target_table).count()
     print(f"Merged {spark.table(target_table).count():,} source records into {target_table} (total: {record_count:,})")

@@ -1,0 +1,65 @@
+id: environmental-compliance-analytics
+title: Environmental Compliance Analytics
+description: EPA air quality, toxic release facility risk and drinking water compliance with a state environmental health scorecard.
+generators:
+  - {key: epa, records: 10000}
+uploads:
+  - {source: bronze_epa_air_quality.parquet, target: Files/output/bronze_epa_air_quality.parquet}
+  - {source: bronze_epa_toxic_releases.parquet, target: Files/output/bronze_epa_toxic_releases.parquet}
+  - {source: bronze_epa_water_quality.parquet, target: Files/output/bronze_epa_water_quality.parquet}
+  - {source: bronze_epa_water_systems.parquet, target: Files/output/bronze_epa_water_systems.parquet}
+  - {source: bronze_epa_water_violations.parquet, target: Files/output/bronze_epa_water_violations.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/15_bronze_epa.py
+  silver:
+    - notebooks/silver/15_silver_epa.py
+  gold:
+    - notebooks/gold/15_gold_epa_analytics.py
+gold_tables:
+  - gold_epa_air_quality_index
+  - gold_epa_facility_risk
+  - gold_epa_water_compliance
+  - gold_epa_environmental_scorecard
+measures:
+  - {name: Avg Daily AQI, table: gold_epa_air_quality_index, expression: "AVERAGE(gold_epa_air_quality_index[daily_aqi])", format: "0.0"}
+  - {name: AQI Exceedance Days, table: gold_epa_air_quality_index, expression: "SUM(gold_epa_air_quality_index[exceedance_day])", format: "#,0"}
+  - {name: Total Toxic Releases Lbs, table: gold_epa_facility_risk, expression: "SUM(gold_epa_facility_risk[total_releases_lbs])", format: "#,0"}
+  - {name: Water Violations, table: gold_epa_water_compliance, expression: "SUM(gold_epa_water_compliance[violation_count])", format: "#,0"}
+visual:
+  category_table: gold_epa_facility_risk
+  category_column: risk_tier
+  value_measure: Total Toxic Releases Lbs
+  table_columns: [state, facility_name, risk_tier]
+dax_smoke: >-
+  EVALUATE ROW("Avg Daily AQI", [Avg Daily AQI], "Total Toxic Releases Lbs", [Total Toxic Releases Lbs], "Water Violations", [Water Violations])
+agent:
+  instructions: >-
+    You answer questions about EPA environmental compliance data using the gold lakehouse
+    tables: gold_epa_air_quality_index (daily county-level AQI: daily_aqi, peak_aqi,
+    dominant_pollutant, aqi_category, exceedance_day, rolling_30day_avg_aqi),
+    gold_epa_facility_risk (Toxics Release Inventory facilities: total_releases_lbs,
+    chemical_count, air_pct, water_pct, land_pct, carcinogen_releases_lbs, risk_tier),
+    gold_epa_water_compliance (public water systems: violation_count, critical_violations,
+    violation_rate, compliance_score, compliance_tier, population_served) and
+    gold_epa_environmental_scorecard (state and year environmental_health_index,
+    health_tier, avg_aqi, total_toxic_releases, water_violation_rate). States are two-letter
+    USPS codes. Data is synthetic. Prefer aggregates, state the period used, and never
+    fabricate data.
+  fewshots:
+    - question: Which states have the worst average air quality?
+      query: >-
+        SELECT TOP 5 state, AVG(daily_aqi) AS avg_aqi, SUM(exceedance_day) AS exceedance_days
+        FROM gold_epa_air_quality_index GROUP BY state ORDER BY avg_aqi DESC
+    - question: Which facilities have the largest toxic releases?
+      query: >-
+        SELECT TOP 10 facility_name, state, total_releases_lbs, risk_tier
+        FROM gold_epa_facility_risk ORDER BY total_releases_lbs DESC
+    - question: Which water systems have the lowest compliance score?
+      query: >-
+        SELECT TOP 10 pws_name, state, violation_count, compliance_score, compliance_tier
+        FROM gold_epa_water_compliance ORDER BY compliance_score ASC
+    - question: Which states rank healthiest on the environmental scorecard?
+      query: >-
+        SELECT TOP 5 state, report_year, environmental_health_index, health_tier
+        FROM gold_epa_environmental_scorecard ORDER BY environmental_health_index DESC
