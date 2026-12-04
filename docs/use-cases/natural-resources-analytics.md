@@ -30,6 +30,12 @@ Microsoft Fabric provides a unified lakehouse platform that consolidates DOI's h
 - **Species habitat risk assessment** correlating endangered species occurrence data with land use changes, climate indicators, and contamination records
 - **National park visitation analytics** modeling visitor demand, resource strain, and capacity planning across the NPS system
 
+### Why Unify the Bureaus
+
+The DOI's fragmentation is not an accident of poor design — it reflects how the bureaus were created, each with its own mission, its own authorizing legislation, and its own data systems built to serve that mission. USGS measures the earth, FWS protects species, NPS runs the parks, BLM manages the land. But the resources they steward do not respect those boundaries. A watershed crosses BLM land, feeds a stream that NWIS monitors, sustains a species FWS lists, and runs through a park NPS manages — and a question about that watershed's health spans all four. The fragmentation the summary describes makes those cross-boundary questions nearly unanswerable: each bureau's data is locked in its own schema and its own access mechanism, so an integrated analysis is a multi-agency data request measured in months.
+
+Fabric collapses that fragmentation by putting every bureau's data into one lakehouse behind conformed geography and time dimensions. The seismic clusters, the streamflow trends, the species-habitat risk, and the park-demand forecasts all read the same validated Silver data, so a question that spans bureaus is a join rather than a data request. The sections that follow walk through how that unification is built — the sources and their cadences, the medallion layers, the analytical methods, and the operating model that keeps it current.
+
 ---
 
 ## Data Sources
@@ -63,6 +69,12 @@ Microsoft Fabric provides a unified lakehouse platform that consolidates DOI's h
 ### Background
 
 The USGS Earthquake Hazards Program monitors seismic activity globally through the Advanced National Seismic System (ANSS), publishing earthquake data in near-real-time through the FDSN Web Services API. The earthquake catalog includes magnitude, depth, location, and associated metadata for events dating back decades. Analytical patterns of interest include spatial clustering (identifying seismic swarms), temporal sequences (foreshock-mainshock-aftershock), magnitude-frequency distributions (Gutenberg-Richter law), and induced seismicity correlation with wastewater injection wells.
+
+### Why Cluster Detection Is the Core Technique
+
+A single earthquake is a fact; a cluster of earthquakes is a signal. The analytical value of the seismic catalog is not in any individual event but in the patterns that only emerge when events are grouped in space and time. A swarm — a burst of small earthquakes in a tight area over days — is a different phenomenon than a mainshock-aftershock sequence, and both are different from background seismicity, and telling them apart matters because they have different implications. A mainshock-aftershock sequence is a fault releasing stress; a swarm in an area with wastewater injection wells is a candidate for induced seismicity, which is a regulatory and public-policy question, not just a geophysical one.
+
+The grid-based clustering is a deliberate simplification. A full spatiotemporal density cluster (DBSCAN over space and time) is more precise but far more expensive at catalog scale, and the 0.5-degree grid is a pragmatic approximation that groups events coarsely enough to be fast and finely enough to separate distinct seismic zones. The M2.5 floor filters out the noise — the catalog contains vast numbers of tiny events that are detected but not felt, and including them would swamp the clusters that matter. The classification into sequence types is what turns a list of earthquakes into an answer to the question a hazard analyst actually asks: is this normal background activity, a fault releasing stress, or something that might be human-induced?
 
 ```python
 # Databricks notebook source
@@ -151,6 +163,12 @@ print(f"Potential induced seismicity clusters: {induced}")
 
 The USGS National Water Information System (NWIS) is the nation's principal repository for water data, serving real-time and historical measurements from approximately 1.5 million monitoring sites. Instantaneous values for streamflow (discharge), gage height, water temperature, specific conductance, and dissolved oxygen are published at 15-minute intervals. This data underpins flood forecasting, drought monitoring, water rights adjudication, and ecological flow management. Long-term trend analysis reveals the impacts of climate change, urbanization, and water use on the nation's freshwater resources.
 
+### Why Mann-Kendall and Sen's Slope
+
+The trend analysis uses Mann-Kendall trend detection with Sen's slope estimation, and the choice is deliberate: streamflow data violates the assumptions that simpler methods rely on. A linear regression on annual flow would be sensitive to outliers — a single catastrophic flood year would drag the slope — and would assume the data is normally distributed, which hydrological data rarely is. Mann-Kendall is a non-parametric test: it asks only whether later values tend to exceed earlier values, making no assumption about the distribution, and it is robust to the outliers and missing values that real water data is full of. Sen's slope pairs with it as the magnitude estimate — the median of all pairwise slopes — so the trend's size is as resistant to a flood-year outlier as its significance is.
+
+The pairing answers the two questions a water manager actually asks, separately. Mann-Kendall answers "is there a trend?" — a yes/no significance judgment. Sen's slope answers "how big is it?" — a magnitude in units a manager can act on. Keeping them separate matters because a statistically significant trend can be trivially small, and a large trend can fail significance on a short record; conflating them into one number would hide that distinction. The drought and flood flags layer on top of the trend, comparing current conditions against the historical baseline the trend describes — so the Gold table tells a manager both where the water is going and where it is right now relative to that trajectory.
+
 ```python
 # Databricks notebook source
 # MAGIC %md
@@ -236,6 +254,12 @@ print(f"Site-years in severe drought: {drought}")
 
 The U.S. Fish and Wildlife Service (FWS) administers the Endangered Species Act (ESA), maintaining the official list of threatened and endangered species through the Environmental Conservation Online System (ECOS). As of 2024, over 1,680 U.S. species are listed under the ESA, with designated critical habitats spanning millions of acres of federal, state, and private lands. Species status assessments require integration of occurrence data, habitat condition, threat factors (land use change, climate shifts, contamination), and recovery plan progress. The ECOS web services API provides programmatic access to species listings, critical habitat boundaries, and recovery plan information.
 
+### Why the Risk Score Is a Composite
+
+A species' habitat risk is not any single measurable quantity — it is the confluence of several pressures that each alone would be an incomplete picture. Land-cover change tells you the habitat is shrinking; water availability tells you whether what remains can sustain the species; contamination tells you whether it is becoming toxic; the species' listing status tells you how much margin for error remains. The composite score exists because no one of these is decisive, and a species facing moderate pressure on all four fronts can be at greater risk than one facing severe pressure on one. The join is the analytical act: the species listing (FWS), the critical habitat boundary (FWS), the land-cover change (USGS), and the water context (NWIS) live in different bureaus' systems, and the risk score is what becomes possible when they share conformed geography keys.
+
+The weighting is judgment, and the doc is explicit about that for a reason. A composite score is only as defensible as the choices that went into it, and a habitat manager using the score to prioritize recovery efforts deserves to know that the weights reflect a particular view of which pressures matter most. The score's value is in triage — directing finite recovery resources toward the species where the data suggests the greatest confluence of pressure — not in ranking species with false precision. The CRITICAL/HIGH/MODERATE tiers are the actionable output; the underlying numeric score is a means to that end, not an end in itself.
+
 ```python
 # Databricks notebook source
 # MAGIC %md
@@ -315,6 +339,114 @@ df_scored.write.format("delta").mode("overwrite").option(
 critical = df_scored.filter(F.col("recovery_priority") == "CRITICAL").count()
 print(f"Species with CRITICAL habitat risk: {critical}")
 ```
+
+---
+
+## End-to-End Architecture
+
+The natural-resources pipeline follows the same medallion discipline as the other federal domains, but its analytical core is the stewardship of public lands and resources: seismic hazard, water availability, species habitat, and park demand. The domain spans five distinct DOI bureaus (USGS, FWS, NPS, BLM, and the NWIS water network), and the analytical value is in joining them — a species' habitat risk depends on land cover, water, and seismic context that no single bureau holds.
+
+### Source Systems
+
+Five federal publishers feed the pipeline:
+
+| Source | Bureau | Content | Scale |
+|--------|--------|---------|-------|
+| Earthquake catalog | USGS FDSN | Seismic events | Continuous |
+| Streamflow / groundwater | USGS NWIS | Water measurements | Continuous |
+| Species listings / habitat | FWS ECOS | ESA species and critical habitat | Ongoing |
+| Park visitation | NPS IRMA | Monthly park counts | Monthly |
+| Land cover | USGS GAP/NLCD | Land classification | Periodic |
+
+Each source lands raw in OneLake under `Files/landing/doi/<source>/` exactly as received — append-only, no transformation — and the Bronze notebooks apply schema enforcement and metadata columns (`batch_id`, ingestion timestamp). The continuous feeds (earthquakes, streamflow) arrive through the API on a polling cadence; the periodic ones (land cover, visitation) arrive as batch extracts.
+
+### Medallion Layers
+
+- **Bronze** — raw API responses and extracts, one table per source, append-only. This is the durable record of what each bureau published.
+- **Silver** — validated, deduplicated, and standardized. Earthquakes are deduplicated on event ID; streamflow is quality-controlled and aggregated to daily; species are standardized to a common taxonomy; habitat is georeferenced.
+- **Gold** — the analytical products: seismic clusters, streamflow trends with drought/flood flags, composite species-habitat risk scores, and park-demand forecasts. These are the tables the dashboards and the cross-domain joins consume.
+
+### Why the Join Across Bureaus Is the Point
+
+The domain's signature questions are cross-bureau. Is a species' habitat at risk? That depends on its designated critical habitat (FWS), the land cover changing under it (USGS), and the water availability sustaining it (NWIS). Is a park over capacity? That depends on visitation (NPS) and the surrounding land use (BLM/USGS). On separate systems each of these is a cross-agency data request; on one lakehouse with conformed geography and time dimensions, each is a join. The conformed-dimension discipline is what turns five bureau feeds into one stewardship platform.
+
+---
+
+## Data Flow & Table Schemas
+
+### Continuous Path (Earthquakes, Streamflow)
+
+The USGS feeds arrive on a polling cadence and land in Bronze as raw event and measurement records. A Bronze earthquake row carries `event_id`, `magnitude`, `depth_km`, `latitude`, `longitude`, `event_time`, and the standard metadata. A Bronze streamflow row carries `site_no`, `parameter_cd`, `value`, `qualifiers`, `measurement_time`, and metadata. Because the APIs can re-publish the same event on a polling overlap, the Silver layer deduplicates on the natural key (`event_id` for earthquakes, `site_no` + `parameter_cd` + `measurement_time` for streamflow) before accepting a record.
+
+### Batch Path (Species, Habitat, Visitation, Land Cover)
+
+The FWS, NPS, and land-cover feeds arrive as periodic extracts. Because species listings and habitat designations change slowly, Silver treats them as reference data with effective dating — a species' listing status is tracked over time so a habitat-risk score reflects the designation in force at the time. Land cover is the slowest-moving of all, and the Silver `land_cover_change` table computes the change between successive classifications rather than storing each as an isolated snapshot.
+
+### Gold Products
+
+The Gold layer is where the domain's analytical value concentrates. `gold_doi_seismic_clusters` groups earthquakes into spatiotemporal clusters and classifies them (mainshock/aftershock sequences versus background seismicity). `gold_doi_streamflow_trends` computes long-term flow trends and flags drought and flood conditions against historical baselines. `gold_doi_species_habitat_risk` joins species listings, critical habitat, land-cover change, and water availability into a composite risk score per species. `gold_doi_park_demand_forecast` projects visitation against park capacity.
+
+---
+
+## Operations & Monitoring
+
+### Refresh Cadence
+
+| Layer | Schedule | Mechanism |
+|-------|----------|-----------|
+| Bronze (continuous) | Hourly poll | API ingestion notebook |
+| Bronze (batch) | Monthly/quarterly | Extract ingestion notebook |
+| Silver | After Bronze | Pipeline-triggered notebook |
+| Gold | Daily | Pipeline-triggered notebook |
+| Semantic model | Automatic | Direct Lake |
+
+### Data Quality Gates
+
+The Silver notebooks enforce the checks that keep the stewardship analytics trustworthy:
+
+- **Uniqueness** — earthquake `event_id` and streamflow natural keys must be unique after dedup.
+- **Spatial validity** — latitude/longitude must fall within plausible bounds; habitat geometry must be valid.
+- **Measurement sanity** — magnitude and streamflow values must be within physical ranges; qualifiers must be recognized codes.
+- **Temporal sanity** — event and measurement times must not be in the future.
+
+### Alerting
+
+- **Significant seismic event** — a cluster exceeding a magnitude threshold triggers a notification to the hazard-monitoring team.
+- **Drought/flood flag** — a streamflow trend crossing a drought or flood threshold alerts the water-resources team.
+- **Habitat risk change** — a species' composite risk score crossing a threshold flags it for review.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely Cause | Resolution |
+|---------|--------------|------------|
+| Earthquake counts double | Polling overlap re-published events | Verify Silver dedup on `event_id` is running |
+| Streamflow gaps | A NWIS site went offline | Check the site inventory; flag the gap rather than interpolating silently |
+| Species risk scores all zero | The habitat join failed on geometry | Verify the habitat boundaries are valid and the spatial join predicate is correct |
+| Land-cover change is zero everywhere | Successive classifications used the same vintage | Confirm the change calculation compares two different classification years |
+| Park forecast flat | The visitation history is too short to fit | Extend the history or fall back to a seasonal-naive forecast |
+
+---
+
+## Governance & Responsible Use
+
+### Data Boundary
+
+The DOI data is public — earthquake catalogs, streamflow, species listings, and visitation are all published federal data — so the governance concern is not privacy but accuracy and attribution. The pipeline preserves the source qualifiers (a provisional streamflow reading is marked as such) so a downstream analysis does not treat a provisional value as final. Lineage from a Gold risk score back to the specific bureau records that produced it is automatic, which matters when a stewardship decision is challenged.
+
+### Responsible Use
+
+The species-habitat risk score is a composite model, and like all composites it embeds weighting choices that are judgment, not fact. A high risk score is a prioritization signal for review, not a determination that a species is endangered — that is a regulatory designation made under the ESA, not by a model. The score's value is in directing expert attention to the species and habitats where the data suggests the greatest pressure, and its limitations should travel with it.
+
+---
+
+## Limitations & Data Caveats
+
+- **Public data lags.** The federal feeds are published on their own cadences, so the most recent period is always a partial view.
+- **Provisional measurements.** NWIS streamflow is published provisionally and revised later; the pipeline preserves the qualifier but a trend computed on provisional data can shift.
+- **Risk scores are composites.** The species-habitat risk score embeds weighting judgments; it is a prioritization screen, not a regulatory finding.
+- **Synthetic vs. real.** On the generator, seismic, water, and species patterns are realistic but invented — fine for demonstrating the architecture, not for real stewardship decisions.
 
 ---
 
@@ -442,6 +574,8 @@ DIVIDE(
 ---
 
 ## Cross-Domain Analysis
+
+The cross-domain joins are where the conformed-dimension discipline pays off across the federal portfolio. Because the DOI, NOAA, and other domains all conform to the same geography and time dimensions, a question that spans them is a join on shared keys rather than a reconciliation exercise. The hypotheses below are illustrative — they are the kind of question the unified platform makes cheap to ask, not established findings, and each carries the correlation-is-not-causation caveat that a confounding regional factor could drive both sides of the join. That conformance is done once, in Silver, and every downstream cross-domain question inherits it — so a new inter-agency question is a query, not a multi-month data-integration project — which is the whole point of unifying the bureaus on one platform in the first place — one landscape, many questions, and no data request ever again standing between them.
 
 ### Hypothesis 1: DOI × NOAA — Climate Impact on Water Resources
 

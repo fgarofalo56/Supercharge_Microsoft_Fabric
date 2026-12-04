@@ -235,7 +235,7 @@ class IoTDeviceSimulator(BaseGenerator):
     def _make_device_id(device_type: str, n: int, cfg: dict[str, Any]) -> str:
         """Produce a human-readable device ID for the given type and index."""
         prefix = cfg["id_prefix"]
-        fmt = cfg["id_format"]
+        fmt = str(cfg["id_format"])
 
         if device_type == "hvac_sensor":
             letter = _HVAC_ZONE_LETTERS[(n - 1) % len(_HVAC_ZONE_LETTERS)]
@@ -264,7 +264,8 @@ class IoTDeviceSimulator(BaseGenerator):
                 f"Unknown device_type '{device_type}'. Choose from: {self.DEVICE_TYPES}"
             )
 
-        device = self.rng.choice(self._fleet[device_type])  # type: ignore[arg-type]
+        fleet = self._fleet[device_type]
+        device = fleet[int(self.rng.choice(len(fleet)))]
         timestamp = self.random_datetime()
         enqueued_offset = int(self.rng.uniform(50, 2000))  # ms
         enqueued_time = timestamp + timedelta(milliseconds=enqueued_offset)

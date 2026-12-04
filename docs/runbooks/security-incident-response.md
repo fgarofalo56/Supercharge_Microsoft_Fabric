@@ -185,6 +185,14 @@ Get-MgUser -UserId "<user-object-id>" | Select-Object AccountEnabled, SignInSess
 
 **Step 14.** Complete the [Post-Incident Review Checklist](#post-incident-review-checklist) and schedule a blameless postmortem within 48 hours.
 
+## Verification
+
+Before closing the incident, confirm the compromised principal can no longer authenticate, affected credentials have been rotated or revoked, unauthorized role assignments are removed, and audit monitoring shows no further suspicious activity. The security incident commander and compliance owner must record their approval and any unresolved exposure.
+
+## Rollback
+
+Do not undo containment while the investigation is active. In particular, never restore a compromised secret or re-enable a principal solely to return a workload to service. After the incident commander approves recovery, restore only the minimum required access using new credentials, verify dependent workloads, and continue enhanced monitoring. If access must remain disabled, keep affected jobs paused and escalate to the service owner.
+
 ---
 
 ## Audit Log Investigation

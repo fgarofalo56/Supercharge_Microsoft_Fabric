@@ -15,11 +15,8 @@
     {
       "expectation_type": "expect_table_row_count_to_be_between",
       "kwargs": {
-        "min_value": 0,
+        "min_value": 1,
         "max_value": null
-      },
-      "meta": {
-        "notes": "Table may have zero records during quiet periods"
       }
     },
     {
@@ -53,59 +50,52 @@
       }
     },
     {
+      "expectation_type": "expect_column_to_exist",
+      "kwargs": {
+        "column": "zone"
+      }
+    },
+    {
+      "expectation_type": "expect_column_to_exist",
+      "kwargs": {
+        "column": "security_level"
+      }
+    },
+    {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "event_id"
-      },
-      "meta": {
-        "notes": "Event ID is required - primary identifier"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "event_type"
-      },
-      "meta": {
-        "notes": "Event type is required for classification"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "event_timestamp"
-      },
-      "meta": {
-        "notes": "Timestamp is required for incident timeline"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "location_id"
-      },
-      "meta": {
-        "notes": "Location is required for incident tracking"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_unique",
       "kwargs": {
         "column": "event_id"
-      },
-      "meta": {
-        "notes": "Event ID must be unique"
       }
     },
     {
       "expectation_type": "expect_column_values_to_match_regex",
       "kwargs": {
         "column": "event_id",
-        "regex": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$",
-        "mostly": 0.95
-      },
-      "meta": {
-        "notes": "Event ID should be UUID format"
+        "regex": "^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$"
       }
     },
     {
@@ -134,19 +124,18 @@
           "ESCORT_REQUEST",
           "SECURITY_PATROL"
         ]
-      },
-      "meta": {
-        "notes": "Valid security event types"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_in_set",
       "kwargs": {
         "column": "severity_level",
-        "value_set": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
-      },
-      "meta": {
-        "notes": "Valid severity levels for incident prioritization"
+        "value_set": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "CRITICAL"
+        ]
       }
     },
     {
@@ -154,128 +143,79 @@
       "kwargs": {
         "column": "location_id",
         "regex": "^LOC-[A-Z0-9]{3,10}$"
-      },
-      "meta": {
-        "notes": "Location ID format: LOC-XXX to LOC-XXXXXXXXXX"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_in_set",
       "kwargs": {
-        "column": "location_type",
+        "column": "zone",
         "value_set": [
-          "GAMING_FLOOR",
-          "CAGE",
-          "COUNT_ROOM",
-          "VAULT",
-          "ENTRANCE",
-          "EXIT",
-          "PARKING",
-          "RESTAURANT",
-          "HOTEL",
-          "BACK_OF_HOUSE",
-          "SURVEILLANCE_ROOM",
-          "SERVER_ROOM",
-          null
+          "Main Floor",
+          "Cage",
+          "Count Room",
+          "Vault",
+          "Surveillance Room",
+          "Server Room",
+          "Executive Offices",
+          "Employee Entrance",
+          "Loading Dock",
+          "Parking Garage",
+          "Hotel Lobby",
+          "Restaurant",
+          "Bar",
+          "Retail"
         ]
-      },
-      "meta": {
-        "notes": "Valid location types"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_in_set",
       "kwargs": {
-        "column": "person_type",
-        "value_set": ["EMPLOYEE", "PATRON", "VENDOR", "CONTRACTOR", "UNKNOWN", null]
-      },
-      "meta": {
-        "notes": "Valid person type classifications"
+        "column": "security_level",
+        "value_set": [
+          "Public",
+          "Employee",
+          "Restricted",
+          "High Security",
+          "Critical"
+        ]
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_in_set",
       "kwargs": {
         "column": "resolution_status",
-        "value_set": ["PENDING", "IN_PROGRESS", "RESOLVED", "ESCALATED", "FALSE_ALARM", null]
-      },
-      "meta": {
-        "notes": "Valid resolution statuses"
-      }
-    },
-    {
-      "expectation_type": "expect_column_values_to_be_dateutil_parseable",
-      "kwargs": {
-        "column": "event_timestamp"
-      },
-      "meta": {
-        "notes": "Event timestamp must be parseable"
-      }
-    },
-    {
-      "expectation_type": "expect_column_values_to_be_dateutil_parseable",
-      "kwargs": {
-        "column": "response_timestamp",
-        "mostly": 0.95
-      },
-      "meta": {
-        "notes": "Response timestamp must be parseable when present"
-      }
-    },
-    {
-      "expectation_type": "expect_column_values_to_be_dateutil_parseable",
-      "kwargs": {
-        "column": "resolution_timestamp",
-        "mostly": 0.95
-      },
-      "meta": {
-        "notes": "Resolution timestamp must be parseable when present"
-      }
-    },
-    {
-      "expectation_type": "expect_column_value_lengths_to_be_between",
-      "kwargs": {
-        "column": "description",
-        "min_value": 0,
-        "max_value": 1000,
-        "mostly": 0.99
-      },
-      "meta": {
-        "notes": "Description should not exceed 1000 characters"
-      }
-    },
-    {
-      "expectation_type": "expect_column_value_lengths_to_be_between",
-      "kwargs": {
-        "column": "resolution_notes",
-        "min_value": 0,
-        "max_value": 2000,
-        "mostly": 0.99
-      },
-      "meta": {
-        "notes": "Resolution notes should not exceed 2000 characters"
+        "value_set": [
+          "Open",
+          "Investigating",
+          "Resolved",
+          "Closed"
+        ]
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_of_type",
       "kwargs": {
-        "column": "gaming_related",
-        "type_": "BOOLEAN"
-      },
-      "meta": {
-        "notes": "Gaming related flag must be boolean"
+        "column": "event_timestamp",
+        "type_": "datetime64[ns]"
       }
     },
     {
-      "expectation_type": "expect_column_values_to_be_between",
+      "expectation_type": "expect_column_value_lengths_to_be_between",
       "kwargs": {
-        "column": "amount_involved",
+        "column": "incident_description",
         "min_value": 0,
-        "max_value": null,
+        "max_value": 1000,
         "mostly": 0.99
-      },
-      "meta": {
-        "notes": "Amount involved must be non-negative when present"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_be_in_set",
+      "kwargs": {
+        "column": "access_granted",
+        "value_set": [
+          true,
+          false
+        ]
       }
     }
   ]

@@ -204,6 +204,14 @@ great_expectations checkpoint run gold_checkpoint
 
 **Step 16.** Document the incident and complete the [Post-Incident Review Checklist](#post-incident-review-checklist).
 
+## Verification
+
+Before closing the incident, rerun the applicable quality checks on the repaired data, confirm the affected tables meet their schema and business expectations, and verify that downstream reports show the corrected values and expected freshness. Record the checkpoint results and the affected time range in the incident record.
+
+## Rollback / Recovery
+
+If a remediation or reprocessing run produces incorrect data, pause downstream processing and preserve the original Bronze records, quarantined rows, and incident evidence. Restore or reprocess only from a known-good source state under the data owner's approval, then rerun the Silver and Gold validations before refreshing consumers. Do not remove forensic records or overwrite the only known-good copy while investigating.
+
 ---
 
 ## Quarantine Procedures

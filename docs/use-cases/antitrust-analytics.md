@@ -32,6 +32,10 @@ Historically, this analysis has been fragmented across agency systems, spreadshe
 
 This use case demonstrates how the Supercharge Microsoft Fabric POC's medallion architecture, PySpark notebooks, and Power BI visualizations apply to antitrust analytics using real, publicly available data sources.
 
+### Why Unify These Particular Sources
+
+The antitrust domain is unusual in that its central questions are inherently cross-source. Market concentration means nothing without the market-share data to compute it; a merger's competitive effect depends on the HHI of the market it enters; a cartel leaves no trace except in the pattern of procurement bids; and the deterrent effect of enforcement only shows up when sentencing outcomes are read alongside the conduct they punished. No single federal feed answers any of these alone. The value of the lakehouse here is that it puts the enforcement actions, the merger filings, the market shares, the bid histories, and the sentencing records on one set of conformed dimensions — so a question like \"did challenge rates rise in the sectors where concentration was already climbing?\" becomes a join across Gold tables rather than a research project spanning five agencies. The sections that follow walk through how that unification is built: the sources and their cadences, the market-share and HHI computation, the merger pipeline, the cartel screens, and the operating model that keeps it current. Throughout, the emphasis is on the same principle as the other federal domains — do the conformance work once, in Silver, and let every downstream analysis inherit it — so a new question is a query, not a reconciliation project.
+
 ---
 
 ## Data Sources
@@ -99,6 +103,16 @@ Simplified calculation for a merger between firms with shares `a` and `b`:
 |---------------|-----------------|-------------|
 | Moderately Concentrated (1,500–2,500) | ΔHHI > 200 | Presumptively anticompetitive |
 | Highly Concentrated (> 2,500) | ΔHHI > 100 | Presumptively anticompetitive |
+
+### Why the Squares Matter
+
+The HHI's defining feature is the squaring, and the squaring is what makes it a concentration measure rather than a simple count. Summing shares would always give 100 regardless of how they are distributed; squaring weights large firms disproportionately, so a market with one 60% firm (HHI contribution 3,600) reads as far more concentrated than a market with six 10% firms (contribution 600) even though both have the same number of players. This is the property that makes HHI sensitive to the dominance that antitrust actually cares about — a single large firm exercises market power that a fragmented fringe does not, and the square captures that asymmetry mathematically.
+
+The squaring also explains the elegant ΔHHI shortcut. Because the cross-terms dominate when two firms merge, the change in concentration from combining shares `a` and `b` is approximately `2 × a × b` — the merged entity's squared share exceeds the sum of the separate squared shares by exactly twice their product. This is why a merger between two mid-size firms in a concentrated market can trip the presumption threshold while a merger involving a tiny firm does not: the delta scales with the product of the combining shares, so size interacting with size is what moves the index.
+
+### Thresholds as Screens, Not Verdicts
+
+The 1,500/2,500 bands and the 100/200 delta triggers are screening thresholds, not legal conclusions. A merger that trips the >2,500/>100 presumption is presumed anticompetitive *as a matter of the enforcement screen*, which shifts the burden to the merging parties to rebut — but the presumption is rebuttable, and many mergers that trip it are ultimately cleared on efficiencies, failing-firm, or market-entry arguments. The dashboard surfaces the classification because it is the standard first-pass screen the agencies themselves apply; it is the beginning of the analysis, not the end. Presenting the HHI band without this caveat would overstate what the number settles.
 | Any market | ΔHHI > 200 with post-merger HHI > 2,500 | Strong presumption; shifts burden to merging parties |
 
 ### PySpark: HHI Calculation
@@ -199,6 +213,10 @@ HSR Filing
                     │     └── Settlement (negotiated remedy)
                     └── Abandoned (parties withdraw)
 ```
+
+### Why the Funnel Shape Matters
+
+The pipeline is a funnel, and its shape is the analytical story. Most HSR filings clear in the initial 30-day window; a minority draw a Second Request, and a small fraction of those are ultimately challenged. The analytical value is in the *transition rates* between stages — what share of filings in a given sector draw a Second Request, what share of Second Requests convert to challenges, and how those rates shift across administrations and over time. A sector whose Second Request rate is climbing is one where enforcement scrutiny is intensifying, which is a leading indicator for any firm planning a deal in that space. The funnel also surfaces the abandoned-merger category, which is easy to overlook: a deal the parties withdraw after a Second Request is an enforcement outcome too, just one that never reaches a courtroom, and counting only litigated outcomes understates the deterrent effect of the review process.
 
 ### Pipeline Data Model
 
@@ -301,6 +319,12 @@ df_second_requests.write.format("delta").mode("overwrite").saveAsTable(
 | **Bid Rigging** | Competitors coordinate bids on contracts | Rotating winners, complementary bidding, cover bids with consistent spreads |
 | **Market Allocation** | Competitors divide territories or customers | Geographic exclusivity, customer non-compete, sudden market exits |
 | **Group Boycott** | Competitors agree to exclude a rival | Coordinated refusal to deal, simultaneous contract terminations |
+
+### Why Patterns, Not Records
+
+Collusion is invisible in any single record — a winning bid looks identical whether it was won competitively or allocated by agreement. What betrays a cartel is the *pattern across many tenders*: who bid, who won, in what order, at what spread. Bid rotation only emerges when you sequence winners over time and notice the same firms taking turns; complementary bidding only emerges when you notice the same firms consistently submitting losing bids at a predictable margin above the winner. This is why the detection runs on the procurement bid history as a whole rather than on individual awards, and why the procurement feed — the one source with bidder-level detail across many tenders — is the only one that supports it.
+
+The corollary is that these are statistical screens with a real false-positive rate. Legitimate markets produce rotation-like patterns when a few qualified firms genuinely alternate wins, and parallel pricing when competitors respond to the same input-cost shocks. The flags surface tenders and markets worth a human investigator's attention; they are a prioritization tool for enforcement resources, not a determination of unlawful conduct. The value is in narrowing a large procurement universe to a reviewable shortlist, not in proving anything about any single firm.
 
 ### Bid-Rigging Detection Analytics
 
@@ -435,6 +459,10 @@ df_parallel.write.format("delta").mode("overwrite").saveAsTable(
 
 DOJ criminal antitrust cases carry significant penalties. Analysis of USSC sentencing data reveals patterns in enforcement outcomes.
 
+### Why Penalty Trends Are the Deterrence Signal
+
+The penalty analysis closes the loop the rest of the domain opens. Concentration monitoring and cartel detection identify conduct worth pursuing; the sentencing data shows what pursuit actually cost the offenders — and deterrence theory says that expected penalty, not the existence of a statute, is what changes behavior. A rising trend in criminal antitrust fines and individual sentences signals an enforcement posture with teeth; a flat or declining trend alongside rising detection flags would suggest enforcement is finding more but punishing less. Reading the penalty trends alongside the challenge rates from the merger pipeline gives the fullest picture of the enforcement climate: how often conduct is flagged, how often it is pursued, and how severely it is punished when it is. That three-part read is only possible because the sentencing records and the enforcement actions live in the same lakehouse on the same dimensions. It is the clearest example in the domain of why unification, not any single analysis, is the point.
+
 ```python
 # COMMAND ----------
 
@@ -467,6 +495,122 @@ df_penalties.write.format("delta").mode("overwrite").saveAsTable(
     "lh_gold.antitrust_penalty_trends"
 )
 ```
+
+---
+
+## End-to-End Architecture
+
+The antitrust pipeline follows the same medallion discipline as the other federal domains, but its analytical core is different: where most domains aggregate counts, antitrust computes *concentration* — the Herfindahl-Hirschman Index over defined markets — and detects *coordination* — bidding and pricing patterns that suggest collusion. Both depend on getting market definition and share computation right in Silver before any Gold analysis is meaningful.
+
+### Source Systems
+
+Five federal publishers feed the pipeline, spanning enforcement, merger review, sentencing, and procurement:
+
+| Source | Publisher | Content | Cadence |
+|--------|-----------|---------|---------|
+| Antitrust case filings | DOJ Antitrust Division | Enforcement actions, case dispositions | Ongoing |
+| HSR premerger notifications | FTC / DOJ | Merger filings, waiting-period outcomes | Ongoing |
+| FTC enforcement actions | FTC | Consumer-protection and competition cases | Ongoing |
+| Antitrust sentencing | USSC | Individual and organizational antitrust sentences | Annual |
+| Contract bid data | USAspending | Federal procurement awards and bidders | Ongoing |
+
+Each source lands raw in OneLake under `Files/landing/antitrust/<source>/` exactly as received — append-only, no transformation — and the Bronze notebooks apply schema enforcement and metadata columns (`batch_id`, ingestion timestamp) on the way into `lh_bronze`. The procurement bid data is the largest and the only one that supports the cartel-detection patterns, since collusion leaves its fingerprint in the pattern of who bids and who wins, not in any single record.
+
+### Medallion Flow
+
+**Bronze** ingests each source into a raw Delta table with schema enforcement. The HSR and case-filing feeds are record-grain; the USAspending bid data is award-grain with bidder detail.
+
+**Silver** does the conformance work that makes antitrust analysis possible: deduplicating case records, validating NAICS industry codes on the HSR filings, and — most importantly — computing `silver_market_shares`, the firm-level revenue or contract shares within each defined market that every downstream HHI and concentration measure depends on. Market definition (the NAICS code or product-market boundary) is applied here, so the Gold layer inherits a consistent market taxonomy.
+
+**Gold** builds the analytical products: HHI concentration scores and trends per market, the merger-review pipeline funnel, challenge rates by sector, the cartel-detection flags (bid-rigging and parallel pricing), and penalty/sentencing trends. These are the tables the Power BI dashboards query through Direct Lake.
+
+---
+
+## Data Flow & Table Schemas
+
+The analytical spine of the domain is the progression from raw filings to market shares to concentration indices.
+
+### Market Share Computation
+
+`silver_market_shares` is the pivot table. It takes the revenue or contract-value data, attributes it to firms within a defined market (a NAICS code or product-market boundary in a geography and period), and computes each firm's share. The grain is firm × market × period. Getting this right is the hard part: share denominators depend on the market definition, and a market defined too broadly dilutes concentration while one defined too narrowly inflates it. The market taxonomy is conformed here so the HHI, merger-review, and cartel analyses all use the same boundaries.
+
+### HHI Computation
+
+`gold_hhi_concentration` squares and sums the firm shares within each market to produce the HHI (0–10,000 scale), and `gold_hhi_trends` computes the year-over-year delta. The merger-screening thresholds — the 1,500/2,500 concentration bands and the 100/200 delta triggers that flag a merger for scrutiny — are applied at this layer, so the dashboard reads a pre-computed concentration classification rather than recomputing it.
+
+### Cartel Detection
+
+The cartel patterns operate on the procurement bid data. `gold_bidrigging_flags` looks for the structural signatures of collusion — complementary bidding, bid rotation, bid suppression — in the pattern of who bid and who won across tenders. `gold_parallel_pricing_flags` looks for suspiciously synchronized price movements across supposed competitors. Both are statistical screens that surface candidates for human review, not determinations of guilt — a flag is a reason to look, not a conclusion.
+
+---
+
+## Operations & Monitoring
+
+### Pipeline Health
+
+The medallion notebooks log each run — row counts, duration, quarantine counts — to the pipeline execution log. The feeds are ongoing rather than annual, so the operational rhythm is more continuous than the justice domain: a stalled HSR or case-filing feed shows up as a gap in the expected record cadence. A failed Bronze batch (a publisher changing a column layout) surfaces as a schema-enforcement error with rejected records preserved in quarantine.
+
+### Data Quality
+
+The Silver layer carries the quality gates, backed by the Great Expectations suites. For antitrust the meaningful checks are:
+
+- **NAICS validity** on the HSR filings — an invalid industry code breaks the market-share attribution.
+- **Share consistency** — firm shares within a market must sum to 1 (within rounding) before the HHI is computed.
+- **Referential integrity** — every market code in a fact must resolve against the conformed market taxonomy.
+
+A suite failure blocks the Gold build, so a conformance break (a new NAICS code that doesn't map into the market taxonomy) is caught before it reaches a concentration dashboard.
+
+### Refresh Cadence
+
+Because the model is Direct Lake, there is no dataset refresh to schedule — the dashboards reflect new Gold data as soon as the Gold notebooks commit it. The operational schedule is the medallion pipeline itself, run on the cadence of the ongoing feeds.
+
+---
+
+## Troubleshooting
+
+### HHI sums don't reconcile
+
+**Symptom:** HHI values look wrong or shares don't sum to 1 within a market.
+**Cause:** the market-share attribution is off — usually a firm attributed to the wrong market, or a market boundary defined inconsistently across periods.
+**Fix:** check `silver_market_shares` for the affected market; the share-consistency quality gate should have caught a sum that deviates from 1. Confirm the market taxonomy is conformed across the periods being compared.
+
+### Cartel flags all fire or none fire
+
+**Symptom:** the bid-rigging or parallel-pricing flags are saturated or empty.
+**Cause:** the detection thresholds are mis-tuned for the procurement data's density — too few bids per tender and the pattern statistics are unreliable.
+**Fix:** filter to tenders with enough bidders for the pattern to be meaningful; a tender with two bidders cannot exhibit bid rotation. The flags are screens, so the threshold should be set to surface a reviewable volume, not to maximize detections.
+
+### Dashboard suddenly slow
+
+**Symptom:** concentration or pipeline visuals that were instant now take seconds.
+**Cause:** the Direct Lake model has fallen back to DirectQuery.
+**Fix:** run the `StorageMode` check in DAX Studio; any table not reporting mode 3 is the culprit. See `docs/features/direct-lake.md`.
+
+---
+
+## Governance & Compliance
+
+### Data Classification
+
+The enforcement, merger, sentencing, and procurement sources are all public federal data, so nothing here is classified. The sensitivity is analytical rather than custodial: concentration and cartel-detection outputs can inform enforcement interest in specific firms or markets, so the Gold flag tables are treated as sensitive analytical work product even though they are derived from public data. Access to the flag tables is scoped accordingly.
+
+### Lineage
+
+End-to-end lineage is automatic: landing file → Bronze → Silver → Gold → Direct Lake model → report. For a concentration figure or a cartel flag, that lineage resolves back to the specific filings and bid records that produced it — which matters when an analytical output is the basis for further scrutiny.
+
+### Responsible Use
+
+The cartel-detection flags are statistical screens over public procurement data, and they carry a real risk of false positives — parallel pricing can reflect a competitive market responding to common cost shocks, not collusion. The flags surface candidates for expert review; they are not evidence. Any dashboard presenting them should carry that caveat, and the responsible-AI framing in `docs/best-practices/responsible-ai-framework.md` applies to any model trained on this data.
+
+---
+
+## Limitations & Data Caveats
+
+- **Market definition drives everything.** HHI and concentration figures are only as meaningful as the market boundaries they are computed over, and reasonable analysts define markets differently. The conformed taxonomy makes the choice consistent, not necessarily correct.
+- **Public procurement is a partial window.** The bid data covers federal procurement; collusion in private markets leaves no trace here.
+- **Flags are screens, not findings.** A bid-rigging or parallel-pricing flag is a statistical anomaly worth reviewing, not a determination of unlawful conduct.
+- **Synthetic vs. real.** On the generator, filing and bid patterns are realistic but invented — fine for demonstrating the architecture, not for drawing any real enforcement conclusion.
+- **Enforcement data reflects enforcement priorities.** The case and sentencing records show what the agencies chose to pursue, which is a function of staffing, leadership, and policy as much as of underlying conduct — so a rise in enforcement actions is not, by itself, evidence of a rise in anticompetitive behavior.
 
 ---
 
@@ -561,9 +705,13 @@ RETURN
 
 ## Cross-Domain Analysis
 
+The cross-domain joins are where the conformed-dimension discipline pays off. Because the antitrust, SBA, and other federal domains all conform to the same geography and time dimensions, a question that spans them is a join on shared keys rather than a reconciliation exercise. The hypotheses below are illustrative — they are the kind of question the unified platform makes cheap to ask, not established findings.
+
 ### Antitrust × SBA Small Business Lending
 
 **Hypothesis:** Market consolidation (rising HHI) in a region correlates with reduced small business loan origination.
+
+The economic intuition is that concentrated markets are harder for new entrants to crack, so consolidation should show up as fewer and smaller small-business loans in the affected geography. The join runs on `state_fips` + `year` through the conformed geography dimension, which is what makes it a one-line join rather than a FIPS-convention reconciliation. The caveat worth stating: correlation here is not causation — consolidation and lending deserts could both be downstream of a third factor like regional economic decline — so the cross-domain view generates hypotheses for investigation rather than confirming them.
 
 ```python
 # COMMAND ----------

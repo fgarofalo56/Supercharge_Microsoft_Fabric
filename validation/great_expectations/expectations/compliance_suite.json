@@ -16,11 +16,8 @@
     {
       "expectation_type": "expect_table_row_count_to_be_between",
       "kwargs": {
-        "min_value": 0,
+        "min_value": 1,
         "max_value": null
-      },
-      "meta": {
-        "notes": "Table may be empty if no filings required"
       }
     },
     {
@@ -56,81 +53,73 @@
     {
       "expectation_type": "expect_column_to_exist",
       "kwargs": {
-        "column": "filing_status"
+        "column": "status"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "filing_id"
-      },
-      "meta": {
-        "notes": "Filing ID is required - primary identifier"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "filing_type"
-      },
-      "meta": {
-        "notes": "Filing type is required for classification"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "filing_timestamp"
-      },
-      "meta": {
-        "notes": "Filing timestamp is required for audit trail"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "amount"
-      },
-      "meta": {
-        "notes": "Amount is required for all filings"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "transaction_date"
-      },
-      "meta": {
-        "notes": "Transaction date is required for regulatory timeline"
+      }
+    },
+    {
+      "expectation_type": "expect_column_values_to_not_be_null",
+      "kwargs": {
+        "column": "status"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_unique",
       "kwargs": {
         "column": "filing_id"
-      },
-      "meta": {
-        "notes": "Filing ID must be unique"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_in_set",
       "kwargs": {
         "column": "filing_type",
-        "value_set": ["CTR", "SAR", "W2G"]
-      },
-      "meta": {
-        "notes": "Valid regulatory filing types: CTR (Currency Transaction Report), SAR (Suspicious Activity Report), W2G (Gambling Winnings)"
+        "value_set": [
+          "CTR",
+          "SAR",
+          "W2G"
+        ]
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_in_set",
       "kwargs": {
-        "column": "filing_status",
-        "value_set": ["PENDING", "SUBMITTED", "ACCEPTED", "REJECTED"]
-      },
-      "meta": {
-        "notes": "Valid filing status values"
+        "column": "status",
+        "value_set": [
+          "Draft",
+          "Pending Review",
+          "Filed",
+          "Rejected",
+          "Amended"
+        ]
       }
     },
     {
@@ -139,37 +128,19 @@
         "column": "amount",
         "min_value": 0,
         "max_value": null
-      },
-      "meta": {
-        "notes": "Amount must be non-negative"
       }
     },
     {
-      "expectation_type": "expect_column_values_to_be_dateutil_parseable",
+      "expectation_type": "expect_column_values_to_be_of_type",
       "kwargs": {
-        "column": "filing_timestamp"
-      },
-      "meta": {
-        "notes": "Filing timestamp must be parseable"
+        "column": "filing_timestamp",
+        "type_": "datetime64[ns]"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_dateutil_parseable",
       "kwargs": {
         "column": "transaction_date"
-      },
-      "meta": {
-        "notes": "Transaction date must be parseable"
-      }
-    },
-    {
-      "expectation_type": "expect_column_values_to_be_dateutil_parseable",
-      "kwargs": {
-        "column": "gaming_day",
-        "mostly": 0.99
-      },
-      "meta": {
-        "notes": "Gaming day must be parseable when present"
       }
     },
     {
@@ -177,20 +148,14 @@
       "kwargs": {
         "column": "due_date",
         "mostly": 0.95
-      },
-      "meta": {
-        "notes": "Due date must be parseable when present"
       }
     },
     {
       "expectation_type": "expect_column_values_to_match_regex",
       "kwargs": {
         "column": "player_id",
-        "regex": "^P[0-9]+$",
-        "mostly": 0.90
-      },
-      "meta": {
-        "notes": "Player ID format when present"
+        "regex": "^PLY-[0-9]{6}$",
+        "mostly": 0.9
       }
     }
   ]

@@ -8,10 +8,29 @@ Includes geospatial attributes for GIS analysis with ArcGIS and Power BI.
 import json
 import random
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, TypedDict
+
+
+class USGamingMarket(TypedDict):
+    city: str
+    state: str
+    region: str
+    lat: float
+    lon: float
+    zip_prefix: str
+
+
+class GlobalGamingMarket(TypedDict):
+    city: str
+    country: str
+    region: str
+    lat: float
+    lon: float
+    currency: str
+
 
 # Major US gaming markets with coordinates
-US_GAMING_MARKETS = [
+US_GAMING_MARKETS: list[USGamingMarket] = [
     # Las Vegas area
     {
         "city": "Las Vegas",
@@ -331,7 +350,7 @@ US_GAMING_MARKETS = [
 ]
 
 # Global gaming markets
-GLOBAL_GAMING_MARKETS = [
+GLOBAL_GAMING_MARKETS: list[GlobalGamingMarket] = [
     # Asia Pacific
     {
         "city": "Macau",
@@ -788,7 +807,7 @@ def create_geojson(casinos: list[dict[str, Any]]) -> dict[str, Any]:
     return {"type": "FeatureCollection", "features": features}
 
 
-def main():
+def main() -> None:
     """Generate casino location data and export to various formats."""
     # Generate US casinos
     us_casinos = generate_us_casino_locations(100)

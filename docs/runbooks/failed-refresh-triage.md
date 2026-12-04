@@ -205,6 +205,14 @@ system_dataset_refreshes
 
 **Step 17.** Document the resolution and proceed to the [Post-Incident Review Checklist](#post-incident-review-checklist).
 
+## Verification
+
+Before closing the incident, confirm the retry or rerun succeeded, the target table or semantic model has the expected data freshness, and downstream consumers can query the result. For recurring failures, confirm the new alert or remediation prevents the same failure from silently recurring.
+
+## Rollback
+
+If a configuration, schema, or code change causes a new failure, stop repeated retries and revert that change through the normal change-control process. Preserve the failed run ID and logs, restore the last known-good configuration, and validate it with a controlled run before resuming the schedule. Never restore an expired or suspected-compromised credential; rotate it and update the Fabric connection instead.
+
 ---
 
 ## Failure-Specific Diagnosis

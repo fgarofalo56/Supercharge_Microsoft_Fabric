@@ -98,8 +98,10 @@ class SlotMachineGenerator(BaseGenerator):
                 "manufacturer": self.rng.choice(self.MANUFACTURERS),
                 "game_theme": self.faker.word().title()
                 + " "
-                + self.rng.choice(
-                    ["Fortune", "Riches", "Gold", "Diamond", "Wild", "Bonus"]
+                + str(
+                    self.rng.choice(
+                        ["Fortune", "Riches", "Gold", "Diamond", "Wild", "Bonus"]
+                    )
                 ),
                 "theoretical_hold": round(self.rng.uniform(0.04, 0.12), 4),
                 "max_bet": self.rng.choice([100, 200, 300, 500, 1000]),
@@ -110,7 +112,7 @@ class SlotMachineGenerator(BaseGenerator):
     def generate_record(self) -> dict[str, Any]:
         """Generate a single slot machine event."""
         # Select random machine
-        machine = self.rng.choice(self._machines)
+        machine = self._machines[int(self.rng.choice(len(self._machines)))]
 
         # Determine event type (weighted) - 10 event types
         event_type = self.weighted_choice(
@@ -232,7 +234,7 @@ class SlotMachineGenerator(BaseGenerator):
             "E006": "Reel Error",
             "E007": "Touch Screen Error",
         }
-        code = self.rng.choice(list(error_codes.keys()))
+        code = str(self.rng.choice(list(error_codes.keys())))
         record["error_code"] = code
         record["error_message"] = error_codes[code]
         return record

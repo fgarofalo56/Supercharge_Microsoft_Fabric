@@ -844,7 +844,7 @@ flowchart TB
 | Resource | Link |
 |----------|------|
 | Microsoft Fabric Docs | [learn.microsoft.com/fabric](https://learn.microsoft.com/fabric/) |
-| Direct Lake Overview | [Direct Lake Mode](https://learn.microsoft.com/fabric/data-warehouse/direct-lake-mode) |
+| Direct Lake Overview | [Direct Lake Mode](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
 | Microsoft Purview | [Purview Docs](https://learn.microsoft.com/purview/) |
 | Database Mirroring | [Mirroring Docs](https://learn.microsoft.com/fabric/database/mirrored-database/) |
 

@@ -15,7 +15,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -201,7 +201,9 @@ class BaseGenerator(ABC):
         self,
         df: pd.DataFrame,
         output_path: str | Path,
-        orient: str = "records",
+        orient: Literal[
+            "split", "records", "index", "columns", "values", "table"
+        ] = "records",
         lines: bool = True,
     ) -> None:
         """

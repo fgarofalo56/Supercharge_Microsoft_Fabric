@@ -15,7 +15,7 @@ Features:
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from data_generation.generators.base_generator import BaseGenerator
 
@@ -26,7 +26,14 @@ if TYPE_CHECKING:
 # Reference data
 # ---------------------------------------------------------------------------
 
-CATEGORIES = {
+
+class Category(TypedDict):
+    subcategories: list[str]
+    price_range: tuple[float, float]
+    weight: float
+
+
+CATEGORIES: dict[str, Category] = {
     "Grocery": {
         "subcategories": [
             "Dairy",
@@ -234,8 +241,8 @@ class RetailSalesGenerator(BaseGenerator):
     def generate_record(self) -> dict[str, Any]:
         """Generate a single POS transaction line item."""
         txn_dt = self.random_datetime()
-        store = self.rng.choice(self._stores)
-        product = self.rng.choice(self._products)
+        store = self._stores[int(self.rng.choice(len(self._stores)))]
+        product = self._products[int(self.rng.choice(len(self._products)))]
 
         # Quantity influenced by seasonality
         mult = self._seasonality_multiplier(txn_dt)
@@ -266,7 +273,7 @@ class RetailSalesGenerator(BaseGenerator):
 
         # Loyalty — 75% of transactions have loyalty linkage
         if float(self.rng.random()) < 0.75:
-            cust = self.rng.choice(self._customers)
+            cust = self._customers[int(self.rng.choice(len(self._customers)))]
             loyalty_id = cust["loyalty_id"]
             segment = cust["segment"]
         else:
