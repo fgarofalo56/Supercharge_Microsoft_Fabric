@@ -745,7 +745,7 @@ Federal workloads (USDA, SBA, NOAA, EPA, DOI, DOJ, DOT/FAA, Tribal Healthcare) c
 | Concern | Federal-Specific Treatment |
 |---------|----------------------------|
 | **FedRAMP supply chain** | EO 14028 SBOM, M-22-18 self-attestation, NIST SP 800-161 supply-chain risk |
-| **DOJ restricted code** | Reviewer must hold appropriate clearance; signed builds in GovCloud or Fabric Federal |
+| **DOJ restricted code** | Reviewer must hold appropriate clearance; signed builds in an Azure Government (GovCloud) subscription or Fabric in GCC High (US Gov regions) |
 | **HIPAA (Tribal Health)** | BAA with every sub-processor in path; SBOM evidence for HHS audits |
 | **CJIS (DOJ)** | Personnel screening for code reviewers; FIPS 140-3 crypto in build chain |
 | **42 CFR Part 2** | Substance-use data — extra notebook vetting around any model that could surface it |

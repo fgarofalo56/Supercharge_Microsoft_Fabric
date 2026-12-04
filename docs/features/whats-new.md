@@ -11,13 +11,13 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Release_Tracking-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-September_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-09-15` | **Version:** 1.0.0
+**Last Updated:** `2026-12-02` | **Version:** 1.1.0
 
 ---
 
@@ -26,6 +26,17 @@ type: feature
 This page tracks the **latest Microsoft Fabric releases that matter to this POC**, distilled from the official [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) and the [Fabric Updates Blog](https://blog.fabric.microsoft.com/). It is a **point-in-time snapshot** — Microsoft Learn is the live source of truth. Each entry notes whether this repo already covers the capability or links to where it does.
 
 > **Rule of thumb:** Fabric ships fast. Before relying on any entry here, confirm current GA/preview status on Microsoft Learn.
+
+---
+
+## 🗓️ December 2026 — US Government
+
+| Feature | Status | POC relevance |
+|---------|--------|---------------|
+| **Commercial Microsoft Fabric for US Government GCC customers** | ✅ Available (signed amendment) | Eligible Microsoft 365 GCC organizations get the **full** Fabric platform (all workloads, OneLake, Direct Lake, data agents, Copilot) in the commercial cloud, **FedRAMP High authorized**. Power BI stays in GCC (`app.powerbigov.us`); Fabric runs at `app.fabric.microsoft.com`. It's one Entra identity across two isolated environments. GCC Pro/PPU licences map 1:1 at no charge, and the F SKU is bought in a commercial Azure subscription. It isn't hosted in Azure Government regions and isn't designed for CJIS/DFARS/CMMC. Covered in [Commercial Fabric for GCC](federated-fabric-gcc.md). See [Microsoft Learn](https://learn.microsoft.com/fabric/enterprise/us-government-community-cloud-medium). |
+| **Microsoft Fabric for US Government GCC High** | ✅ Available (subset) · FedRAMP High under assessment | US Gov Virginia and US Gov Texas, at `app.high.powerbigov.us`. It covers Data Engineering, Data Factory, Warehouse, SQL database, Power BI with Direct Lake, Real-Time Intelligence and ML. **Not supported:** CMK, outbound access protection, workspace identity, workspace monitoring, Fabric IQ, workspace Private Link, User Data Functions. Shortcuts are limited to ADLS Gen2/Blob, mirroring to Azure SQL DB. Covered in [Fabric for US Government](fabric-us-government.md) and [Choosing a Fabric cloud environment](../decisions/fabric-cloud-environment.md). See [Microsoft Learn](https://learn.microsoft.com/fabric/enterprise/us-government-community-cloud-high). |
+
+DoD (IL5/IL6) and air-gapped environments: not announced as of December 2026.
 
 ---
 

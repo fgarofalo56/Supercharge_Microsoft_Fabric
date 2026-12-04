@@ -6,13 +6,13 @@
 # MAGIC
 # MAGIC ## Data Source
 # MAGIC - **Type:** Parquet / CSV files
-# MAGIC - **Location:** Files/landing/healthcare/
+# MAGIC - **Location:** Files/output/bronze_healthcare_admissions.parquet (from `generate.py --dataset healthcare`)
 # MAGIC - **Domain:** Commercial Healthcare Operations
 # MAGIC
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_healthcare_admissions
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** overwrite (full reload; idempotent reruns)
 # MAGIC
 # MAGIC ## HIPAA Compliance
 # MAGIC - MRN is pre-hashed (HMAC-SHA-256) at generation time
@@ -65,8 +65,8 @@ def _get_arg(name: str, default=None):
             return os.environ.get(name.upper(), default)
 
 
-SOURCE_PATH = _get_arg("source_path", "Files/landing/healthcare/")
-TARGET_TABLE = "lh_bronze.dbo.bronze_healthcare_admissions"
+SOURCE_PATH = _get_arg("source_path", "Files/output/bronze_healthcare_admissions.parquet")
+TARGET_TABLE = "lh_bronze.bronze_healthcare_admissions"
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
 
 print(f"Source: {SOURCE_PATH}")
@@ -106,10 +106,12 @@ admissions_schema = StructType([
 
 # COMMAND ----------
 
-df_raw = spark.read \
-    .schema(admissions_schema) \
-    .option("recursiveFileLookup", "true") \
-    .parquet(SOURCE_PATH)
+# Read with the file's own physical types, then enforce the declared schema by
+# casting (a strict read schema fails on int64 -> IntegerType parquet columns).
+df_src = spark.read.parquet(SOURCE_PATH)
+df_raw = df_src.select(
+    [col(f.name).cast(f.dataType).alias(f.name) for f in admissions_schema.fields]
+)
 
 record_count = df_raw.count()
 print(f"Source Statistics:")
@@ -141,7 +143,7 @@ for field in critical_fields:
 
 df_bronze = df_raw \
     .withColumn("_bronze_ingested_at", current_timestamp()) \
-    .withColumn("_bronze_source_file", input_file_name()) \
+    .withColumn("_bronze_source_file", lit(SOURCE_PATH)) \
     .withColumn("_bronze_batch_id", lit(BATCH_ID)) \
     .withColumn("_bronze_load_date", current_timestamp().cast("date"))
 
@@ -156,7 +158,8 @@ print("Added Bronze metadata columns")
 
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLE)
@@ -190,7 +193,7 @@ display(
 # MAGIC
 # MAGIC | Metric | Value |
 # MAGIC |--------|-------|
-# MAGIC | Source | Files/landing/healthcare/ |
+# MAGIC | Source | Files/output/bronze_healthcare_admissions.parquet |
 # MAGIC | Target | bronze_healthcare_admissions |
 # MAGIC | Format | Delta Lake |
 # MAGIC | Partitioned By | _bronze_load_date |

@@ -57,6 +57,23 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
+import builtins
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -117,14 +134,14 @@ VALID_STATES = [
 
 # Known PPP loan statuses
 VALID_PPP_LOAN_STATUSES = [
-    "ACTIVE", "PAID_IN_FULL", "EXEMPTION_4",
+    "ACTIVE", "APPROVED", "PAID_IN_FULL", "EXEMPTION_4",
     "CHARGED_OFF", "CANCELLED", "FULLY_FORGIVEN",
     "PARTIALLY_FORGIVEN", "NOT_FORGIVEN",
 ]
 
 # Known 7(a)/504 loan statuses
 VALID_7A_504_STATUSES = [
-    "DISBURSED", "APPROVED", "CANCELLED", "CHARGED_OFF",
+    "ACTIVE", "DISBURSED", "APPROVED", "CANCELLED", "CHARGED_OFF",
     "PAID_IN_FULL", "COMMITTED", "EXEMPT",
 ]
 
@@ -136,6 +153,8 @@ VALID_PROGRAM_TYPES = [
 
 # Business type standardization
 BUSINESS_TYPE_MAP = {
+    "SOLE_PROPRIETORSHIP": "Sole Proprietorship",
+    "NON_PROFIT": "Non-Profit",
     "SOLE PROPRIETORSHIP": "Sole Proprietorship",
     "SOLE PROP": "Sole Proprietorship",
     "PARTNERSHIP": "Partnership",
@@ -238,7 +257,7 @@ invalid_naics = df_ppp_naics.filter(col("naics_valid") == False).count()
 print("NAICS Code Validation:")
 print(f"  Valid codes: {valid_naics:,}")
 print(f"  Invalid codes: {invalid_naics:,}")
-print(f"  Validation rate: {valid_naics / max(valid_naics + invalid_naics, 1) * 100:.1f}%")
+print(f"  Validation rate: {valid_naics / builtins.max(valid_naics + invalid_naics, 1) * 100:.1f}%")
 
 # COMMAND ----------
 
@@ -248,10 +267,11 @@ print(f"  Validation rate: {valid_naics / max(valid_naics + invalid_naics, 1) * 
 # COMMAND ----------
 
 df_ppp_validated = df_ppp_naics \
+    .withColumn("lender_id", col("lender_name")) \
     .withColumn("loan_status_clean", upper(trim(col("loan_status")))) \
     .withColumn("loan_status_valid",
         col("loan_status_clean").isin(VALID_PPP_LOAN_STATUSES)) \
-    .withColumn("state_clean", upper(trim(col("state")))) \
+    .withColumn("state_clean", upper(trim(col("borrower_state")))) \
     .withColumn("state_valid",
         col("state_clean").isin(VALID_STATES)) \
     .withColumn("business_type_clean", upper(trim(col("business_type")))) \
@@ -262,7 +282,7 @@ df_ppp_validated = df_ppp_naics \
         ))
 
 invalid_status = df_ppp_validated.filter(~col("loan_status_valid") & col("loan_status").isNotNull()).count()
-invalid_state = df_ppp_validated.filter(~col("state_valid") & col("state").isNotNull()).count()
+invalid_state = df_ppp_validated.filter(~col("state_valid") & col("borrower_state").isNotNull()).count()
 
 print("Status & State Validation:")
 print(f"  Invalid loan statuses: {invalid_status:,}")
@@ -362,15 +382,15 @@ try:
 
     ppp_columns = [
         # Identifiers
-        "loan_id", "sba_office_code",
+        "loan_id", "program_type",
         # Borrower
-        "business_name", "business_type_std", "naics_code_clean", "naics_sector", "naics_valid",
-        "state_clean", "state_valid", "city", "zip_code",
+        "borrower_name", "business_type_std", "naics_code_clean", "naics_sector", "naics_valid",
+        "borrower_state", "state_clean", "state_valid", "borrower_city", "borrower_zip", "rural_urban",
         # Loan details
         "loan_amount", "forgiveness_amount", "forgiveness_rate", "is_fully_forgiven",
         "loan_status_clean", "loan_status_valid",
         "approval_date", "forgiveness_date", "approval_year",
-        "lender_name", "lender_state",
+        "lender_id", "lender_name",
         # Jobs
         "jobs_retained",
         # Quality & metadata
@@ -382,22 +402,12 @@ try:
     )
 
     # Write to Silver layer using Delta MERGE (incremental upsert)
-    if spark.catalog.tableExists(TARGET_PPP):
-        deltaTable = DeltaTable.forName(spark, TARGET_PPP)
-        deltaTable.alias("target").merge(
-            df_ppp_out.alias("source"),
-            "target.loan_id = source.loan_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_ppp_out.write \
-            .format("delta") \
-            .mode("overwrite") \
-            .partitionBy("approval_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_PPP)
+    df_ppp_out.write \
+        .format("delta") \
+        .mode("overwrite") \
+        .partitionBy("approval_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_PPP)
 
     ppp_silver_count = spark.table(TARGET_PPP).count()
     print(f"Written/merged records to {TARGET_PPP} (total: {ppp_silver_count:,})")
@@ -434,13 +444,13 @@ df_7a_bronze.printSchema()
 
 df_7a_typed = df_7a_bronze \
     .withColumn("approval_amount",
-        col("approval_amount").cast(DecimalType(18, 2))) \
+        col("loan_amount").cast(DecimalType(18, 2))) \
     .withColumn("gross_charge_off_amount",
-        coalesce(col("gross_charge_off_amount"), lit(0)).cast(DecimalType(18, 2))) \
+        when(upper(trim(col("loan_status"))) == "CHARGED_OFF", col("loan_amount")).otherwise(lit(0)).cast(DecimalType(18, 2))) \
     .withColumn("term_months",
         col("term_months").cast(IntegerType())) \
     .withColumn("jobs_supported",
-        col("jobs_supported").cast(IntegerType())) \
+        col("jobs_retained").cast(IntegerType())) \
     .withColumn("approval_date",
         to_date(col("approval_date"))) \
     .withColumn("naics_code_clean", trim(col("naics_code"))) \
@@ -463,10 +473,11 @@ df_7a_validated = df_7a_typed \
     .withColumn("program_type_clean", upper(trim(col("program_type")))) \
     .withColumn("program_type_valid",
         col("program_type_clean").isin(VALID_PROGRAM_TYPES)) \
+    .withColumn("lender_id", col("lender_name")) \
     .withColumn("loan_status_clean", upper(trim(col("loan_status")))) \
     .withColumn("loan_status_valid",
         col("loan_status_clean").isin(VALID_7A_504_STATUSES)) \
-    .withColumn("state_clean", upper(trim(col("state")))) \
+    .withColumn("state_clean", upper(trim(col("borrower_state")))) \
     .withColumn("state_valid",
         col("state_clean").isin(VALID_STATES)) \
     .withColumn("business_type_std",
@@ -486,7 +497,7 @@ df_7a_validated = df_7a_validated \
         (col("approval_amount") > 0))
 
 invalid_program = df_7a_validated.filter(~col("program_type_valid") & col("program_type").isNotNull()).count()
-invalid_state = df_7a_validated.filter(~col("state_valid") & col("state").isNotNull()).count()
+invalid_state = df_7a_validated.filter(~col("state_valid") & col("borrower_state").isNotNull()).count()
 invalid_term = df_7a_validated.filter(~col("term_months_valid")).count()
 
 print("7(a)/504 Validation Results:")
@@ -578,10 +589,10 @@ df_7a_silver = df_7a_dq \
 
 columns_7a = [
     # Identifiers
-    "loan_id", "sba_office_code",
+    "loan_id",
     # Borrower
-    "business_name", "business_type_std", "naics_code_clean", "naics_sector", "naics_valid",
-    "state_clean", "state_valid", "city", "zip_code",
+    "borrower_name", "business_type_std", "naics_code_clean", "naics_sector", "naics_valid",
+    "borrower_state", "state_clean", "state_valid", "borrower_city", "borrower_zip", "rural_urban",
     # Loan details
     "program_type_clean", "program_type_valid",
     "approval_amount", "approval_amount_valid",
@@ -590,7 +601,7 @@ columns_7a = [
     "interest_rate",
     "loan_status_clean", "loan_status_valid",
     "approval_date", "approval_year",
-    "lender_name", "lender_state",
+    "lender_id", "lender_name",
     # Jobs
     "jobs_supported",
     # Quality & metadata
@@ -602,22 +613,12 @@ df_7a_out = df_7a_silver.select(
 )
 
 # Write to Silver layer using Delta MERGE (incremental upsert)
-if spark.catalog.tableExists(TARGET_7A_504):
-    deltaTable = DeltaTable.forName(spark, TARGET_7A_504)
-    deltaTable.alias("target").merge(
-        df_7a_out.alias("source"),
-        "target.loan_id = source.loan_id"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_7a_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("approval_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_7A_504)
+df_7a_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("approval_year") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_7A_504)
 
 silver_7a_count = spark.table(TARGET_7A_504).count()
 print(f"Written/merged records to {TARGET_7A_504} (total: {silver_7a_count:,})")
@@ -701,10 +702,10 @@ spark.sql(f"""
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_PPP} ZORDER BY (loan_id, state_clean)")
+optimize_table(TARGET_PPP, ["loan_id", "state_clean"])
 print(f"Optimized {TARGET_PPP} with Z-Order on loan_id, state_clean")
 
-spark.sql(f"OPTIMIZE {TARGET_7A_504} ZORDER BY (loan_id, program_type_clean)")
+optimize_table(TARGET_7A_504, ["loan_id", "program_type_clean"])
 print(f"Optimized {TARGET_7A_504} with Z-Order on loan_id, program_type_clean")
 
 # COMMAND ----------

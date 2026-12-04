@@ -862,14 +862,13 @@ flowchart TB
         TIC[TIC 3.0 Gateway<br/>MTIPS/EIS]
     end
 
-    subgraph Azure["Azure Government"]
+    subgraph Azure["Azure (GCC High: US Gov Virginia / Texas)"]
         subgraph HubGov["Hub VNet (Gov)"]
             FW_Gov[Azure Firewall<br/>IDPS Enabled]
             VPN_Gov[VPN Gateway]
         end
         subgraph FabricGov["Fabric Spoke (Gov)"]
-            PE_Gov[Private Endpoints]
-            MV_Gov[Managed VNet]
+            PE_Gov[Tenant-level Private Link]
         end
     end
 
@@ -877,11 +876,13 @@ flowchart TB
     TIC -->|ExpressRoute / VPN| VPN_Gov
     VPN_Gov --> FW_Gov
     FW_Gov --> PE_Gov
-    PE_Gov --> MV_Gov
 
     style Agency fill:#fff3e0
     style Azure fill:#e3f2fd
 ```
+
+!!! warning "GCC High network controls"
+    In Fabric for GCC High, **tenant-level Private Link** is supported, but **workspace-level Private Link** and outbound access protection are not (as of December 2026; [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). Managed private endpoints and workspace-scoped isolation patterns elsewhere on this page apply to Commercial Fabric. See [Microsoft Fabric for US Government](../features/fabric-us-government.md).
 
 ### TIC 3.0 Use Case Mapping
 
@@ -892,13 +893,14 @@ flowchart TB
 | **Branch Office** | Remote offices accessing cloud | S2S VPN to Hub VNet |
 | **Remote User** | Telework accessing cloud | Conditional Access + VPN + IP Firewall |
 
-### Impact Level Network Requirements
+### Environment Network Requirements
 
-| Impact Level | Network Isolation | Encryption | Monitoring |
+| Environment | Network Isolation | Encryption | Monitoring |
 |-------------|-------------------|------------|------------|
-| **IL2** (Public) | Standard VNet | TLS 1.2+ | Standard logging |
-| **IL4** (CUI) | Dedicated VNet + Private Endpoints | TLS 1.2+ FIPS 140-2 | Enhanced logging + SIEM |
-| **IL5** (National Security) | Isolated VNet + no internet egress | TLS 1.3 + FIPS 140-2 L2 | Continuous monitoring + SOC |
+| **Commercial Fabric (incl. GCC customers)** | Workspace or tenant Private Link, managed private endpoints | TLS 1.2+ | Enhanced logging + SIEM |
+| **GCC High** | Tenant-level Private Link only (no workspace Private Link) | TLS 1.2+ | Enhanced logging + SIEM |
+
+Microsoft has not announced DoD IL4/IL5/IL6 or IC support for Fabric as of December 2026, so this page makes no impact-level claims.
 
 ### Federal Multi-Agency Network Isolation
 

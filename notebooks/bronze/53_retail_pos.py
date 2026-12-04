@@ -6,13 +6,13 @@
 # MAGIC
 # MAGIC ## Data Source
 # MAGIC - **Type:** Parquet files (from POS pipeline)
-# MAGIC - **Location:** Files/landing/retail_pos/
+# MAGIC - **Location:** Files/output/ (bronze_retail_pos, _product_master, _store_master parquet)
 # MAGIC - **Compliance:** PCI-DSS — card data is pre-tokenized; no PAN stored
 # MAGIC
 # MAGIC ## Target
 # MAGIC - **Table:** bronze_retail_pos
 # MAGIC - **Format:** Delta Lake
-# MAGIC - **Mode:** Append
+# MAGIC - **Mode:** Overwrite (idempotent reruns)
 
 # MAGIC ## Related Docs
 # MAGIC
@@ -86,11 +86,34 @@ pos_schema = StructType([
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Conform Helper
+# MAGIC
+# MAGIC The generators write parquet via pandas (int64, double, ISO-string dates), and Spark refuses to
+# MAGIC narrow those with a read schema. So we read the file's own schema, then select and cast to the
+# MAGIC declared StructType (the contract). Missing declared columns become typed nulls with a warning.
+
+# COMMAND ----------
+
+def conform(df, schema):
+    """Select and cast columns of df to the declared schema, in order."""
+    missing = [f.name for f in schema.fields if f.name not in df.columns]
+    if missing:
+        print(f"WARNING: declared columns absent from source, filled with NULL: {missing}")
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Source Data
 
 # COMMAND ----------
 
-df_raw = spark.read.schema(pos_schema).parquet(SOURCE_PATH)
+df_raw = conform(spark.read.parquet(SOURCE_PATH), pos_schema)
 
 record_count = df_raw.count()
 print(f"Source Statistics:")
@@ -155,13 +178,40 @@ df_bronze = (
 
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .option("mergeSchema", "true") \
     .saveAsTable(TARGET_TABLE)
 
 final_count = spark.table(TARGET_TABLE).count()
 print(f"Bronze table total rows: {final_count:,}")
 print(f"Batch {BATCH_ID} ingested {record_count:,} records")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Reference Data (product + store masters)
+# MAGIC
+# MAGIC Silver joins on `bronze_product_master` and `bronze_store_master`.
+
+# COMMAND ----------
+
+MASTER_SOURCES = {
+    "Files/output/bronze_retail_product_master.parquet": "lh_bronze.bronze_product_master",
+    "Files/output/bronze_retail_store_master.parquet": "lh_bronze.bronze_store_master",
+}
+
+for src, target in MASTER_SOURCES.items():
+    (
+        spark.read.parquet(src)
+        .withColumn("_fabric_ingested_at", current_timestamp())
+        .withColumn("_fabric_batch_id", lit(BATCH_ID))
+        .write.format("delta")
+        .mode("overwrite")
+        .option("overwriteSchema", "true")
+        .saveAsTable(target)
+    )
+    print(f"{target}: {spark.table(target).count():,} rows")
 
 # COMMAND ----------
 
@@ -188,7 +238,7 @@ display(
 # COMMAND ----------
 
 # Record checkpoint for downstream
-checkpoint_path = "abfss://retail@onelake.dfs.fabric.microsoft.com/checkpoints/bronze_pos"
+checkpoint_path = "Files/checkpoints/bronze_pos"
 mssparkutils.fs.put(
     f"{checkpoint_path}/last_batch.txt",
     f"{BATCH_ID}|{record_count}|{datetime.now().isoformat()}",

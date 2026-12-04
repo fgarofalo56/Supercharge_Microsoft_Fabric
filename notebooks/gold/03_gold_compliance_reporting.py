@@ -77,13 +77,29 @@ def _notebook_exit(status: str) -> None:
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Sources (three-part names for schema-enabled Lakehouses)
-compliance_table = "lh_silver.dbo.silver_compliance_validated"
-financial_table = "lh_silver.dbo.silver_financial_reconciled"
+compliance_table = "lh_silver.silver_compliance_validated"
+financial_table = "lh_silver.silver_financial_reconciled"
 
 # Target
-target_table = "lh_gold.dbo.gold_compliance_reporting"
+target_table = "lh_gold.gold_compliance_reporting"
 
 print(f"Processing batch: {batch_id}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
 
 # COMMAND ----------
 
@@ -235,21 +251,12 @@ df_gold = df_gold \
 # COMMAND ----------
 
 try:
-    # Write to Gold — incremental MERGE on report_date natural key
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_gold.alias("source"),
-            "target.report_date = source.report_date"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_gold.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("report_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_gold.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("report_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     print(f"Merged {spark.table(target_table).count():,} records into {target_table}")
 except Exception as e:
@@ -266,7 +273,7 @@ except Exception as e:
 # Table is partitioned by report_date and aggregates to one row per date, so ZORDER
 # on report_date is both illegal (partition column) and pointless (no intra-partition
 # clustering to gain). Plain OPTIMIZE still compacts parquet files for Direct Lake.
-spark.sql(f"OPTIMIZE {target_table}")
+optimize_table(target_table)
 print("Table optimized (file compaction only — ZORDER not applicable on daily-aggregated table)")
 
 # COMMAND ----------

@@ -1,0 +1,72 @@
+# Program Command Center demo. Synthetic programs, costs and budgets only; no real programs, tenants or accounts.
+id: program-command-center
+title: Program Command Center
+workspace: Demo - Program Command Center
+description: Portfolio view of innovation programs - spend vs budget, daily multi-cloud spend, Fabric capacity usage and over-budget status.
+generators:
+  - {key: program_portfolio, records: 12}
+uploads:
+  - {source: bronze_program_intake.parquet, target: Files/output/bronze_program_intake.parquet}
+  - {source: bronze_program_cloud_cost.parquet, target: Files/output/bronze_program_cloud_cost.parquet}
+  - {source: bronze_program_fabric_usage.parquet, target: Files/output/bronze_program_fabric_usage.parquet}
+  - {source: bronze_program_budget.parquet, target: Files/output/bronze_program_budget.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/59_program_portfolio.py
+  silver:
+    - notebooks/silver/59_program_portfolio_cleansed.py
+  gold:
+    - notebooks/gold/59_program_portfolio_kpis.py
+gold_tables:
+  - gold_program_spend_vs_budget
+  - gold_program_daily_spend
+  - gold_program_fabric_cu
+  - gold_program_summary
+measures:
+  - {name: Total Spend, table: gold_program_spend_vs_budget, expression: "SUM(gold_program_spend_vs_budget[total_spend_usd])", format: "$#,0"}
+  - {name: Total Budget, table: gold_program_spend_vs_budget, expression: "SUM(gold_program_spend_vs_budget[total_budget_usd])", format: "$#,0"}
+  - {name: Programs Over Budget, table: gold_program_summary, expression: "CALCULATE(COUNTROWS(gold_program_summary), gold_program_summary[is_over_budget] = 1)", format: "#,0"}
+  - {name: Fabric CU Hours, table: gold_program_fabric_cu, expression: "SUM(gold_program_fabric_cu[cu_hours])", format: "#,0"}
+relationships:
+  - {from_table: gold_program_spend_vs_budget, from_column: program_id, to_table: gold_program_summary, to_column: program_id}
+  - {from_table: gold_program_daily_spend, from_column: program_id, to_table: gold_program_summary, to_column: program_id}
+  - {from_table: gold_program_fabric_cu, from_column: program_id, to_table: gold_program_summary, to_column: program_id}
+visual:
+  category_table: gold_program_spend_vs_budget
+  category_column: program_name
+  value_measure: Total Spend
+  table_columns: [program_name, stage, total_spend_usd, total_budget_usd, pct_of_budget, is_over_budget]
+dax_smoke: >-
+  EVALUATE ROW("Total Spend", [Total Spend], "Total Budget", [Total Budget], "Programs Over Budget", [Programs Over Budget])
+agent:
+  instructions: >-
+    You answer questions about a synthetic portfolio of innovation programs using the
+    gold lakehouse tables: gold_program_summary (one row per program: name, sponsor
+    role, stage, primary cloud, total spend, total budget, variance, pct_of_budget,
+    is_over_budget 1/0, Fabric CU seconds, and status Over Budget / Watch / On Track),
+    gold_program_spend_vs_budget (spend vs budget per program), gold_program_daily_spend
+    (usage_date, provider, program_id, cost_usd) and gold_program_fabric_cu (Fabric
+    capacity unit seconds and hours per workspace and program). Spend is in USD and
+    budgets are summed over the same period. All data is synthetic. Prefer aggregates,
+    state the period used, and never fabricate data.
+  fewshots:
+    - question: Which programs are over budget?
+      query: >-
+        SELECT program_name, total_spend_usd, total_budget_usd, variance_usd, pct_of_budget
+        FROM gold_program_spend_vs_budget WHERE is_over_budget = 1 ORDER BY pct_of_budget DESC
+    - question: What is the total spend and budget for each program?
+      query: >-
+        SELECT program_name, stage, total_spend_usd, total_budget_usd
+        FROM gold_program_spend_vs_budget ORDER BY total_spend_usd DESC
+    - question: How much did we spend per cloud provider?
+      query: >-
+        SELECT provider, SUM(cost_usd) AS spend_usd
+        FROM gold_program_daily_spend GROUP BY provider ORDER BY spend_usd DESC
+    - question: Which Fabric workspaces use the most capacity units?
+      query: >-
+        SELECT TOP 10 workspace_name, program_id, cu_hours, cu_seconds
+        FROM gold_program_fabric_cu ORDER BY cu_seconds DESC
+    - question: Give me the status of every program.
+      query: >-
+        SELECT program_name, stage, primary_cloud, total_spend_usd, total_budget_usd, fabric_cu_seconds, status
+        FROM gold_program_summary ORDER BY program_name

@@ -106,12 +106,14 @@ This repository provides a **complete, production-ready proof-of-concept** envir
 
 This repo is a **Microsoft Fabric reference** — use it once you've committed to Fabric (the SaaS, Microsoft-managed platform) and want hands-on patterns, tutorials, POC agendas, and governance mappings on F64 capacity.
 
-Its sibling, **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)**, is the **Azure-native, build-your-own PaaS/IaaS** alternative: the same Data Mesh + Data Fabric + Data Lakehouse capabilities assembled from Azure services you own and operate — for teams who can't get Fabric yet, or who deliberately don't want SaaS and need full control of the environment. **[CSA Loom](https://fgarofalo56.github.io/csa-inabox/fiab/)** is the productized, Fabric-like console layer over CSA-in-a-Box.
+Its sibling, **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)**, is the **Azure-native, build-your-own PaaS/IaaS** alternative: the same Data Mesh + Data Fabric + Data Lakehouse capabilities assembled from Azure services you own and operate — for teams whose environment doesn't offer Fabric (as of December 2026: DoD IL5/IL6 and IC / air-gapped, not announced), or who deliberately don't want SaaS and need full control of the environment. **[CSA Loom](https://fgarofalo56.github.io/csa-inabox/fiab/)** is the productized, Fabric-like console layer over CSA-in-a-Box.
 
 | Your situation | Use |
 | --- | --- |
 | Fabric is GA in your cloud and you want it (SaaS, Microsoft-managed) | **Microsoft Fabric** — and **this repo** for hands-on depth |
-| Fabric isn't available in your cloud yet (Azure Government / DoD / IC) | **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)** |
+| US Government, GCC tenant | **Commercial Fabric for GCC** (signed amendment, FedRAMP High, Azure commercial regions) — and **this repo** for hands-on depth. See [Fabric for US Government](docs/features/fabric-us-government.md) |
+| US Government, GCC High | **Fabric in GCC High** (US Gov Virginia / Texas; subset of workloads; FedRAMP High under assessment) — and **this repo**, noting that CMK, outbound access protection, workspace identity, workspace monitoring, Fabric IQ, workspace Private Link and User Data Functions are unsupported. See [Fabric for US Government](docs/features/fabric-us-government.md) |
+| Fabric isn't available in your environment (DoD IL5/IL6, IC / air-gapped — not announced), or you depend on a capability GCC High doesn't offer (e.g. CMK, outbound access protection, workspace Private Link, Fabric IQ) | **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)** |
 | You could get Fabric but won't take SaaS — you need control / sovereignty / custom networking | **[CSA-in-a-Box](https://fgarofalo56.github.io/csa-inabox/)** (a permanent choice, by design) |
 | You want the CSA stack with a Fabric-like console + guided deploy | **[CSA Loom](https://fgarofalo56.github.io/csa-inabox/fiab/)** |
 

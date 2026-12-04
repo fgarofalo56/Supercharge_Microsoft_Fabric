@@ -61,6 +61,22 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -94,7 +110,6 @@ batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 # Source tables (Silver)
 SOURCE_PPP_LOANS = "lh_silver.silver_sba_ppp_loans"
 SOURCE_7A_504_LOANS = "lh_silver.silver_sba_7a_504_loans"
-SOURCE_LENDER_DATA = "lh_silver.silver_sba_lender_activity"
 
 # Target tables (Gold)
 TARGET_LOAN_PORTFOLIO = "lh_gold.gold_sba_loan_portfolio"
@@ -102,7 +117,7 @@ TARGET_ECONOMIC_IMPACT = "lh_gold.gold_sba_economic_impact"
 TARGET_LENDER_SCORECARD = "lh_gold.gold_sba_lender_scorecard"
 
 print(f"Processing batch: {batch_id}")
-print(f"Sources: {SOURCE_PPP_LOANS}, {SOURCE_7A_504_LOANS}, {SOURCE_LENDER_DATA}")
+print(f"Sources: {SOURCE_PPP_LOANS}, {SOURCE_7A_504_LOANS}")
 print(f"Targets:")
 print(f"  - {TARGET_LOAN_PORTFOLIO}")
 print(f"  - {TARGET_ECONOMIC_IMPACT}")
@@ -117,11 +132,9 @@ print(f"  - {TARGET_LENDER_SCORECARD}")
 
 df_ppp = spark.table(SOURCE_PPP_LOANS)
 df_7a_504 = spark.table(SOURCE_7A_504_LOANS)
-df_lenders = spark.table(SOURCE_LENDER_DATA)
 
 print(f"Silver PPP loans:       {df_ppp.count():,} records")
 print(f"Silver 7a/504 loans:    {df_7a_504.count():,} records")
-print(f"Silver lender activity: {df_lenders.count():,} records")
 
 # COMMAND ----------
 
@@ -134,15 +147,15 @@ print(f"Silver lender activity: {df_lenders.count():,} records")
 df_ppp_std = df_ppp.select(
     col("loan_id"),
     lit("PPP").alias("program_type"),
-    col("borrower_state").alias("state"),
-    col("naics_code"),
+    col("state_clean").alias("state"),
+    col("naics_code_clean").alias("naics_code"),
     col("naics_sector"),
     col("approval_date"),
     year("approval_date").alias("approval_year"),
     col("loan_amount"),
     col("jobs_retained"),
     col("forgiveness_amount"),
-    col("loan_status"),
+    col("loan_status_clean").alias("loan_status"),
     col("lender_name"),
     col("lender_id"),
 )
@@ -150,16 +163,16 @@ df_ppp_std = df_ppp.select(
 # Standardize 7a/504 loans
 df_7a_std = df_7a_504.select(
     col("loan_id"),
-    col("program").alias("program_type"),
-    col("borrower_state").alias("state"),
-    col("naics_code"),
+    col("program_type_clean").alias("program_type"),
+    col("state_clean").alias("state"),
+    col("naics_code_clean").alias("naics_code"),
     col("naics_sector"),
     col("approval_date"),
     year("approval_date").alias("approval_year"),
-    col("gross_approval").alias("loan_amount"),
+    col("approval_amount").alias("loan_amount"),
     col("jobs_supported").alias("jobs_retained"),
     lit(None).cast("double").alias("forgiveness_amount"),
-    col("loan_status"),
+    col("loan_status_clean").alias("loan_status"),
     col("lender_name"),
     col("lender_id"),
 )
@@ -265,20 +278,11 @@ df_portfolio_flagged = df_portfolio \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_LOAN_PORTFOLIO):
-        deltaTable = DeltaTable.forName(spark, TARGET_LOAN_PORTFOLIO)
-        deltaTable.alias("target").merge(
-            df_portfolio_flagged.alias("source"),
-            "target.state = source.state AND target.naics_sector = source.naics_sector AND target.approval_year = source.approval_year AND target.program_type = source.program_type"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_portfolio_flagged.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("approval_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_LOAN_PORTFOLIO)
+    df_portfolio_flagged.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("approval_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_LOAN_PORTFOLIO)
 
     print(f"Merged {spark.table(TARGET_LOAN_PORTFOLIO).count():,} records into {TARGET_LOAN_PORTFOLIO}")
 except Exception as e:
@@ -315,7 +319,7 @@ df_state_year = df_all_loans \
 
         # Program mix
         sum(when(col("program_type") == "PPP", 1).otherwise(0)).alias("ppp_loans"),
-        sum(when(col("program_type") == "7(a)", 1).otherwise(0)).alias("sba_7a_loans"),
+        sum(when(col("program_type") == "7A", 1).otherwise(0)).alias("sba_7a_loans"),
         sum(when(col("program_type") == "504", 1).otherwise(0)).alias("sba_504_loans"),
     )
 
@@ -390,20 +394,11 @@ df_economic_final = df_economic_impact \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_ECONOMIC_IMPACT):
-        deltaTable = DeltaTable.forName(spark, TARGET_ECONOMIC_IMPACT)
-        deltaTable.alias("target").merge(
-            df_economic_final.alias("source"),
-            "target.state = source.state AND target.approval_year = source.approval_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_economic_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("approval_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_ECONOMIC_IMPACT)
+    df_economic_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("approval_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_ECONOMIC_IMPACT)
 
     print(f"Merged {df_economic_final.count():,} records into {TARGET_ECONOMIC_IMPACT}")
 except Exception as e:
@@ -435,7 +430,7 @@ df_lender_agg = df_all_loans \
 
         # Program mix
         sum(when(col("program_type") == "PPP", 1).otherwise(0)).alias("ppp_loans"),
-        sum(when(col("program_type") == "7(a)", 1).otherwise(0)).alias("sba_7a_loans"),
+        sum(when(col("program_type") == "7A", 1).otherwise(0)).alias("sba_7a_loans"),
         sum(when(col("program_type") == "504", 1).otherwise(0)).alias("sba_504_loans"),
 
         # Defaults
@@ -524,19 +519,10 @@ df_lender_final = df_lender_scorecard \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_LENDER_SCORECARD):
-        deltaTable = DeltaTable.forName(spark, TARGET_LENDER_SCORECARD)
-        deltaTable.alias("target").merge(
-            df_lender_final.alias("source"),
-            "target.lender_id = source.lender_id"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_lender_final.write.format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_LENDER_SCORECARD)
+    df_lender_final.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_LENDER_SCORECARD)
 
     print(f"Merged {df_lender_final.count():,} records into {TARGET_LENDER_SCORECARD}")
 except Exception as e:
@@ -551,13 +537,13 @@ except Exception as e:
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_LOAN_PORTFOLIO} ZORDER BY (state, naics_sector, approval_year)")
+optimize_table(TARGET_LOAN_PORTFOLIO, ["state", "naics_sector", "approval_year"])
 print(f"Optimized {TARGET_LOAN_PORTFOLIO}")
 
-spark.sql(f"OPTIMIZE {TARGET_ECONOMIC_IMPACT} ZORDER BY (state, approval_year)")
+optimize_table(TARGET_ECONOMIC_IMPACT, ["state", "approval_year"])
 print(f"Optimized {TARGET_ECONOMIC_IMPACT}")
 
-spark.sql(f"OPTIMIZE {TARGET_LENDER_SCORECARD} ZORDER BY (lender_id)")
+optimize_table(TARGET_LENDER_SCORECARD, ["lender_id"])
 print(f"Optimized {TARGET_LENDER_SCORECARD}")
 
 # COMMAND ----------

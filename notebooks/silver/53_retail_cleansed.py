@@ -112,7 +112,8 @@ print(f"Valid: {valid_count:,} | Quarantined: {quarantine_count:,}")
 if quarantine_count > 0:
     df_quarantine.write \
         .format("delta") \
-        .mode("append") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
         .saveAsTable("lh_silver.silver_retail_quarantine")
     print(f"Quarantined {quarantine_count:,} rows")
 
@@ -173,9 +174,8 @@ except Exception as e:
 try:
     df_store = spark.table(STORE_TABLE).select(
         col("store_id"),
-        col("sqft").alias("store_sqft"),
-        col("city").alias("store_city"),
-        col("state").alias("store_state"),
+        col("format").alias("store_master_format"),
+        col("region").alias("store_master_region"),
     )
     df_enriched = df_enriched.join(df_store, on="store_id", how="left")
     print("Store master joined successfully")
@@ -183,9 +183,8 @@ except Exception as e:
     print(f"Store master not available: {e}. Continuing without store dims.")
     df_enriched = (
         df_enriched
-        .withColumn("store_sqft", lit(None).cast("int"))
-        .withColumn("store_city", lit(None).cast("string"))
-        .withColumn("store_state", lit(None).cast("string"))
+        .withColumn("store_master_format", lit(None).cast("string"))
+        .withColumn("store_master_region", lit(None).cast("string"))
     )
 
 # COMMAND ----------
@@ -207,7 +206,7 @@ df_silver = (
     .withColumn("txn_date", to_timestamp(col("txn_timestamp")).cast("date"))
     .withColumn("_silver_processed_at", current_timestamp())
     # PCI-DSS: drop card_token — not needed in analytics layer
-    .drop("card_token", "_rn", "_ingested_at", "_source", "_batch_id")
+    .drop("card_token", "_rn", "_ingested_at", "_source", "_batch_id", "line_total")
     .withColumnRenamed("line_total_calc", "line_total")
 )
 
@@ -253,7 +252,7 @@ display(
 # COMMAND ----------
 
 # Checkpoint
-checkpoint_path = "abfss://retail@onelake.dfs.fabric.microsoft.com/checkpoints/silver_sales"
+checkpoint_path = "Files/checkpoints/silver_sales"
 mssparkutils.fs.put(
     f"{checkpoint_path}/last_run.txt",
     f"{silver_count}|{quarantine_count}|{return_count}",

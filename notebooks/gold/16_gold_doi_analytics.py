@@ -14,7 +14,7 @@
 # MAGIC ## Key Metrics:
 # MAGIC - Earthquake counts, significant events (mag 4.5+), felt reports
 # MAGIC - Streamflow averages, monitoring site coverage, anomaly detection
-# MAGIC - Park visitation trends, peak months, camping rates
+# MAGIC - Park visitation trends, peak months, recreation vs. non-recreation visits
 # MAGIC - Unified natural resources health indicators
 
 # MAGIC ## Related Docs
@@ -58,6 +58,22 @@ except ImportError:
 
 # MAGIC %md
 # MAGIC ## Configuration
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
 
 # COMMAND ----------
 
@@ -187,10 +203,10 @@ df_seismic_agg = df_earthquakes \
 
         # Geographic spread
         countDistinct("place").alias("distinct_locations"),
-        countDistinct(event_date).alias("days_with_activity"),
+        countDistinct("event_date").alias("days_with_activity"),
 
-        # Estimated impact
-        round(sum(coalesce(col("estimated_damage_usd"), lit(0))), 2).alias("estimated_damage_usd"),
+        # Impact proxy: USGS significance score (the generator has no damage estimate)
+        sum(coalesce(col("significance"), lit(0))).alias("total_significance"),
     )
 
 # COMMAND ----------
@@ -259,22 +275,13 @@ df_seismic_final = df_seismic_risk \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_SEISMIC_RISK):
-        deltaTable = DeltaTable.forName(spark, TARGET_SEISMIC_RISK)
-        deltaTable.alias("target").merge(
-            df_seismic_final.alias("source"),
-            "target.region = source.region AND target.event_year = source.event_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_seismic_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("event_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_SEISMIC_RISK)
+    df_seismic_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("event_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_SEISMIC_RISK)
 
-    print(f"Merged {spark.table(TARGET_SEISMIC_RISK).count():,} records into {TARGET_SEISMIC_RISK}")
+    print(f"Wrote {spark.table(TARGET_SEISMIC_RISK).count():,} records into {TARGET_SEISMIC_RISK}")
 except Exception as e:
     print(f"ERROR writing seismic risk (batch_id={batch_id}): {e}")
     raise
@@ -386,22 +393,13 @@ df_water_resources = df_water_agg \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_WATER_RESOURCES):
-        deltaTable = DeltaTable.forName(spark, TARGET_WATER_RESOURCES)
-        deltaTable.alias("target").merge(
-            df_water_resources.alias("source"),
-            "target.site_state = source.site_state AND target.measurement_year = source.measurement_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_water_resources.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("measurement_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_WATER_RESOURCES)
+    df_water_resources.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("measurement_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_WATER_RESOURCES)
 
-    print(f"Merged {df_water_resources.count():,} records into {TARGET_WATER_RESOURCES}")
+    print(f"Wrote {df_water_resources.count():,} records into {TARGET_WATER_RESOURCES}")
 except Exception as e:
     print(f"ERROR writing water resources (batch_id={batch_id}): {e}")
     raise
@@ -441,11 +439,9 @@ df_park_annual = df_park_visits \
         sum(when(col("visit_month") == 11, col("visitor_count")).otherwise(0)).alias("nov_visitors"),
         sum(when(col("visit_month") == 12, col("visitor_count")).otherwise(0)).alias("dec_visitors"),
 
-        # Visit type breakdown
+        # Visit type breakdown (recreation vs. non-recreation visits)
         sum(coalesce(col("recreation_visitors"), lit(0))).alias("recreation_visitors"),
-        sum(coalesce(col("camping_visitors"), lit(0))).alias("camping_visitors"),
-        sum(coalesce(col("backcountry_visitors"), lit(0))).alias("backcountry_visitors"),
-        sum(coalesce(col("concession_visitors"), lit(0))).alias("concession_visitors"),
+        sum(coalesce(col("non_recreation_visitors"), lit(0))).alias("non_recreation_visitors"),
 
         # Reporting coverage
         countDistinct("report_date").alias("months_reported"),
@@ -493,14 +489,9 @@ df_park_kpis = df_park_annual \
             round(col("total_visitors") / col("months_reported"), 0))
         .otherwise(lit(0))
     ) \
-    .withColumn("camping_rate",
+    .withColumn("non_recreation_pct",
         when(col("total_visitors") > 0,
-            round(col("camping_visitors") / col("total_visitors") * 100, 2))
-        .otherwise(lit(0.0))
-    ) \
-    .withColumn("backcountry_pct",
-        when(col("total_visitors") > 0,
-            round(col("backcountry_visitors") / col("total_visitors") * 100, 2))
+            round(col("non_recreation_visitors") / col("total_visitors") * 100, 2))
         .otherwise(lit(0.0))
     ) \
     .withColumn("recreation_pct",
@@ -560,22 +551,13 @@ df_park_final = df_park_yoy \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_PARK_PERFORMANCE):
-        deltaTable = DeltaTable.forName(spark, TARGET_PARK_PERFORMANCE)
-        deltaTable.alias("target").merge(
-            df_park_final.alias("source"),
-            "target.park_code = source.park_code AND target.visit_year = source.visit_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_park_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("visit_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_PARK_PERFORMANCE)
+    df_park_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("visit_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_PARK_PERFORMANCE)
 
-    print(f"Merged {df_park_final.count():,} records into {TARGET_PARK_PERFORMANCE}")
+    print(f"Wrote {df_park_final.count():,} records into {TARGET_PARK_PERFORMANCE}")
 except Exception as e:
     print(f"ERROR writing park performance (batch_id={batch_id}): {e}")
     raise
@@ -602,7 +584,7 @@ df_state_seismic = df_seismic_final \
         max("max_magnitude").alias("national_max_magnitude"),
         sum("tsunami_events").alias("national_tsunami_events"),
         sum("felt_reports_total").alias("national_felt_reports"),
-        round(sum("estimated_damage_usd"), 2).alias("national_seismic_damage"),
+        sum("total_significance").alias("national_significance"),
     )
 
 # COMMAND ----------
@@ -636,8 +618,7 @@ df_park_summary = df_park_final \
         sum("total_visitors").alias("national_park_visitors"),
         countDistinct("park_code").alias("parks_reporting"),
         round(avg("yoy_change"), 2).alias("avg_park_yoy_change"),
-        sum("camping_visitors").alias("national_camping_visitors"),
-        sum("backcountry_visitors").alias("national_backcountry_visitors"),
+        sum("non_recreation_visitors").alias("national_non_recreation_visitors"),
     )
 
 # COMMAND ----------
@@ -671,7 +652,7 @@ df_dashboard = df_state_seismic.alias("s") \
         col("national_max_magnitude"),
         coalesce(col("national_tsunami_events"), lit(0)).alias("national_tsunami_events"),
         coalesce(col("national_felt_reports"), lit(0)).alias("national_felt_reports"),
-        coalesce(col("national_seismic_damage"), lit(0)).alias("national_seismic_damage"),
+        coalesce(col("national_significance"), lit(0)).alias("national_significance"),
 
         # Water
         col("national_avg_streamflow"),
@@ -684,8 +665,7 @@ df_dashboard = df_state_seismic.alias("s") \
         coalesce(col("national_park_visitors"), lit(0)).alias("national_park_visitors"),
         coalesce(col("parks_reporting"), lit(0)).alias("parks_reporting"),
         col("avg_park_yoy_change"),
-        coalesce(col("national_camping_visitors"), lit(0)).alias("national_camping_visitors"),
-        coalesce(col("national_backcountry_visitors"), lit(0)).alias("national_backcountry_visitors"),
+        coalesce(col("national_non_recreation_visitors"), lit(0)).alias("national_non_recreation_visitors"),
     )
 
 # COMMAND ----------
@@ -725,21 +705,12 @@ df_dashboard_scored = df_dashboard \
 # COMMAND ----------
 
 try:
-    if spark.catalog.tableExists(TARGET_NR_DASHBOARD):
-        deltaTable = DeltaTable.forName(spark, TARGET_NR_DASHBOARD)
-        deltaTable.alias("target").merge(
-            df_dashboard_scored.alias("source"),
-            "target.report_year = source.report_year"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_dashboard_scored.write.format("delta") \
-            .mode("overwrite") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_NR_DASHBOARD)
+    df_dashboard_scored.write.format("delta") \
+        .mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_NR_DASHBOARD)
 
-    print(f"Merged {df_dashboard_scored.count():,} records into {TARGET_NR_DASHBOARD}")
+    print(f"Wrote {df_dashboard_scored.count():,} records into {TARGET_NR_DASHBOARD}")
 except Exception as e:
     print(f"ERROR writing NR dashboard (batch_id={batch_id}): {e}")
     raise
@@ -752,16 +723,16 @@ except Exception as e:
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_SEISMIC_RISK} ZORDER BY (region)")
+optimize_table(TARGET_SEISMIC_RISK, ["region"])
 print(f"Optimized {TARGET_SEISMIC_RISK}")
 
-spark.sql(f"OPTIMIZE {TARGET_WATER_RESOURCES} ZORDER BY (site_state)")
+optimize_table(TARGET_WATER_RESOURCES, ["site_state"])
 print(f"Optimized {TARGET_WATER_RESOURCES}")
 
-spark.sql(f"OPTIMIZE {TARGET_PARK_PERFORMANCE} ZORDER BY (park_code, region)")
+optimize_table(TARGET_PARK_PERFORMANCE, ["park_code", "region"])
 print(f"Optimized {TARGET_PARK_PERFORMANCE}")
 
-spark.sql(f"OPTIMIZE {TARGET_NR_DASHBOARD} ZORDER BY (report_year)")
+optimize_table(TARGET_NR_DASHBOARD, ["report_year"])
 print(f"Optimized {TARGET_NR_DASHBOARD}")
 
 # COMMAND ----------
@@ -843,8 +814,7 @@ spark.sql(f"""
         growth_category,
         COUNT(*) as park_years,
         SUM(total_visitors) as total_visitors,
-        ROUND(AVG(camping_rate), 2) as avg_camping_rate,
-        ROUND(AVG(backcountry_pct), 2) as avg_backcountry_pct,
+        ROUND(AVG(non_recreation_pct), 2) as avg_non_recreation_pct,
         ROUND(AVG(yoy_change), 2) as avg_yoy_change
     FROM {TARGET_PARK_PERFORMANCE}
     GROUP BY growth_category
@@ -864,8 +834,7 @@ spark.sql(f"""
         total_visitors,
         yoy_change,
         peak_month,
-        camping_rate,
-        backcountry_pct,
+        non_recreation_pct,
         growth_category
     FROM {TARGET_PARK_PERFORMANCE}
     WHERE visit_year = (SELECT MAX(visit_year) FROM {TARGET_PARK_PERFORMANCE})

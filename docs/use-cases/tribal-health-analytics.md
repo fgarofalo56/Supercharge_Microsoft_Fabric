@@ -7,6 +7,16 @@ type: feature
 
 > Leveraging Microsoft Fabric to analyze health disparities, chronic disease burden, and facility utilization across Indian Health Service regions using publicly available federal health data while respecting tribal data sovereignty.
 
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy tribal-health-analytics
+    python -m scripts.demo_deploy validate tribal-health-analytics
+    python -m scripts.demo_deploy local-run tribal-health-analytics
+    ```
+    **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
+
+    **Creates:** workspace `UC - Tribal Health Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_tribal_community_kpis`, `gold_tribal_population_health`, `gold_tribal_patient_360`, a report, and a published Data Agent.
+
 ---
 
 ## Executive Summary
@@ -49,7 +59,7 @@ Microsoft Fabric enables a unified analytics platform for tribal health intellig
 | **Indian Self-Determination Act** (P.L. 93-638) | Tribal control of health programs | Analysis supports tribal decision-making without usurping tribal authority |
 | **CARE Principles** | Indigenous data governance | Aggregate analysis designed to benefit tribal communities |
 | **OMB Circular A-130** | Federal data management | Federal datasets used per their published terms of service |
-| **FedRAMP** | Cloud security for federal data | Microsoft Fabric available on Azure Government with FedRAMP High |
+| **FedRAMP** | Cloud security for federal data | Commercial Fabric is FedRAMP High authorized; Fabric in GCC High is under assessment (as of December 2026). See [Fabric in US Government clouds](../features/fabric-us-government.md) |
 
 ### Data Classification
 
@@ -353,6 +363,9 @@ print(f"IHS Area-years with capacity gaps: {gaps}")
 ```
 
 ---
+
+!!! note "Deployment environment (US Government)"
+    As of December 2026, eligible GCC organizations can run this use case in Commercial Fabric (FedRAMP High authorized; signed amendment required; GCC commitments such as data residency and personnel screening do not apply). Fabric in GCC High (US Gov Virginia and US Gov Texas, feature subset) is FedRAMP High under assessment. DoD impact levels are not announced. Choosing an environment is the customer's compliance determination; see [Fabric in US Government clouds](../features/fabric-us-government.md).
 
 ## Implementation in Fabric
 

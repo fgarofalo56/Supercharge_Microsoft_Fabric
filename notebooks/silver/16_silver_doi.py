@@ -56,6 +56,22 @@ except ImportError:
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
+
+# COMMAND ----------
+
 from datetime import datetime
 
 from delta.tables import DeltaTable
@@ -85,6 +101,7 @@ from pyspark.sql.functions import (
     year,
     years,
 )
+from pyspark.sql import functions as F
 from pyspark.sql.types import DoubleType, IntegerType, LongType
 
 # Parameters (set by pipeline or manual)
@@ -92,17 +109,19 @@ batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source tables (Bronze)
 SOURCE_EARTHQUAKES = "lh_bronze.bronze_doi_earthquakes"
-SOURCE_WATER = "lh_bronze.bronze_doi_water_data"
+SOURCE_WATER = "lh_bronze.bronze_doi_streamflow"
+SOURCE_SITES = "lh_bronze.bronze_doi_water_sites"
 SOURCE_PARKS = "lh_bronze.bronze_doi_park_visitation"
 
 # Target tables (Silver)
 TARGET_EARTHQUAKES = "lh_silver.silver_doi_earthquakes"
-TARGET_WATER = "lh_silver.silver_doi_water_data"
+TARGET_WATER = "lh_silver.silver_doi_streamflow"
+TARGET_SITES = "lh_silver.silver_doi_water_sites"
 TARGET_PARKS = "lh_silver.silver_doi_park_visitation"
 
 print(f"Processing batch: {batch_id}")
-print(f"Sources: {SOURCE_EARTHQUAKES}, {SOURCE_WATER}, {SOURCE_PARKS}")
-print(f"Targets: {TARGET_EARTHQUAKES}, {TARGET_WATER}, {TARGET_PARKS}")
+print(f"Sources: {SOURCE_EARTHQUAKES}, {SOURCE_WATER}, {SOURCE_SITES}, {SOURCE_PARKS}")
+print(f"Targets: {TARGET_EARTHQUAKES}, {TARGET_WATER}, {TARGET_SITES}, {TARGET_PARKS}")
 
 # COMMAND ----------
 
@@ -171,6 +190,16 @@ WATER_PARAMETER_RANGES = {
     "63680": {"name": "Turbidity (NTU)", "min": 0, "max": 10000},
 }
 
+# Park reference data (the generator carries park name only; region and state are looked up here)
+PARK_INFO = {
+    "Yellowstone": ("WY", "Intermountain"), "Zion": ("UT", "Intermountain"),
+    "Acadia": ("ME", "Northeast"), "Grand Canyon": ("AZ", "Intermountain"),
+    "Olympic": ("WA", "Pacific West"), "Glacier": ("MT", "Intermountain"),
+    "Arches": ("UT", "Intermountain"), "Everglades": ("FL", "Southeast"),
+}
+park_state_expr = create_map([lit(x) for k, v in PARK_INFO.items() for x in (k, v[0])])
+park_region_expr = create_map([lit(x) for k, v in PARK_INFO.items() for x in (k, v[1])])
+
 # Days in each month (non-leap year; leap year handled in logic)
 DAYS_IN_MONTH = {1: 31, 2: 28, 3: 31, 4: 30, 5: 31, 6: 30,
                  7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31}
@@ -219,7 +248,7 @@ df_eq_validated = df_eq_bronze \
     .withColumn("longitude",
         col("longitude").cast(DoubleType())) \
     .withColumn("event_time",
-        to_timestamp(col("event_time"))) \
+        to_timestamp(col("time"))) \
     .withColumn("magnitude_valid",
         col("magnitude").isNotNull() &
         (col("magnitude") >= MAG_MIN) &
@@ -249,11 +278,11 @@ print(f"  Invalid coordinates: {invalid_coords:,}")
 # COMMAND ----------
 
 df_eq_std = df_eq_validated \
-    .withColumn("magnitude_type_raw", upper(trim(col("magnitude_type")))) \
+    .withColumn("magnitude_type_raw", upper(trim(col("mag_type")))) \
     .withColumn("magnitude_type_std",
         coalesce(
-            mag_type_expr[upper(trim(col("magnitude_type")))],
-            upper(trim(col("magnitude_type")))
+            mag_type_expr[upper(trim(col("mag_type")))],
+            upper(trim(col("mag_type")))
         )) \
     .withColumn("event_type_clean",
         upper(regexp_replace(trim(col("event_type")), r"[\s/]+", "_"))) \
@@ -354,7 +383,7 @@ print("  magnitude_class: MICRO, MINOR, LIGHT, MODERATE, STRONG, MAJOR, GREAT")
 # MAGIC | Valid magnitude (0-10) | 25 |
 # MAGIC | Valid coordinates | 25 |
 # MAGIC | Valid depth (> 0) | 25 |
-# MAGIC | Complete metadata (event_time, place, source) | 25 |
+# MAGIC | Complete metadata (event_time, place, network) | 25 |
 
 # COMMAND ----------
 
@@ -367,7 +396,7 @@ df_eq_dq = df_eq_derived \
             when(
                 col("event_time").isNotNull() &
                 col("place").isNotNull() &
-                col("source").isNotNull(),
+                col("net").isNotNull(),
                 lit(25)
             ).otherwise(lit(0))
         )
@@ -394,6 +423,10 @@ df_eq_dq = df_eq_derived \
 
 try:
     df_eq_silver = df_eq_dq \
+        .withColumn("region", col("region_classification")) \
+        .withColumn("tsunami_flag", col("tsunami")) \
+        .withColumn("felt_reports", col("felt").cast(IntegerType())) \
+        .withColumn("alert_level", F.lower(trim(col("alert")))) \
         .withColumn("_silver_timestamp", current_timestamp()) \
         .withColumn("_batch_id", lit(batch_id))
 
@@ -409,12 +442,13 @@ try:
         # Location
         "latitude", "longitude", "coords_valid",
         "depth_km", "depth_valid",
-        "place", "region_classification",
+        "place", "region_classification", "region",
         # Source
-        "source", "status", "net",
-        "nst", "gap", "dmin", "rms",
+        "usgs_id", "status", "net",
+        "nst", "gap", "rms",
         # Impact
-        "felt", "cdi", "mmi", "tsunami", "sig",
+        "felt", "felt_reports", "cdi", "mmi", "alert", "alert_level",
+        "tsunami", "tsunami_flag", "significance",
         # Quality & metadata
         "_dq_score", "_dq_flags", "_silver_timestamp", "_batch_id",
     ]
@@ -423,26 +457,16 @@ try:
         [col(c) for c in eq_columns if c in df_eq_silver.columns]
     )
 
-    # Write to Silver layer using Delta MERGE (incremental upsert)
-    if spark.catalog.tableExists(TARGET_EARTHQUAKES):
-        deltaTable = DeltaTable.forName(spark, TARGET_EARTHQUAKES)
-        deltaTable.alias("target").merge(
-            df_eq_out.alias("source"),
-            "target.event_id = source.event_id"
-        ).whenMatchedUpdateAll(
-            condition="target._silver_timestamp < source._silver_timestamp"
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_eq_out.write \
-            .format("delta") \
-            .mode("overwrite") \
-            .partitionBy("event_year") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(TARGET_EARTHQUAKES)
+    # Write to Silver layer (overwrite keeps reruns idempotent)
+    df_eq_out.write \
+        .format("delta") \
+        .mode("overwrite") \
+        .partitionBy("event_year") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(TARGET_EARTHQUAKES)
 
     eq_silver_count = spark.table(TARGET_EARTHQUAKES).count()
-    print(f"Written/merged records to {TARGET_EARTHQUAKES} (total: {eq_silver_count:,})")
+    print(f"Wrote records to {TARGET_EARTHQUAKES} (total: {eq_silver_count:,})")
 except Exception as e:
     print(f"ERROR in unknown (batch_id={batch_id}): {e}")
     raise
@@ -451,19 +475,19 @@ except Exception as e:
 
 # MAGIC %md
 # MAGIC ---
-# MAGIC ## Part 2: Water Data (bronze_doi_water_data -> silver_doi_water_data)
+# MAGIC ## Part 2: Streamflow (bronze_doi_streamflow -> silver_doi_streamflow)
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ### Read Bronze Water Data
+# MAGIC ### Read Bronze Streamflow Data
 
 # COMMAND ----------
 
 df_water_bronze = spark.table(SOURCE_WATER)
 
 water_bronze_count = df_water_bronze.count()
-print(f"Bronze water data records: {water_bronze_count:,}")
+print(f"Bronze streamflow records: {water_bronze_count:,}")
 print(f"Columns: {len(df_water_bronze.columns)}")
 df_water_bronze.printSchema()
 
@@ -471,51 +495,54 @@ df_water_bronze.printSchema()
 
 # MAGIC %md
 # MAGIC ### Parameter Value Validation & Unit Standardization
+# MAGIC
+# MAGIC The generator emits one wide row per site and day (discharge in cfs, gage height in ft), so the
+# MAGIC USGS parameter ranges for 00060 (discharge) and 00065 (gage height) are applied to the two columns.
 
 # COMMAND ----------
 
-# Build parameter range validation expression
-# Check if value is within known range for the parameter code
-param_range_conditions = [
-    when(
-        (col("parameter_code") == code) &
-        (col("value").cast(DoubleType()) >= info["min"]) &
-        (col("value").cast(DoubleType()) <= info["max"]),
-        lit(True)
-    )
-    for code, info in WATER_PARAMETER_RANGES.items()
-]
+df_sites_bronze = spark.table(SOURCE_SITES).select(
+    col("site_no").alias("site_id"), col("latitude"), col("longitude")
+)
+
+Q_RANGE = WATER_PARAMETER_RANGES["00060"]
+H_RANGE = WATER_PARAMETER_RANGES["00065"]
 
 df_water_validated = df_water_bronze \
-    .withColumn("value_numeric",
-        col("value").cast(DoubleType())) \
-    .withColumn("measurement_date_parsed",
-        to_date(col("measurement_date"))) \
-    .withColumn("latitude",
-        col("latitude").cast(DoubleType())) \
-    .withColumn("longitude",
-        col("longitude").cast(DoubleType())) \
-    .withColumn("parameter_code_clean", trim(col("parameter_code"))) \
+    .withColumn("site_id", trim(col("site_no"))) \
+    .withColumn("measurement_date_parsed", to_date(col("reading_date"))) \
+    .withColumn("streamflow_cfs", col("discharge_cfs").cast(DoubleType())) \
+    .withColumn("gage_height_ft", col("gage_height_ft").cast(DoubleType())) \
+    .withColumn("value_numeric", col("streamflow_cfs")) \
+    .withColumn("parameter_code", lit("00060")) \
+    .withColumn("parameter_code_clean", lit("00060")) \
+    .withColumn("quality_flag",
+        when(col("quality_code") == "E", lit("ESTIMATED"))
+        .when(col("quality_code") == "P", lit("PROVISIONAL"))
+        .when(col("quality_code") == "A", lit("APPROVED"))
+        .otherwise(lit("UNKNOWN"))) \
     .withColumn("value_in_range",
-        coalesce(*param_range_conditions, lit(True))  # Default True for unknown params
-    ) \
+        (col("streamflow_cfs").isNull() |
+         ((col("streamflow_cfs") >= Q_RANGE["min"]) & (col("streamflow_cfs") <= Q_RANGE["max"]))) &
+        (col("gage_height_ft").isNull() |
+         ((col("gage_height_ft") >= H_RANGE["min"]) & (col("gage_height_ft") <= H_RANGE["max"])))) \
+    .join(df_sites_bronze, "site_id", "left") \
     .withColumn("coords_valid",
         col("latitude").isNotNull() &
         col("longitude").isNotNull() &
         (col("latitude") >= LAT_MIN) & (col("latitude") <= LAT_MAX) &
         (col("longitude") >= LON_MIN) & (col("longitude") <= LON_MAX)) \
-    .withColumn("unit_std",
-        coalesce(trim(col("unit")), lit("unknown")))
+    .withColumn("unit_std", lit("cfs"))
 
-# Map parameter codes to human-readable names
-param_name_conditions = [
-    when(col("parameter_code_clean") == code, lit(info["name"]))
-    for code, info in WATER_PARAMETER_RANGES.items()
-]
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Parameter Naming
+
+# COMMAND ----------
 
 df_water_named = df_water_validated \
-    .withColumn("parameter_name_derived",
-        coalesce(*param_name_conditions, col("parameter_name"), lit("Unknown Parameter")))
+    .withColumn("parameter_name_derived", lit(Q_RANGE["name"]))
 
 out_of_range = df_water_named.filter(col("value_in_range") == False).count()
 print(f"Records with values out of known range: {out_of_range:,}")
@@ -578,21 +605,21 @@ df_water_dq = df_water_deduped \
 # COMMAND ----------
 
 df_water_silver = df_water_dq \
+    .withColumn("measurement_date", col("measurement_date_parsed")) \
     .withColumn("_silver_timestamp", current_timestamp()) \
     .withColumn("_batch_id", lit(batch_id)) \
     .withColumn("measurement_year", year(col("measurement_date_parsed")))
 
 water_columns = [
     # Identifiers
-    "site_id", "site_name", "agency_code",
+    "site_id",
     # Measurement
-    "parameter_code_clean", "parameter_name_derived",
-    "value_numeric", "value_in_range",
-    "unit_std", "qualification_code",
-    "measurement_date_parsed", "measurement_year",
+    "parameter_code", "parameter_code_clean", "parameter_name_derived",
+    "streamflow_cfs", "gage_height_ft", "value_numeric", "value_in_range",
+    "unit_std", "quality_code", "quality_flag",
+    "measurement_date", "measurement_date_parsed", "measurement_year",
     # Location
     "latitude", "longitude", "coords_valid",
-    "state", "county", "huc_code",
     # Quality & metadata
     "_dq_score", "_dq_flags", "_silver_timestamp", "_batch_id",
 ]
@@ -601,26 +628,53 @@ df_water_out = df_water_silver.select(
     [col(c) for c in water_columns if c in df_water_silver.columns]
 )
 
-# Write to Silver layer using Delta MERGE (incremental upsert)
-if spark.catalog.tableExists(TARGET_WATER):
-    deltaTable = DeltaTable.forName(spark, TARGET_WATER)
-    deltaTable.alias("target").merge(
-        df_water_out.alias("source"),
-        "target.site_id = source.site_id AND target.measurement_date_parsed = source.measurement_date_parsed AND target.parameter_code_clean = source.parameter_code_clean"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_water_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("measurement_year") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_WATER)
+# Write to Silver layer (overwrite keeps reruns idempotent)
+df_water_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("measurement_year") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_WATER)
 
 water_silver_count = spark.table(TARGET_WATER).count()
-print(f"Written/merged records to {TARGET_WATER} (total: {water_silver_count:,})")
+print(f"Wrote records to {TARGET_WATER} (total: {water_silver_count:,})")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ---
+# MAGIC ## Part 2b: Water Sites (bronze_doi_water_sites -> silver_doi_water_sites)
+# MAGIC
+# MAGIC Monitoring-site reference data (location, type, drainage area).
+
+# COMMAND ----------
+
+df_sites_raw = spark.table(SOURCE_SITES)
+print(f"Bronze water site records: {df_sites_raw.count():,}")
+
+df_sites_silver = df_sites_raw \
+    .dropDuplicates(["site_no"]) \
+    .withColumn("site_id", trim(col("site_no"))) \
+    .withColumn("drainage_area_sq_mi", col("drainage_area_sqmi").cast(DoubleType())) \
+    .withColumn("coords_valid",
+        col("latitude").isNotNull() & col("longitude").isNotNull() &
+        (col("latitude") >= LAT_MIN) & (col("latitude") <= LAT_MAX) &
+        (col("longitude") >= LON_MIN) & (col("longitude") <= LON_MAX)) \
+    .withColumn("_silver_timestamp", current_timestamp()) \
+    .withColumn("_batch_id", lit(batch_id))
+
+sites_columns = [
+    "site_id", "site_name", "state", "site_type", "latitude", "longitude",
+    "drainage_area_sq_mi", "coords_valid", "_silver_timestamp", "_batch_id",
+]
+
+df_sites_silver.select(sites_columns).write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_SITES)
+
+print(f"Wrote records to {TARGET_SITES} (total: {spark.table(TARGET_SITES).count():,})")
 
 # COMMAND ----------
 
@@ -649,14 +703,15 @@ df_parks_bronze.printSchema()
 
 # COMMAND ----------
 
+# park_code and park_name are drawn independently by the generator, so the code is derived from the name
 df_parks_validated = df_parks_bronze \
     .withColumn("visitor_count",
-        col("visitor_count").cast(LongType())) \
+        (coalesce(col("recreation_visits"), lit(0)) + coalesce(col("non_recreation_visits"), lit(0))).cast(LongType())) \
     .withColumn("year_val",
         col("year").cast(IntegerType())) \
     .withColumn("month_val",
         col("month").cast(IntegerType())) \
-    .withColumn("park_code_clean", upper(trim(col("park_code")))) \
+    .withColumn("park_code_clean", upper(F.substring(trim(col("park_name")), 1, 4))) \
     .withColumn("visitor_count_valid",
         col("visitor_count").isNotNull() & (col("visitor_count") >= 0)) \
     .withColumn("month_valid",
@@ -769,18 +824,25 @@ df_parks_dq = df_parks_derived \
 # COMMAND ----------
 
 df_parks_silver = df_parks_dq \
+    .withColumn("park_code", col("park_code_clean")) \
+    .withColumn("state", park_state_expr[trim(col("park_name"))]) \
+    .withColumn("region", park_region_expr[trim(col("park_name"))]) \
+    .withColumn("report_date", F.make_date(col("year_val"), col("month_val"), lit(1))) \
+    .withColumn("recreation_visitors", col("recreation_visits").cast(LongType())) \
+    .withColumn("non_recreation_visitors", col("non_recreation_visits").cast(LongType())) \
     .withColumn("_silver_timestamp", current_timestamp()) \
     .withColumn("_batch_id", lit(batch_id))
 
 parks_columns = [
     # Identifiers
-    "park_code_clean", "park_name",
+    "park_code", "park_code_clean", "park_name",
     # Visitation
-    "year_val", "month_val", "days_in_month",
+    "year_val", "month_val", "report_date", "days_in_month",
     "visitor_count", "visitor_count_valid",
+    "recreation_visitors", "non_recreation_visitors",
     "avg_daily_visitors",
     # Park info
-    "park_type", "region", "state",
+    "region", "state",
     # Validation
     "month_valid", "year_valid",
     # Quality & metadata
@@ -791,26 +853,16 @@ df_parks_out = df_parks_silver.select(
     [col(c) for c in parks_columns if c in df_parks_silver.columns]
 )
 
-# Write to Silver layer using Delta MERGE (incremental upsert)
-if spark.catalog.tableExists(TARGET_PARKS):
-    deltaTable = DeltaTable.forName(spark, TARGET_PARKS)
-    deltaTable.alias("target").merge(
-        df_parks_out.alias("source"),
-        "target.park_code_clean = source.park_code_clean AND target.year_val = source.year_val AND target.month_val = source.month_val"
-    ).whenMatchedUpdateAll(
-        condition="target._silver_timestamp < source._silver_timestamp"
-    ).whenNotMatchedInsertAll(
-    ).execute()
-else:
-    df_parks_out.write \
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("year_val") \
-        .option("overwriteSchema", "true") \
-        .saveAsTable(TARGET_PARKS)
+# Write to Silver layer (overwrite keeps reruns idempotent)
+df_parks_out.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .partitionBy("year_val") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_PARKS)
 
 parks_silver_count = spark.table(TARGET_PARKS).count()
-print(f"Written/merged records to {TARGET_PARKS} (total: {parks_silver_count:,})")
+print(f"Wrote records to {TARGET_PARKS} (total: {parks_silver_count:,})")
 
 # COMMAND ----------
 
@@ -921,13 +973,13 @@ spark.sql(f"""
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {TARGET_EARTHQUAKES} ZORDER BY (event_id, region_classification)")
+optimize_table(TARGET_EARTHQUAKES, ["event_id", "region_classification"])
 print(f"Optimized {TARGET_EARTHQUAKES} with Z-Order on event_id, region_classification")
 
-spark.sql(f"OPTIMIZE {TARGET_WATER} ZORDER BY (site_id, parameter_code_clean)")
+optimize_table(TARGET_WATER, ["site_id", "parameter_code_clean"])
 print(f"Optimized {TARGET_WATER} with Z-Order on site_id, parameter_code_clean")
 
-spark.sql(f"OPTIMIZE {TARGET_PARKS} ZORDER BY (park_code_clean)")
+optimize_table(TARGET_PARKS, ["park_code_clean"])
 print(f"Optimized {TARGET_PARKS} with Z-Order on park_code_clean")
 
 # COMMAND ----------
@@ -988,7 +1040,8 @@ print(f"Park records with negative visitor count (should be 0): {neg_visitors}")
 # MAGIC | Source Table | Target Table | Key Transformations |
 # MAGIC |-------------|-------------|---------------------|
 # MAGIC | bronze_doi_earthquakes | silver_doi_earthquakes | Magnitude validation 0-10, depth > 0, coords validation, region classification, is_significant |
-# MAGIC | bronze_doi_water_data | silver_doi_water_data | Parameter value range validation, unit standardization, coords validation |
+# MAGIC | bronze_doi_streamflow | silver_doi_streamflow | Discharge/gage-height range validation, quality-code mapping, coords validation |
+# MAGIC | bronze_doi_water_sites | silver_doi_water_sites | De-duplication, coords validation |
 # MAGIC | bronze_doi_park_visitation | silver_doi_park_visitation | Visitor count >= 0, month 1-12, avg_daily_visitors derived |
 # MAGIC
 # MAGIC **Next Step:** Continue to Gold layer for DOI analytics (seismic risk, hydrology, park trends).

@@ -71,11 +71,14 @@ from pyspark.sql.functions import avg as _avg
 from pyspark.sql.functions import (
     coalesce,
     col,
+    concat_ws,
     current_timestamp,
     hour,
     input_file_name,
     lit,
     to_date,
+    trim,
+    upper,
     when,
 )
 from pyspark.sql.functions import count as _count
@@ -96,12 +99,15 @@ SCHEMA_VERSION = "1.0"
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
 
 # Valid enum values from schema
-VALID_GAME_TYPES = ["BLACKJACK", "CRAPS", "ROULETTE", "BACCARAT", "POKER"]
+VALID_GAME_TYPES = ["BLACKJACK", "CRAPS", "ROULETTE", "BACCARAT", "POKER", "PAI GOW"]
 VALID_EVENT_TYPES = [
     "GAME_START", "GAME_END", "BET_PLACED", "HAND_COMPLETE",
     "WIN", "LOSS", "PUSH", "SURRENDER", "DEALER_CHANGE",
     "TABLE_OPEN", "TABLE_CLOSE", "MARKER_ISSUED",
-    "CHIP_FILL", "CHIP_CREDIT"
+    "CHIP_FILL", "CHIP_CREDIT",
+    # Events emitted by TableGamesGenerator
+    "BUY_IN", "CASH_OUT", "RATING_START", "RATING_END", "SHIFT_START", "SHIFT_END",
+    "FILL", "CREDIT", "MARKER_PAID"
 ]
 VALID_OUTCOMES = ["WIN", "LOSS", "PUSH", "BLACKJACK", "BUST", "SURRENDER"]
 
@@ -177,6 +183,49 @@ except Exception as e:
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Map Generator Columns Onto the Declared Contract
+# MAGIC
+# MAGIC `TableGamesGenerator` emits cage/pit events with a single `amount` column (plus `zone`,
+# MAGIC `player_rating_id`, `drop_amount`, `hands_played`, ...), not the `bet_amount`/`win_amount` pair the
+# MAGIC schema above declares. Derive the declared columns so Silver and Gold show real table money:
+# MAGIC
+# MAGIC | Declared column | Derived from |
+# MAGIC |-----------------|--------------|
+# MAGIC | `bet_amount` | `amount` on `BUY_IN` / `MARKER_ISSUED` events (money the player puts into play) |
+# MAGIC | `win_amount` | `amount` on `CASH_OUT` events (money paid back to the player) |
+# MAGIC | `pit_id` | `zone` |
+# MAGIC | `session_id` | `player_rating_id`, else a synthetic table + day + shift key |
+# MAGIC
+# MAGIC The generator's own columns (`drop_amount`, `hands_played`, `hours_played`, `actual_win_loss`, ...)
+# MAGIC are preserved for Silver/Gold. The `session_id` fallback key is **synthetic** (derived, not source data).
+
+# COMMAND ----------
+
+BUY_IN_EVENTS = ["BUY_IN", "MARKER_ISSUED"]
+CASH_OUT_EVENTS = ["CASH_OUT"]
+
+df_raw = df_raw.withColumn("event_type", upper(trim(col("event_type"))))
+if "amount" in df_raw.columns:
+    if "bet_amount" not in df_raw.columns:
+        df_raw = df_raw.withColumn(
+            "bet_amount", when(col("event_type").isin(BUY_IN_EVENTS), col("amount")))
+    if "win_amount" not in df_raw.columns:
+        df_raw = df_raw.withColumn(
+            "win_amount", when(col("event_type").isin(CASH_OUT_EVENTS), col("amount")))
+if "pit_id" not in df_raw.columns and "zone" in df_raw.columns:
+    df_raw = df_raw.withColumn("pit_id", col("zone"))
+if "session_id" not in df_raw.columns:
+    _rating = col("player_rating_id") if "player_rating_id" in df_raw.columns else lit(None)
+    _shift = col("shift") if "shift" in df_raw.columns else lit("NA")
+    df_raw = df_raw.withColumn(
+        "session_id",
+        coalesce(_rating, concat_ws("-", col("table_id"), to_date("event_timestamp").cast("string"), _shift)))
+
+print("Derived bet_amount / win_amount / pit_id / session_id from generator columns")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Schema Enforcement
 # MAGIC
 # MAGIC Apply the explicit StructType schema to enforce data types and catch mismatches.
@@ -204,6 +253,11 @@ df_enforced = df_raw
 for missing in missing_cols:
     field = [f for f in table_games_schema.fields if f.name == missing][0]
     df_enforced = df_enforced.withColumn(missing, lit(None).cast(field.dataType))
+
+# Read-then-cast: cast every declared column present in the source to its declared type
+for field in table_games_schema.fields:
+    if field.name in df_enforced.columns:
+        df_enforced = df_enforced.withColumn(field.name, col(field.name).cast(field.dataType))
 
 print("Schema enforcement applied successfully.")
 
@@ -327,6 +381,7 @@ print(f"\nTotal quality issues: {quality_issues}")
 
 # Add ingestion metadata and derived columns
 df_bronze = df_enforced \
+    .withColumn("game_type", upper(trim(col("game_type")))) \
     .withColumn("event_date", to_date("event_timestamp")) \
     .withColumn("event_hour", hour("event_timestamp")) \
     .withColumn("game_category",
@@ -335,7 +390,7 @@ df_bronze = df_enforced \
         .when(col("game_type") == "ROULETTE", "WHEEL")
         .otherwise("OTHER")) \
     .withColumn("is_player_event",
-        col("event_type").isin("BET_PLACED", "WIN", "LOSS", "PUSH", "SURRENDER")) \
+        col("event_type").isin("BET_PLACED", "WIN", "LOSS", "PUSH", "SURRENDER", "BUY_IN", "CASH_OUT", "MARKER_ISSUED")) \
     .withColumn("net_result",
         coalesce(col("win_amount"), lit(0)) - coalesce(col("bet_amount"), lit(0))) \
     .withColumn("is_high_value",
@@ -368,8 +423,8 @@ print("  - _bronze_schema_version")
 # Write to Bronze with date and game_type partitioning
 df_bronze.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .partitionBy("event_date", "game_type") \
     .saveAsTable(TARGET_TABLE)
 

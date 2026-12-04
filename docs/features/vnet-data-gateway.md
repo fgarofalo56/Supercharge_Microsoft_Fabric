@@ -426,7 +426,10 @@ For CTR and SAR reporting, the VNet gateway ensures that sensitive financial tra
 
 ### FedRAMP-Compliant Data Access
 
-Federal agencies operating in Azure Government or Azure Commercial with FedRAMP requirements can use VNet Data Gateways to ensure all data access paths remain within controlled network boundaries.
+Federal agencies with FedRAMP requirements can use VNet Data Gateways to ensure all data access paths remain within controlled network boundaries.
+
+!!! note "Supported in GCC High"
+    The VNet data gateway is available in Fabric for US Government GCC High (US Gov Virginia and US Gov Texas), alongside the on-premises data gateway, as of December 2026 ([Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). Commercial Fabric for eligible GCC customers runs in Azure public regions with the same features as public Fabric. See [Microsoft Fabric for US Government](fabric-us-government.md).
 
 ```mermaid
 flowchart TB
@@ -443,7 +446,7 @@ flowchart TB
         end
     end
 
-    subgraph FabricGov["🔷 Fabric (Gov Region)"]
+    subgraph FabricGov["🔷 Fabric (GCC High: US Gov Virginia / Texas)"]
         LH2["Lakehouse"]
         NB2["Notebooks"]
         PBI2["Power BI"]
@@ -466,7 +469,7 @@ flowchart TB
 | **AC-4** | Information Flow Enforcement | NSG rules restrict traffic to approved destinations only |
 | **SC-7** | Boundary Protection | Gateway operates inside agency VNet boundary |
 | **SC-8** | Transmission Confidentiality | TLS 1.2 + ExpressRoute MACSec encryption |
-| **SC-28** | Protection of Information at Rest | Data at rest encrypted via OneLake (CMK supported) |
+| **SC-28** | Protection of Information at Rest | Data at rest encrypted via OneLake (CMK supported in Commercial Fabric; not in GCC High) |
 | **AU-2** | Audit Events | NSG Flow Logs capture all gateway traffic |
 | **CA-3** | System Interconnections | Gateway documents the ISA between Fabric and agency systems |
 

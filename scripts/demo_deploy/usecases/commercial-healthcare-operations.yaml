@@ -1,0 +1,59 @@
+# Commercial healthcare operations demo. Synthetic data only; MRN is HMAC-hashed and SSN masked at generation.
+id: commercial-healthcare-operations
+title: Commercial Healthcare Operations
+description: Hospital admissions KPIs, length of stay, readmission risk and case mix from synthetic encounters.
+generators:
+  - {key: healthcare, records: 5000}
+uploads:
+  - {source: bronze_healthcare_admissions.parquet, target: Files/output/bronze_healthcare_admissions.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/50_healthcare_admissions.py
+  silver:
+    - notebooks/silver/50_healthcare_cleansed.py
+  gold:
+    - notebooks/gold/50_healthcare_kpis.py
+gold_tables:
+  - gold_healthcare_kpis
+  - gold_healthcare_readmission_risk
+measures:
+  - {name: Total Encounters, table: gold_healthcare_kpis, expression: "SUM(gold_healthcare_kpis[encounters])", format: "#,0"}
+  - {name: Avg Length of Stay, table: gold_healthcare_kpis, expression: "DIVIDE(SUMX(gold_healthcare_kpis, gold_healthcare_kpis[avg_los] * gold_healthcare_kpis[encounters]), SUM(gold_healthcare_kpis[encounters]))", format: "0.00"}
+  - {name: Readmission Rate, table: gold_healthcare_readmission_risk, expression: "DIVIDE(SUM(gold_healthcare_readmission_risk[readmit_30d]), COUNTROWS(gold_healthcare_readmission_risk))", format: "0.0%"}
+  - {name: High Risk Encounters, table: gold_healthcare_readmission_risk, expression: "CALCULATE(COUNTROWS(gold_healthcare_readmission_risk), gold_healthcare_readmission_risk[risk_tier] = \"HIGH\")", format: "#,0"}
+relationships:
+  - {from_table: gold_healthcare_readmission_risk, from_column: drg_code, to_table: gold_healthcare_kpis, to_column: drg_code}
+visual:
+  category_table: gold_healthcare_readmission_risk
+  category_column: payer
+  value_measure: Readmission Rate
+  table_columns: [encounter_id, payer, drg_code, los_calc, risk_score, risk_tier]
+dax_smoke: >-
+  EVALUATE ROW("Encounters", [Total Encounters], "Avg LOS", [Avg Length of Stay], "Readmission Rate", [Readmission Rate])
+agent:
+  instructions: >-
+    You answer questions about synthetic hospital operations using the gold lakehouse
+    tables: gold_healthcare_kpis (per DRG code: encounters, average length of stay,
+    30-day readmission rate in percent, unique patients, plus the hospital-wide case
+    mix index and bed count) and gold_healthcare_readmission_risk (one row per
+    encounter: payer, DRG, length of stay, age, disposition, ED-to-admit minutes,
+    readmit_30d flag, risk_score and risk_tier LOW/MEDIUM/HIGH). Patients are
+    identified only by a hashed MRN. All data is synthetic. Prefer aggregates, state
+    the period used, and never fabricate data.
+  fewshots:
+    - question: Which 10 DRGs have the most encounters and what is their average length of stay?
+      query: >-
+        SELECT TOP 10 drg_code, encounters, avg_los, readmit_rate_pct
+        FROM gold_healthcare_kpis ORDER BY encounters DESC
+    - question: How many readmissions and what readmission rate does each payer have?
+      query: >-
+        SELECT payer, COUNT(*) AS encounters, SUM(readmit_30d) AS readmissions,
+        SUM(readmit_30d) * 100.0 / COUNT(*) AS readmit_pct
+        FROM gold_healthcare_readmission_risk GROUP BY payer ORDER BY readmit_pct DESC
+    - question: How many encounters are in each readmission risk tier?
+      query: >-
+        SELECT risk_tier, COUNT(*) AS encounters, AVG(risk_score) AS avg_score
+        FROM gold_healthcare_readmission_risk GROUP BY risk_tier ORDER BY avg_score DESC
+    - question: What is the case mix index and bed count?
+      query: >-
+        SELECT TOP 1 case_mix_index, total_beds FROM gold_healthcare_kpis

@@ -1,0 +1,57 @@
+# SBA small business lending: PPP plus 7(a)/504 loans.
+id: small-business-lending-analytics
+title: Small Business Lending Analytics
+description: SBA PPP and 7(a)/504 lending portfolio, state economic impact and lender scorecard.
+generators:
+  - {key: sba, records: 2000}
+uploads:
+  - {source: bronze_sba_ppp_loans.parquet, target: Files/output/bronze_sba_ppp_loans.parquet}
+  - {source: bronze_sba_7a_504_loans.parquet, target: Files/output/bronze_sba_7a_504_loans.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/13_bronze_sba.py
+  silver:
+    - notebooks/silver/13_silver_sba.py
+  gold:
+    - notebooks/gold/13_gold_sba_analytics.py
+gold_tables:
+  - gold_sba_loan_portfolio
+  - gold_sba_economic_impact
+  - gold_sba_lender_scorecard
+measures:
+  - {name: Total Loans, table: gold_sba_loan_portfolio, expression: "SUM(gold_sba_loan_portfolio[total_loans])", format: "#,0"}
+  - {name: Total Loan Amount, table: gold_sba_loan_portfolio, expression: "SUM(gold_sba_loan_portfolio[total_amount])", format: "$#,0"}
+  - {name: Jobs Retained, table: gold_sba_loan_portfolio, expression: "SUM(gold_sba_loan_portfolio[total_jobs_retained])", format: "#,0"}
+  - {name: Charged Off Loans, table: gold_sba_loan_portfolio, expression: "SUM(gold_sba_loan_portfolio[charged_off_loans])", format: "#,0"}
+visual:
+  category_table: gold_sba_loan_portfolio
+  category_column: state
+  value_measure: Total Loan Amount
+  table_columns: [state, program_type, approval_year, total_loans]
+dax_smoke: >-
+  EVALUATE ROW("Total Loans", [Total Loans], "Total Loan Amount", [Total Loan Amount], "Jobs Retained", [Jobs Retained])
+agent:
+  instructions: >-
+    You answer questions about SBA small business lending using the gold lakehouse tables:
+    gold_sba_loan_portfolio (loans by state, NAICS sector, approval year and program: PPP, 7A, 504,
+    with amounts, jobs, forgiveness and default rates), gold_sba_economic_impact (state-level lending
+    volume, jobs supported, year-over-year growth and rank) and gold_sba_lender_scorecard (lender
+    origination volume, default rate and tier). Rates are percentages. The data is synthetic. Prefer
+    aggregates, state the year used, and never fabricate data.
+  fewshots:
+    - question: What is the total loan amount by program type?
+      query: >-
+        SELECT program_type, SUM(total_loans) AS loans, SUM(total_amount) AS amount
+        FROM gold_sba_loan_portfolio GROUP BY program_type ORDER BY amount DESC
+    - question: Which 10 states received the most lending volume?
+      query: >-
+        SELECT TOP 10 state, SUM(total_lending_volume) AS volume, SUM(jobs_supported) AS jobs
+        FROM gold_sba_economic_impact GROUP BY state ORDER BY volume DESC
+    - question: Who are the top 10 lenders by number of loans originated?
+      query: >-
+        SELECT TOP 10 lender_name, total_loans_originated, total_portfolio_amount, portfolio_default_rate, lender_tier
+        FROM gold_sba_lender_scorecard ORDER BY total_loans_originated DESC
+    - question: Which sectors have the highest default rate?
+      query: >-
+        SELECT TOP 10 naics_sector, AVG(default_rate) AS avg_default_rate, SUM(total_loans) AS loans
+        FROM gold_sba_loan_portfolio GROUP BY naics_sector ORDER BY avg_default_rate DESC

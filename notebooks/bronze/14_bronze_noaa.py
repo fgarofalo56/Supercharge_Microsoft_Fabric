@@ -2,11 +2,11 @@
 # MAGIC %md
 # MAGIC # Bronze Layer: NOAA Data Ingestion
 # MAGIC
-# MAGIC This notebook ingests raw NOAA data into the Bronze layer across three domains:
-# MAGIC weather observations, storm events, and climate data.
+# MAGIC This notebook ingests raw NOAA data into the Bronze layer across four domains:
+# MAGIC weather observations, storm events, station reference data, and climate data.
 # MAGIC
 # MAGIC ## Data Sources
-# MAGIC - **Weather Observations:** Real-time and historical surface weather observations
+# MAGIC - **Weather Observations:** Real-time and historical surface weather observations (long format: one `parameter`/`value` pair per row)
 # MAGIC - **Storm Events:** NCDC storm events database with damage and casualty records
 # MAGIC - **Climate Data:** GHCN-Daily station-level climate summaries
 # MAGIC - **Formats:** Parquet (data generator output) with CSV fallback (open data downloads)
@@ -14,8 +14,9 @@
 # MAGIC ## Targets
 # MAGIC - **bronze_noaa_weather** - Weather observation records
 # MAGIC - **bronze_noaa_storm_events** - Storm event records
+# MAGIC - **bronze_noaa_stations** - Station reference data
 # MAGIC - **bronze_noaa_climate** - Climate data records
-# MAGIC - **Format:** Delta Lake (Append)
+# MAGIC - **Format:** Delta Lake (Overwrite, idempotent reruns)
 # MAGIC - **Partitioned By:** _bronze_load_date
 
 # MAGIC ## Related Docs
@@ -51,15 +52,17 @@ from pyspark.sql.types import (
 
 # Source paths - data generator parquet output (primary)
 SOURCE_PATHS = {
-    "weather": "Files/output/noaa_weather.parquet",
-    "storm_events": "Files/output/noaa_storm_events.parquet",
-    "climate": "Files/output/noaa_climate.parquet",
+    "weather": "Files/output/bronze_noaa_weather.parquet",
+    "storm_events": "Files/output/bronze_noaa_storm_events.parquet",
+    "stations": "Files/output/bronze_noaa_stations.parquet",
+    "climate": "Files/output/bronze_noaa_climate.parquet",
 }
 
 # CSV fallback paths - open data downloads
 CSV_FALLBACK_PATHS = {
     "weather": "Files/open_data/noaa/weather/",
     "storm_events": "Files/open_data/noaa/storm_events/",
+    "stations": "Files/open_data/noaa/stations/",
     "climate": "Files/open_data/noaa/climate/",
 }
 
@@ -67,10 +70,30 @@ CSV_FALLBACK_PATHS = {
 TARGET_TABLES = {
     "weather": "lh_bronze.bronze_noaa_weather",
     "storm_events": "lh_bronze.bronze_noaa_storm_events",
+    "stations": "lh_bronze.bronze_noaa_stations",
     "climate": "lh_bronze.bronze_noaa_climate",
 }
 
 BATCH_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+
+def conform(df, schema):
+    """Conform a parquet DataFrame (read with its own physical schema) to the declared schema.
+
+    pandas writes INT64/DOUBLE/ISO-string columns, and Spark refuses to narrow them when a
+    schema is applied at read time. So: read as-is, then select each declared field in order
+    with a cast, add NULLs for absent columns, and drop undeclared ones (this also removes
+    pandas all-null, null-typed columns).
+    """
+    present = set(df.columns)
+    absent = [f.name for f in schema.fields if f.name not in present]
+    if absent:
+        print(f"  conform: columns absent from source, filled with NULL: {absent}")
+    return df.select([
+        (col(f.name) if f.name in present else lit(None)).cast(f.dataType).alias(f.name)
+        for f in schema.fields
+    ])
+
 
 print(f"Batch ID: {BATCH_ID}")
 print(f"\nSource Paths (Parquet):")
@@ -93,24 +116,20 @@ for domain, table in TARGET_TABLES.items():
 
 # COMMAND ----------
 
-# Weather Observations schema
+# Weather Observations schema (generator output is long format: one parameter per row)
 weather_schema = StructType([
     StructField("observation_id", StringType(), False),
     StructField("station_id", StringType(), False),
     StructField("station_name", StringType(), True),
+    StructField("timestamp", StringType(), False),
     StructField("latitude", DoubleType(), True),
     StructField("longitude", DoubleType(), True),
-    StructField("observation_time", StringType(), False),
-    StructField("temperature_c", DoubleType(), True),
-    StructField("humidity_pct", DoubleType(), True),
-    StructField("wind_speed_mps", DoubleType(), True),
-    StructField("wind_direction", StringType(), True),
-    StructField("pressure_hpa", DoubleType(), True),
-    StructField("precipitation_mm", DoubleType(), True),
-    StructField("visibility_km", DoubleType(), True),
-    StructField("weather_condition", StringType(), True),
-    StructField("alert_type", StringType(), True),
-    StructField("alert_severity", StringType(), True),
+    StructField("elevation_m", DoubleType(), True),
+    StructField("parameter", StringType(), False),
+    StructField("value", DoubleType(), True),
+    StructField("unit", StringType(), True),
+    StructField("quality_flag", StringType(), True),
+    StructField("data_source", StringType(), True),
 ])
 
 print(f"Weather Observations schema fields: {len(weather_schema.fields)}")
@@ -123,8 +142,10 @@ for field in weather_schema.fields:
 # Storm Events schema
 storm_events_schema = StructType([
     StructField("event_id", StringType(), False),
+    StructField("episode_id", StringType(), True),
     StructField("event_type", StringType(), False),
     StructField("state", StringType(), True),
+    StructField("state_fips", StringType(), True),
     StructField("county_fips", StringType(), True),
     StructField("begin_date", StringType(), False),
     StructField("end_date", StringType(), True),
@@ -136,8 +157,12 @@ storm_events_schema = StructType([
     StructField("deaths_indirect", IntegerType(), True),
     StructField("damage_property", DoubleType(), True),
     StructField("damage_crops", DoubleType(), True),
+    StructField("begin_lat", DoubleType(), True),
+    StructField("begin_lon", DoubleType(), True),
+    StructField("end_lat", DoubleType(), True),
+    StructField("end_lon", DoubleType(), True),
     StructField("source", StringType(), True),
-    StructField("narrative", StringType(), True),
+    StructField("flood_cause", StringType(), True),
 ])
 
 print(f"\nStorm Events schema fields: {len(storm_events_schema.fields)}")
@@ -147,16 +172,32 @@ for field in storm_events_schema.fields:
 
 # COMMAND ----------
 
-# Climate Data schema (GHCN-Daily)
+# Station reference schema
+stations_schema = StructType([
+    StructField("station_id", StringType(), False),
+    StructField("station_name", StringType(), True),
+    StructField("latitude", DoubleType(), True),
+    StructField("longitude", DoubleType(), True),
+    StructField("elevation_m", DoubleType(), True),
+])
+
+print(f"\nStations schema fields: {len(stations_schema.fields)}")
+for field in stations_schema.fields:
+    nullable = "nullable" if field.nullable else "required"
+    print(f"  {field.name}: {field.dataType.simpleString()} ({nullable})")
+
+# COMMAND ----------
+
+# Climate Data schema (daily per-station parameter summaries)
 climate_schema = StructType([
     StructField("station_id", StringType(), False),
-    StructField("date", StringType(), False),
-    StructField("tmax", DoubleType(), True),
-    StructField("tmin", DoubleType(), True),
-    StructField("tavg", DoubleType(), True),
-    StructField("precipitation", DoubleType(), True),
-    StructField("snowfall", DoubleType(), True),
-    StructField("snow_depth", DoubleType(), True),
+    StructField("station_name", StringType(), True),
+    StructField("observation_date", StringType(), False),
+    StructField("parameter", StringType(), False),
+    StructField("avg_value", DoubleType(), True),
+    StructField("min_value", DoubleType(), True),
+    StructField("max_value", DoubleType(), True),
+    StructField("obs_count", IntegerType(), True),
 ])
 
 print(f"\nClimate Data schema fields: {len(climate_schema.fields)}")
@@ -175,9 +216,7 @@ for field in climate_schema.fields:
 
 # Read weather observations data: try parquet first, fallback to CSV
 try:
-    df_weather_raw = spark.read \
-        .schema(weather_schema) \
-        .parquet(SOURCE_PATHS["weather"])
+    df_weather_raw = conform(spark.read.parquet(SOURCE_PATHS["weather"]), weather_schema)
     weather_source_format = "Parquet"
     print(f"Weather: loaded from Parquet ({SOURCE_PATHS['weather']})")
 except Exception as e:
@@ -213,9 +252,7 @@ df_weather_raw.printSchema()
 
 # Read storm events data: try parquet first, fallback to CSV
 try:
-    df_storm_raw = spark.read \
-        .schema(storm_events_schema) \
-        .parquet(SOURCE_PATHS["storm_events"])
+    df_storm_raw = conform(spark.read.parquet(SOURCE_PATHS["storm_events"]), storm_events_schema)
     storm_source_format = "Parquet"
     print(f"Storm Events: loaded from Parquet ({SOURCE_PATHS['storm_events']})")
 except Exception as e:
@@ -243,6 +280,36 @@ df_storm_raw.printSchema()
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Read Source Data - Stations
+# MAGIC
+# MAGIC Reads station reference data from parquet first, falls back to CSV from open data downloads.
+
+# COMMAND ----------
+
+# Read station reference data: try parquet first, fallback to CSV
+try:
+    df_stations_raw = conform(spark.read.parquet(SOURCE_PATHS["stations"]), stations_schema)
+    stations_source_format = "Parquet"
+    print(f"Stations: loaded from Parquet ({SOURCE_PATHS['stations']})")
+except Exception as e:
+    print(f"Parquet read failed: {e}")
+    print(f"Falling back to CSV: {CSV_FALLBACK_PATHS['stations']}")
+    df_stations_raw = spark.read \
+        .schema(stations_schema) \
+        .option("header", "true") \
+        .option("inferSchema", "false") \
+        .option("mode", "PERMISSIVE") \
+        .csv(CSV_FALLBACK_PATHS["stations"])
+    stations_source_format = "CSV"
+    print(f"Stations: loaded from CSV")
+
+print(f"\nStations Source Statistics:")
+print(f"  Format: {stations_source_format}")
+print(f"  Records: {df_stations_raw.count():,}")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Source Data - Climate Data
 # MAGIC
 # MAGIC Reads GHCN-Daily climate data from parquet first, falls back to CSV from open data downloads.
@@ -251,9 +318,7 @@ df_storm_raw.printSchema()
 
 # Read climate data: try parquet first, fallback to CSV
 try:
-    df_climate_raw = spark.read \
-        .schema(climate_schema) \
-        .parquet(SOURCE_PATHS["climate"])
+    df_climate_raw = conform(spark.read.parquet(SOURCE_PATHS["climate"]), climate_schema)
     climate_source_format = "Parquet"
     print(f"Climate: loaded from Parquet ({SOURCE_PATHS['climate']})")
 except Exception as e:
@@ -289,7 +354,7 @@ df_climate_raw.printSchema()
 # COMMAND ----------
 
 # Weather Observations critical field null checks
-weather_critical_fields = ["observation_id", "station_id", "observation_time"]
+weather_critical_fields = ["observation_id", "station_id", "timestamp", "parameter"]
 
 print("Weather Observations - Critical Field Null Check:")
 for field in weather_critical_fields:
@@ -319,7 +384,7 @@ for field in storm_critical_fields:
     print(f"  {field}: {status}")
 
 # Climate Data critical field null checks
-climate_critical_fields = ["station_id", "date"]
+climate_critical_fields = ["station_id", "observation_date", "parameter"]
 
 print("\nClimate Data - Critical Field Null Check:")
 for field in climate_critical_fields:
@@ -370,6 +435,22 @@ print("  - _bronze_load_date")
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Add Bronze Metadata - Stations
+
+# COMMAND ----------
+
+# Add Bronze layer metadata columns to station reference data
+df_stations_bronze = df_stations_raw \
+    .withColumn("_bronze_ingested_at", current_timestamp()) \
+    .withColumn("_bronze_source_file", input_file_name()) \
+    .withColumn("_bronze_batch_id", lit(BATCH_ID)) \
+    .withColumn("_bronze_load_date", current_timestamp().cast("date"))
+
+print("Added Bronze metadata columns to Stations")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Add Bronze Metadata - Climate Data
 
 # COMMAND ----------
@@ -397,8 +478,8 @@ print("  - _bronze_load_date")
 # Write weather observations to Bronze Delta table
 df_weather_bronze.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["weather"])
 
@@ -415,13 +496,31 @@ print(f"Successfully wrote {weather_final_count:,} records to {TARGET_TABLES['we
 # Write storm events to Bronze Delta table
 df_storm_bronze.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["storm_events"])
 
 storm_final_count = df_storm_bronze.count()
 print(f"Successfully wrote {storm_final_count:,} records to {TARGET_TABLES['storm_events']}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Write to Delta Table - Stations
+
+# COMMAND ----------
+
+# Write station reference data to Bronze Delta table
+df_stations_bronze.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .partitionBy("_bronze_load_date") \
+    .saveAsTable(TARGET_TABLES["stations"])
+
+stations_final_count = spark.table(TARGET_TABLES["stations"]).count()
+print(f"Successfully wrote {stations_final_count:,} records to {TARGET_TABLES['stations']}")
 
 # COMMAND ----------
 
@@ -433,8 +532,8 @@ print(f"Successfully wrote {storm_final_count:,} records to {TARGET_TABLES['stor
 # Write climate data to Bronze Delta table
 df_climate_bronze.write \
     .format("delta") \
-    .mode("append") \
-    .option("mergeSchema", "true") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .partitionBy("_bronze_load_date") \
     .saveAsTable(TARGET_TABLES["climate"])
 
@@ -458,8 +557,8 @@ print(f"  Partitions: {df_weather_verify.select('_bronze_load_date').distinct().
 print("\nWeather Observations Sample Records:")
 display(
     df_weather_verify.select(
-        "observation_id", "station_id", "observation_time",
-        "temperature_c", "humidity_pct", "weather_condition",
+        "observation_id", "station_id", "timestamp",
+        "parameter", "value", "unit", "quality_flag",
         "latitude", "longitude", "_bronze_ingested_at"
     ).limit(10)
 )
@@ -494,8 +593,8 @@ print(f"  Partitions: {df_climate_verify.select('_bronze_load_date').distinct().
 print("\nClimate Data Sample Records:")
 display(
     df_climate_verify.select(
-        "station_id", "date", "tmax", "tmin",
-        "precipitation", "snowfall",
+        "station_id", "observation_date", "parameter",
+        "avg_value", "min_value", "max_value", "obs_count",
         "_bronze_ingested_at"
     ).limit(10)
 )
@@ -507,11 +606,11 @@ display(
 
 # COMMAND ----------
 
-# Weather Observations - Condition distribution
-print("Weather Observations - Weather Condition Distribution:")
+# Weather Observations - Parameter distribution
+print("Weather Observations - Parameter Distribution:")
 display(
     df_weather_verify
-    .groupBy("weather_condition")
+    .groupBy("parameter")
     .count()
     .orderBy(col("count").desc())
     .limit(20)
@@ -519,12 +618,12 @@ display(
 
 # COMMAND ----------
 
-# Weather Observations - Alert Severity distribution
-print("Weather Observations - Alert Severity Distribution:")
+# Weather Observations - Quality flag distribution
+print("Weather Observations - Quality Flag Distribution:")
 display(
     df_weather_verify
-    .filter(col("alert_severity").isNotNull())
-    .groupBy("alert_severity")
+    .filter(col("quality_flag").isNotNull())
+    .groupBy("quality_flag")
     .count()
     .orderBy(col("count").desc())
 )
@@ -631,6 +730,7 @@ display(
 # MAGIC |--------|-------------|--------------|---------|----------------|
 # MAGIC | Weather Observations | bronze_noaa_weather | Parquet/CSV | See above | _bronze_load_date |
 # MAGIC | Storm Events | bronze_noaa_storm_events | Parquet/CSV | See above | _bronze_load_date |
+# MAGIC | Stations | bronze_noaa_stations | Parquet/CSV | See above | _bronze_load_date |
 # MAGIC | Climate Data | bronze_noaa_climate | Parquet/CSV | See above | _bronze_load_date |
 # MAGIC
 # MAGIC ### Data Sources

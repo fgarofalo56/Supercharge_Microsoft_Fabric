@@ -78,14 +78,30 @@ def _notebook_exit(status: str) -> None:
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source and target (three-part names for schema-enabled Lakehouses)
-source_table = "lh_silver.dbo.silver_slot_cleansed"
-target_table = "lh_gold.dbo.gold_slot_performance"
+source_table = "lh_silver.silver_slot_cleansed"
+target_table = "lh_gold.gold_slot_performance"
 
 # Business parameters
 THEORETICAL_HOLD_PCT = 0.08  # 8% theoretical hold
 
 print(f"Processing batch: {batch_id}")
 print(f"Theoretical hold: {THEORETICAL_HOLD_PCT * 100}%")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Maintenance helper: `optimize_table` compacts a Delta table and Z-orders only on non-partition columns (Delta rejects Z-ordering on partition columns), and never fails the pipeline.
+
+# COMMAND ----------
+
+def optimize_table(table: str, zorder_cols: list[str] | None = None) -> None:
+    """OPTIMIZE a Delta table; Z-order only on non-partition columns (Delta forbids partition columns)."""
+    try:
+        parts = set(spark.sql(f"DESCRIBE DETAIL {table}").first()["partitionColumns"] or [])
+        cols = [c for c in (zorder_cols or []) if c not in parts]
+        spark.sql(f"OPTIMIZE {table}" + (f" ZORDER BY ({', '.join(cols)})" if cols else ""))
+    except Exception as exc:  # maintenance must never fail the pipeline
+        print(f"OPTIMIZE skipped for {table}: {exc}")
 
 # COMMAND ----------
 
@@ -283,26 +299,12 @@ try:
 
     df_final = df_gold.select([col(c) for c in final_columns if c in df_gold.columns])
 
-    # Write to Gold — incremental MERGE on aggregation natural key
-    if spark.catalog.tableExists(target_table):
-        deltaTable = DeltaTable.forName(spark, target_table)
-        deltaTable.alias("target").merge(
-            df_final.alias("source"),
-            "target.machine_id = source.machine_id "
-            "AND target.zone = source.zone "
-            "AND target.denomination = source.denomination "
-            "AND target.manufacturer = source.manufacturer "
-            "AND target.machine_type = source.machine_type "
-            "AND target.business_date = source.business_date"
-        ).whenMatchedUpdateAll(
-        ).whenNotMatchedInsertAll(
-        ).execute()
-    else:
-        df_final.write.format("delta") \
-            .mode("overwrite") \
-            .partitionBy("business_date") \
-            .option("overwriteSchema", "true") \
-            .saveAsTable(target_table)
+    # Full overwrite keeps reruns idempotent (demo: no incremental MERGE)
+    df_final.write.format("delta") \
+        .mode("overwrite") \
+        .partitionBy("business_date") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(target_table)
 
     print(f"Merged {spark.table(target_table).count():,} records into {target_table}")
 except Exception as e:
@@ -316,7 +318,7 @@ except Exception as e:
 
 # COMMAND ----------
 
-spark.sql(f"OPTIMIZE {target_table} ZORDER BY (machine_id, zone)")
+optimize_table(target_table, ["machine_id", "zone"])
 print("Table optimized with Z-Order on machine_id, zone")
 
 # COMMAND ----------

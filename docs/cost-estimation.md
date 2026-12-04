@@ -19,7 +19,7 @@ type: reference
 
 ---
 
-**Last Updated:** `2025-01-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-02` | **Version:** 1.0.0
 
 ---
 
@@ -241,6 +241,17 @@ Private endpoints are optional but recommended for production security.
 | **Total** | **6** | **~$43.80 + data processing** |
 
 > **Total Networking Estimate:** ~$100-$200/month (with private endpoints enabled)
+
+---
+
+## US Government (GCC and GCC High)
+
+As of December 2026; sources: [Commercial Fabric for GCC](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-medium), [Fabric for GCC High](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high). The figures elsewhere in this guide are commercial-region estimates.
+
+| Environment | Licences | Capacity | Notes |
+|:------------|:---------|:---------|:------|
+| **GCC (Commercial Fabric for GCC)** | GCC Pro/PPU map 1:1 to commercial entitlements at no charge; "Fabric (Free) for Government" is provisioned | F SKU (F2 to F8192) bought in a **commercial** Azure subscription at commercial PAYG or reservation pricing, in commercial regions | GCC licences and GCC Premium capacity do not work in Commercial |
+| **GCC High** | Pro plus capacity required; no free licences or trials | Priced in Azure Government regions (US Gov Virginia, US Gov Texas) | Government pricing differs from commercial; use the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/) for current rates |
 
 ---
 

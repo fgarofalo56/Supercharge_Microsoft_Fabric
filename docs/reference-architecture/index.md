@@ -89,6 +89,11 @@ Eventstream → Eventhouse (KQL) → Real-Time Dashboard + Data Activator alerts
 | **CI/CD** | Manual / Git integration | fabric-cicd pipelines | Azure DevOps / GitHub Actions | Git + Eventstream config |
 | **Network** | Public endpoint + Entra ID | Private endpoints + VNet | VNet + Private Link across services | Public or private |
 | **Primary Workload** | Batch analytics + BI | Multi-domain analytics | Mixed OLTP + analytics | Streaming + alerting |
+| **Cloud environment** | Commercial, Commercial for GCC, or GCC High | Commercial, Commercial for GCC, or GCC High | Check unsupported-feature list (shortcuts, mirroring) | Eventstream, eventhouse, Activator available in GCC High |
+
+### US Government variants
+
+Every reference architecture above can run in Commercial Fabric for GCC customers (full platform). In GCC High, a subset of workloads is available and CMK, outbound access protection, workspace Private Link, workspace monitoring and Fabric IQ are unsupported, so network-isolation and governance designs need adjustment (as of December 2026). See [Fabric for US Government](../features/fabric-us-government.md) and [Choosing a Fabric Cloud Environment](../decisions/fabric-cloud-environment.md).
 
 ---
 

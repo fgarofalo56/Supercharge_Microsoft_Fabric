@@ -1,0 +1,59 @@
+# Antitrust analytics (DOJ Antitrust Division). Runs the same DOJ notebooks as
+# federal-justice-analytics in its own workspace; model, report and agent bind only
+# the antitrust gold table.
+id: antitrust-analytics
+title: Antitrust Analytics
+description: Merger review, market concentration (HHI), civil and criminal antitrust enforcement.
+generators:
+  - {key: doj, records: 2000}
+uploads:
+  - {source: bronze_doj_crime_stats.parquet, target: Files/output/bronze_doj_crime_stats.parquet}
+  - {source: bronze_doj_federal_cases.parquet, target: Files/output/bronze_doj_federal_cases.parquet}
+  - {source: bronze_doj_antitrust.parquet, target: Files/output/bronze_doj_antitrust.parquet}
+  - {source: bronze_doj_drug_enforcement.parquet, target: Files/output/bronze_doj_drug_enforcement.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/18_bronze_doj.py
+  silver:
+    - notebooks/silver/18_silver_doj.py
+  gold:
+    - notebooks/gold/19_gold_doj_analytics.py
+gold_tables:
+  - gold_doj_antitrust_metrics
+measures:
+  - {name: Total Antitrust Cases, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[total_cases])", format: "#,0"}
+  - {name: Merger Reviews, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[merger_reviews])", format: "#,0"}
+  - {name: Challenged or Blocked Mergers, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[challenged_blocked_count])", format: "#,0"}
+  - {name: Total Penalties, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[total_penalties])", format: "$#,0"}
+visual:
+  category_table: gold_doj_antitrust_metrics
+  category_column: industry_name
+  value_measure: Total Antitrust Cases
+  table_columns: [industry_name, fiscal_year, merger_reviews, avg_hhi_post, market_risk_tier]
+dax_smoke: >-
+  EVALUATE ROW("Total Antitrust Cases", [Total Antitrust Cases], "Merger Reviews", [Merger Reviews], "Total Penalties", [Total Penalties])
+agent:
+  instructions: >-
+    You answer questions about DOJ Antitrust Division activity using the gold table
+    gold_doj_antitrust_metrics: one row per industry sector, industry name and fiscal year, with case
+    counts by type (merger review, criminal, civil), challenged or blocked mergers, consent decrees,
+    Herfindahl-Hirschman Index (HHI) levels (avg_hhi_post above 2,500 is highly concentrated), penalties,
+    second requests and cartel cases (price fixing, bid rigging). Rates are percentages. The data is
+    synthetic. Prefer aggregates, state the fiscal year used, and never fabricate data.
+  fewshots:
+    - question: Which industries have the most antitrust cases?
+      query: >-
+        SELECT TOP 10 industry_name, SUM(total_cases) AS cases
+        FROM gold_doj_antitrust_metrics GROUP BY industry_name ORDER BY cases DESC
+    - question: Which industries have the highest post-merger market concentration?
+      query: >-
+        SELECT TOP 10 industry_name, AVG(avg_hhi_post) AS avg_hhi_post, MAX(market_risk_tier) AS market_risk_tier
+        FROM gold_doj_antitrust_metrics GROUP BY industry_name ORDER BY avg_hhi_post DESC
+    - question: What are the total antitrust penalties by industry?
+      query: >-
+        SELECT industry_name, SUM(total_penalties) AS penalties
+        FROM gold_doj_antitrust_metrics GROUP BY industry_name ORDER BY penalties DESC
+    - question: How many price-fixing and bid-rigging cases are there?
+      query: >-
+        SELECT SUM(price_fixing_cases) AS price_fixing, SUM(bid_rigging_cases) AS bid_rigging
+        FROM gold_doj_antitrust_metrics

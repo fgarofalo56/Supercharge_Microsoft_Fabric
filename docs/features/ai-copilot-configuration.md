@@ -17,9 +17,12 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-09-07` | **Version:** 1.1.0
+**Last Updated:** `2026-12-02` | **Version:** 1.1.0
 
 ---
+
+!!! note "Limited in GCC High"
+    In GCC High, Copilot is limited to **Power BI** (report pane summaries, ask data questions, narrative visual, email-subscription summaries, Desktop report authoring, measure descriptions, DAX query view) plus **Dataflow Gen2**. Other Copilot workloads on this page are not available there. See [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high) (as of December 2026) and [Microsoft Fabric for US Government](fabric-us-government.md).
 
 ## 🎯 Overview
 
@@ -648,7 +651,7 @@ For federal compliance workloads:
 | **HIPAA** | PHI processing within contracted regions | Disable cross-region; verify BAA |
 | **PCI DSS** | Cardholder data in approved environments | Disable cross-region processing |
 | **42 CFR Part 2** | Substance abuse data has strict handling | Consider disabling Copilot for this workspace |
-| **ITAR** | Defense data cannot leave US | Disable Copilot or use GovCloud |
+| **ITAR / CJIS-type data** | Defense or criminal-justice data cannot leave controlled environments | Host in GCC High, where Copilot is limited to the Power BI subset plus Dataflow Gen2 ([Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)), or disable Copilot |
 
 ```
 Admin Portal → Tenant Settings → Copilot and Azure OpenAI Service

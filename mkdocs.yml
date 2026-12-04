@@ -248,6 +248,10 @@ nav:
     - Security: security.md
     - Networking: networking.md
     - Disaster Recovery: disaster-recovery.md
+    - US Government Cloud:
+      - Fabric for US Government: features/fabric-us-government.md
+      - Commercial Fabric for GCC: features/federated-fabric-gcc.md
+      - Choosing a Fabric Cloud Environment: decisions/fabric-cloud-environment.md
     - Reference Architectures:
       - Overview: reference-architecture/index.md
       - Small-Medium Enterprise: reference-architecture/small-medium-enterprise.md
@@ -430,7 +434,6 @@ nav:
         - VNet Data Gateway: features/vnet-data-gateway.md
         - Gateway PowerShell Automation: features/gateway-powershell-automation.md
         - Workspace IP Firewall: features/workspace-ip-firewall.md
-        - Federated Fabric for GCC: features/federated-fabric-gcc.md
     - Tutorials:
       - Overview: tutorials/index.md
       - Cheat Sheet: tutorials/CHEAT_SHEET.md
@@ -544,6 +547,7 @@ nav:
       - Energy & Utilities: industries/energy-utilities.md
       - Telecommunications: industries/telecommunications.md
     - Federal & Public Sector:
+      - Fabric for US Government: features/fabric-us-government.md
       - Federal Justice Analytics: use-cases/federal-justice-analytics.md
       - Antitrust Analytics: use-cases/antitrust-analytics.md
       - Transportation Safety: use-cases/transportation-safety-analytics.md
@@ -599,6 +603,7 @@ nav:
     - Compliance Frameworks:
       - Overview: compliance/index.md
       - FedRAMP: compliance/fedramp.md
+      - Fabric for US Government: features/fabric-us-government.md
       - HIPAA: compliance/hipaa.md
       - SOC 2: compliance/soc2.md
       - PCI DSS: compliance/pci-dss.md

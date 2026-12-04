@@ -733,7 +733,7 @@ Applies to all federal agency data in this project (USDA, SBA, NOAA, EPA, DOI).
 
 ### FedRAMP (Cloud Services)
 
-Applies to DOT/FAA workloads processed in Fabric (a FedRAMP authorized cloud service).
+Applies to DOT/FAA workloads processed in Fabric. As of December 2026, Commercial Fabric (including Commercial Fabric for GCC) is FedRAMP High authorized, and Fabric in GCC High is FedRAMP High under assessment. See [Fabric in US Government clouds](../features/fabric-us-government.md).
 
 **FedRAMP requirements mapped to Fabric:**
 

@@ -80,8 +80,8 @@ def _notebook_exit(status: str) -> None:
 batch_id = _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 
 # Source and target
-SOURCE_TABLE = "lh_bronze.dbo.bronze_player_profile"
-TARGET_TABLE = "lh_silver.dbo.silver_player_master"
+SOURCE_TABLE = "lh_bronze.bronze_player_profile"
+TARGET_TABLE = "lh_silver.silver_player_master"
 KEY_COLUMN = "player_id"
 
 # Attributes that trigger a new version when changed
@@ -142,7 +142,7 @@ df_incoming = (
     df_bronze
     .select(
         *[col(c) for c in COLUMN_LIST],
-        col("_bronze_ingested_at").alias("source_timestamp"),
+        col("_ingested_at").alias("source_timestamp"),
     )
     .withColumn(
         "row_hash",
@@ -160,10 +160,9 @@ df_incoming = (
 
 # COMMAND ----------
 
-try:
-    table_exists = spark.catalog.tableExists(TARGET_TABLE)
-except Exception:
-    table_exists = False
+# Demo deploys always do a full overwrite (idempotent reruns); the incremental
+# SCD2 MERGE branch below is kept for production use.
+table_exists = False
 
 if not table_exists:
     # ---------------------------------------------------------------
@@ -182,7 +181,7 @@ if not table_exists:
         .withColumn("_batch_id", lit(batch_id))
     )
 
-    df_initial.write.format("delta").mode("overwrite").saveAsTable(TARGET_TABLE)
+    df_initial.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(TARGET_TABLE)
     record_count = spark.table(TARGET_TABLE).count()
     print(f"Initial load complete: {record_count:,} records")
 

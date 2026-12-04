@@ -733,7 +733,7 @@ flowchart TB
         end
     end
 
-    subgraph GovCapacity["F32 GovCloud Staging (Paused)"]
+    subgraph GovCapacity["F32 GCC High Staging (Paused)"]
         GS[Staging Workspace]
     end
 
@@ -757,7 +757,7 @@ flowchart TB
 |---------------|--------|------------|
 | FedRAMP audit logging | +5–10% CU for continuous logging | Budget for monitoring overhead |
 | Encryption overhead | Negligible (~1–3ms per operation) | No capacity impact |
-| Data residency | Must use US Gov regions (higher pricing) | Budget +15–20% vs commercial |
+| Data residency | GCC customers can use Commercial Fabric in commercial regions at commercial pricing; GCC High must use US Gov Virginia / Texas, where pricing differs | Price GCC High capacity in the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/); see [Microsoft Fabric for US Government](../features/fabric-us-government.md) |
 | COOP/DR capacity | Standby capacity in secondary region | Use paused capacity (~$0 when idle) |
 | Continuous monitoring | ConMon reporting queries | Schedule during off-peak hours |
 

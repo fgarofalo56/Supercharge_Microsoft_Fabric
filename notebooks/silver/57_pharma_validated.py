@@ -53,11 +53,7 @@ from pyspark.sql.functions import (
 )
 from pyspark.sql.window import Window
 
-# Fabric parameter shim
-try:
-    RUN_MODE = mssparkutils.widgets.get("run_mode", "full")  # noqa: F821
-except Exception:
-    RUN_MODE = "full"
+RUN_MODE = "full"
 
 SOURCE_TABLE = "lh_bronze.bronze_pharma_trials"
 TARGET_TABLE = "lh_silver.silver_pharma_study"
