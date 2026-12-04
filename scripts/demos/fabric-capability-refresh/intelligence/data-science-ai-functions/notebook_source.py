@@ -59,7 +59,7 @@ print(f"rows selected for AI functions: {len(df)} (budget {CALL_BUDGET})")
 
 if RUN_AI_FUNCTIONS and CALL_BUDGET > 0:
     # Runtime 2.0 only: apply the documented nest_asyncio workaround first.
-    import synapse.ml.aifunc as aifunc  # noqa: F401 -- side-effect import registers the .ai accessor
+    import synapse.ml.aifunc as aifunc  # registers the .ai accessor
 
     df["category"] = df["text"].ai.classify(*LABELS)
     # Assert schema and label set, not exact text.
