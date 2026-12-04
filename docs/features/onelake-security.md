@@ -110,15 +110,262 @@ Export the current roles before changing them (the `GET` call, or the role list 
 
 ---
 
-## 🎰 Role design examples (conceptual)
+## 🎰 Casino implementation
 
-| Persona | Role scope | RLS / CLS idea |
+!!! info "Illustrative design"
+    The role names, table names, columns and group names below are an example design for this POC, not a Microsoft-prescribed layout. The interfaces they use (roles, `Read` permission, RLS rules, CLS, the `dataAccessRoles` API) are documented. All identifiers are synthetic and player identifiers are salted hashes, never names or card numbers.
+
+### Data layout assumed
+
+Gold tables live in `lh_gold` (a lakehouse with schemas enabled, so table paths take the form `/Tables/{schema}/{table}`). Silver compliance tables live in `lh_silver`. If your lakehouse has no schemas, drop the schema segment.
+
+| Item | Table (illustrative) | Notable columns |
 |---|---|---|
-| Floor analyst | `slot_performance` table | RLS on property; CLS hiding player identifiers |
-| Compliance officer | Compliance and player tables | No row filter; separate role with full columns |
-| Federal agency reporter | Agency tables | RLS scoped to the agency; CLS hiding PII columns |
+| `lh_gold` | `casino.slot_performance` | `property_id`, `region`, `machine_id`, `gaming_day`, `coin_in_usd`, `net_win_usd`, `hold_pct` |
+| `lh_gold` | `casino.player_value` | `player_hash`, `property_id`, `tier`, `theo_win_usd`, `last_visit_day` |
+| `lh_silver` | `casino.cash_transactions` | `txn_id`, `player_hash`, `property_id`, `txn_ts`, `amount_usd`, `txn_type` |
+| `lh_silver` | `casino.w2g_events` | `event_id`, `player_hash`, `property_id`, `game_type`, `payout_usd` |
 
-Keep RLS and CLS for one audience in **one role**; do not split them across roles for the same table. Hashing or partial masking is not a OneLake security feature; use Warehouse dynamic data masking or transform the data in a Silver or Gold layer.
+Compliance thresholds come from the repo conventions: CTR at $10,000, SAR structuring pattern of repeated transactions between $8,000 and $9,900, and W-2G at $1,200 (slots), $600 (keno) and $5,000 (poker).
+
+### Role matrix (illustrative design)
+
+OneLake security roles are **grant-only**, so each audience gets a role that lists exactly what it may read. RLS and CLS for the same table and audience sit in the **same role** (the product requires it).
+
+| Role (illustrative) | Item | Data in role | RLS rule | CLS |
+|---|---|---|---|---|
+| `FloorAnalystProp001` | `lh_gold` | `casino.slot_performance` | `property_id = 'PROP-001'` | none (operational data) |
+| `RegionalWestAnalysts` | `lh_gold` | `casino.slot_performance` | `region = 'West'` | none |
+| `HostMarketing` | `lh_gold` | `casino.player_value` | `property_id IN ('PROP-001','PROP-002')` | `player_hash` hidden; tier and value columns visible |
+| `CompliancePlatform` | `lh_silver`, `lh_gold` | compliance tables and `player_value` | none | none (full columns) |
+| `ExecutiveKpi` | `lh_gold` | `casino.slot_performance` only | none | `machine_id` hidden |
+
+Why one role per property group rather than a lookup-table rule: the documented RLS syntax supports comparisons such as `=`, `IN`, `AND` and `OR` against literal values, with rules up to 1,000 characters. The REST reference says row constraints "can also be used to specify dynamic and multi-table flavors of RLS using T-SQL", while the syntax article documents only the static subset. Until those sources agree, this design uses static literals and one role per scope. Add a role when a property joins a region.
+
+### Portal steps for the property analyst role
+
+1. Open `lh_gold`, select **Manage OneLake security** > **New**.
+2. Name it `FloorAnalystProp001`, keep type **Grant**, permission **Read** only (RLS and CLS are unavailable on ReadWrite roles).
+3. **Selected data** > **Edit** > expand **Tables** > tick `slot_performance` > **Add data**.
+4. On the role details page, open **...** next to `slot_performance` > **Row security** and enter:
+
+```sql
+SELECT * FROM casino.slot_performance WHERE property_id = 'PROP-001'
+```
+
+5. Add the Entra group `sg-casino-floor-prop001` (illustrative name) as a member, then **Create**.
+6. Open the **DefaultReader** role and confirm the group's users are not covered by it (remove them, or edit or delete DefaultReader); otherwise they keep full access.
+
+The schema qualifier is required when the item supports schemas, and the table name must match exactly or the rule shows no rows. String comparisons are case-insensitive under the collation the syntax article documents.
+
+### Equivalent role through the documented API
+
+The role below follows the request shape in the official *Create or update data access roles* page: a `decisionRules` entry with a `Permit` effect, a `Path` scope and an `Action` scope, `constraints` for columns and rows, and a Microsoft Entra member. The GUIDs are placeholders.
+
+```json
+{
+  "value": [
+    {
+      "name": "FloorAnalystProp001",
+      "decisionRules": [
+        {
+          "effect": "Permit",
+          "permission": [
+            { "attributeName": "Path",   "attributeValueIncludedIn": ["/Tables/casino/slot_performance"] },
+            { "attributeName": "Action", "attributeValueIncludedIn": ["Read"] }
+          ],
+          "constraints": {
+            "columns": [
+              {
+                "tablePath": "/Tables/casino/slot_performance",
+                "columnNames": ["property_id", "region", "machine_id", "gaming_day", "coin_in_usd", "net_win_usd", "hold_pct"],
+                "columnEffect": "Permit",
+                "columnAction": ["Read"]
+              }
+            ],
+            "rows": [
+              {
+                "tablePath": "/Tables/casino/slot_performance",
+                "value": "SELECT * FROM casino.slot_performance WHERE property_id = 'PROP-001'"
+              }
+            ]
+          }
+        }
+      ],
+      "members": {
+        "microsoftEntraMembers": [
+          { "objectId": "00000000-0000-0000-0000-000000000001", "tenantId": "00000000-0000-0000-0000-0000000000aa" }
+        ]
+      }
+    }
+  ]
+}
+```
+
+Points from the REST reference that matter for the design:
+
+- **`PUT` replaces the collection.** The call "updates role definitions and creates, updates, or deletes roles to match the provided payload", so the body must contain every role you want to keep, including `DefaultReader` if you still need it.
+- **Dry run and concurrency.** `?dryRun=true` previews without changing roles, and an `If-Match` header carrying the quoted ETag makes the write fail with `PreconditionFailed` if the roles changed in the meantime.
+- **Column semantics.** The REST page describes `columnNames` as the columns the role **permits**, and says unlisted columns "get the default value null". The portal article describes CLS as hiding columns. Treat the portal behavior as authoritative for design, and verify the API behavior with a test user before relying on it.
+
+### Policy-as-code with dry run (illustrative design)
+
+This script reads the current roles, adds one role, and issues a dry-run `PUT`. It is an example built on the documented `GET` and `PUT` calls, not a Microsoft tool. The list response carries a read-only `eTag` on each role; the script removes that field before sending. Confirm in a dry run that the service accepts the remaining fields before the real write.
+
+```python
+"""Add one OneLake security role without dropping existing roles (dry run first)."""
+import json
+import sys
+
+import requests
+from azure.identity import DefaultAzureCredential
+
+WORKSPACE_ID = sys.argv[1]
+ITEM_ID = sys.argv[2]            # lh_gold item id
+ROLE_FILE = sys.argv[3]          # JSON file containing one role object
+APPLY = "--apply" in sys.argv
+
+base = f"https://api.fabric.microsoft.com/v1/workspaces/{WORKSPACE_ID}/items/{ITEM_ID}/dataAccessRoles"
+token = DefaultAzureCredential().get_token("https://api.fabric.microsoft.com/.default").token
+headers = {"Authorization": f"Bearer {token}"}
+
+roles, url, etag = [], base, None
+while url:
+    resp = requests.get(url, headers=headers, timeout=60)
+    resp.raise_for_status()
+    etag = etag or resp.headers.get("ETag")
+    body = resp.json()
+    roles.extend(body["value"])
+    url = body.get("continuationUri")
+
+with open(ROLE_FILE, encoding="utf-8") as fh:
+    new_role = json.load(fh)
+
+kept = [r for r in roles if r["name"] != new_role["name"]]
+for r in kept:
+    r.pop("eTag", None)
+payload = {"value": kept + [new_role]}
+
+put_headers = {**headers, "Content-Type": "application/json"}
+if etag:
+    put_headers["If-Match"] = f'"{etag}"'     # the REST reference says the ETag must be quoted
+params = {} if APPLY else {"dryRun": "true"}
+resp = requests.put(base, headers=put_headers, params=params, json=payload, timeout=60)
+print(resp.status_code, resp.text[:500])
+resp.raise_for_status()
+```
+
+Per the REST pages, the write call is limited to 50 calls per minute and the list call to 100. Save the `GET` output to your change-control record before any `--apply`; that file is your rollback. Required scope for writes is `OneLake.ReadWrite.All`, and the caller needs reshare permission on the item.
+
+### Validation as a role member (documented behavior)
+
+Sign in as a test user in the property group and check each engine you use. Against the SQL analytics endpoint in user identity mode:
+
+```sql
+-- Expect exactly one property
+SELECT property_id, COUNT(*) AS rows_visible
+FROM casino.slot_performance
+GROUP BY property_id;
+```
+
+For a role that hides a column, `SELECT *` returns the allowed columns in Spark but an error in the SQL analytics endpoint and semantic models, so test with an explicit column list as well. A rule with a syntax error, or one that does not match the table, produces no rows or a query error.
+
+### Compliance analyst queries (illustrative design)
+
+`CompliancePlatform` members run threshold and structuring checks over the Silver cash table. Thresholds are the repo values; the queries are example detections, not regulatory determinations.
+
+```sql
+-- CTR candidates: cash-in at or above $10,000 per gaming day, player and property
+SELECT player_hash, property_id, CAST(txn_ts AS DATE) AS gaming_day,
+       SUM(amount_usd) AS cash_in_usd, COUNT(*) AS txn_count
+FROM casino.cash_transactions
+WHERE txn_type = 'CASH_IN'
+GROUP BY player_hash, property_id, CAST(txn_ts AS DATE)
+HAVING SUM(amount_usd) >= 10000;
+
+-- SAR structuring pattern: two or more cash-ins between $8,000 and $9,900 in a gaming day
+SELECT player_hash, property_id, CAST(txn_ts AS DATE) AS gaming_day, COUNT(*) AS near_threshold_txns
+FROM casino.cash_transactions
+WHERE txn_type = 'CASH_IN' AND amount_usd BETWEEN 8000 AND 9900
+GROUP BY player_hash, property_id, CAST(txn_ts AS DATE)
+HAVING COUNT(*) >= 2;
+```
+
+W-2G checks over `casino.w2g_events` use the game-specific thresholds ($1,200 slots, $600 keno, $5,000 poker). Keep the thresholds in a reference table so a rule change is a data change, not a query rewrite.
+
+### Audit evidence
+
+Role changes appear in the Fabric audit log as `CreateOrUpdateDataAccessRoles` and `ListDataAccessRoles`; the operation list also records `UpdateArtifactRoles` and `GetArtifactRoles` (see the [Fabric operation list](https://learn.microsoft.com/fabric/admin/operation-list)). The operation list itself says the audit log is not a complete source for OneLake data-plane activity; use OneLake diagnostics for that, as shown in [Workspace Monitoring](workspace-monitoring.md#casino-implementation).
+
+---
+
+## 🏛️ Federal implementation
+
+!!! info "Illustrative design"
+    Agency codes, schemas, tables and group names are synthetic. This design shows how documented OneLake security roles can separate agency data. It does not establish FedRAMP, FISMA, HIPAA or 42 CFR Part 2 compliance, and commercial documentation does not establish OneLake security behavior in GCC or GCC High. See [Fabric for US Government](fabric-us-government.md).
+
+### Agency isolation by schema
+
+Each agency's Gold tables sit in a dedicated schema of `lh_gold`, so one path-scoped role covers all current tables in that schema.
+
+| Role (illustrative) | Path scope | Notes |
+|---|---|---|
+| `AgencyUSDA` | `/Tables/usda` | Crop and program tables |
+| `AgencySBA` | `/Tables/sba` | Loan portfolio tables |
+| `AgencyNOAA` | `/Tables/noaa` | Climate summary tables |
+| `AgencyEPA` | `/Tables/epa` | Facility tables |
+| `AgencyDOI` | `/Tables/doi` | Resource tables |
+| `CrossAgencyOversight` | selected tables in all five schemas | RLS and CLS per table; see below |
+
+Role definition in the API shape (one agency shown; placeholder GUIDs):
+
+```json
+{
+  "name": "AgencyEPA",
+  "decisionRules": [
+    {
+      "effect": "Permit",
+      "permission": [
+        { "attributeName": "Path",   "attributeValueIncludedIn": ["/Tables/epa"] },
+        { "attributeName": "Action", "attributeValueIncludedIn": ["Read"] }
+      ]
+    }
+  ],
+  "members": {
+    "microsoftEntraMembers": [
+      { "objectId": "00000000-0000-0000-0000-000000000002", "tenantId": "00000000-0000-0000-0000-0000000000aa" }
+    ]
+  }
+}
+```
+
+Because roles only grant, isolation holds only when nothing else also covers the data. Check three things before calling a schema isolated: members are not in **DefaultReader**; members are not workspace Admin, Member or Contributor (OneLake security does not restrict those roles); and no shortcut or cross-workspace path exposes the same data.
+
+### Cross-agency reporting with RLS and CLS (illustrative design)
+
+Oversight staff read selected facility and loan tables across agencies, with a row rule limiting reporting years and a column list that omits contact fields. For each table, the row and column rules go in the **same** role:
+
+```sql
+SELECT * FROM epa.facility_scores WHERE fiscal_year >= 2024
+```
+
+```sql
+SELECT * FROM sba.loan_portfolio WHERE fiscal_year >= 2024 AND loan_status IN ('CURRENT','DEFERRED')
+```
+
+In the column-security editor set the contact and free-text columns (for example `contact_hash`, `notes_text`) to **Hide**; at least one column must remain allowed. Prefer integer columns such as `fiscal_year` for range comparisons, as the syntax article advises.
+
+### Tribal health tables (illustrative design)
+
+Tables derived from synthetic tribal health data sit in a `tribal_health` schema reachable only by a dedicated, small role. Hide identifier columns (for example `patient_hash`) from analyst roles with CLS. This pattern limits who can read the data; it does not make the workload HIPAA or 42 CFR Part 2 compliant. Dynamic data masking is a Warehouse feature and is not part of OneLake security.
+
+### Continuous evidence (illustrative design)
+
+- Export role definitions with the `GET` call on a schedule and commit the sanitized JSON to a change-control repository; diff each export against the previous one to detect drift.
+- Collect `CreateOrUpdateDataAccessRoles` and `UpdateArtifactRoles` activities from the Fabric audit log (see [Fabric Unified Admin Monitoring](fabric-unified-admin-monitoring.md#federal-implementation)).
+- Use OneLake diagnostics events to see which principals read each agency path (see [Workspace Monitoring](workspace-monitoring.md#federal-implementation)).
+
+OneLake security is not supported by workspace IP firewall rules, so network and data-plane controls need separate design; see [Workspace IP Firewall](workspace-ip-firewall.md#federal-implementation).
 
 ---
 
