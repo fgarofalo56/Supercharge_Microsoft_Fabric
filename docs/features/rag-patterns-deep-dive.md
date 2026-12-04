@@ -27,6 +27,23 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The page's authoring status is not a product availability statement. Verified **2026-12-04** on Microsoft Learn. Embedding and chat calls in the examples are **illustrative and opt-in**: use synthetic text, never send PII to an external or Azure OpenAI endpoint, and confirm data-residency settings first.
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Eventhouse vector store (`Vector16`, `series_cosine_similarity()`) | **GA** (no preview banner) | [Vector databases](https://learn.microsoft.com/fabric/real-time-intelligence/vector-database) | No ANN index; brute-force similarity |
+| `ai_embeddings` and `ai_chat_completion` KQL plugins | Public preview | [ai_embeddings](https://learn.microsoft.com/kusto/query/ai-embeddings-plugin?view=microsoft-fabric), [ai_chat_completion](https://learn.microsoft.com/kusto/query/ai-chat-completion-plugin?view=microsoft-fabric) | Callout policy; Azure OpenAI role |
+| AI Functions `ai.embed` and related functions | See [AI functions overview](https://learn.microsoft.com/fabric/data-science/ai-functions/overview); multimodal input is public preview | [AI functions](https://learn.microsoft.com/fabric/data-science/ai-functions/overview) | Fabric capacity and Copilot/AI billing meter; see [AI Functions and SynapseML](ai-functions-and-synapseml.md) |
+| Vector indexes in SQL database in Fabric | **GA** (September 2026) | [SQL database in Fabric](https://learn.microsoft.com/fabric/database/sql/overview) | Applies to SQL database in Fabric, not Eventhouse |
+
+Hands-on walkthrough: [Data science and AI functions](../tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md) (created by the tutorial lanes).
+
+> **Correction (2026-12-04):** earlier code on this page used `ai_embed_text(text, endpoint, deployment)`. The documented plugin is `ai_embeddings(text, connection_string)` with a connection string of the form `<ModelDeploymentUri>;<AuthenticationMethod>`. The page's statements about BM25 ranking are a design pattern built from KQL text operators, not a built-in Eventhouse BM25 feature.
+
+---
+
 ## 🎯 Overview
 
 Retrieval-Augmented Generation (RAG) grounds an LLM's response in a curated corpus of your own documents. Instead of relying solely on the model's parametric knowledge, RAG **retrieves** relevant passages from a vector store at query time and **augments** the prompt with that context, letting the model **generate** an answer that cites real sources. RAG is the dominant pattern for enterprise AI assistants because it produces fewer hallucinations, supports citations, respects access control, and stays current as documents change — all without retraining the model.
@@ -398,11 +415,10 @@ RRF combines rankings from independent retrievers without needing comparable sco
 // Hybrid retrieval with RRF
 let user_query = "what triggers a CTR for cash transactions";
 let query_vec = toscalar(
-    evaluate ai_embed_text(
+    evaluate ai_embeddings(
         user_query,
-        'https://your-aoai.openai.azure.com',
-        'text-embedding-3-large'
-    ) | project embedding
+        'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-large/embeddings?api-version=2024-10-21;impersonate'
+    )
 );
 let k = 60;
 let top_n = 50;
@@ -473,9 +489,8 @@ Beyond plain vector search, several patterns dramatically improve recall and pre
 
 ```kql
 let query_vec = toscalar(
-    evaluate ai_embed_text('your question',
-        'https://your-aoai.openai.azure.com',
-        'text-embedding-3-large') | project embedding
+    evaluate ai_embeddings('your question',
+        'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-large/embeddings?api-version=2024-10-21;impersonate')
 );
 rag_chunks
 | where tenant_id == 'casino-prod'
@@ -1041,7 +1056,7 @@ CHAT_DEPLOYMENT = "gpt-4o"
 HYBRID_KQL = """
 let user_query = '{q}';
 let query_vec = toscalar(
-    evaluate ai_embed_text(user_query, '{ep}', '{m}') | project embedding
+    evaluate ai_embeddings(user_query, '{ep}/openai/deployments/{m}/embeddings?api-version=2024-10-21;impersonate')
 );
 let k = 60; let top_n = 50;
 let vec_r = rag_chunks
@@ -1385,7 +1400,7 @@ RAG over DOJ-released opinions, OLC memoranda, public US Attorney's Manual / Jus
 |----------|-----|
 | RAG with Azure AI Search | https://learn.microsoft.com/azure/search/retrieval-augmented-generation-overview |
 | Eventhouse Vector Database | https://learn.microsoft.com/fabric/real-time-intelligence/vector-database |
-| AI Embed Text Plugin (KQL) | https://learn.microsoft.com/kusto/query/ai-embed-text-plugin |
+| ai_embeddings plugin (KQL) | https://learn.microsoft.com/kusto/query/ai-embeddings-plugin?view=microsoft-fabric |
 | AI Chat Completion Plugin (KQL) | https://learn.microsoft.com/kusto/query/ai-chat-completion-plugin |
 | series_cosine_similarity() | https://learn.microsoft.com/kusto/query/series-cosine-similarity-function |
 | Azure OpenAI Embeddings | https://learn.microsoft.com/azure/ai-services/openai/concepts/models#embeddings |

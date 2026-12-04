@@ -21,9 +21,28 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The page's authoring status is not a product availability statement. Verified **2026-12-04** on Microsoft Learn. Commercial documentation does not establish GCC or FedRAMP availability.
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| ML experiments (MLflow tracking, autologging) | **GA** | [Machine learning experiments](https://learn.microsoft.com/fabric/data-science/machine-learning-experiment) | None observed |
+| AutoML (`flaml.AutoML`: classification, regression, time-series forecasting) and low-code AutoML | **GA** (lower confidence: no preview banner, no explicit GA statement; the earlier "GA March 2026" date is not stated by Learn) | [AutoML in Fabric](https://learn.microsoft.com/fabric/data-science/automated-machine-learning-fabric) | MLflow autolog; Spark parallel trials |
+| ML model endpoints (real-time scoring) | Public preview | [Model endpoints](https://learn.microsoft.com/fabric/data-science/model-endpoints) | Flavors Keras, LightGBM, Sklearn, XGBoost; no tensor or schema-less models; billed 5 CU-seconds per version per node per second |
+| Call ML model endpoints from Dataflow Gen2 | Public preview | [Dataflow Gen2 and ML endpoints](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-machine-learning-model-endpoints) | Service principal and Contributor role |
+
+Hands-on walkthrough: [Data science and AI functions](../tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md) (created by the tutorial lanes).
+
+### Calling endpoints from Dataflow Gen2 (preview)
+
+In Dataflow Gen2, add an ML model endpoint step to score rows during a transformation. It uses a service principal with the Contributor role on the workspace that hosts the endpoint; cross-lane with Data Factory.
+
+---
+
 ## 🎯 Overview
 
-AutoML in Microsoft Fabric (GA March 2026) provides automated machine learning training for classification, regression, and time series forecasting tasks directly within the Fabric workspace. By automating feature engineering, algorithm selection, and hyperparameter tuning, AutoML enables data scientists and analysts to produce production-quality models without extensive manual experimentation. Every trial, metric, and artifact is tracked in MLflow, providing full reproducibility and governance.
+AutoML in Microsoft Fabric (FLAML-based; the Learn article carries no preview banner and no explicit GA statement) provides automated machine learning training for classification, regression, and time series forecasting tasks directly within the Fabric workspace. By automating feature engineering, algorithm selection, and hyperparameter tuning, AutoML enables data scientists and analysts to produce production-quality models without extensive manual experimentation. Every trial, metric, and artifact is tracked in MLflow, providing full reproducibility and governance.
 
 ML Model Endpoints (Preview) extend the model lifecycle by enabling one-click deployment of trained ML Model items as RESTful inference endpoints. Applications, notebooks, pipelines, and real-time streams can call these endpoints to score new data in milliseconds, closing the gap between model development and operational consumption.
 
@@ -1096,16 +1115,18 @@ print(f"Endpoint URL: {endpoint.scoring_uri}")
 
 ### ML Model Endpoint Limitations (Preview)
 
-| Limitation | Details | Expected Resolution |
-|-----------|---------|---------------------|
-| **Cold start latency** | First request after scale-from-zero: 30-90 seconds | Set `min_instances=1` to avoid |
-| **Max concurrent requests** | 200 per instance (varies by SKU) | Scale horizontally with auto-scaling |
-| **Model size** | Max 5 GB model artifact | Compress models or use ensemble decomposition |
-| **Request payload** | Max 100 rows per request, 6 MB payload | Batch into multiple requests |
-| **Response timeout** | Max 60 seconds per request | Optimize model inference or reduce batch size |
-| **Supported frameworks** | MLflow-compatible models (sklearn, LightGBM, XGBoost, Prophet) | Custom serving for PyTorch/TF models via notebooks |
-| **Regions** | Available in Fabric GA regions; some SKUs restricted | Check regional availability |
-| **No GPU inference** | CPU-only inference nodes | Use Azure ML managed endpoints for GPU inference |
+Verified 2026-12-04 against [Serve real-time predictions with ML model endpoints (Preview)](https://learn.microsoft.com/fabric/data-science/model-endpoints).
+
+| Limitation | Details |
+|-----------|---------|
+| **Supported flavors** | Keras, LightGBM, Sklearn, XGBoost; AutoML models are supported |
+| **Unsupported models** | Tensor-based and schema-less models |
+| **Active versions** | Up to 5 active versions per endpoint; endpoints scale to sleep automatically when idle |
+| **Billing** | 5 CU-seconds per endpoint version per second per node, up to 3 nodes, on the Fabric capacity |
+| **Tenant setting** | "ML models can serve real-time predictions" (preview) must be enabled by an admin |
+| **Stage** | Public preview; behaviour, limits and pricing can change |
+
+> Earlier revisions listed cold-start timings, `min_instances`, 200 concurrent requests, a 5 GB model limit, a 100-row request cap, a 60-second timeout and Prophet support. None of those figures appear in the official article and they were removed.
 
 ### What is Not Supported
 

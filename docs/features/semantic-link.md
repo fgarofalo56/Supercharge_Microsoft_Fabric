@@ -21,6 +21,19 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Semantic link (SemPy) core: FabricDataFrame, DAX evaluation, measures, relationships | **GA** | [What is semantic link?](https://learn.microsoft.com/fabric/data-science/semantic-link-overview) | Fabric Runtime 1.2 or later |
+| Service principal support | See Learn page | [Service principal support](https://learn.microsoft.com/fabric/data-science/semantic-link-service-principal-support) | Needs `semantic-link` 0.12.0 or later (`%pip install -U semantic-link`, then restart) |
+| Semantic Link Labs functions (`semantic-link-labs`) | Remain preview | [Semantic Link Labs on GitHub](https://github.com/microsoft/semantic-link-labs) | Works only inside Fabric; automate from outside by running a Fabric notebook |
+| Spark native connector for semantic models | **Deprecated** for new development | [Read from semantic models using Spark (deprecated)](https://learn.microsoft.com/fabric/data-science/read-write-power-bi-spark) | Supported only up to Spark runtime 3.5; use the Python SDK |
+
+Verified **2026-12-04**. Hands-on walkthrough: [Data science and AI functions](../tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md) (created by the tutorial lanes).
+
+---
+
 ## 🎯 Overview
 
 Semantic Link is Microsoft Fabric's integration layer that bridges PySpark notebooks and Power BI semantic models, enabling data scientists and engineers to programmatically interact with curated business logic defined in Power BI. Built on the **SemPy** (Semantic Link Python) library, which reached **General Availability in February 2026**, Semantic Link lets you evaluate DAX measures, read model tables, discover relationships, and run statistical analyses -- all from within a Fabric notebook using familiar Python and Spark APIs.

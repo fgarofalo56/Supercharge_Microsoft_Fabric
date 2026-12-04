@@ -27,6 +27,30 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The page's **Status: Complete** badge describes authoring progress only. It is not a product availability statement. Stage labels below come from Microsoft Learn, verified **2026-12-04**. Commercial documentation does not establish availability in GCC, GCC High or FedRAMP environments.
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Eventhouse and KQL database core | GA | [Eventhouse overview](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse) | Capacity with Fabric enabled |
+| Eventstream sources (Event Hubs, IoT Hub, Service Bus, Event Grid, Kafka, Confluent Cloud, Amazon MSK, Kinesis, Google Pub/Sub, SAP Datasphere, Cribl, Solace, Azure SQL/SQL MI/SQL VM/PostgreSQL/MySQL/Cosmos DB/MongoDB CDC) | GA (no preview label in the index) | [Supported sources](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-manage-eventstream-sources) | Per-connector prerequisites; see [Eventstream connectors and processing](eventstream-connectors-and-processing.md) |
+| Oracle Database CDC, Azure Data Explorer, Anomaly Detection events, Mirrored Database change feed, HTTP source | Public preview | same index | Preview terms apply |
+| DeltaFlow (CDC to analytics-ready output) | Public preview | [DeltaFlow](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/delta-flow-output-transformation) | SQL/PostgreSQL/SQL MI/SQL VM sources |
+| No-code operators and SQL operator | GA | [Event processor editor](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/process-events-using-event-processor-editor), [SQL operator](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/process-events-using-sql-code-editor) | SQL operator cannot be chained or mixed with other built-in operators in one path |
+| Destinations (Eventhouse, Lakehouse, Activator, custom endpoint, derived stream) | GA | [Destinations](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-manage-eventstream-destinations) | Spark Notebook destination is preview |
+| Business events (core, Eventstream publish/consume) | GA (Sept and Nov 2026); Activator publisher preview | [Business events overview](https://learn.microsoft.com/fabric/real-time-hub/business-events/business-events-overview) | Consumers in the Event Schema Set's region |
+| Event Schema Registry | GA (Sept 2026) | same | Same-region consumers |
+| Real-Time Dashboards | GA | [Create a Real-Time Dashboard](https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-real-time-create) | KPI and richer visuals GA; time series and AI custom visual builder preview |
+| Fabric Maps | GA | [About Fabric Maps](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps) | External feature services preview |
+| Copilot for RTI (KQL queryset, dashboards) | GA | [Copilot for RTI](https://learn.microsoft.com/fabric/real-time-intelligence/copilot-real-time-intelligence) | Copilot tenant settings; cross-geo processing outside US/EU |
+| RTI MCP servers (Eventhouse and Activator remote) | Public preview | [MCP in RTI](https://learn.microsoft.com/fabric/real-time-intelligence/mcp-overview) | Preview terms |
+| Digital twin builder | Public preview | [Overview](https://learn.microsoft.com/fabric/real-time-intelligence/digital-twin-builder/overview) | Tenant setting; not compatible with Autoscale Billing for Spark |
+
+Hands-on walkthroughs: [Eventstream sources, processing and destinations](../tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md), [Eventhouse operations and security](../tutorials/capability-refresh/intelligence/03-eventhouse-operations-security/README.md), [Activator, dashboards and maps](../tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md) and [Copilot, MCP and industry](../tutorials/capability-refresh/intelligence/08-copilot-mcp-industry/README.md) (targets are created by the tutorial lanes).
+
+---
+
 ## 🎯 Overview
 
 Real-Time Intelligence (RTI) in Microsoft Fabric provides a complete streaming analytics platform that enables organizations to ingest, process, analyze, and act on data in motion. RTI brings together four key components -- Eventstreams, Eventhouse, Real-Time Dashboards, and Data Activator -- into a unified experience within the Fabric workspace.
@@ -1152,33 +1176,44 @@ flowchart TB
 
 ## 📡 Business Events
 
-Business Events (Preview, 2026) introduce a new paradigm for event-driven architectures in RTI. Unlike traditional Eventstream sources that originate from external systems, Business Events are generated from within Fabric itself -- from notebooks, User Data Functions, or pipeline activities.
+> **Availability (verified 2026-12-04, [Business events overview](https://learn.microsoft.com/fabric/real-time-hub/business-events/business-events-overview)):** the capability is split by item, so there is no single umbrella badge.
+>
+> | Capability | Stage | Notes |
+> |---|---|---|
+> | Business events core (definition, Event Schema Set, default Eventhouse retention) | **GA** (September 2026) | Every published event is stored automatically in an Eventhouse |
+> | Publish from Eventstream; consume in Eventstream via Real-Time hub | **GA** (November 2026) | Consumer must be in the same region as the Event Schema Set |
+> | Publish from a Spark notebook or User Data Function | **GA** (listed as publishers without a preview label) | `notebookutils.businessEvents` is available in Python 3.12 and PySpark (Python) notebooks |
+> | Publish from Activator (publish business event action) | **Public preview** | Still preview while the rest is GA |
+> | Event Schema Registry / Event Schema Sets | **GA** (September 2026) | See [Schema Registry](#schema-registry) |
+>
+> Region and network rules: publishing across regions is supported, but cross-region *consumption* is not. Workspace private links on the workspace that holds the Event Schema Set can block cross-workspace publishers and consumers. Commercial documentation does not establish availability in GCC or other sovereign clouds.
+>
+> Hands-on walkthrough: [Business events walkthrough](../tutorials/capability-refresh/intelligence/02-business-events/README.md) (to be added by the capability-refresh tutorial lane).
+
+Business events are generated from within Fabric itself rather than from an external system. The documented publishers are **Activator** (from Power BI reports, Real-Time Dashboards, KQL queries and Warehouse SQL queries), **Eventstream**, **Spark notebooks** and **User Data Functions**. Once published they appear under **Business events** in Real-Time hub, where consumers such as Activator and Eventstream subscribe.
 
 ### How Business Events Work
 
 ```mermaid
 flowchart LR
-    subgraph Generators["📝 Event Generators"]
-        NB["Fabric Notebook"]
+    subgraph Publishers["Publishers"]
+        NB["Spark notebook"]
         UDF["User Data Function"]
-        PA["Pipeline Activity"]
+        ES1["Eventstream"]
+        ACT1["Activator (preview)"]
     end
 
-    subgraph Hub["📡 Real-Time Hub"]
-        BE["Business Events"]
+    subgraph Hub["Real-Time hub"]
+        BE["Business events<br/>(Event Schema Set)"]
     end
 
-    subgraph Consumers["🎯 Consumers"]
-        ACT["Data Activator"]
+    subgraph Consumers["Consumers"]
+        ACT["Activator"]
         ES["Eventstream"]
-        PBI["Power BI Dashboard"]
-        PWA["Power Automate"]
+        EH["Eventhouse (automatic retention)"]
     end
 
-    Generators -->|"Publish"| Hub -->|"Subscribe"| Consumers
-
-    style Hub fill:#E67E22,stroke:#CA6F1E,color:#fff
-    style Generators fill:#6C3483,stroke:#4A235A,color:#fff
+    Publishers -->|"Publish"| Hub -->|"Subscribe"| Consumers
 ```
 
 ### Business Event Use Cases
@@ -1186,42 +1221,42 @@ flowchart LR
 | Domain | Event | Trigger | Action |
 |--------|-------|---------|--------|
 | **Casino** | Revenue threshold crossed | Gold notebook aggregation | Alert floor manager via Teams |
-| **Casino** | Compliance filing generated | CTR/SAR pipeline completion | Notify compliance officer |
+| **Casino** | Compliance filing generated | CTR/SAR processing notebook | Notify compliance officer |
 | **USDA** | Crop yield anomaly detected | ML model prediction | Trigger investigation workflow |
 | **NOAA** | Severe weather threshold | Weather data processing | Activate emergency protocol |
 | **EPA** | Violation score exceeded | Water quality analysis | Generate enforcement alert |
 
-### Publishing Business Events from Notebooks
+### Publishing Business Events from Notebooks (documented API)
+
+First create the business event and its schema in Real-Time hub (**Business events** > **Create**), which creates or selects an Event Schema Set. Then, in a Python 3.12 or PySpark (Python) notebook, use the documented `notebookutils.businessEvents` module (see [NotebookUtils business event utilities](https://learn.microsoft.com/fabric/data-engineering/notebookutils/notebookutils-business-events) and [Publish business events with APIs](https://learn.microsoft.com/fabric/real-time-hub/publish-business-events)). Run `notebookutils.businessEvents.help("publish")` to see the contract in your runtime.
 
 ```python
-# Publish a business event from a Fabric notebook
-from notebookutils import mssparkutils
-
-event_payload = {
-    "eventType": "ComplianceAlert",
-    "source": "gold_compliance_pipeline",
-    "data": {
-        "player_id": "P-12345",
-        "alert_type": "SAR_PATTERN",
-        "total_amount": 28500.00,
-        "transaction_count": 3,
-        "time_window_hours": 4
-    }
-}
-
-mssparkutils.notification.publishBusinessEvent(
-    event_name="casino-compliance-alert",
-    payload=event_payload
+# Illustrative values only: replace with your own workspace, Event Schema Set and event type.
+published = notebookutils.businessEvents.publish(
+    eventSchemaSetWorkspace="<workspace-name-or-id>",
+    eventSchemaSet="<event-schema-set-name-or-id>",
+    eventTypeName="ComplianceReviewRequested",
+    eventData={"caseId": "CASE-1001", "ruleName": "structuring-pattern", "windowHours": "4"},
+    dataVersion="v1",
 )
+print(f"Published: {published}")
 ```
 
-> 📝 **Note**: Business Events integrate with the Real-Time Hub, making them discoverable and subscribable by any authorized consumer in the Fabric tenant.
+The `eventData` fields must match the schema you defined for the event. Use synthetic identifiers only; do not publish player or customer PII in an event payload.
+
+> **Correction (2026-12-04):** earlier versions of this page showed `mssparkutils.notification.publishBusinessEvent(...)` and listed "pipeline activities" as a publisher. Neither appears in official Microsoft Learn documentation and both have been removed.
+
+### Verifying delivery
+
+1. In Real-Time hub, open **Business events** and select the event.
+2. On the **Publisher** tab, confirm the notebook is listed. On **Consumers**, confirm the subscriber. Use **Data preview** to inspect payloads.
+3. To react to the event, select **Set alert** on the event and create an Activator rule (action such as **Run Function**).
 
 ---
 
 ## 🔮 Anomaly Detection
 
-Anomaly Detection (Preview) provides a no-code interface for detecting outliers and unusual patterns in streaming data. Previously, anomaly detection required writing KQL queries using `series_decompose_anomalies()` -- the new feature automates model selection and configuration.
+Anomaly Detection (Public preview; setting alerts from the detector is GA since August 2026, see [Anomaly detection](anomaly-detection-rti.md)) provides a no-code interface for detecting outliers and unusual patterns in streaming data. Previously, anomaly detection required writing KQL queries using `series_decompose_anomalies()` -- the new feature automates model selection and configuration.
 
 ### No-Code Anomaly Detection Setup
 
@@ -1310,7 +1345,7 @@ SlotTelemetryRaw
 
 ## 💻 Eventstream SQL Operator
 
-The Eventstream SQL Operator (GA, March 2026) enables SQL-based stream processing directly within Eventstreams. This is a significant enhancement over the previous no-code transformation approach, providing familiar SQL syntax for complex real-time transformations.
+The Eventstream SQL Operator (GA; the Learn article carries no preview banner, the "March 2026" date is not stated by Microsoft) enables SQL-based stream processing directly within Eventstreams. This is a significant enhancement over the previous no-code transformation approach, providing familiar SQL syntax for complex real-time transformations.
 
 ### Key Capabilities
 
@@ -1385,7 +1420,7 @@ GROUP BY
 
 ## 📋 Schema Registry
 
-The Schema Registry (Preview) enables contract-based event schema definition and validation for real-time pipelines. This ensures type-safe, reliable data flow through Eventstreams.
+The Schema Registry (GA, September 2026) enables contract-based event schema definition and validation for real-time pipelines. This ensures type-safe, reliable data flow through Eventstreams.
 
 ### Schema Registry Concepts
 
@@ -1515,7 +1550,7 @@ USDA Regional Office
 
 ## 🤖 MCP for Real-Time Intelligence
 
-Model Context Protocol (MCP) support for RTI (Preview) enables AI agents and applications to interact directly with Eventhouse and Data Activator through standardized MCP interfaces.
+Model Context Protocol (MCP) support for RTI (Public preview) enables AI agents and applications to interact directly with Eventhouse and Data Activator through standardized MCP interfaces.
 
 ### MCP Remote Servers
 
@@ -1567,11 +1602,11 @@ Several new Eventstream connectors have been added since the original release:
 
 | Connector | Status | Description |
 |-----------|--------|-------------|
-| **Cribl Stream** (Preview) | New | Receive data from diverse telemetry and log sources through Cribl Stream. Supports Syslog, Datadog Agent, Splunk, OpenTelemetry, and edge-based sources. |
-| **Solace PubSub+** (Preview) | New | Connect Fabric Eventstream with Solace PubSub+ event brokers for enterprise messaging integration. |
+| **Cribl Stream** (no stage label in the sources index; GA) | New | Receive data from diverse telemetry and log sources through Cribl Stream. Supports Syslog, Datadog Agent, Splunk, OpenTelemetry, and edge-based sources. |
+| **Solace PubSub+** (no stage label in the sources index; GA) | New | Connect Fabric Eventstream with Solace PubSub+ event brokers for enterprise messaging integration. |
 | **Confluent Schema Registry** (Preview) | New | Decode data from Confluent Schema Registry topics for Avro/Protobuf/JSON Schema encoded data. |
-| **Azure Monitor** (Preview) | New | Route VM telemetry via Azure Monitor Agent and Data Collection Rules directly to Eventhouse. |
-| **Private Network Streaming** (Preview) | New | Azure VNet bridge for on-premises/private cloud sources via VPN, ExpressRoute, or private endpoints. |
+| **Azure Monitor to Eventhouse** (Public preview) | New | Route VM telemetry via Azure Monitor Agent and Data Collection Rules directly to Eventhouse. |
+| **Private Network Streaming, custom CA and mTLS** (GA, July 2026) | New | Azure VNet bridge for on-premises/private cloud sources via VPN, ExpressRoute, or private endpoints. |
 | **Azure Blob Storage Shortcut** (Preview) | New | Create shortcuts to Azure Blob Storage for direct data access. |
 
 ### Connector Architecture Updates

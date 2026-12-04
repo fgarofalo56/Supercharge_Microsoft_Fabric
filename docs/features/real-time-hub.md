@@ -26,6 +26,32 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The page's **Status** badge describes authoring progress only. Verified **2026-12-04** on Microsoft Learn. Commercial documentation does not establish GCC or FedRAMP availability.
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Real-Time hub: streams, data sources, Fabric events, Azure events | **GA** | [Real-Time hub overview](https://learn.microsoft.com/fabric/real-time-hub/real-time-hub-overview) | Capacity with Fabric enabled |
+| Azure Event Hubs, IoT Hub, Service Bus, Event Grid sources | **GA** | [Supported sources](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-manage-eventstream-sources) | Per-connector prerequisites |
+| Kafka, Confluent Cloud, Amazon MSK, Kinesis, Google Pub/Sub | **GA** (unlabelled in the index) | same | Third-party platforms; see [Eventstream connectors](eventstream-connectors-and-processing.md) |
+| Database CDC sources (Azure SQL, SQL MI, SQL VM, PostgreSQL, MySQL, Cosmos DB, MongoDB) | **GA** (unlabelled in the index) | same | Oracle CDC is preview; DeltaFlow is preview |
+| Fabric capacity overview events | **GA** (August 2026) | [Overview events](https://learn.microsoft.com/fabric/real-time-hub/explore-fabric-capacity-overview-events) | Provisioned capacity only |
+| Fabric capacity operation events | Public preview | [Operation events](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-source-fabric-capacity-operation-events) | No Git or deployment pipelines |
+| Business events: consume in Eventstream via Real-Time hub | **GA** (November 2026) | [Business events source](https://learn.microsoft.com/fabric/real-time-hub/add-source-business-events) | Consumer in the Event Schema Set's region |
+| Event Schema Registry | **GA** (September 2026) | [Business events overview](https://learn.microsoft.com/fabric/real-time-hub/business-events/business-events-overview) | Same-region consumers |
+| Workspace private links for Azure, Fabric and business events | See Learn page | [Workspace private links](https://learn.microsoft.com/fabric/real-time-hub/workspace-private-links-real-time-events) | A private link on the Event Schema Set's workspace can block cross-workspace use |
+
+Hands-on walkthrough: [Eventstream sources, processing and destinations](../tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md) (created by the tutorial lanes).
+
+### Adding an event source (portal)
+
+1. Open **Real-Time hub** and select **Add data** (or **Get events**).
+2. Choose the source (for example Azure Event Hubs) and the connection details. For Azure Event Hubs, authentication with the workspace identity is in public preview; see the [Event Hubs source article](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-source-azure-event-hubs) for the options available to you.
+3. Preview data to confirm the schema, then choose **Create eventstream** or **Set alert**.
+
+---
+
 ## 🎯 Overview
 
 Real-Time Hub is a **centralized event catalog** in Microsoft Fabric that makes all streaming data discoverable, shareable, and consumable across the organization. Instead of creating point-to-point Eventstream connections, teams publish events to the Real-Time Hub where other teams can browse, subscribe, and build derived streams.
@@ -67,7 +93,7 @@ flowchart LR
 |-----------|-------------|
 | **Event Catalog** | Browse all available event sources across the tenant |
 | **Data Streams** | Eventstream-managed streams available for consumption |
-| **Microsoft Sources** | Azure Event Hubs, IoT Hub, Azure SQL DB CDC, Cosmos DB CDC |
+| **Microsoft Sources** | Azure Event Hubs, IoT Hub, Service Bus, Event Grid, Azure SQL DB / SQL MI / SQL Server VM / PostgreSQL / MySQL / Cosmos DB / MongoDB CDC |
 | **Fabric Events** | Workspace item events (job completion, refresh, pipeline runs) |
 | **External Events** | Google Cloud Pub/Sub, Amazon Kinesis, Confluent Kafka |
 | **Derived Streams** | Create filtered/transformed views of existing streams |
@@ -142,7 +168,7 @@ Connect directly from the Hub:
 | **Azure Event Hubs** | Custom events | Application telemetry, IoT |
 | **Azure IoT Hub** | Device telemetry | Sensor data, equipment monitoring |
 | **Azure SQL Database** | CDC events | Transaction changes |
-| **Azure Cosmos DB** | Change feed | Document updates |
+| **Azure Cosmos DB** | CDC | Document updates |
 | **Azure Blob Storage** | Blob events | File arrival triggers |
 
 ### Fabric Events
@@ -295,11 +321,11 @@ NOAA severe-weather-alerts → shared with:
 
 | Limitation | Details | Workaround |
 |-----------|---------|-----------|
-| **Preview Status** | Some features in public preview | Use GA features for production |
+| **Preview status** | Fabric capacity operation events are public preview; the rest of the hub is GA (see the availability table) | Use GA features for production |
 | **Derived Stream Limits** | Limited transform operations in derived streams | Use full Eventstream for complex transforms |
 | **Cross-Tenant** | Cannot share streams across tenants | Use Event Hub as intermediary |
 | **Retention** | Event data retention depends on the source (Event Hub: 1-90 days) | Archive to Lakehouse for long-term |
-| **Schema Registry** | No centralized schema registry | Document schemas in OneLake Catalog |
+| **Schema registry** | Event Schema Registry / Event Schema Sets are GA (September 2026) and hold business event schemas; consumers must be in the same region as the Event Schema Set | See [Real-Time Intelligence](real-time-intelligence.md#business-events) |
 
 ---
 
@@ -314,37 +340,32 @@ NOAA severe-weather-alerts → shared with:
 
 ---
 
-## 📊 Capacity Events in Real-Time Hub (Preview)
+## 📊 Capacity Events in Real-Time Hub { #capacity-events-in-real-time-hub-preview }
 
-Announced at FabCon Atlanta March 2026, **Capacity Events** bring real-time visibility into Fabric capacity usage directly into the Real-Time Hub. This enables proactive workload management by surfacing:
+Real-Time hub exposes two capacity event groups with **different stages** (verified 2026-12-04):
 
-- **Throttling Events**: Alerts when capacity throttling begins or ends
-- **Usage Spikes**: Real-time CU consumption exceeding configurable thresholds
-- **Performance Degradation**: Latency increases across workloads detected automatically
-- **Capacity Utilization**: Continuous percentage utilization stream updated every 30 seconds
+| Event group | Stage | Official source |
+|---|---|---|
+| Fabric capacity overview events (`Microsoft.Fabric.Capacity.Summary` every 30 seconds, `Microsoft.Fabric.Capacity.State` on state change) | **GA** (August 2026) | [Capacity overview events](https://learn.microsoft.com/fabric/real-time-hub/explore-fabric-capacity-overview-events) |
+| Fabric capacity operation events (`Microsoft.Fabric.CapacityOperationEvents.Operation`, one event per operation that consumes CUs) | **Public preview** | [Capacity operation events](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-source-fabric-capacity-operation-events) |
 
-### How It Works
+### How it works
 
-Capacity events appear as a new **system event source** in the Real-Time Hub. Once enabled:
+1. In **Real-Time hub**, select **Fabric events**, then **Fabric capacity overview events**.
+2. Choose **Create eventstream** or **Set alert**; alerts can start from a capacity alert template.
+3. Route events to an Eventhouse for history (the stream is real time and does not backfill, so start storing early) or to Activator for alerts on throttling state changes.
+4. For operation events, add **Fabric capacity operation events** as an eventstream source and select the capacity (capacity admin role required).
 
-1. Navigate to **Real-Time Hub** → **System Events** → **Capacity Events**
-2. Select the target Fabric capacity
-3. Configure event filters (throttling, utilization thresholds, latency)
-4. Route events to an Eventstream, KQL Database, or Data Activator reflex
-5. Build dashboards or automated responses on the event stream
+### Considerations
 
-### Casino Use Case
+- Overview events report provisioned-capacity utilization only; on-demand billing consumption is not included.
+- Delivery is best effort: duplicates and, rarely, missing events can occur. Remove duplicates with `summarize take_any(*) by windowStartTime, windowEndTime, capacityId`.
+- State events emit only on a change in status, so long gaps are normal.
+- Operation events do not support CI/CD (Git integration and deployment pipelines), and consumers must be in the same region as the source.
 
-Casino gaming floors generate unpredictable compute spikes during peak hours (Friday/Saturday nights, major sporting events). Capacity events enable:
+### Casino and federal use cases (illustrative)
 
-- Real-time alerts when slot telemetry ingestion causes throttling
-- Automated scaling triggers via Data Activator (e.g., pause low-priority refreshes)
-- Historical analysis of capacity patterns for F64 right-sizing decisions
-- Correlation of CU spikes with specific workloads (e.g., CTR batch processing)
-
-### Federal Use Case
-
-Federal agencies with shared Fabric tenants (e.g., USDA + NOAA sharing capacity) can monitor per-agency consumption and prevent one agency's batch jobs from throttling another's real-time dashboards. Capacity events provide the telemetry foundation for chargeback models and fair-use enforcement across organizational boundaries.
+Alert when a shared capacity enters interactive delay, correlate CU spikes with synthetic batch workloads, and build per-workspace consumption views for chargeback discussions.
 
 ---
 
