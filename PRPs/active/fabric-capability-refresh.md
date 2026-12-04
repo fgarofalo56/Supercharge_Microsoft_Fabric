@@ -281,8 +281,8 @@ Readiness caveat: This broad audit is planned, not already completed. The finite
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | feat/fabric-capability-refresh | sonnet | Pass 1 487729a (370 rows) + gap-fill pass (operator-approved): 455 rows, 7 unconfirmed/blocked, 15 sections enumerated / 20 partial / roadmap not enumerated; 96/96 published URLs HTTP 200; assemble.py validation PASS; fast gate PASS (lint, 33 tests). Local only, not pushed. Generator: worktree temp/fabric-capability-refresh/item1/assemble.py (gitignored; lane YAMLs there are the inputs; do NOT rerun _gen_*.py) | 2026-12-04 |
-| 2 | in-progress | (4 lane worktree branches) | sonnet | Gate partially lifted by operator 2026-12-04 (Items 2-6 do not touch use-case-depth files; verified). Wave 1: 4 page-partitioned lanes dm/analytics/intel/ops (19/28/25/16 pages) | 2026-12-04 |
-| 3 | todo | | | Wave 2/3: two half-bundle lanes (groups 01-04, 05-08) | 2026-12-04 |
+| 2 | in-progress | (4 lane worktree branches) | sonnet | Gate partially lifted by operator 2026-12-04 (Items 2-6 do not touch use-case-depth files; verified). Wave 1: 4 page-partitioned lanes dm/analytics/intel/ops (19/28/25/16 pages). Merged: ops (74a5368), dm (a41f888); fast gate PASS after each | 2026-12-04 |
+| 3 | in-progress | (2 lane worktree branches) | sonnet | Two half-bundle lanes dispatched: groups 01-04 (+ bundle index/README), 05-08 | 2026-12-04 |
 | 4 | todo | | | Wave 2/3: two half-bundle lanes | 2026-12-04 |
 | 5 | todo | | | Wave 2/3: two half-bundle lanes | 2026-12-04 |
 | 6 | todo | | | Wave 2/3: two half-bundle lanes | 2026-12-04 |
