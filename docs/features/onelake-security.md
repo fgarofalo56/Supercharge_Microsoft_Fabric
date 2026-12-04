@@ -40,9 +40,9 @@ OneLake security is the **data-plane** security model for data stored in OneLake
 |---|---|---|---|
 | Data access roles (Read, ReadWrite on tables, folders, schemas) | **GA** | [Data security in OneLake](https://learn.microsoft.com/fabric/onelake/security/get-started-security) | Admin or Member creates roles; Lakehouse supports Read and ReadWrite; mirrored databases, mirrored catalogs and Azure Databricks mirrored catalogs support Read; Grant roles only |
 | Row-level and column-level security | **GA** | [Table, column, and row-level security](https://learn.microsoft.com/fabric/onelake/security/table-column-row-security) | Delta Parquet or virtualized Iceberg tables only; only on roles that grant Read (not ReadWrite); RLS and CLS must sit in a single role; RLS has no dynamic or multi-table rules |
-| SQL analytics endpoint modes: user identity vs delegated | **GA** per matrix | [SQL analytics endpoint and OneLake security](https://learn.microsoft.com/fabric/onelake/security/sql-analytics-endpoint-onelake-security) | Delegated mode blocks shortcuts whose source has OneLake RLS/CLS; the item owner cannot be a service principal; dynamic data masking not supported in user identity mode |
+| SQL analytics endpoint modes: user identity vs delegated | **GA** per [capability audit](../validation/fabric-capability-audit.md) | [SQL analytics endpoint and OneLake security](https://learn.microsoft.com/fabric/onelake/security/sql-analytics-endpoint-onelake-security) | Delegated mode blocks shortcuts whose source has OneLake RLS/CLS; the item owner cannot be a service principal; dynamic data masking not supported in user identity mode |
 | Authorized third-party engines | **Public preview** | [OneLake security integrations](https://learn.microsoft.com/fabric/onelake/security/onelake-security-integrations-overview) | Engine must register as an authorized engine; unauthorized engines are blocked from RLS/CLS tables |
-| Data access roles REST API | **GA** per matrix; check the REST reference for the current stage | [Create or update data access roles](https://learn.microsoft.com/rest/api/fabric/core/onelake-data-access-security/create-or-update-data-access-roles) | `PUT` replaces the whole role collection |
+| Data access roles REST API | **GA** per [capability audit](../validation/fabric-capability-audit.md); check the REST reference for the current stage | [Create or update data access roles](https://learn.microsoft.com/rest/api/fabric/core/onelake-data-access-security/create-or-update-data-access-roles) | `PUT` replaces the whole role collection |
 
 **Verified 2026-12-04.** The SQL endpoint mode row and the REST API stage rely on the capability matrix; the other rows were verified against the fetched articles. Commercial documentation does not establish GCC or FedRAMP availability.
 
@@ -82,7 +82,7 @@ flowchart LR
 - **ReadWrite** gives Viewers write access to selected data through OneLake (Spark, OneLake file explorer, OneLake APIs). It has no effect for Admin, Member or Contributor.
 - **Item permissions** gate SQL and OneLake access: Read (metadata only), ReadData (SQL, only in delegated mode), ReadAll (OneLake via DefaultReader), Write.
 
-### SQL analytics endpoint modes (per matrix)
+### SQL analytics endpoint modes (per [capability audit](../validation/fabric-capability-audit.md))
 
 In **user identity mode** the endpoint evaluates OneLake security roles for the caller (OLS_ roles are synced automatically). In **delegated mode** the item owner's identity is used and shortcuts whose source has OneLake RLS/CLS are blocked. Read the official comparison before choosing.
 
