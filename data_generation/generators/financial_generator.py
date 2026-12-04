@@ -182,7 +182,7 @@ class FinancialGenerator(BaseGenerator):
         if txn_type in ["WIRE_TRANSFER_IN", "WIRE_TRANSFER_OUT"]:
             return round(self.rng.uniform(5000, 500000), 2)
         elif txn_type in ["MARKER_ISSUE", "MARKER_PAYMENT"]:
-            return round(self.rng.choice([5000, 10000, 25000, 50000, 100000]), 0)
+            return float(self.rng.choice([5000, 10000, 25000, 50000, 100000]))
         elif txn_type in ["FRONT_MONEY_DEPOSIT", "FRONT_MONEY_WITHDRAWAL"]:
             return round(self.rng.uniform(1000, 100000), 2)
         elif txn_type == "JACKPOT_PAYOUT":
@@ -191,22 +191,21 @@ class FinancialGenerator(BaseGenerator):
             return round(self.rng.uniform(100, 10000), 2)
         else:
             # Most cash transactions are smaller
-            return round(
+            return float(
                 self.rng.choice(
                     [100, 200, 300, 500, 1000, 2000, 5000, 10000, 25000],
                     p=[0.25, 0.20, 0.15, 0.15, 0.10, 0.07, 0.04, 0.03, 0.01],
-                ),
-                0,
+                )
             )
 
     def _get_cage_location(self, txn_type: str, amount: float) -> str:
         """Determine cage location based on transaction."""
         if amount >= _CTR_THRESHOLD or txn_type in ["MARKER_ISSUE", "WIRE_TRANSFER_IN"]:
-            return self.rng.choice(["High Limit", "VIP"])
+            return str(self.rng.choice(["High Limit", "VIP"]))
         elif txn_type == "JACKPOT_PAYOUT":
             return "Main Cage"
         else:
-            return self.rng.choice(self.CAGE_WINDOWS)
+            return str(self.rng.choice(self.CAGE_WINDOWS))
 
     def _get_payment_method(self, txn_type: str) -> str:
         """Determine payment method for transaction type."""
@@ -226,7 +225,7 @@ class FinancialGenerator(BaseGenerator):
             "SAFEKEEPING_DEPOSIT": self.rng.choice(["Cash", "Chip"]),
             "SAFEKEEPING_WITHDRAWAL": self.rng.choice(["Cash", "Chip"]),
         }
-        return method_map.get(txn_type, "Cash")
+        return str(method_map.get(txn_type, "Cash"))
 
     def _check_suspicious(self, txn_type: str, amount: float) -> bool:
         """Flag potentially suspicious transactions for SAR review."""

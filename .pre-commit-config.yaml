@@ -24,6 +24,19 @@ default_language_version:
 fail_fast: false
 
 repos:
+  # Secret guard (.githooks/). Fast LOCAL fail; the CI scan over full history
+  # is the real backstop, because --no-verify bypasses anything local.
+  #
+  # Wired here rather than with `core.hooksPath`, deliberately: that setting
+  # REPLACES the hook directory wholesale, so pointing git at .githooks/ would
+  # silently disable this framework and any Git LFS hook alongside it.
+  - repo: local
+    hooks:
+      - id: secret-guard-pre-commit
+        name: Detect secrets in staged changes (.githooks/pre-commit)
+        entry: .githooks/pre-commit
+        language: script
+        stages: [pre-commit]
   # ============================================================================
   # SECRET DETECTION - CRITICAL SECURITY
   # ============================================================================

@@ -38,7 +38,7 @@ This document outlines the disaster recovery (DR) and business continuity (BC) s
 !!! info "These are POC targets, not platform guarantees"
     Microsoft does **not** publish RTO/RPO figures for Fabric. The values below
     are **targets this POC sets for itself** and must be validated by running the
-    DR drills in the [Testing Schedule](#-testing-schedule). Treat them as
+    DR drills in the [Testing Schedule](#testing-schedule). Treat them as
     contractual/internal objectives, not as a Microsoft SLA. See
     [Fabric DR — Authoritative Answers](best-practices/fabric-dr-authoritative-answers.md)
     for what Microsoft does and does not commit to.

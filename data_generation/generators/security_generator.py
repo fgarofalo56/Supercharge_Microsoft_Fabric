@@ -355,7 +355,7 @@ class SecurityGenerator(BaseGenerator):
 
     def _add_access_event(self, record: dict[str, Any], zone: str) -> dict[str, Any]:
         """Add badge/door access event data."""
-        employee = self.rng.choice(self._employees)
+        employee = self._employees[int(self.rng.choice(len(self._employees)))]
         record["employee_id"] = employee["employee_id"]
         record["badge_number"] = employee["badge_number"]
 
@@ -384,7 +384,7 @@ class SecurityGenerator(BaseGenerator):
         """Add camera alert data."""
         zone_cameras = [c for c in self._cameras if c["zone"] == zone]
         if zone_cameras:
-            camera = self.rng.choice(zone_cameras)
+            camera = zone_cameras[int(self.rng.choice(len(zone_cameras)))]
             record["camera_id"] = camera["camera_id"]
 
         alert_types = [
@@ -440,11 +440,12 @@ class SecurityGenerator(BaseGenerator):
 
     def _add_patrol_event(self, record: dict[str, Any]) -> dict[str, Any]:
         """Add patrol checkpoint data."""
+        security_employees = [
+            e for e in self._employees if "Security" in e.get("department", "")
+        ]
         officer = (
-            self.rng.choice(
-                [e for e in self._employees if "Security" in e.get("department", "")]
-            )
-            if any("Security" in e.get("department", "") for e in self._employees)
+            security_employees[int(self.rng.choice(len(security_employees)))]
+            if security_employees
             else self._employees[0]
         )
 

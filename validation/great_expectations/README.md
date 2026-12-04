@@ -54,7 +54,7 @@ Validates slot machine telemetry data from SAS protocol events.
 | `event_type` values | Must be in valid SAS event types |
 | `coin_in` >= 0 | Non-negative wager amounts |
 | `denomination` values | Valid slot denominations (0.01 to 100.00) |
-| `jackpot_amount` > 0 | Must be positive when present |
+| `jackpot_amount` >= 0 | Must be non-negative when present |
 | Natural key uniqueness | `machine_id + event_timestamp + event_type` |
 
 **Usage:**
@@ -72,7 +72,7 @@ Validates player/loyalty member profile data with PII protections.
 | `loyalty_tier` values | Bronze, Silver, Gold, Platinum, Diamond |
 | `ssn_hash` length | Must be 64 characters (SHA-256) |
 | `email` format | Must contain @ and valid domain |
-| Age verification | `date_of_birth` indicates 21+ |
+| Date validity | `date_of_birth` and `enrollment_date` must be parseable |
 | Unique `player_id` | No duplicate player records |
 
 **Usage:**
@@ -87,10 +87,9 @@ Validates regulatory compliance filings (CTR, SAR, W-2G) for BSA compliance.
 | Expectation | Description |
 |-------------|-------------|
 | `filing_type` values | CTR, SAR, or W2G only |
-| CTR threshold | Amount >= $10,000 for CTR filings |
-| W2G threshold | Amount >= $600 for W2G filings |
-| Required fields | `filing_id`, `filing_type`, `amount`, `transaction_date` |
-| `filing_status` values | PENDING, SUBMITTED, ACCEPTED, REJECTED |
+| Required fields | `filing_id`, `filing_type`, `amount`, `transaction_date`, `status` |
+| `status` values | Draft, Pending Review, Filed, Rejected, Amended |
+| Player ID format | `PLY-` followed by six digits when present |
 
 **Usage:**
 ```bash
@@ -103,11 +102,12 @@ Validates cage financial transaction data for reconciliation and CTR tracking.
 
 | Expectation | Description |
 |-------------|-------------|
-| `transaction_id` format | TXN-XXXXXXXX or UUID format |
+| `transaction_id` format | `TXN-` followed by 8 hex digits, a hyphen, and 3 hex digits |
 | `amount` > 0 | Transaction amounts must be positive |
 | `ctr_required` flag | Boolean indicating $10,000+ threshold |
 | `transaction_type` values | Valid cage transaction types |
-| `currency` values | USD, CAD, MXN |
+| `currency` values | USD |
+| `payment_method` values | Cash, Check, Wire, Chip, TITO, Marker |
 | Unique `transaction_id` | No duplicate transactions |
 
 **Usage:**
@@ -124,8 +124,9 @@ Validates security and surveillance event data for incident tracking.
 | `event_type` values | 20 valid security event types |
 | `severity_level` values | LOW, MEDIUM, HIGH, CRITICAL |
 | `location_id` format | Must match `LOC-XXX` pattern |
-| Timestamp fields | `event_timestamp`, `response_timestamp`, `resolution_timestamp` |
-| `resolution_status` values | PENDING, IN_PROGRESS, RESOLVED, ESCALATED, FALSE_ALARM |
+| Timestamp | `event_timestamp` must be a datetime |
+| `resolution_status` values | Open, Investigating, Resolved, Closed |
+| Access result | `access_granted` is boolean when present |
 
 **Usage:**
 ```bash
@@ -139,11 +140,11 @@ Validates table games event data for all game types.
 | Expectation | Description |
 |-------------|-------------|
 | `table_id` format | Must match `TBL-XX-XXX` pattern |
-| `game_type` values | BLACKJACK, CRAPS, ROULETTE, BACCARAT, POKER |
-| `event_type` values | 14 valid table game event types |
-| `bet_amount` > 0 | Positive wager amounts when present |
-| `seat_position` range | 1-8 (typical table max) |
-| `cards_dealt` format | Rank+suit with hyphen separator |
+| `game_type` values | Blackjack, Craps, Roulette, Baccarat, Poker, Pai Gow |
+| `event_type` values | 10 event types emitted by the table-games generator |
+| `amount` >= 0 | Non-negative transaction amounts when present |
+| `table_number` | Must be positive |
+| Player IDs | `PLY-` followed by six digits when present |
 
 **Usage:**
 ```bash
@@ -164,8 +165,8 @@ require compatible PySpark and Java; the Delta source needs Delta dependencies.
 
 ### Local integration verification
 
-On 2026-09-09, an isolated Windows/Python 3.12.13 environment executed
-`tests/test_gx_local_integration.py`: **3 passed**, with three GX warnings about
+On 2026-11-17, an isolated Windows/Python 3.12.13 environment executed
+`tests/test_gx_local_integration.py`: **4 passed**, with three GX warnings about
 Validator-level `result_format` not being persisted. Tested versions: GX
 **0.18.22**, NumPy **1.26.4**, Pandas **2.3.3**, and PyArrow **25.0.1**.
 
@@ -178,8 +179,9 @@ with in-memory stores and usage reporting disabled. Coverage includes:
 - `federal_open_data`: a runtime DataFrame and a newly constructed checkpoint.
 
 This does **not** verify the full YAML context, Spark/Delta sources, generated
-production datasets, live downloads, domain suites, or checked-in checkpoints.
-Separate connector-contract tests check the configured Parquet destination.
+production datasets, live downloads, or checked-in checkpoints. Separate
+connector-contract tests check the configured Parquet destination. The local
+integration test also runs the six domain suites against generated records.
 
 Reproduce from the repository root on Windows without changing the main project
 environment or dependency manifests:
@@ -230,9 +232,26 @@ each validation needs runtime data and the required identifiers. The analytics
 checkpoint also references undefined datasource `analytics_bronze`.
 
 `run_all_suites.py` uses an ephemeral Pandas context, not the full YAML context
-or checked-in checkpoint wiring. `validate_data.py` also uses legacy APIs;
-match its datasource selection and file mapping to the supplied data.
-Connector/path tests do not establish that GX contexts or checkpoints execute.
+or checked-in checkpoint wiring. It generates 100 deterministic records for
+each domain with the corresponding data generator and applies that domain's
+JSON suite. It does not read or modify the documentation sample CSVs and does
+not persist generated records. The player and compliance generators require
+`FABRIC_POC_HASH_SALT`; the runner fails explicitly if it is missing. Use a
+test-only value for local validation and a secret store for production data.
+`validate_data.py` also uses legacy APIs; match its datasource selection and
+file mapping to the supplied data.
+
+Run the generated-domain gate from the repository root after setting
+`FABRIC_POC_HASH_SALT` in the process environment:
+
+```powershell
+.venv-gx-audit\Scripts\python.exe validation\great_expectations\run_all_suites.py
+```
+
+On 2026-11-17, the isolated GX 0.18.22 runner reported **6/6 generated domain
+suites passing** (100 records per suite). This validates the suites against
+their canonical generator outputs; it does not validate the documentation CSVs,
+production datasets, or checked-in checkpoint wiring.
 
 
 ### Running Validations

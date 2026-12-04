@@ -6,13 +6,19 @@ casino floor monitoring scenarios. Includes retry logic with
 exponential backoff for resilient event delivery.
 """
 
+from __future__ import annotations
+
 import asyncio
 import json
 import logging
 import time
-from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from azure.eventhub import EventDataBatch
 
 # Optional Azure Event Hubs SDK
 try:
@@ -53,7 +59,7 @@ class EventHubProducer:
         max_retries: int = DEFAULT_MAX_RETRIES,
         base_delay: float = DEFAULT_BASE_DELAY,
         max_delay: float = DEFAULT_MAX_DELAY,
-    ):
+    ) -> None:
         """
         Initialize the producer.
 
@@ -100,7 +106,7 @@ class EventHubProducer:
         """Convert event to JSON string."""
 
         # Handle datetime serialization
-        def json_serializer(obj):
+        def json_serializer(obj: object) -> str:
             if isinstance(obj, datetime):
                 return obj.isoformat()
             raise TypeError(f"Object of type {type(obj)} is not JSON serializable")
@@ -112,7 +118,7 @@ class EventHubProducer:
         duration_seconds: int | None = None,
         max_events: int | None = None,
         callback: Callable[[dict[str, Any]], None] | None = None,
-    ):
+    ) -> None:
         """
         Run the producer synchronously.
 
@@ -130,6 +136,8 @@ class EventHubProducer:
 
         # Create producer once, reuse for all events
         if self._use_eventhub and EVENTHUB_AVAILABLE:
+            if not self.connection_string:
+                raise ValueError("Event Hub mode requires a connection string")
             self._sync_producer = EventHubProducerClient.from_connection_string(
                 self.connection_string, eventhub_name=self.eventhub_name
             )
@@ -208,7 +216,7 @@ class EventHubProducer:
         duration_seconds: int | None = None,
         max_events: int | None = None,
         batch_size: int = 100,
-    ):
+    ) -> None:
         """
         Run the producer asynchronously with batching.
 
@@ -217,7 +225,11 @@ class EventHubProducer:
             max_events: Maximum events to generate
             batch_size: Number of events per batch
         """
-        if not self._use_eventhub or not EVENTHUB_AVAILABLE:
+        if (
+            not self._use_eventhub
+            or not EVENTHUB_AVAILABLE
+            or not self.connection_string
+        ):
             logger.error("Async mode requires Event Hub connection")
             return
 
@@ -258,7 +270,9 @@ class EventHubProducer:
             f"(retries: {self._retry_count}, failed: {self._failed_count})"
         )
 
-    async def _send_batch_async(self, producer, batch) -> None:
+    async def _send_batch_async(
+        self, producer: AsyncEventHubProducerClient, batch: EventDataBatch
+    ) -> None:
         """Send a batch asynchronously with retry and exponential backoff."""
         last_exception = None
         for attempt in range(self.max_retries + 1):
@@ -284,7 +298,7 @@ class EventHubProducer:
             f"Failed to send batch after {self.max_retries + 1} attempts: {last_exception}"
         )
 
-    def stop(self):
+    def stop(self) -> None:
         """Stop the producer."""
         self._running = False
 
@@ -304,7 +318,7 @@ class EventHubProducer:
         return self._failed_count
 
 
-def main():
+def main() -> None:
     """CLI entry point for streaming producer."""
     import argparse
 

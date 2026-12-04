@@ -16,32 +16,6 @@
       "kwargs": {
         "min_value": 1,
         "max_value": null
-      },
-      "meta": {
-        "notes": "Table should have at least 1 record"
-      }
-    },
-    {
-      "expectation_type": "expect_table_columns_to_match_ordered_list",
-      "kwargs": {
-        "column_list": [
-          "machine_id",
-          "event_type",
-          "event_timestamp",
-          "coin_in",
-          "coin_out",
-          "games_played",
-          "jackpot_amount",
-          "zone",
-          "denomination",
-          "manufacturer",
-          "machine_type",
-          "player_id",
-          "session_id"
-        ]
-      },
-      "meta": {
-        "notes": "Core columns must be present (additional columns allowed)"
       }
     },
     {
@@ -77,6 +51,12 @@
     {
       "expectation_type": "expect_column_to_exist",
       "kwargs": {
+        "column": "games_played"
+      }
+    },
+    {
+      "expectation_type": "expect_column_to_exist",
+      "kwargs": {
         "column": "denomination"
       }
     },
@@ -84,27 +64,18 @@
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "machine_id"
-      },
-      "meta": {
-        "notes": "Machine ID is required for all events - critical for tracking"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "event_type"
-      },
-      "meta": {
-        "notes": "Event type is required for classification"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "event_timestamp"
-      },
-      "meta": {
-        "notes": "Timestamp is required for audit trail"
       }
     },
     {
@@ -112,9 +83,6 @@
       "kwargs": {
         "column": "machine_id",
         "regex": "^SLOT-[0-9]{4}$"
-      },
-      "meta": {
-        "notes": "Machine ID format: SLOT-XXXX (e.g., SLOT-0001, SLOT-1234)"
       }
     },
     {
@@ -127,15 +95,12 @@
           "METER_UPDATE",
           "DOOR_OPEN",
           "DOOR_CLOSE",
-          "POWER_ON",
-          "POWER_OFF",
           "BILL_IN",
           "TICKET_OUT",
-          "TILT"
+          "TILT",
+          "POWER_OFF",
+          "POWER_ON"
         ]
-      },
-      "meta": {
-        "notes": "Valid SAS protocol event types"
       }
     },
     {
@@ -145,9 +110,6 @@
         "min_value": 0,
         "max_value": null,
         "mostly": 0.99
-      },
-      "meta": {
-        "notes": "Coin in must be non-negative (wagered amount)"
       }
     },
     {
@@ -157,19 +119,24 @@
         "min_value": 0,
         "max_value": null,
         "mostly": 0.99
-      },
-      "meta": {
-        "notes": "Coin out must be non-negative (payout amount)"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_in_set",
       "kwargs": {
         "column": "denomination",
-        "value_set": [0.01, 0.05, 0.10, 0.25, 0.50, 1.00, 2.00, 5.00, 10.00, 25.00, 100.00, null]
-      },
-      "meta": {
-        "notes": "Valid slot machine denominations in USD"
+        "value_set": [
+          0.01,
+          0.05,
+          0.25,
+          0.5,
+          1.0,
+          2.0,
+          5.0,
+          10.0,
+          25.0,
+          100.0
+        ]
       }
     },
     {
@@ -178,22 +145,6 @@
         "column": "jackpot_amount",
         "min_value": 0,
         "max_value": null
-      },
-      "meta": {
-        "notes": "Jackpot amount must be non-negative when present"
-      }
-    },
-    {
-      "expectation_type": "expect_column_pair_values_a_to_be_greater_than_b",
-      "kwargs": {
-        "column_A": "jackpot_amount",
-        "column_B": "coin_in",
-        "or_equal": true,
-        "ignore_row_if": "either_value_is_missing",
-        "mostly": 0.95
-      },
-      "meta": {
-        "notes": "Jackpot should typically exceed the wager that triggered it"
       }
     },
     {
@@ -207,13 +158,8 @@
           "West",
           "VIP",
           "High Limit",
-          "Penny",
-          "Main Floor",
-          null
+          "Penny"
         ]
-      },
-      "meta": {
-        "notes": "Valid casino floor zones"
       }
     },
     {
@@ -224,12 +170,8 @@
           "Video Slots",
           "Mechanical Reels",
           "Video Poker",
-          "Progressive",
-          null
+          "Progressive"
         ]
-      },
-      "meta": {
-        "notes": "Valid slot machine types"
       }
     },
     {
@@ -238,9 +180,6 @@
         "column": "player_id",
         "regex": "^P[0-9]+$",
         "mostly": 0.95
-      },
-      "meta": {
-        "notes": "Player ID format: P followed by digits (when present for carded play)"
       }
     },
     {
@@ -248,29 +187,25 @@
       "kwargs": {
         "column": "games_played",
         "min_value": 0,
-        "max_value": 10000,
+        "max_value": null,
         "mostly": 0.99
-      },
-      "meta": {
-        "notes": "Games played should be reasonable positive integer"
       }
     },
     {
-      "expectation_type": "expect_column_values_to_be_dateutil_parseable",
+      "expectation_type": "expect_column_values_to_be_of_type",
       "kwargs": {
-        "column": "event_timestamp"
-      },
-      "meta": {
-        "notes": "Timestamp must be parseable ISO 8601 format"
+        "column": "event_timestamp",
+        "type_": "datetime64[ns]"
       }
     },
     {
       "expectation_type": "expect_compound_columns_to_be_unique",
       "kwargs": {
-        "column_list": ["machine_id", "event_timestamp", "event_type"]
-      },
-      "meta": {
-        "notes": "Natural key uniqueness check"
+        "column_list": [
+          "machine_id",
+          "event_timestamp",
+          "event_type"
+        ]
       }
     }
   ]

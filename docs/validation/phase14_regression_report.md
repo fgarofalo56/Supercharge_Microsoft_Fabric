@@ -2,6 +2,8 @@
 
 > **One-Stop Shop Completion**
 > Generated: 2026-04-27
+>
+> **Historical baseline:** Wave results and counts below describe the 2026-04-27 release. See [Local Revalidation (2026-11-17)](#local-revalidation-2026-11-17) for current working-tree checks; those checks do not constitute cloud deployment or audit validation.
 
 ---
 
@@ -261,6 +263,23 @@ Phase 14 delivered **119 features** across **9 waves**, transforming the Superch
 
 ---
 
+## Local Revalidation (2026-11-17)
+
+This revalidation covers the current local working tree, including documentation updates. It does not change the historical release date or establish cloud execution, deployment, or audit validation.
+
+| Check | Result |
+|-------|--------|
+| Full Python test suite | `uv run pytest -q` — **777 passed, 6 skipped** |
+| Unit tests | `uv run pytest validation/unit_tests -q` — **435 passed, 1 skipped** |
+| Documentation contract tests | `uv run pytest tests/test_documentation_contracts.py -q` — **18 passed** |
+| Strict MkDocs build | Passed with `--strict` after the current documentation edits |
+| Great Expectations domain suites | **6/6 passed** in the isolated GX 0.18.22 runner against 100 generated records per domain; the documentation sample CSVs were not used |
+| Azure deployment what-if / live sample-app demos | Not run; these require cloud resources and credentials |
+| External-link audit | Not rerun; the workflow's Lychee step remains advisory |
+| Commit / pull request | Not created; this report is a working-tree update |
+
+The Great Expectations runner now generates records with each domain's canonical generator and validates them against the aligned suite. Player and compliance generation used a process-local test-only `FABRIC_POC_HASH_SALT`; no value was logged or persisted. The documentation sample CSVs remain unchanged and are not inputs to this domain-suite gate.
+
 ## Conclusion
 
-Phase 14 achieves the "one-stop shop" vision for Microsoft Fabric at enterprise scale. Every major Fabric feature is documented, every common compliance framework is mapped, 18 industry verticals have full medallion implementations, and developer experience covers local development through production deployment. Zero regressions across all 9 waves.
+The 2026-04-27 release report records delivery of the Phase 14 scope. The 2026-11-17 local revalidation confirms the Python, documentation, and generated-data suite checks listed above, but unrun cloud checks and the absence of publication review mean Phase 14 is not newly certified by this revalidation.

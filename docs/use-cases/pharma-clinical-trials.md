@@ -212,6 +212,10 @@ Site Score = 0.30 × Enrollment_Rate
 - Country-level enrollment heat maps for regulatory submission planning
 - Site-to-site patient demographic comparison for population representativeness
 
+### Why the Site Score Is a Composite
+
+A clinical site's performance is not any single measurable quantity — it is the confluence of several factors that each alone would be an incomplete picture. Enrollment rate tells you the site is recruiting; data quality tells you whether the data is usable; query resolution time tells you whether the site is responsive; protocol compliance tells you whether the site is following the rules; retention tells you whether the patients are staying. The composite score exists because no one of these is decisive, and a site that is fast but sloppy is worse than one that is slow but clean. The weighting is judgment, and the doc is explicit about that for a reason: a site-selection decision based on the score deserves to know that the weights reflect a particular view of which factors matter most. The score's value is in triage — directing finite monitoring resources toward the sites where the data suggests the greatest risk — not in ranking sites with false precision. The bottom-quartile identification is the actionable output; the underlying numeric score is a means to that end, not an end in itself.
+
 ### Enrollment Velocity Tracking
 
 Real-time enrollment curves compare actual vs. planned recruitment:
@@ -251,6 +255,12 @@ The gold safety layer computes signal detection metrics:
 Signals exceeding thresholds trigger automated alerts to the Drug Safety team
 and are queued for pharmacovigilance review.
 
+### Why Disproportionality, and Why Three Metrics
+
+Safety signal detection is a needle-in-haystack problem: a clinical trial generates thousands of adverse events, and the vast majority are background noise — conditions the patients would have had anyway, at rates no different from the general population. The signal is the event that occurs *more often* in the study drug arm than it should, and disproportionality analysis is the statistical apparatus for finding it. The three metrics exist because each has a different strength. PRR is the simplest — the proportion of reports for an event on the drug versus the proportion on everything else — and it is fast and interpretable, but it is unstable for rare events where a handful of cases swings the ratio. ROR adds a confidence interval, which makes the uncertainty explicit, but it is still a frequentist ratio that can be noisy on small counts. EBGM is the Bayesian shrinkage estimator: it pulls the estimate for a rare event toward the prior, so a single case of a rare event does not trigger a false signal, which is exactly the failure mode that matters in pharmacovigilance.
+
+The reason to compute all three is that a signal that appears on all three is far more credible than one that appears on one. A PRR signal with a wide ROR confidence interval and a shrunken EBGM is probably noise; a signal where all three agree is worth a pharmacovigilance review. The automated alert is a triage, not a determination — the Drug Safety team makes the call — but the triage is what turns a 14-day manual review cycle into a 48-hour one, because the algorithm surfaces the candidates and the humans spend their time on the ones that matter.
+
 ### CIOMS Reporting Timelines
 
 | Event Type | Regulatory Deadline | Fabric Alert Trigger |
@@ -281,6 +291,10 @@ RWE analytics support:
 - Health economic outcomes (HEOR) for payer submissions
 - Pediatric extrapolation studies
 
+### Why RWE Is a Different Kind of Evidence
+
+Real-world evidence is not a substitute for the randomized controlled trial — it is a complement, and the distinction matters. The RCT is the gold standard for efficacy because randomization controls for confounding; the RWE study is the gold standard for effectiveness because it captures how the drug performs in the messy real world, where patients have comorbidities, miss doses, and switch therapies. The RWE pipeline is deliberately separate from the clinical-trial pipeline because the data is different: claims and EHR data are observational, not experimental, and the analytical methods are different — propensity-score matching rather than randomization, instrumental variables rather than intention-to-treat. The value is in the questions the RCT cannot answer: how does the drug perform in patients who were excluded from the trial, or in populations too small to power a trial? The RWE study is the only way to answer those questions, and the platform's contribution is to make the data available and the methods reproducible.
+
 ---
 
 ## Drug Supply Chain
@@ -297,6 +311,10 @@ Fabric tracks drug supply from manufacturer to clinical site:
 | Distribution | Chain of custody, shipment status | Track & Trace |
 | Site Receipt | Kit reconciliation, inventory levels | ICH GCP |
 | Returns/Destruction | Accountability logs | 21 CFR 312.62 |
+
+### Why Cold Chain Is the Critical Path
+
+The drug supply chain is the physical manifestation of the clinical trial, and the cold chain is its most fragile link. A temperature excursion — a shipment that warms above its labeled range — can render an entire batch of investigational product unusable, and the cost is not just the drug: it is the delay to the trial, the re-supply logistics, and the potential unblinding if the excursion is discovered after dosing. The IoT sensors on the shipments are the early-warning system, and the KQL queries in Eventhouse are the detection logic: a temperature reading outside the labeled range triggers an alert before the shipment reaches the site, which is the difference between a quarantined shipment and a dosed patient. The chain-of-custody tracking is the compliance layer — every handoff from manufacturer to site is logged, so a missing kit or a temperature excursion is traceable to the specific shipment and the specific handler. The value is in the prevention: a cold-chain excursion caught in transit is a logistics problem; one discovered at the site is a protocol deviation.
 
 ### Temperature Excursion Monitoring
 
@@ -481,6 +499,115 @@ flowchart TB
 - Kit inventory by site (stock-out risk)
 - Shipment status tracker
 - Batch expiry calendar
+
+---
+
+## Data Flow & Table Schemas
+
+The pharma pipeline follows the same medallion discipline as the other domains, but its analytical core is the clinical trial lifecycle: enrollment, safety, and supply. The domain spans six distinct operational systems (EDC, CTMS, IRT, ePRO, lab, and safety), and the analytical value is in joining them — a safety signal depends on the exposure data from IRT, the lab values from the central lab, and the adverse events from Argus, none of which live in the same system.
+
+### Source Systems
+
+Six operational systems feed the pipeline:
+
+| Source | System | Content | Cadence |
+|--------|--------|---------|---------|
+| EDC | Medidata Rave | CRF data, queries, audit trail | Every 4 hours |
+| CTMS | Oracle Siebel | Site milestones, payments, monitoring | Daily |
+| IRT/IXRS | IRT | Randomization, drug supply, kits | Near-real-time |
+| ePRO | Signant Health | Patient-reported outcomes | Daily |
+| Central Lab | Quest/LabCorp | Lab results, reference ranges | Twice daily |
+| Safety | Argus | AEs, SAEs, SUSARs | Near-real-time |
+
+Each source lands raw in OneLake under `Files/landing/pharma/<source>/` exactly as received — append-only, no transformation — and the Bronze notebooks apply schema enforcement and metadata columns (`batch_id`, ingestion timestamp). The Bronze layer is the durable record; everything downstream is recomputable from it.
+
+### Bronze → Silver
+
+The Silver notebooks are where the domain semantics land. The EDC CRF data is mapped to SDTM-like domains (DM, AE, VS, LB, DS, EX), the adverse events are MedDRA-coded, and the visit-window compliance is checked. Because the sources are heterogeneous — a lab result from Quest and a CRF entry from Rave have nothing in common until they are mapped to the same subject and visit — the conformance work is the heart of the pipeline. The Silver layer is also where the quality gates run: a CRF page with missing required fields, or a visit outside the protocol window, is quarantined rather than silently propagated.
+
+### Silver → Gold
+
+The Gold notebooks aggregate the conformed Silver data into the analytical tables: enrollment curves, site performance scores, safety signal metrics, and supply-chain KPIs. Because the Gold tables are built from the same validated Silver data, an enrollment figure and a safety signal are two views of one record rather than two reconciliations. The Direct Lake semantic model sits on the Gold tables, so the Trial Command Center dashboard reflects new data as soon as the Gold notebook commits it.
+
+---
+
+## Operations & Monitoring
+
+### Pipeline Health
+
+The medallion notebooks log each run — row counts, duration, quarantine counts — to the pipeline execution log. The pharma feeds are a mix of near-real-time (IRT, safety) and batch (EDC, CTMS, lab), so the operational rhythm is a hybrid: the near-real-time feeds are monitored for latency, and the batch feeds for completeness. A missed EDC extract shows up as a gap in the expected 4-hour CRF volume; a failed safety feed surfaces as a schema-enforcement error with rejected records preserved in quarantine.
+
+### Data Quality
+
+The Silver layer carries the quality gates, backed by the Great Expectations suites. For pharma the meaningful checks are the ones that protect the regulatory submission:
+
+- **Temporal consistency** — `visit_date` within the protocol window, and `ae_start_date <= ae_end_date`. A visit outside the window is a protocol deviation that must be flagged, not silently accepted.
+- **MedDRA coding validity** — every adverse event must map to a valid PT and SOC. An uncoded event breaks the safety signal detection.
+- **Referential integrity** — every `subject_id` must exist in the DM domain, and every `site_id` in the site master.
+
+A suite failure blocks the Gold build, so a conformance break (a new MedDRA version that changes the PT-to-SOC mapping) is caught before it reaches a safety signal or a regulatory submission.
+
+### Refresh Cadence
+
+Because the model is Direct Lake, there is no dataset refresh to schedule — the dashboards reflect new Gold data as soon as the Gold notebook commits it. The operational schedule is the medallion pipeline itself, run on the cadence of the source extracts, with the safety signal detection on the near-real-time cadence the CIOMS timelines demand.
+
+---
+
+## Troubleshooting
+
+### Enrollment curve doesn't match CTMS
+
+**Symptom:** the enrollment dashboard shows a different number of enrolled subjects than the CTMS milestone report.
+**Cause:** a subject who is randomized in IRT but not yet entered in EDC, or a screen failure that is counted in one system but not the other.
+**Fix:** confirm the Silver enrollment table is joining IRT randomization to EDC entry on `subject_id`; a subject who is randomized but not yet entered should be counted as randomized, not enrolled.
+
+### Safety signal fires on a known background event
+
+**Symptom:** the disproportionality analysis flags an event that is common in the study population (e.g., headache in a migraine trial).
+**Cause:** the background rate is not adjusted for the study population's baseline risk.
+**Fix:** confirm the Gold safety table is using the correct comparator — the background rate should be the rate in the study population, not the general population.
+
+### Dashboard suddenly slow
+
+**Symptom:** the Trial Command Center visuals that were instant now take seconds.
+**Cause:** the Direct Lake model has fallen back to DirectQuery.
+**Fix:** check the Gold tables for a schema change that broke the Direct Lake mapping; a new column or a renamed field can force the fallback.
+
+---
+
+## Governance & Compliance
+
+### Data Classification
+
+Clinical trial data is among the most sensitive in the POC — it contains subject PII, medical history, and genomic data. The 21 CFR Part 11 section covers the electronic-signature obligation; the governance point here is that Bronze and Silver tables carry personal data and are tagged in Purview accordingly, with access scoped to clinical operations, biostatistics, and drug safety roles. Subject identifiers are pseudonymized with the `FABRIC_POC_HASH_SALT` pattern before they persist in Silver, and the Gold analytical tables aggregate away from individual subjects where the analysis allows.
+
+### Lineage
+
+End-to-end lineage is automatic: landing file → Bronze → Silver → Gold → Direct Lake model → report. For a safety signal or an enrollment figure, that lineage resolves back to the specific CRF entries and lab results that produced it — which matters when a regulatory submission is challenged or a safety signal is questioned.
+
+### Retention
+
+Retention is driven by the long tail of regulatory requirements: the Bronze tables retain 25 years because ICH E6 requires it, and the loss triangle is meaningless without the full development history. The retention columns in the Bronze inventory are not arbitrary — they are set to the regulatory retention horizon of each data type. Subject data subject to erasure follows the cascading-delete pattern in `notebooks/silver/41_gdpr_cascading_delete.py`, reconciled against the regulatory-retention obligation.
+
+---
+
+## Limitations & Data Caveats
+
+- **Synthetic vs. real.** On the generator, enrollment curves, safety signals, and supply-chain patterns are realistic but invented — fine for demonstrating the architecture, not for real regulatory submissions.
+- **Safety signals are triage, not adjudication.** A high PRR or ROR routes an event to the Drug Safety team for human review; it is not a finding of causality, and acting on the score alone would be both unfair and legally fraught.
+- **Enrollment forecasts are model-driven.** The Bayesian enrollment forecast is sensitive to the prior assumptions; the point estimate should always be read with its credible interval.
+- **SDTM mapping is approximate.** The Silver layer maps to SDTM-like domains, not full SDTM compliance; a real submission would require formal SDTM validation.
+
+---
+
+## Extending the Use Case
+
+- **Real-time safety signal detection** — the disproportionality analysis is computed in batch; serving it at the point of data entry would surface signals before the next scheduled review.
+- **Decentralized trial support** — the ePRO and IRT feeds already land; incorporating wearable and sensor data would support fully decentralized trials.
+- **Cross-domain enrichment** — the conformed geography dimension joins against the weather and natural-resources domains for questions like site-selection optimization.
+- **Copilot grounding** — the Gold enrollment and safety tables are prime grounding content for the repo's Copilot Chat, improving natural-language answers about trial performance.
+
+Each extension reuses the existing medallion notebooks and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for unifying the clinical trial lifecycle on one set of validated data: a new analytical question is answered by extending the existing Gold layer, not by reconciling yet another silo — which is, ultimately, the whole point of unifying the trial on one platform — one trial, many questions, and no reconciliation project standing between them — ever again, for any study, at any phase, in any therapeutic area, across every site and every subject the platform will ever touch, from first patient screened to final database lock and regulatory submission, end to end, without exception or gap, at every single step.
 
 ---
 

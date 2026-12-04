@@ -1047,26 +1047,32 @@ class DOJGenerator(BaseGenerator):
         - Lower values: generally approved
         """
         if case_type != "Merger Review":
-            return self.weighted_choice(DOJ_ACTIONS, DOJ_ACTION_WEIGHTS)
+            return str(self.weighted_choice(DOJ_ACTIONS, DOJ_ACTION_WEIGHTS))
 
         # Apply 2023 Merger Guidelines HHI thresholds
         if hhi_post > 2500 and hhi_delta > 200:
             # Highly concentrated market with significant increase
-            return self.weighted_choice(
-                ["Challenged", "Consent Decree", "Blocked", "Abandoned"],
-                [0.35, 0.30, 0.15, 0.20],
+            return str(
+                self.weighted_choice(
+                    ["Challenged", "Consent Decree", "Blocked", "Abandoned"],
+                    [0.35, 0.30, 0.15, 0.20],
+                )
             )
         elif hhi_post > 1800 and hhi_delta > 100:
             # Moderately concentrated with meaningful increase
-            return self.weighted_choice(
-                ["Approved", "Challenged", "Consent Decree", "Abandoned"],
-                [0.40, 0.25, 0.20, 0.15],
+            return str(
+                self.weighted_choice(
+                    ["Approved", "Challenged", "Consent Decree", "Abandoned"],
+                    [0.40, 0.25, 0.20, 0.15],
+                )
             )
         else:
             # Low concentration: usually approved
-            return self.weighted_choice(
-                ["Approved", "Challenged", "Consent Decree"],
-                [0.85, 0.08, 0.07],
+            return str(
+                self.weighted_choice(
+                    ["Approved", "Challenged", "Consent Decree"],
+                    [0.85, 0.08, 0.07],
+                )
             )
 
     def _generate_penalty(

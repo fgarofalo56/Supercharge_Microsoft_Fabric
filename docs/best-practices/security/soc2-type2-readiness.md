@@ -516,7 +516,7 @@ Before declaring "SOC 2 Type II ready":
 ### Microsoft Resources
 - [Microsoft Trust Center — SOC 2](https://servicetrust.microsoft.com/ViewPage/SOCReports)
 - [Microsoft Fabric Security Documentation](https://learn.microsoft.com/fabric/security/)
-- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/onelake-security)
+- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 - [Workspace Identity](https://learn.microsoft.com/fabric/security/workspace-identity)
 
 ### Related Wave 5 Docs (this Wave)

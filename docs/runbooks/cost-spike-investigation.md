@@ -176,6 +176,16 @@ az monitor metrics alert update \
 
 **Step 15.** Document findings and proceed to the [Post-Incident Review Checklist](#post-incident-review-checklist).
 
+## Verification
+
+Confirm the unexplained CU increase has stopped or has an approved workload explanation. Compare utilization and cost projections with the updated baseline, verify that no capacity throttling or rejected work remains, and confirm any changed refresh or pipeline schedules complete successfully.
+
+## Rollback
+
+Do not delete or rewrite data to reverse a cost spike. If the response included a temporary capacity scale-up, return to the prior SKU only after utilization is stable and the platform owner confirms that the capacity can support the current workload. If an optimization or schedule change causes failures or stale data, revert that specific change through the normal change-control process, restore the required workload schedule, and reassess the capacity before closing the incident.
+
+For capacity resizing and high-compute response options, see Microsoft's [capacity optimization guidance](https://learn.microsoft.com/fabric/enterprise/optimize-capacity#manage-high-compute-usage).
+
 ---
 
 ## Burst vs Sustained Analysis

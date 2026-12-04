@@ -679,6 +679,8 @@ nav:
       - Integration Tests: validation/integration_tests/README.md
       - Deployment Tests: validation/deployment_tests/README.md
       - Phase 14 Regression Report: validation/phase14_regression_report.md
+      - Phase 14/15 Reconciliation: validation/phase14-15-reconciliation.md
+      - Historical Handoff (2026-09-15): validation/RESUME-2026-09-15.md
       - E2E Documentation Tests: tests/e2e/README.md
     - Toolchain:
       - Data Generation Framework: data_generation/README.md

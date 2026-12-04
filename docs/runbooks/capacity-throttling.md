@@ -144,38 +144,32 @@ Invoke-PowerBIRestMethod -Method Patch `
 
 ### Phase 3B — Mitigate by Scaling Capacity
 
-**Step 12.** Scale the Fabric capacity to the next SKU tier:
+**Step 12.** In the Azure portal, open **Microsoft Fabric**, select the affected capacity, choose **Scale → Change size**, select the next approved SKU tier, and choose **Resize**. You must be a capacity admin and have the capacity-resource Azure RBAC actions `Microsoft.Fabric/capacities/read`, `Microsoft.Fabric/capacities/write`, `Microsoft.Fabric/capacities/suspend/action`, and `Microsoft.Fabric/capacities/resume/action`. Follow [Microsoft's capacity scaling procedure](https://learn.microsoft.com/fabric/enterprise/scale-capacity#prerequisites).
 
-```bash
-az resource update \
-  --resource-group rg-fabric-prod \
-  --name fabric-casino-capacity \
-  --resource-type "Microsoft.Fabric/capacities" \
-  --set properties.administration.members="[]" sku.name="F128"
-```
+**Step 13.** Confirm the new tier in the capacity's **Overview** tab, then monitor the Capacity Metrics App. Confirm CU utilization drops below 80% and throttling state returns to **None**.
 
-**Step 13.** Wait 2–5 minutes for the scale operation to complete. Verify via:
-
-```bash
-az resource show \
-  --resource-group rg-fabric-prod \
-  --name fabric-casino-capacity \
-  --resource-type "Microsoft.Fabric/capacities" \
-  --query "{sku: sku.name, state: properties.state}"
-```
-
-**Step 14.** Monitor the Capacity Metrics App. Confirm CU utilization drops below 80% and throttling state returns to **None**.
+> **Maintenance note:** Resizing across the F256/F512 boundary can briefly interrupt the capacity and cancel in-flight operations. Schedule that change during a maintenance window and rerun canceled jobs.
 
 ### Phase 4 — Verify and Close
 
-**Step 15.** Verify all affected workloads have resumed:
+**Step 14.** Verify all affected workloads have resumed:
    - Check pipeline runs in Data Factory Monitor.
    - Confirm Power BI report loads within normal latency.
    - Verify Eventhouse ingestion lag is clearing.
 
-**Step 16.** If capacity was scaled up, schedule a follow-up to evaluate scale-down (see [CU Optimization Actions](#cu-optimization-actions)).
+**Step 15.** If capacity was scaled up, schedule a follow-up to evaluate scale-down (see [CU Optimization Actions](#cu-optimization-actions)).
 
-**Step 17.** Document the incident using the [Incident Response Template](incident-response-template.md) and proceed to the [Post-Incident Review Checklist](#post-incident-review-checklist).
+**Step 16.** Document the incident using the [Incident Response Template](incident-response-template.md) and proceed to the [Post-Incident Review Checklist](#post-incident-review-checklist).
+
+## Verification
+
+Before closing the incident, confirm the capacity is active, interactive requests complete within the normal service window, rejected background work has been rescheduled, and the affected pipelines, reports, and Eventhouse ingestion have recovered. Record the capacity SKU and the Capacity Metrics App utilization and throttling state.
+
+## Rollback
+
+If you scaled the capacity up only for incident response, return it to its prior SKU only after the load is stable and the affected workloads have recovered. Use **Scale → Change size** in the Azure portal; do not scale down while throttling or rejected work continues. If throttling returns after the change, restore the previous effective SKU and escalate to the capacity owner.
+
+Microsoft's guidance describes optimizing workloads, scaling up, and scaling out as responses to high compute usage: [Evaluate and optimize your Microsoft Fabric capacity](https://learn.microsoft.com/fabric/enterprise/optimize-capacity#manage-high-compute-usage).
 
 ---
 

@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# claude-tools pre-push guard: last chance before code leaves the machine.
+#
+# Scans the full range being pushed, not just the tip -- a secret three commits
+# back is still a secret once it is on the remote.
+#
+# Wired as a `repo: local` hook at the `pre-push` stage in
+# `.pre-commit-config.yaml`; see the header of .githooks/pre-commit for why
+# this repo cannot use `core.hooksPath`. Note that pre-commit passes no
+# stdin-style ref arguments the way a native git hook receives them, so this
+# script derives the range itself from the upstream tracking ref.
+set -uo pipefail
+
+fail=0
+
+# Range to scan. A native git pre-push hook reads "<local_ref> <local_sha>
+# <remote_ref> <remote_sha>" lines on stdin; run under pre-commit there is no
+# such stdin, so resolve the range ourselves.
+#
+# PREFER pre-commit's own variables. It parses the real stdin and exports the
+# resolved range, which is the only way to be correct when the pushed branch
+# is NOT the checked-out one: `git push origin feature` while on master
+# derives a HEAD-based range that scans master's commits, finds nothing, and
+# exits 0 while feature's canary sails to the remote. Measured.
+if [ -n "${PRE_COMMIT_FROM_REF:-}" ] && [ -n "${PRE_COMMIT_TO_REF:-}" ]; then
+  range="${PRE_COMMIT_FROM_REF}..${PRE_COMMIT_TO_REF}"
+else
+  # Fallback for a direct invocation (tests, manual run) where pre-commit has
+  # not set those. HEAD-based, with the caveat in the comment above.
+  upstream=$(git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)
+  if [ -n "$upstream" ]; then
+    range="${upstream}..HEAD"
+  else
+    # No upstream yet (a new branch). Scan commits not already on any remote --
+    # the same thing the native hook does for a brand-new ref.
+    base=$(git rev-list HEAD --not --remotes 2>/dev/null | tail -1)
+    if [ -z "$base" ]; then
+      exit 0   # nothing local-only to push
+    fi
+    range="${base}^..HEAD"
+    # A root commit has no parent, so `^` is invalid; fall back to the commit.
+    git rev-parse -q --verify "${base}^" >/dev/null 2>&1 || range="$base..HEAD"
+  fi
+fi
+
+commits=$(git rev-list "$range" 2>/dev/null)
+[ -z "$commits" ] && exit 0
+
+# Restrict the scan to the paths the range TOUCHES, across every commit in it.
+#
+# `git grep <pattern> <sha>...` searches each commit's ENTIRE tree. On this
+# repo that is ~2,400 files per commit, and the credential-keyword pattern
+# legitimately matches prose in dozens of docs, so the per-line filter below
+# then spawned two subprocesses for each. Measured on a TWO-commit range: over
+# 10 minutes of CPU and still climbing, which made `git push` hang outright.
+#
+# `git log --name-only` (not `git diff`) collects the paths, so a file added
+# in one commit and deleted in the next is still listed -- that case is the
+# whole reason this scans a range rather than a tree, and an endpoint diff
+# would drop it. The commits stay as the search targets, so the content is
+# read as it was IN each commit, not as it is at the tip.
+#
+# Not a weaker check: a secret can only reach the remote through a path the
+# range touched. Paths it did not touch are already on the remote, which is
+# CI's full-history gitleaks scan's job.
+touched=()
+while IFS= read -r f; do
+  [ -n "$f" ] && touched+=(":(literal)$f")
+done < <(git log --format= --name-only "$range" 2>/dev/null | sort -u)
+
+# Pattern set kept AT LEAST as strict as .githooks/pre-commit. A strict subset
+# is backwards for the last check before content leaves the machine: a commit
+# is local and revocable, a push is not. tests/test_secret_hooks_fire.py holds
+# the two sets together so they cannot drift apart.
+qc="\"'"   # the two quote chars, so the credential pattern needs no escaping gymnastics
+hits=$(git grep -nIE \
+  -e 'AKIA[0-9A-Z]{16}' \
+  -e 'aws_secret_access_key[[:space:]]*=' \
+  -e 'gh[pousr]_[A-Za-z0-9]{30,}' \
+  -e 'sk-(ant-)?[A-Za-z0-9_-]{24,}' \
+  -e 'xox[baprs]-[A-Za-z0-9-]{10,}' \
+  -e 'BEGIN [A-Z ]*PRIVATE KEY' \
+  -e 'eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}' \
+  -e 'DefaultEndpointsProtocol=.*AccountKey=' \
+  -e "(password|passwd|pwd|secret|api[_-]?key|bearer)[$qc]?[[:space:]]*[:=][[:space:]]*[$qc][^$qc]{8,}" \
+  -e 'AIzaSy[0-9A-Za-z_-]{33}' \
+  -e '(mongodb(\+srv)?|postgres(ql)?|mysql|amqp|redis|rediss)://[^:/[:space:]]+:[^@[:space:]]+@' \
+  -e '\b[0-9]{3}-[0-9]{2}-[0-9]{4}\b' \
+  -e '\b(4[0-9]{12}([0-9]{3})?|5[1-5][0-9]{14})\b' \
+  $commits \
+  -- "${touched[@]}" \
+     ':(exclude).githooks/*' \
+     ':(exclude).github/workflows/security-scan.yml' \
+     ':(exclude).gitleaks.toml' \
+     ':(exclude).gitleaksignore' \
+     ':(exclude).secrets.baseline' \
+     ':(exclude)scripts/audit_secrets_baseline.py' \
+     ':(exclude)scripts/regenerate_secrets_baseline.py' \
+     ':(exclude)tests/test_secret_hooks_fire.py' \
+     ':(exclude)tests/test_audit_secrets_baseline.py' \
+     ':(exclude)tests/test_audit_secrets_mutations.py' \
+     ':(exclude)tests/test_regenerate_secrets_baseline.py' 2>/dev/null)
+
+# Placeholder filtering, applied to the MATCHED SECRET rather than the whole
+# line. Filtering the line is dilutable: a real key followed by
+# `# see example config` contains "example" and was silently exempted. Same
+# defect and same fix as .githooks/pre-commit's scan().
+PLACEHOLDER='(example|placeholder|change-me|your-|xxx+|<[a-z-]+>|not-the-key|dummy|fake|redacted|s3cret-test)'
+SECRET_RE='AKIA[0-9A-Z]{16}|aws_secret_access_key[[:space:]]*=|gh[pousr]_[A-Za-z0-9]{30,}|sk-(ant-)?[A-Za-z0-9_-]{24,}|xox[baprs]-[A-Za-z0-9-]{10,}|BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|DefaultEndpointsProtocol=.*AccountKey=|AIzaSy[0-9A-Za-z_-]{33}|(mongodb(\+srv)?|postgres(ql)?|mysql|amqp|redis|rediss)://[^:/[:space:]]+:[^@[:space:]]+@|[0-9]{3}-[0-9]{2}-[0-9]{4}|(4[0-9]{12}([0-9]{3})?|5[1-5][0-9]{14})'
+
+filtered=""
+# Fed with `<<<`, which appends a trailing newline. An earlier revision used
+# `< <(printf '%s' "$hits")`: with no trailing newline `read` consumes the
+# final line but returns non-zero at EOF, and `while read` tests that return
+# value -- so a single-line input iterated ZERO times and the filter silently
+# dropped every finding. Measured: the cross-branch canary was found by git
+# grep, landed in $hits, and was erased here.
+while IFS= read -r line; do
+  [ -z "$line" ] && continue
+  matched=$(printf '%s' "$line" | grep -oIE "$SECRET_RE" | head -1)
+  if [ -n "$matched" ]; then
+    # Preferred: judge the extracted secret, so a placeholder word elsewhere
+    # on the line cannot dilute a real finding.
+    printf '%s' "$matched" | grep -qiE "$PLACEHOLDER" && continue
+  else
+    # No extractable match means the credential-KEYWORD pattern fired -- the
+    # one SECRET_RE cannot express without the $qc quote gymnastics. An
+    # earlier revision kept every such finding ("fail closed"), which blocked
+    # an assignment whose value was an obvious placeholder (the your-key-here
+    # form) at push, while pre-commit allowed the same line. A genuine
+    # placeholder, refused. Fall back to the whole-line check for this case
+    # only. It is dilutable in principle, but the alternative is a guard that
+    # refuses documented placeholders, and a guard people cannot push past is
+    # a guard they disable.
+    printf '%s' "$line" | grep -qiE "$PLACEHOLDER" && continue
+  fi
+  filtered="${filtered}${line}
+"
+done <<< "$hits"
+hits=$(printf '%s' "$filtered" | head -5)
+
+# Paths, across the whole range -- not just the tip. pre-commit blocks these by
+# name, and a content-only pre-push lets a .env or an id_rsa committed with
+# --no-verify sail through the last gate. CI catches the same class with
+# `git ls-files`, but that reads the CURRENT TREE: a credential file added and
+# deleted inside the pushed range is invisible to it. The range scan closes
+# that overlap.
+#
+# `git log`, NOT `git diff`. `git diff A..B` compares the two ENDPOINTS, so a
+# file added in one commit and deleted in the next is absent at both ends and
+# never appears -- invisible precisely because it was cleaned up, which is the
+# case this check exists for. `git log --diff-filter=A` walks every commit in
+# the range and reports files as they were added. Measured: with `git diff`
+# here, tests/test_secret_hooks_fire.py's added-then-deleted case exits 0.
+paths=$(git log --format= --name-only --diff-filter=AM "$range" 2>/dev/null \
+  | grep -iE '(^|/)\.env($|\.)|\.pem$|\.key$|\.pfx$|\.p12$|\.jks$|\.keystore$|_rsa$|_ed25519$|(^|/)\.netrc$|(^|/)\.pgpass$|(^|/)credentials\.json$|service-account.*\.json$|(^|/)azure\.json$|\.publishsettings$|(^|/)secrets/' \
+  | grep -vE '(^|/)\.env\.example$' | head -5)
+
+if [ -n "$paths" ]; then
+  printf '\033[31mPUSH BLOCKED\033[0m - credential-shaped FILENAMES in %s:\n%s\n' "$range" "$paths" >&2
+  fail=1
+fi
+
+if [ -n "$hits" ]; then
+  printf '\033[31mPUSH BLOCKED\033[0m - secret-shaped content in %s:\n%s\n' "$range" "$hits" >&2
+  fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+  cat >&2 <<'EOF'
+
+Push blocked by .githooks/pre-push.
+A secret that reaches the remote must be treated as compromised even if you
+force-push it away: rotate the credential first, then clean history.
+EOF
+  exit 1
+fi
+exit 0
