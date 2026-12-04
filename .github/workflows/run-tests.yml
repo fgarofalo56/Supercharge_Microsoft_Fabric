@@ -18,6 +18,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Single source of truth for "does this PR touch Python?". Downstream jobs
   # gate on this instead of on workflow-level path filters, so they always
@@ -54,7 +58,7 @@ jobs:
         run: |
           python -m pip install pytest pandas numpy PyYAML faker tqdm
           python -m pytest tests/test_sample_data_paths.py --noconftest -q
-          python -m pytest tests/test_documentation_contracts.py tests/test_gx_connector_contracts.py --noconftest -q
+          python -m pytest tests/test_documentation_contracts.py tests/test_gx_connector_contracts.py tests/test_ci_workflow_contracts.py --noconftest -q
 
   lint-and-typecheck:
     name: Lint & Type Check
@@ -75,7 +79,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          pip install 'ruff>=0.2.0' 'mypy>=2.1.0' 'pandas-stubs>=2.3.3.260113' 'types-python-dateutil>=2.9.0.20260408'
 
       - name: Run ruff linter
         run: python -m ruff check data_generation/ validation/ --config pyproject.toml --output-format=github
@@ -88,14 +92,10 @@ jobs:
       # "generators.base_generator" and "data_generation.generators.base_generator",
       # which is a hard error ("Source file found twice under different module
       # names") that blocked every PR touching Python since the setting was added.
-      # Advisory, not blocking: the MYPYPATH bug above made mypy abort before it
-      # checked anything, so 121 pre-existing type errors accumulated behind a
-      # green-looking gate. Fixing the crash exposes them all at once. Report
-      # them without blocking merges until they are burned down, then delete
-      # continue-on-error to make this a real gate again.
+      # Match the target to this job's interpreter and installed dependency stubs.
+      # pyproject.toml retains the Python 3.10 baseline for minimum-version checks.
       - name: Run mypy type checking
-        continue-on-error: true
-        run: python -m mypy data_generation/generators/ --ignore-missing-imports --namespace-packages --explicit-package-bases
+        run: python -m mypy --python-version 3.11 data_generation/generators/ --ignore-missing-imports --namespace-packages --explicit-package-bases
 
   security-scan:
     name: Security Scanning
@@ -130,9 +130,6 @@ jobs:
             -c bandit.yml \
             --severity-level medium \
             --format json --output bandit-report.json
-          python -m bandit -r data_generation/generators/ data_generation/open_data/ \
-            -c bandit.yml \
-            --severity-level high
 
       - name: Run pip-audit dependency scan
         # Ignored vulnerabilities (re-evaluate on each update):
@@ -170,7 +167,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          pip install 'pytest>=9.0.3' 'pytest-cov>=4.1.0' 'pytest-asyncio>=1.4.0'
 
       - name: Run Unit Tests
         env:
@@ -223,7 +220,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          pip install 'pytest>=9.0.3' 'pytest-cov>=4.1.0' 'pytest-asyncio>=1.4.0'
 
       - name: Test Casino Generators
         env:
@@ -454,7 +451,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          pip install 'pytest>=9.0.3' 'pytest-cov>=4.1.0' 'pytest-asyncio>=1.4.0'
 
       - name: Run Integration Tests
         env:
