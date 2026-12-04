@@ -1,0 +1,8 @@
+{
+  "raw_rows": 412,
+  "distinct_loans": 400,
+  "duplicates": 12,
+  "bad_amounts": 7,
+  "states": 6,
+  "diagnostic_rows": 12
+}
