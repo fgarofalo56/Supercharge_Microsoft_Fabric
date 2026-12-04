@@ -282,9 +282,9 @@ Readiness caveat: This broad audit is planned, not already completed. The finite
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | feat/fabric-capability-refresh | sonnet | Pass 1 487729a (370 rows) + gap-fill pass (operator-approved): 455 rows, 7 unconfirmed/blocked, 15 sections enumerated / 20 partial / roadmap not enumerated; 96/96 published URLs HTTP 200; assemble.py validation PASS; fast gate PASS (lint, 33 tests). Local only, not pushed. Generator: worktree temp/fabric-capability-refresh/item1/assemble.py (gitignored; lane YAMLs there are the inputs; do NOT rerun _gen_*.py) | 2026-12-04 |
 | 2 | merged | feat/fabric-capability-refresh | sonnet | 4 page-partitioned lanes merged: ops 74a5368, dm a41f888, intel 9e7c350, analytics 0cbb3ff; jargon fix 522f8cd. 88 pages (27 new). Fast gate PASS after each merge; lanes' mkdocs builds exit 0 (only walkthrough forward-link + not-in-nav warnings). Matrix corrections + domain-content follow-up queued in worktree temp/fabric-capability-refresh/matrix-corrections.md for Item 10 | 2026-12-04 |
-| 3 | in-progress | (2 lane worktree branches) | sonnet | Two half-bundle lanes dispatched: groups 01-04 (+ bundle index/README), 05-08 | 2026-12-04 |
-| 4 | todo | | | Wave 2/3: two half-bundle lanes | 2026-12-04 |
-| 5 | todo | | | Wave 2/3: two half-bundle lanes | 2026-12-04 |
+| 3 | merged | feat/fabric-capability-refresh | sonnet | 05-08 1741b95, 01-04 38829cd, lint fix-forward after merge. 8/8 groups PASS orchestrator verify (generate, local_validation, preflight non-zero w/o config, cloud_smoke dry-run with sockets blocked); ruff clean; fast gate PASS. Snyk NOT run (MCP unauthenticated) | 2026-12-04 |
+| 4 | in-progress | (2 lane worktree branches) | sonnet | 01-04 merged 81caba1 (4/4 verify PASS); 05-08 running | 2026-12-04 |
+| 5 | in-progress | (2 lane worktree branches) | sonnet | 01-04 running; 05-08 dispatched | 2026-12-04 |
 | 6 | todo | | | Wave 2/3: two half-bundle lanes | 2026-12-04 |
 | 7 | blocked | | | Operator gate: hold until docs/use-case-depth lands on main, then merge main into integration branch | 2026-12-04 |
 | 8 | blocked | | | Operator gate: same as Item 7 | 2026-12-04 |
