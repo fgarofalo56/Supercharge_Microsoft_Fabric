@@ -142,7 +142,7 @@ def run(inputs: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     """Entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--in", dest="inputs", type=Path, default=DEFAULT_IN)
+    parser.add_argument("--inputs", "--in", dest="inputs", type=Path, default=DEFAULT_IN)
     args = parser.parse_args(argv)
     if not (args.inputs / "manifest.json").is_file():
         print(f"no generated inputs in {args.inputs}; run generate_sample_inputs.py first")
