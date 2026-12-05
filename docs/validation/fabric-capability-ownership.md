@@ -1,8 +1,11 @@
 # Fabric Capability Refresh: Artifact Ownership Map
 
-**Item 1 deliverable** for PRP `fabric-capability-refresh` | **Cutoff:** `2026-12-04` | **Matrix:** [fabric-capability-coverage.yaml](fabric-capability-coverage.yaml) | **Audit:** [fabric-capability-audit.md](fabric-capability-audit.md)
+**Item 1 deliverable** for PRP `fabric-capability-refresh` | **Cutoff:** `2026-12-05` (Item 1 froze `2026-12-04`; counts reconciled by Item 10) | **Matrix:** [fabric-capability-coverage.yaml](fabric-capability-coverage.yaml) | **Audit:** [fabric-capability-audit.md](fabric-capability-audit.md)
 
 Exact paths for Items 2 to 8 and 10 so they can be dispatched without overlapping writes. Row ids refer to the matrix. Paths marked *coordinate with use-case-depth* overlap the unmerged `docs/use-case-depth` baseline (HEAD `251389d` plus uncommitted changes in the main checkout); inspect their current content before editing and never reset or stash that checkout.
+
+> **Item 10 reconciliation (2026-12-05).** Per-bundle row counts below now follow the final matrix (rows whose stage was rechecked moved between preview and GA, and three rows became blocked and left their demo group: `analytics-lakehouse-maintenance-activity`, `intel-ds-ai-functions-notebooks`, `ops-workspace-ip-firewall`; their ids may still appear in the file lists below as historical ownership, but they have no runnable demo until the conflict is resolved, see the audit). Two rows were added without a demo group: `ops-capacity-overage` (guidance in `docs/features/capacity-surge-and-billing.md`) and `analytics-pbi-scorecard-hierarchies-heatmap-retired` (notice in `docs/features/scorecards-metrics.md`). No owned path changed.
+
 
 ## Item 2: canonical feature guidance (`docs/features/*.md`)
 
@@ -112,7 +115,7 @@ Owns `docs/tutorials/capability-refresh/data-movement/**` and `scripts/demos/fab
 
 ### 01 `copy-job-incremental-cdc`: Copy job: full, watermark and log-based CDC, connectors and operations
 
-16 rows (4 public preview). Files:
+16 rows (7 public preview). Files:
 
 - `docs/tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md`: walkthrough: prerequisites, region/SKU/license/tenant settings, permissions, ordered steps, expected observations, cleanup of created resource ids only
 - `docs/tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
@@ -228,7 +231,7 @@ Owns `docs/tutorials/capability-refresh/analytics/**` and `scripts/demos/fabric-
 
 ### 01 `lakehouse-schemas-shortcuts-maintenance`: Lakehouse schemas, shortcut transformations, delegation and maintenance
 
-14 rows (4 public preview). Files:
+13 rows (4 public preview). Files:
 
 - `docs/tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md`: walkthrough: prerequisites, region/SKU/license/tenant settings, permissions, ordered steps, expected observations, cleanup of created resource ids only
 - `docs/tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
@@ -243,7 +246,7 @@ Row ids: `analytics-lakehouse-schemas`, `analytics-lakehouse-table-shortcut-stru
 
 ### 02 `spark-runtime-compute-performance`: Spark Runtime 2.0, custom pools, drivers and performance measurement
 
-21 rows (9 public preview). Files:
+21 rows (10 public preview). Files:
 
 - `docs/tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md`: walkthrough: prerequisites, region/SKU/license/tenant settings, permissions, ordered steps, expected observations, cleanup of created resource ids only
 - `docs/tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
@@ -391,7 +394,7 @@ Row ids: `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eve
 
 ### 04 `activator-dashboards-maps`: Activator, Real-Time dashboards, Maps and anomaly detection
 
-15 rows (6 public preview). Files:
+15 rows (7 public preview). Files:
 
 - `docs/tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md`: walkthrough: prerequisites, region/SKU/license/tenant settings, permissions, ordered steps, expected observations, cleanup of created resource ids only
 - `docs/tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
@@ -433,7 +436,7 @@ Row ids: `intel-iq-workload-overview`, `intel-iq-ontology`, `intel-iq-ontology-i
 
 ### 07 `data-science-ai-functions`: Data science lifecycle, AI functions and semantic link
 
-12 rows (4 public preview). Files:
+11 rows (4 public preview). Files:
 
 - `docs/tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md`: walkthrough: prerequisites, region/SKU/license/tenant settings, permissions, ordered steps, expected observations, cleanup of created resource ids only
 - `docs/tutorials/capability-refresh/intelligence/07-data-science-ai-functions/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
@@ -480,7 +483,7 @@ Row ids: `ops-surge-workspace-level`, `ops-surge-workspace-states-block-unblock`
 
 ### 02 `governance-catalog-policies`: Governance, catalog, policies, labels and connections
 
-28 rows (7 public preview). Files:
+28 rows (9 public preview). Files:
 
 - `docs/tutorials/capability-refresh/operations/02-governance-catalog-policies/README.md`: walkthrough: prerequisites, region/SKU/license/tenant settings, permissions, ordered steps, expected observations, cleanup of created resource ids only
 - `docs/tutorials/capability-refresh/operations/02-governance-catalog-policies/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
@@ -508,7 +511,7 @@ Row ids: `ops-onelake-security-data-access-roles`, `ops-onelake-security-rls-cls
 
 ### 04 `network-isolation-and-keys`: Private links, outbound access protection, managed endpoints and keys
 
-22 rows (6 public preview). Files:
+21 rows (5 public preview). Files:
 
 - `docs/tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md`: walkthrough: prerequisites, region/SKU/license/tenant settings, permissions, ordered steps, expected observations, cleanup of created resource ids only
 - `docs/tutorials/capability-refresh/operations/04-network-isolation-and-keys/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
