@@ -31,10 +31,16 @@ spark = SparkSession.builder.getOrCreate()
 # COMMAND ----------
 
 spark.sql("CREATE SCHEMA IF NOT EXISTS floor")
-df = spark.read.option("header", True).option("inferSchema", True).csv("Files/cr4a/lakehouse/csv/slots_day*.csv")
+df = (
+    spark.read.option("header", True)
+    .option("inferSchema", True)
+    .csv("Files/cr4a/lakehouse/csv/slots_day*.csv")
+)
 df.write.format("delta").mode("overwrite").saveAsTable("floor.slot_events")
 assert spark.table("floor.slot_events").count() == 1200
-assert spark.sql("SHOW TABLES IN dbo").count() >= 0  # dbo exists in every schema-enabled lakehouse
+assert (
+    spark.sql("SHOW TABLES IN dbo").count() >= 0
+)  # dbo exists in every schema-enabled lakehouse
 
 # COMMAND ----------
 
@@ -44,11 +50,15 @@ assert spark.sql("SHOW TABLES IN dbo").count() >= 0  # dbo exists in every schem
 # COMMAND ----------
 
 spark.sql("DROP TABLE IF EXISTS floor.slot_clustered")
-spark.sql("CREATE TABLE floor.slot_clustered CLUSTER BY (slot_id) AS SELECT * FROM floor.slot_events")
+spark.sql(
+    "CREATE TABLE floor.slot_clustered CLUSTER BY (slot_id) AS SELECT * FROM floor.slot_events"
+)
 spark.sql("OPTIMIZE floor.slot_clustered")
 assert spark.table("floor.slot_clustered").count() == 1200
 
-spark.sql("ALTER TABLE floor.slot_clustered SET TBLPROPERTIES ('delta.enableDeletionVectors' = 'true')")
+spark.sql(
+    "ALTER TABLE floor.slot_clustered SET TBLPROPERTIES ('delta.enableDeletionVectors' = 'true')"
+)
 spark.sql("DELETE FROM floor.slot_clustered WHERE zone = 'bar-top'")
 remaining = spark.table("floor.slot_clustered").count()
 deleted_expected = spark.table("floor.slot_events").where("zone = 'bar-top'").count()

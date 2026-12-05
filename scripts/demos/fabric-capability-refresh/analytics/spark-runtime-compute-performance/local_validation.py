@@ -48,14 +48,18 @@ def cost_bound_cu_hours(peak_vcores: int, hours: float) -> float:
     return peak_vcores / VCORES_PER_CU * hours
 
 
-def scaledown_prereqs(nee: bool, runtime: str, store_hns: bool, store_type: str) -> list[str]:
+def scaledown_prereqs(
+    nee: bool, runtime: str, store_hns: bool, store_type: str
+) -> list[str]:
     problems = []
     if not nee:
         problems.append("native execution engine must be enabled")
     if tuple(int(p) for p in runtime.split(".")) < (1, 3):
         problems.append("runtime 1.3 or later required")
     if store_type != "BlockBlobStorage" or store_hns:
-        problems.append("remote shuffle store must be BlockBlobStorage with HNS disabled")
+        problems.append(
+            "remote shuffle store must be BlockBlobStorage with HNS disabled"
+        )
     return problems
 
 
@@ -126,38 +130,93 @@ def run(inputs: Path) -> list[str]:
         log.append(f"PASS {label}: {detail}")
 
     base, burst = capacity_vcores(64)
-    check("capacity-f64-vcores", (base, burst) == (128, 384), f"base={base} burst={burst}")
+    check(
+        "capacity-f64-vcores", (base, burst) == (128, 384), f"base={base} burst={burst}"
+    )
     pool = json.loads((inputs / "pool_config.json").read_text(encoding="utf-8"))
     peak = pool_peak_vcores(pool)
-    check("custom-pool-peak", peak == 8 and peak <= base, f"peak_vcores={peak} (2 Small nodes x 4)")
+    check(
+        "custom-pool-peak",
+        peak == 8 and peak <= base,
+        f"peak_vcores={peak} (2 Small nodes x 4)",
+    )
     bound = cost_bound_cu_hours(peak, 1.0)
-    check("custom-pool-cost-bound", bound == 4.0, f"<= {bound} CU-hours per busy hour (upper bound, not a bill)")
+    check(
+        "custom-pool-cost-bound",
+        bound == 4.0,
+        f"<= {bound} CU-hours per busy hour (upper bound, not a bill)",
+    )
     try:
         pool_peak_vcores({"nodeSize": "Small", "autoScale": {"maxNodeCount": 201}})
         check("pool-node-limit", False, "201 nodes accepted")
     except ValueError:
         check("pool-node-limit", True, "201 nodes rejected (limit 200)")
 
-    check("hc-session-packing", math.ceil(12 / HC_DEFAULT_NOTEBOOKS) == 3, "12 notebooks / 5 per session = 3 sessions")
-    check("resource-profile-defaults", [k for k, v in RESOURCE_PROFILES.items() if v["default_for_new_workspaces"]] == ["writeHeavy"], "writeHeavy default; V-Order off")
-    check("scaledown-prereqs", scaledown_prereqs(True, "2.0", False, "BlockBlobStorage") == [] and len(scaledown_prereqs(False, "1.2", True, "ADLS")) == 3, "valid=0 problems, invalid=3 problems")
+    check(
+        "hc-session-packing",
+        math.ceil(12 / HC_DEFAULT_NOTEBOOKS) == 3,
+        "12 notebooks / 5 per session = 3 sessions",
+    )
+    check(
+        "resource-profile-defaults",
+        [k for k, v in RESOURCE_PROFILES.items() if v["default_for_new_workspaces"]]
+        == ["writeHeavy"],
+        "writeHeavy default; V-Order off",
+    )
+    check(
+        "scaledown-prereqs",
+        scaledown_prereqs(True, "2.0", False, "BlockBlobStorage") == []
+        and len(scaledown_prereqs(False, "1.2", True, "ADLS")) == 3,
+        "valid=0 problems, invalid=3 problems",
+    )
     pom = inputs / "pom.xml"
-    check("maven-pom-gate", pom_gate(pom, "4.1", "Full", False) == [] and len(pom_gate(pom, "3.5", "Quick", True)) == 3, "ok on 4.1/Full; 3 problems on 3.5/Quick/OAP")
+    check(
+        "maven-pom-gate",
+        pom_gate(pom, "4.1", "Full", False) == []
+        and len(pom_gate(pom, "3.5", "Quick", True)) == 3,
+        "ok on 4.1/Full; 3 problems on 3.5/Quick/OAP",
+    )
 
     runs = json.loads((inputs / "benchmark_runs.json").read_text(encoding="utf-8"))
-    check("benchmark-refuses-synthetic", compare_runs(runs) is None, "synthetic runs -> no ratio")
-    measured = {"baseline": [{"rows_out": 5, "seconds": 10.0}] * 3, "candidate": [{"rows_out": 5, "seconds": 5.0}] * 3}
-    check("benchmark-comparable-ratio", compare_runs(measured) == 2.0, "3+3 comparable runs -> ratio 2.0 (harness arithmetic only)")
-    mismatch = {"baseline": [{"rows_out": 5, "seconds": 1.0}] * 3, "candidate": [{"rows_out": 6, "seconds": 1.0}] * 3}
-    check("benchmark-refuses-row-mismatch", compare_runs(mismatch) is None, "row counts differ -> no ratio")
+    check(
+        "benchmark-refuses-synthetic",
+        compare_runs(runs) is None,
+        "synthetic runs -> no ratio",
+    )
+    measured = {
+        "baseline": [{"rows_out": 5, "seconds": 10.0}] * 3,
+        "candidate": [{"rows_out": 5, "seconds": 5.0}] * 3,
+    }
+    check(
+        "benchmark-comparable-ratio",
+        compare_runs(measured) == 2.0,
+        "3+3 comparable runs -> ratio 2.0 (harness arithmetic only)",
+    )
+    mismatch = {
+        "baseline": [{"rows_out": 5, "seconds": 1.0}] * 3,
+        "candidate": [{"rows_out": 6, "seconds": 1.0}] * 3,
+    }
+    check(
+        "benchmark-refuses-row-mismatch",
+        compare_runs(mismatch) is None,
+        "row counts differ -> no ratio",
+    )
 
     jobs = pd.read_csv(inputs / "jobs.csv")
     running, queued = queue_depth(jobs, burst)
-    check("job-queue-model", running + queued == len(jobs) and queued > 0, f"jobs={len(jobs)} running_at_t0={running} queued={queued} (burst={burst} vCores)")
+    check(
+        "job-queue-model",
+        running + queued == len(jobs) and queued > 0,
+        f"jobs={len(jobs)} running_at_t0={running} queued={queued} (burst={burst} vCores)",
+    )
 
     meters = pd.read_csv(inputs / "meter_readings.csv")
     parsed = meters["reading_json"].map(json.loads)
-    check("json-rows-parse", len(parsed) == 500 and all("v" in p for p in parsed), "500 JSON payloads parse (engine-independent result a NEE run must match)")
+    check(
+        "json-rows-parse",
+        len(parsed) == 500 and all("v" in p for p in parsed),
+        "500 JSON payloads parse (engine-independent result a NEE run must match)",
+    )
     return log
 
 
@@ -166,7 +225,10 @@ def main() -> int:
     parser.add_argument("--inputs", type=Path, default=DEFAULT_INPUTS)
     args = parser.parse_args()
     if not (args.inputs / "pool_config.json").exists():
-        print(f"missing inputs in {args.inputs}; run generate_sample_inputs.py first", file=sys.stderr)
+        print(
+            f"missing inputs in {args.inputs}; run generate_sample_inputs.py first",
+            file=sys.stderr,
+        )
         return 2
     print("LOCAL SIMULATION (not executed in Fabric)")
     try:

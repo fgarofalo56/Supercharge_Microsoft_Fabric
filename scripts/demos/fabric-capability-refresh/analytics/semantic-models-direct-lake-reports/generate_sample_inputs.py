@@ -56,32 +56,62 @@ def build_sales(rng: random.Random, salt: str) -> pd.DataFrame:
     rows = []
     for i in range(ROWS):
         outlet = rng.choice(OUTLETS)
-        rows.append({
-            "sale_id": i + 1,
-            "outlet_id": outlet[0],
-            "sale_date": (START + timedelta(days=rng.randrange(90))).isoformat(),
-            "cashier_hash": rng.choice(cashiers),
-            "amount": round(rng.uniform(4, 180), 2),
-        })
+        rows.append(
+            {
+                "sale_id": i + 1,
+                "outlet_id": outlet[0],
+                "sale_date": (START + timedelta(days=rng.randrange(90))).isoformat(),
+                "cashier_hash": rng.choice(cashiers),
+                "amount": round(rng.uniform(4, 180), 2),
+            }
+        )
     return pd.DataFrame(rows)
 
 
 def model_scenarios() -> list[dict[str, object]]:
     """Simulated models: storage mode, SKU, table size and what the query touches."""
-    base = {"sku": "F64", "rows": 2_000, "parquet_files": 20, "row_groups": 20,
-            "uses_sql_view": False, "sql_granular_security": False,
-            "direct_lake_behavior": "Automatic"}
+    base = {
+        "sku": "F64",
+        "rows": 2_000,
+        "parquet_files": 20,
+        "row_groups": 20,
+        "uses_sql_view": False,
+        "sql_granular_security": False,
+        "direct_lake_behavior": "Automatic",
+    }
     return [
         {**base, "name": "onelake_small", "mode": "onelake"},
         {**base, "name": "sql_small", "mode": "sql"},
         {**base, "name": "sql_view", "mode": "sql", "uses_sql_view": True},
         {**base, "name": "sql_rls", "mode": "sql", "sql_granular_security": True},
-        {**base, "name": "sql_view_directlakeonly", "mode": "sql", "uses_sql_view": True,
-         "direct_lake_behavior": "DirectLakeOnly"},
+        {
+            **base,
+            "name": "sql_view_directlakeonly",
+            "mode": "sql",
+            "uses_sql_view": True,
+            "direct_lake_behavior": "DirectLakeOnly",
+        },
         {**base, "name": "sql_rows_over_f64", "mode": "sql", "rows": 1_600_000_000},
-        {**base, "name": "onelake_rows_over_f64", "mode": "onelake", "rows": 1_600_000_000},
-        {**base, "name": "sql_files_over_f2", "mode": "sql", "sku": "F2", "parquet_files": 1_001},
-        {**base, "name": "sql_files_at_f2_limit", "mode": "sql", "sku": "F2", "parquet_files": 1_000},
+        {
+            **base,
+            "name": "onelake_rows_over_f64",
+            "mode": "onelake",
+            "rows": 1_600_000_000,
+        },
+        {
+            **base,
+            "name": "sql_files_over_f2",
+            "mode": "sql",
+            "sku": "F2",
+            "parquet_files": 1_001,
+        },
+        {
+            **base,
+            "name": "sql_files_at_f2_limit",
+            "mode": "sql",
+            "sku": "F2",
+            "parquet_files": 1_000,
+        },
     ]
 
 
@@ -89,7 +119,10 @@ def composite_cases() -> list[dict[str, object]]:
     """Table-mode combinations inside one model."""
     return [
         {"name": "onelake_plus_import", "modes": ["directlake_onelake", "import"]},
-        {"name": "onelake_plus_directquery", "modes": ["directlake_onelake", "directquery"]},
+        {
+            "name": "onelake_plus_directquery",
+            "modes": ["directlake_onelake", "directquery"],
+        },
         {"name": "sql_plus_import", "modes": ["directlake_sql", "import"]},
         {"name": "sql_plus_directquery", "modes": ["directlake_sql", "directquery"]},
         {"name": "sql_plus_dual", "modes": ["directlake_sql", "dual"]},
@@ -103,7 +136,9 @@ def org_app_cases() -> list[dict[str, int]]:
 
 def write_json(path: Path, payload: object) -> None:
     """Write stable, sorted JSON."""
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -119,9 +154,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     rng = random.Random(args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
-    build_sales(rng, salt).to_csv(args.out / "sales_fact.csv", index=False, lineterminator="\n")
+    build_sales(rng, salt).to_csv(
+        args.out / "sales_fact.csv", index=False, lineterminator="\n"
+    )
     pd.DataFrame(OUTLETS, columns=["outlet_id", "outlet_name", "category"]).to_csv(
-        args.out / "dim_outlet.csv", index=False, lineterminator="\n")
+        args.out / "dim_outlet.csv", index=False, lineterminator="\n"
+    )
     write_json(args.out / "model_scenarios.json", model_scenarios())
     write_json(args.out / "composite_cases.json", composite_cases())
     write_json(args.out / "org_app_cases.json", org_app_cases())
@@ -132,7 +170,9 @@ def main(argv: list[str] | None = None) -> int:
     }
     write_json(args.out / "manifest.json", manifest)
     total = sum(p.stat().st_size for p in args.out.iterdir() if p.is_file())
-    print(f"wrote {len(manifest)} files to {args.out} ({total} bytes, seed={args.seed})")
+    print(
+        f"wrote {len(manifest)} files to {args.out} ({total} bytes, seed={args.seed})"
+    )
     return 0
 
 

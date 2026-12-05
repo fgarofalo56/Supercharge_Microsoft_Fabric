@@ -46,7 +46,9 @@ def generate(out: Path, seed: int = SEED) -> dict[str, int]:
             "meter_id": f"M{i:05d}",
             "feeder": f"F{rng.randint(1, 12):02d}",
             "kwh": round(rng.uniform(0.1, 9.9), 3),
-            "reading_json": json.dumps({"v": rng.randint(200, 250), "tags": ["a", "b"]}),
+            "reading_json": json.dumps(
+                {"v": rng.randint(200, 250), "tags": ["a", "b"]}
+            ),
         }
         for i in range(METERS)
     ]
@@ -66,7 +68,11 @@ def generate(out: Path, seed: int = SEED) -> dict[str, int]:
         "nodeFamily": "MemoryOptimized",
         "nodeSize": "Small",
         "autoScale": {"enabled": True, "minNodeCount": 1, "maxNodeCount": 2},
-        "dynamicExecutorAllocation": {"enabled": True, "minExecutors": 1, "maxExecutors": 1},
+        "dynamicExecutorAllocation": {
+            "enabled": True,
+            "minExecutors": 1,
+            "maxExecutors": 1,
+        },
     }
     (out / "pool_config.json").write_text(json.dumps(pool, indent=2), encoding="utf-8")
     (out / "pom.xml").write_text(POM, encoding="utf-8")
@@ -77,7 +83,9 @@ def generate(out: Path, seed: int = SEED) -> dict[str, int]:
         "baseline": [{"rows_out": METERS, "seconds": 10.0 + i} for i in range(3)],
         "candidate": [{"rows_out": METERS, "seconds": 8.0 + i} for i in range(3)],
     }
-    (out / "benchmark_runs.json").write_text(json.dumps(runs, indent=2), encoding="utf-8")
+    (out / "benchmark_runs.json").write_text(
+        json.dumps(runs, indent=2), encoding="utf-8"
+    )
     return {"meters": METERS, "jobs": JOBS}
 
 

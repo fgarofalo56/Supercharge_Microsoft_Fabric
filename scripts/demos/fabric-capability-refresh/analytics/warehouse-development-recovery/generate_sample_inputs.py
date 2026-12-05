@@ -50,12 +50,14 @@ def build_transactions(rng: random.Random, salt: str) -> pd.DataFrame:
         amount = round(rng.choice([rng.uniform(20, 900), rng.uniform(900, 9_900)]), 2)
         if txn_id % 97 == 0:
             amount = round(rng.uniform(CTR_THRESHOLD, 14_000), 2)
-        rows.append({
-            "txn_id": txn_id,
-            "player_hash": rng.choice(players),
-            "txn_type": rng.choice(TXN_TYPES),
-            "amount": amount,
-        })
+        rows.append(
+            {
+                "txn_id": txn_id,
+                "player_hash": rng.choice(players),
+                "txn_type": rng.choice(TXN_TYPES),
+                "amount": amount,
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -90,7 +92,9 @@ def retention_cases() -> list[dict[str, int]]:
 
 def write_json(path: Path, payload: object) -> None:
     """Write stable, sorted JSON."""
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -106,8 +110,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     rng = random.Random(args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
-    build_transactions(rng, salt).to_csv(args.out / "cage_transactions.csv", index=False,
-                                         lineterminator="\n")
+    build_transactions(rng, salt).to_csv(
+        args.out / "cage_transactions.csv", index=False, lineterminator="\n"
+    )
     write_json(args.out / "change_log.json", change_log())
     write_json(args.out / "retention_cases.json", retention_cases())
     manifest = {
@@ -117,7 +122,9 @@ def main(argv: list[str] | None = None) -> int:
     }
     write_json(args.out / "manifest.json", manifest)
     total = sum(p.stat().st_size for p in args.out.iterdir() if p.is_file())
-    print(f"wrote {len(manifest)} files to {args.out} ({total} bytes, seed={args.seed})")
+    print(
+        f"wrote {len(manifest)} files to {args.out} ({total} bytes, seed={args.seed})"
+    )
     return 0
 
 

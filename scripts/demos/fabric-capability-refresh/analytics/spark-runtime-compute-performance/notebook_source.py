@@ -37,7 +37,11 @@ print(f"spark.native.enabled={NATIVE}; runtime={spark.version}")
 
 # COMMAND ----------
 
-df = spark.read.option("header", True).option("inferSchema", True).csv("Files/cr4a/spark/meter_readings.csv")
+df = (
+    spark.read.option("header", True)
+    .option("inferSchema", True)
+    .csv("Files/cr4a/spark/meter_readings.csv")
+)
 query = df.groupBy("feeder").sum("kwh")
 started = time.monotonic()
 rows_out = query.count()

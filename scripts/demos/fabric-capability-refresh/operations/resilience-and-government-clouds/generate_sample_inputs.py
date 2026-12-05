@@ -93,16 +93,35 @@ def build_dr_setting(rng: random.Random) -> dict[str, object]:
 
 def build_items(salt: str) -> list[dict[str, object]]:
     """Item inventory; KQL database and queryset sit outside OneLake storage."""
-    kinds = (("Lakehouse", True), ("Warehouse", True), ("KQLDatabase", False), ("KQLQueryset", False), ("Notebook", True))
+    kinds = (
+        ("Lakehouse", True),
+        ("Warehouse", True),
+        ("KQLDatabase", False),
+        ("KQLQueryset", False),
+        ("Notebook", True),
+    )
     return [
-        {"name": f"{k.lower()}_{n}", "type": k, "in_onelake": in_onelake, "owner": hid(salt, f"owner:{n % 3}")}
+        {
+            "name": f"{k.lower()}_{n}",
+            "type": k,
+            "in_onelake": in_onelake,
+            "owner": hid(salt, f"owner:{n % 3}"),
+        }
         for n, (k, in_onelake) in enumerate(kinds * 2)
     ]
 
 
 def build_boundary() -> dict[str, object]:
     """Capability boundary per environment, transcribed from the coverage matrix."""
-    gov_missing = ["customer-managed-keys", "outbound-access-protection", "workspace-identity", "workspace-monitoring", "workspace-private-link", "user-data-functions", "fabric-iq-items"]
+    gov_missing = [
+        "customer-managed-keys",
+        "outbound-access-protection",
+        "workspace-identity",
+        "workspace-monitoring",
+        "workspace-private-link",
+        "user-data-functions",
+        "fabric-iq-items",
+    ]
     return {
         "commercial": {"unavailable": []},
         "gcc": {
@@ -119,8 +138,12 @@ def build_boundary() -> dict[str, object]:
 
 def main(argv: list[str] | None = None) -> int:
     """Generate every input file and a manifest."""
-    parser = argparse.ArgumentParser(description="Generate synthetic inputs (group 08).")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory")
+    parser = argparse.ArgumentParser(
+        description="Generate synthetic inputs (group 08)."
+    )
+    parser.add_argument(
+        "--out", type=Path, default=DEFAULT_OUT, help="output directory"
+    )
     args = parser.parse_args(argv)
     salt = require_salt()
     rng = random.Random(SEED)
@@ -131,12 +154,23 @@ def main(argv: list[str] | None = None) -> int:
         "dr_setting.json": build_dr_setting(rng),
         "items.json": build_items(salt),
         "boundary.json": build_boundary(),
-        "role_matrix.json": {"change_dr_setting": ["CapacityAdmin"], "view_items": ["Admin", "Member", "Contributor", "Viewer"]},
+        "role_matrix.json": {
+            "change_dr_setting": ["CapacityAdmin"],
+            "view_items": ["Admin", "Member", "Contributor", "Viewer"],
+        },
     }
     for name, payload in files.items():
-        (out / name).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    manifest = {"seed": SEED, "checkpoints": len(files["incident_timeline.json"]["replicated_checkpoints"]), "items": len(files["items.json"])}  # type: ignore[index, arg-type]
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        (out / name).write_text(
+            json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    manifest = {
+        "seed": SEED,
+        "checkpoints": len(files["incident_timeline.json"]["replicated_checkpoints"]),
+        "items": len(files["items.json"]),
+    }  # type: ignore[index, arg-type]
+    (out / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     print(f"wrote {len(files)} data files and manifest.json to {out}")
     return 0
 

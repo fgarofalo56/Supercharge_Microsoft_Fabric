@@ -44,7 +44,9 @@ class Warehouse:
 
     retention_days: int = 30
     versions: list[tuple[int, pd.DataFrame | None]] = field(default_factory=list)
-    restore_points: dict[str, list[tuple[int, pd.DataFrame | None]]] = field(default_factory=dict)
+    restore_points: dict[str, list[tuple[int, pd.DataFrame | None]]] = field(
+        default_factory=dict
+    )
     now_hours: int = 0
 
     def set_retention(self, days: int) -> None:
@@ -93,12 +95,20 @@ def replay(frame: pd.DataFrame, log: dict[str, object], wh: Warehouse) -> None:
         op = event["op"]
         hour = int(event["t_hours"])
         if op in {"load", "append"}:
-            part = frame[frame["txn_id"].between(event["txn_id_from"], event["txn_id_to"])]
-            current = part if current is None else pd.concat([current, part], ignore_index=True)
+            part = frame[
+                frame["txn_id"].between(event["txn_id_from"], event["txn_id_to"])
+            ]
+            current = (
+                part
+                if current is None
+                else pd.concat([current, part], ignore_index=True)
+            )
             wh.commit(hour, current.copy())
         elif op == "delete":
             assert current is not None
-            current = current[~current["txn_id"].between(event["txn_id_from"], event["txn_id_to"])]
+            current = current[
+                ~current["txn_id"].between(event["txn_id_from"], event["txn_id_to"])
+            ]
             wh.commit(hour, current.copy())
         elif op == "restore_point":
             wh.now_hours = hour
@@ -121,7 +131,10 @@ def run(inputs: Path) -> list[str]:
     log = json.loads((inputs / "change_log.json").read_text(encoding="utf-8"))
     check(len(frame) == 1200, f"cage_transactions has 1200 rows (got {len(frame)})")
     check(frame["player_hash"].str.len().eq(16).all(), "player ids are salted hashes")
-    check(int((frame["amount"] >= 10_000).sum()) == 12, "12 synthetic CTR-threshold rows (>= $10,000)")
+    check(
+        int((frame["amount"] >= 10_000).sum()) == 12,
+        "12 synthetic CTR-threshold rows (>= $10,000)",
+    )
 
     wh = Warehouse(retention_days=int(log["retention_days_default"]))
     replay(frame, log, wh)
@@ -138,15 +151,24 @@ def run(inputs: Path) -> list[str]:
     clone = wh.clone(10)
     check(len(clone) == 1000, "clone at T+10h holds 1000 rows")
     clone.loc[clone.index[0], "amount"] = -1.0
-    check(float(wh.as_of(10)["amount"].min()) > 0, "editing the clone does not change the source")
+    check(
+        float(wh.as_of(10)["amount"].min()) > 0,
+        "editing the clone does not change the source",
+    )
 
     check(wh.current() is None, "table is dropped at T+72h")
     wh.restore_in_place("before_drop", hour=80)
     restored = wh.current()
-    check(restored is not None and len(restored) == 1150,
-          "restore in place from 'before_drop' recovers 1150 rows")
-    check(restored is not None and 51 in set(restored["txn_id"]) and 1 not in set(restored["txn_id"]),
-          "restored table keeps the delete of txn_id 1-50")
+    check(
+        restored is not None and len(restored) == 1150,
+        "restore in place from 'before_drop' recovers 1150 rows",
+    )
+    check(
+        restored is not None
+        and 51 in set(restored["txn_id"])
+        and 1 not in set(restored["txn_id"]),
+        "restored table keeps the delete of txn_id 1-50",
+    )
 
     short = Warehouse(retention_days=1)
     replay(frame, log, short)
@@ -165,27 +187,40 @@ def run(inputs: Path) -> list[str]:
     check(short.retention_days == 120, "retention 120 days accepted")
 
     cases = json.loads((inputs / "retention_cases.json").read_text(encoding="utf-8"))
-    ok = all(minimum_restore_points(c["retention_days"]) == c["minimum_restore_points"] for c in cases)
+    ok = all(
+        minimum_restore_points(c["retention_days"]) == c["minimum_restore_points"]
+        for c in cases
+    )
     check(ok, "minimum restore point table matches the documented values")
 
     # System restore points every 8 hours: 24h of activity -> 3 points (RPO 8 h).
     check(24 // 8 == 3, "8-hour system restore interval gives 3 points per active day")
 
     # QUALIFY-style "latest per player" in pandas (documented T-SQL: QUALIFY ROW_NUMBER() ... = 1).
-    latest = (frame.sort_values(["player_hash", "txn_id"])
-              .groupby("player_hash", as_index=False).tail(1))
-    check(latest["player_hash"].is_unique, "latest-per-player result has one row per player")
+    latest = (
+        frame.sort_values(["player_hash", "txn_id"])
+        .groupby("player_hash", as_index=False)
+        .tail(1)
+    )
+    check(
+        latest["player_hash"].is_unique,
+        "latest-per-player result has one row per player",
+    )
 
     # IDENTITY-style surrogate key: the service guarantees UNIQUE values, not ordered or
     # gap-free ones, so only uniqueness is asserted (including after a reseed above the max).
     ids = [1, 2, 3, 4, 5]
     reseeded = [*ids, max(ids) + 1]
-    check(len(reseeded) == len(set(reseeded)), "identity values stay unique after reseed")
+    check(
+        len(reseeded) == len(set(reseeded)), "identity values stay unique after reseed"
+    )
 
     # ALTER COLUMN metadata-only: widening a text column leaves every row value unchanged.
     widened = frame.astype({"txn_type": "string"})
-    check(widened["txn_type"].tolist() == frame["txn_type"].tolist(),
-          "metadata-only column widening leaves row values unchanged")
+    check(
+        widened["txn_type"].tolist() == frame["txn_type"].tolist(),
+        "metadata-only column widening leaves row values unchanged",
+    )
 
     manifest = json.loads((inputs / "manifest.json").read_text(encoding="utf-8"))
     check("cage_transactions.csv" in manifest, "manifest lists the fixtures")
@@ -195,10 +230,14 @@ def run(inputs: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     """Entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--inputs", "--in", dest="inputs", type=Path, default=DEFAULT_IN)
+    parser.add_argument(
+        "--inputs", "--in", dest="inputs", type=Path, default=DEFAULT_IN
+    )
     args = parser.parse_args(argv)
     if not (args.inputs / "manifest.json").is_file():
-        print(f"no generated inputs in {args.inputs}; run generate_sample_inputs.py first")
+        print(
+            f"no generated inputs in {args.inputs}; run generate_sample_inputs.py first"
+        )
         return 1
     failures = run(args.inputs)
     if failures:

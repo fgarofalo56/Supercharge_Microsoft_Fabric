@@ -59,7 +59,11 @@ JOB_COLUMNS = (
     "JobStartTime",
     "JobEndTime",
 )
-AUDIT_OPERATIONS = ("ApplyWorkspaceEncryption", "CreatedWorkspaceRelation", "GitSwitchedBranch")
+AUDIT_OPERATIONS = (
+    "ApplyWorkspaceEncryption",
+    "CreatedWorkspaceRelation",
+    "GitSwitchedBranch",
+)
 PRINCIPALS = ("analyst-a", "analyst-b", "pipeline-sp", "admin-a", "auditor-a")
 
 
@@ -90,7 +94,9 @@ def build_job_events(rng: random.Random, salt: str) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     for n in range(N_EVENTS):
         kind, name, job_type = ITEMS[n % len(ITEMS)]
-        sched = REFERENCE_NOW - timedelta(days=rng.randrange(0, 45), hours=rng.randrange(0, 24))
+        sched = REFERENCE_NOW - timedelta(
+            days=rng.randrange(0, 45), hours=rng.randrange(0, 24)
+        )
         start = sched + timedelta(seconds=rng.randrange(1, 120))
         dur_ms = rng.randrange(20_000, 900_000)
         status = rng.choices(["Completed", "Failed"], weights=[85, 15])[0]
@@ -106,7 +112,9 @@ def build_job_events(rng: random.Random, salt: str) -> list[dict[str, object]]:
                 "CapacityId": CAPACITY_ID,
                 "DurationMs": dur_ms,
                 "ExecutingPrincipalId": hid(salt, f"principal:{principal}"),
-                "ExecutingPrincipalType": "ServicePrincipal" if principal == "pipeline-sp" else "User",
+                "ExecutingPrincipalType": "ServicePrincipal"
+                if principal == "pipeline-sp"
+                else "User",
                 "JobInstanceId": hid(salt, f"job:{n}"),
                 "JobInvokeType": invoke,
                 "JobType": job_type,
@@ -126,7 +134,9 @@ def build_audit(rng: random.Random, salt: str) -> list[dict[str, object]]:
     for n in range(24):
         rows.append(
             {
-                "CreationTime": iso(REFERENCE_NOW - timedelta(hours=rng.randrange(1, 600))),
+                "CreationTime": iso(
+                    REFERENCE_NOW - timedelta(hours=rng.randrange(1, 600))
+                ),
                 "Operation": AUDIT_OPERATIONS[n % len(AUDIT_OPERATIONS)],
                 "UserKey": hid(salt, f"principal:{rng.choice(PRINCIPALS)}"),
                 "WorkspaceId": WORKSPACE_ID,
@@ -141,10 +151,16 @@ def build_sql_audit(rng: random.Random, salt: str) -> list[dict[str, object]]:
     rows = []
     for n in range(60):
         endpoint = "warehouse" if n % 2 == 0 else "sql-analytics-endpoint"
-        actions = ["SELECT", "INSERT", "UPDATE", "DELETE"] if endpoint == "warehouse" else ["SELECT"]
+        actions = (
+            ["SELECT", "INSERT", "UPDATE", "DELETE"]
+            if endpoint == "warehouse"
+            else ["SELECT"]
+        )
         rows.append(
             {
-                "event_time": iso(REFERENCE_NOW - timedelta(minutes=rng.randrange(1, 5000))),
+                "event_time": iso(
+                    REFERENCE_NOW - timedelta(minutes=rng.randrange(1, 5000))
+                ),
                 "endpoint": endpoint,
                 "action": rng.choice(actions),
                 "principal": hid(salt, f"principal:{rng.choice(PRINCIPALS)}"),
@@ -159,20 +175,26 @@ def build_onelake(rng: random.Random, salt: str) -> list[dict[str, object]]:
     """OneLake diagnostics extract; user is null when identifiers are excluded."""
     rows = []
     for n in range(48):
-        ts = REFERENCE_NOW - timedelta(hours=rng.randrange(1, 72), minutes=rng.randrange(0, 60))
+        ts = REFERENCE_NOW - timedelta(
+            hours=rng.randrange(1, 72), minutes=rng.randrange(0, 60)
+        )
         rows.append(
             {
                 "time": iso(ts),
                 "workspaceId": WORKSPACE_ID,
                 "operation": rng.choice(["read", "write"]),
-                "user": None if n % 4 == 0 else hid(salt, f"principal:{rng.choice(PRINCIPALS)}"),
+                "user": None
+                if n % 4 == 0
+                else hid(salt, f"principal:{rng.choice(PRINCIPALS)}"),
             }
         )
     rows.sort(key=lambda r: str(r["time"]))
     return rows
 
 
-def write_csv(path: Path, rows: list[dict[str, object]], columns: tuple[str, ...] | None = None) -> None:
+def write_csv(
+    path: Path, rows: list[dict[str, object]], columns: tuple[str, ...] | None = None
+) -> None:
     """Write rows as a CSV with a stable column order."""
     cols = columns or tuple(rows[0])
     with path.open("w", newline="", encoding="utf-8") as handle:
@@ -183,8 +205,12 @@ def write_csv(path: Path, rows: list[dict[str, object]], columns: tuple[str, ...
 
 def main(argv: list[str] | None = None) -> int:
     """Generate every input file and a manifest of expected aggregates."""
-    parser = argparse.ArgumentParser(description="Generate synthetic inputs (group 05).")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory")
+    parser = argparse.ArgumentParser(
+        description="Generate synthetic inputs (group 05)."
+    )
+    parser.add_argument(
+        "--out", type=Path, default=DEFAULT_OUT, help="output directory"
+    )
     args = parser.parse_args(argv)
     salt = require_salt()
     rng = random.Random(SEED)
@@ -197,7 +223,9 @@ def main(argv: list[str] | None = None) -> int:
     write_csv(out / "item_job_event_logs.csv", jobs, JOB_COLUMNS)
     write_csv(out / "audit_events.csv", audit)
     write_csv(out / "sql_audit.csv", sql)
-    with (out / "onelake_diagnostics.jsonl").open("w", encoding="utf-8", newline="\n") as handle:
+    with (out / "onelake_diagnostics.jsonl").open(
+        "w", encoding="utf-8", newline="\n"
+    ) as handle:
         for row in onelake:
             handle.write(json.dumps(row, sort_keys=True) + "\n")
     roles = {
@@ -206,7 +234,9 @@ def main(argv: list[str] | None = None) -> int:
         "query_sql_audit_logs": ["Admin", "AuditQueries"],
         "view_monitor_hub_items": ["Admin", "Member", "Contributor", "Viewer"],
     }
-    (out / "role_matrix.json").write_text(json.dumps(roles, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (out / "role_matrix.json").write_text(
+        json.dumps(roles, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     manifest = {
         "seed": SEED,
         "reference_now": iso(REFERENCE_NOW),
@@ -219,7 +249,9 @@ def main(argv: list[str] | None = None) -> int:
         },
         "failed_jobs": sum(1 for r in jobs if r["JobStatus"] == "Failed"),
     }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (out / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     print(f"wrote {len(manifest['counts'])} data files and manifest.json to {out}")
     return 0
 

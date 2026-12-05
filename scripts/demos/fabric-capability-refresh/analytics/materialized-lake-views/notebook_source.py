@@ -40,9 +40,15 @@ spark.sql("CREATE SCHEMA IF NOT EXISTS silver")
 spark.sql("CREATE SCHEMA IF NOT EXISTS gold")
 spark.conf.set("spark.materialized.lake.views.dv.auto.create.enabled", "true")
 
-initial = spark.read.option("header", True).option("inferSchema", True).csv("Files/cr4a/mlv/initial.csv")
+initial = (
+    spark.read.option("header", True)
+    .option("inferSchema", True)
+    .csv("Files/cr4a/mlv/initial.csv")
+)
 initial.write.format("delta").mode("overwrite").saveAsTable(SRC)
-spark.sql(f"ALTER TABLE {SRC} SET TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')")
+spark.sql(
+    f"ALTER TABLE {SRC} SET TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')"
+)
 assert spark.table(SRC).count() == 1000
 
 # COMMAND ----------
@@ -78,7 +84,11 @@ print(f"initial MLV rows: {count}")
 
 # COMMAND ----------
 
-changes = spark.read.option("header", True).option("inferSchema", True).csv("Files/cr4a/mlv/changes.csv")
+changes = (
+    spark.read.option("header", True)
+    .option("inferSchema", True)
+    .csv("Files/cr4a/mlv/changes.csv")
+)
 changes.createOrReplaceTempView("cr4a_changes")
 spark.sql(
     f"""
@@ -91,7 +101,9 @@ WHEN NOT MATCHED AND c._change_type = 'insert' THEN INSERT
   (txn_id, player_id, region, txn_date, amount) VALUES (c.txn_id, c.player_id, c.region, c.txn_date, c.amount)
 """
 )
-operation = notebookutils.lakehouse.refreshMlv("cage_txn_mlv", "optimal")  # asynchronous
+operation = notebookutils.lakehouse.refreshMlv(
+    "cage_txn_mlv", "optimal"
+)  # asynchronous
 print(operation)
 
 # COMMAND ----------
@@ -105,11 +117,11 @@ print(operation)
 # COMMAND ----------
 
 mlv_rows = spark.table(MLV).count()
-recomputed = spark.sql(
-    f"SELECT txn_id FROM {SRC} WHERE amount >= 0"
-).count()
+recomputed = spark.sql(f"SELECT txn_id FROM {SRC} WHERE amount >= 0").count()
 assert mlv_rows == recomputed == EXPECTED_AFTER_CHANGES, (mlv_rows, recomputed)
-dupes = spark.sql(f"SELECT txn_id, COUNT(*) c FROM {MLV} GROUP BY txn_id HAVING COUNT(*) > 1").count()
+dupes = spark.sql(
+    f"SELECT txn_id, COUNT(*) c FROM {MLV} GROUP BY txn_id HAVING COUNT(*) > 1"
+).count()
 assert dupes == 0, "refresh hint key must be unique (Fabric does not validate it)"
 print(f"OK: {mlv_rows} rows, 0 duplicate keys")
 

@@ -45,40 +45,63 @@ TOKEN_SCOPE = "https://api.fabric.microsoft.com/.default"  # https://learn.micro
 GUID = re.compile(r"^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
 MAX_RETRIES = 1
 HTTP_TIMEOUT = 30
-REQUIRED_ENV = ('FABRIC_TENANT_ID', 'FABRIC_WORKSPACE_ID', 'FABRIC_POC_HASH_SALT', 'FABRIC_CAPACITY_ID')
+REQUIRED_ENV = (
+    "FABRIC_TENANT_ID",
+    "FABRIC_WORKSPACE_ID",
+    "FABRIC_POC_HASH_SALT",
+    "FABRIC_CAPACITY_ID",
+)
 
 # kind: read (GET, or the read-only catalog POST) | admin (needs --admin)
-OPERATIONS: list[dict[str, Any]] = [{'name': 'List capacities',
-  'method': 'GET',
-  'path': '/v1/capacities',
-  'kind': 'read',
-  'doc': 'https://learn.microsoft.com/rest/api/fabric/core/capacities/list-capacities'},
- {'name': 'List workspaces',
-  'method': 'GET',
-  'path': '/v1/workspaces',
-  'kind': 'read',
-  'doc': 'https://learn.microsoft.com/rest/api/fabric/core/workspaces/list-workspaces'}]
+OPERATIONS: list[dict[str, Any]] = [
+    {
+        "name": "List capacities",
+        "method": "GET",
+        "path": "/v1/capacities",
+        "kind": "read",
+        "doc": "https://learn.microsoft.com/rest/api/fabric/core/capacities/list-capacities",
+    },
+    {
+        "name": "List workspaces",
+        "method": "GET",
+        "path": "/v1/workspaces",
+        "kind": "read",
+        "doc": "https://learn.microsoft.com/rest/api/fabric/core/workspaces/list-workspaces",
+    },
+]
 
 # Mutating operations: only reachable with --execute, --scope-file, allow_actions and a rollback file.
 MUTATIONS: list[dict[str, Any]] = []
 
-PORTAL_STEPS: list[str] = ['Surge protection (workspace and capacity level), notifications, on-demand billing and Spark autoscale '
- 'billing are portal-only (no REST API verified); follow README Part B and record the prior value before '
- 'every change',
- 'Capacity Metrics app, Chargeback app and SKU estimator: open the apps/tools and record observations',
- 'Roll back each administrative change with the README rollback line before cleanup']
+PORTAL_STEPS: list[str] = [
+    "Surge protection (workspace and capacity level), notifications, on-demand billing and Spark autoscale "
+    "billing are portal-only (no REST API verified); follow README Part B and record the prior value before "
+    "every change",
+    "Capacity Metrics app, Chargeback app and SKU estimator: open the apps/tools and record observations",
+    "Roll back each administrative change with the README rollback line before cleanup",
+]
 
 
 def planned_lines() -> list[str]:
     """Human-readable plan (placeholders only; no ids, no network)."""
     lines = []
     for op in OPERATIONS:
-        gate = "read-only, needs --admin" if op["kind"] == "admin" else "read-only (--assess)"
-        lines.append(f"[REST {gate}] {op['method']} {op['path']}  <- {op['name']}  (doc: {op['doc']})")
+        gate = (
+            "read-only, needs --admin"
+            if op["kind"] == "admin"
+            else "read-only (--assess)"
+        )
+        lines.append(
+            f"[REST {gate}] {op['method']} {op['path']}  <- {op['name']}  (doc: {op['doc']})"
+        )
     for op in MUTATIONS:
-        lines.append(f"[REST MUTATING, --execute + scope allow_actions '{op['flag']}' + rollback file] {op['method']} {op['path']}  <- {op['name']}  (doc: {op['doc']})")
+        lines.append(
+            f"[REST MUTATING, --execute + scope allow_actions '{op['flag']}' + rollback file] {op['method']} {op['path']}  <- {op['name']}  (doc: {op['doc']})"
+        )
     if not MUTATIONS:
-        lines.append("[no mutating REST operation was verified for this group; every change is a portal step]")
+        lines.append(
+            "[no mutating REST operation was verified for this group; every change is a portal step]"
+        )
     lines += [f"[PORTAL] {s}" for s in PORTAL_STEPS]
     return lines
 
@@ -86,10 +109,17 @@ def planned_lines() -> list[str]:
 def env_values() -> dict[str, str]:
     """Collect required environment values or exit 2 naming what is missing."""
     missing = [n for n in REQUIRED_ENV if not os.environ.get(n)]
-    bad = [n for n in REQUIRED_ENV if n.endswith("_ID") and os.environ.get(n) and not GUID.match(os.environ[n])]
+    bad = [
+        n
+        for n in REQUIRED_ENV
+        if n.endswith("_ID") and os.environ.get(n) and not GUID.match(os.environ[n])
+    ]
     if missing or bad:
         sys.stderr.write("ERROR: environment incomplete (nothing was contacted):\n")
-        sys.stderr.write("".join(f"  - missing {n}\n" for n in missing) + "".join(f"  - {n} must be a GUID\n" for n in bad))
+        sys.stderr.write(
+            "".join(f"  - missing {n}\n" for n in missing)
+            + "".join(f"  - {n} must be a GUID\n" for n in bad)
+        )
         raise SystemExit(2)
     return {n: os.environ[n] for n in REQUIRED_ENV}
 
@@ -102,7 +132,9 @@ def get_token() -> str:
 
 
 # --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
-_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_ID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 _WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
 _VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
 _QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
@@ -126,22 +158,42 @@ def safe_url(url: str) -> str:
     """
     parts = urllib.parse.urlsplit(url)
     host = next((h for h in _HOSTS if h == parts.hostname), None)
-    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+    if (
+        parts.scheme != "https"
+        or host is None
+        or parts.port not in (None, 443)
+        or parts.username
+        or parts.password
+    ):
         raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
     segments = parts.path.split("/")[1:]
     for segment in segments:
-        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
-            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
-    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+        if not (
+            _ID_RE.match(segment)
+            or _WORD_RE.match(segment)
+            or _VERSION_RE.match(segment)
+        ):
+            raise ValueError(
+                f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}"
+            )
+    pairs = urllib.parse.parse_qsl(
+        parts.query, keep_blank_values=True, strict_parsing=bool(parts.query)
+    )
     for key, value in pairs:
         if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
             raise ValueError(f"refusing query parameter {key[:40]!r}")
     quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
-    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    query = (
+        "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote)
+        if pairs
+        else ""
+    )
     return "https://" + host + "/" + quoted + query
 
 
-def call(method: str, path: str, token: str, body: dict[str, Any] | None = None) -> tuple[int, dict[str, Any]]:
+def call(
+    method: str, path: str, token: str, body: dict[str, Any] | None = None
+) -> tuple[int, dict[str, Any]]:
     """One bounded HTTP call to the fixed Fabric API host.
 
     Single attempt, no retry: capacity administration code never retries (networking retry
@@ -152,7 +204,9 @@ def call(method: str, path: str, token: str, body: dict[str, Any] | None = None)
     url = safe_url(API_ROOT + path)
     for attempt in range(1, MAX_RETRIES + 1):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(url, data=data, method=method, headers={"Authorization": f"Bearer {token}"})
+        req = urllib.request.Request(
+            url, data=data, method=method, headers={"Authorization": f"Bearer {token}"}
+        )
         if data is not None:
             req.add_header("Content-Type", "application/json")
         try:
@@ -169,7 +223,9 @@ def call(method: str, path: str, token: str, body: dict[str, Any] | None = None)
 
 def fill(path: str, values: dict[str, str]) -> str:
     """Substitute the documented placeholders with environment values."""
-    return path.replace("<workspace-id>", seg(values.get("FABRIC_WORKSPACE_ID", ""))).replace("<item-id>", seg(values.get("FABRIC_ITEM_ID", "")))
+    return path.replace(
+        "<workspace-id>", seg(values.get("FABRIC_WORKSPACE_ID", ""))
+    ).replace("<item-id>", seg(values.get("FABRIC_ITEM_ID", "")))
 
 
 def assess(admin: bool) -> int:
@@ -183,9 +239,13 @@ def assess(admin: bool) -> int:
             continue
         path = fill(op["path"], values)
         status, body = call(op["method"], path, token, op.get("body"))
-        print(f"  {op['method']} {op['name']} -> HTTP {status} {json.dumps(body)[:200]}")
+        print(
+            f"  {op['method']} {op['name']} -> HTTP {status} {json.dumps(body)[:200]}"
+        )
         if status == 403:
-            print("  denied (HTTP 403): expected for the role-negative check when the caller lacks the required role")
+            print(
+                "  denied (HTTP 403): expected for the role-negative check when the caller lacks the required role"
+            )
         if body.get("continuationToken"):
             print("  more pages exist; not followed (bounded to one page)")
         ok = ok and (status < 400 or status in (403, 404))
@@ -199,16 +259,32 @@ def load_scope(path: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         sys.stderr.write(f"ERROR: scope file unreadable: {exc}\n")
         raise SystemExit(2) from exc
-    problems = [f"missing key {k}" for k in ("approved_by", "approval_ref", "workspace_id", "budget_usd", "allow_actions", "rollback_file") if k not in scope]
+    problems = [
+        f"missing key {k}"
+        for k in (
+            "approved_by",
+            "approval_ref",
+            "workspace_id",
+            "budget_usd",
+            "allow_actions",
+            "rollback_file",
+        )
+        if k not in scope
+    ]
     if not problems:
-        if not str(scope["approved_by"]).strip() or not str(scope["approval_ref"]).strip():
+        if (
+            not str(scope["approved_by"]).strip()
+            or not str(scope["approval_ref"]).strip()
+        ):
             problems.append("approved_by / approval_ref must be non-empty")
         if not GUID.match(str(scope["workspace_id"])):
             problems.append("workspace_id must be a GUID")
         if not scope["allow_actions"]:
             problems.append("allow_actions is empty: nothing is approved to change")
     if problems:
-        sys.stderr.write("ERROR: invalid scope file:\n" + "".join(f"  - {p}\n" for p in problems))
+        sys.stderr.write(
+            "ERROR: invalid scope file:\n" + "".join(f"  - {p}\n" for p in problems)
+        )
         raise SystemExit(2)
     return scope
 
@@ -225,22 +301,46 @@ def execute(scope: dict[str, Any], *, restore: bool) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point; read-only plan unless --assess or --execute."""
-    parser = argparse.ArgumentParser(description="Cloud smoke test (read-only by default).")
-    parser.add_argument("--assess", action="store_true", help="run the read-only GET assessment")
-    parser.add_argument("--admin", action="store_true", help="include operations that need the Fabric admin role")
-    parser.add_argument("--execute", action="store_true", help="apply approved changes (needs --scope-file)")
-    parser.add_argument("--scope-file", type=Path, default=None, help="approved scope JSON")
-    parser.add_argument("--restore", action="store_true", help="with --execute, restore the saved rollback state")
+    parser = argparse.ArgumentParser(
+        description="Cloud smoke test (read-only by default)."
+    )
+    parser.add_argument(
+        "--assess", action="store_true", help="run the read-only GET assessment"
+    )
+    parser.add_argument(
+        "--admin",
+        action="store_true",
+        help="include operations that need the Fabric admin role",
+    )
+    parser.add_argument(
+        "--execute",
+        action="store_true",
+        help="apply approved changes (needs --scope-file)",
+    )
+    parser.add_argument(
+        "--scope-file", type=Path, default=None, help="approved scope JSON"
+    )
+    parser.add_argument(
+        "--restore",
+        action="store_true",
+        help="with --execute, restore the saved rollback state",
+    )
     args = parser.parse_args(argv)
     if args.execute:
         if args.scope_file is None:
-            sys.stderr.write("ERROR: --execute requires --scope-file naming the approved workspace, actions and rollback file.\n")
+            sys.stderr.write(
+                "ERROR: --execute requires --scope-file naming the approved workspace, actions and rollback file.\n"
+            )
             return 2
         return execute(load_scope(args.scope_file), restore=args.restore)
     if args.assess:
-        print("READ-ONLY ASSESSMENT - not executed in Fabric before; no state is changed.")
+        print(
+            "READ-ONLY ASSESSMENT - not executed in Fabric before; no state is changed."
+        )
         return assess(args.admin)
-    print("DRY RUN - not executed in Fabric. No network calls are made. Planned operations:")
+    print(
+        "DRY RUN - not executed in Fabric. No network calls are made. Planned operations:"
+    )
     for line in planned_lines():
         print("  " + line)
     return 0

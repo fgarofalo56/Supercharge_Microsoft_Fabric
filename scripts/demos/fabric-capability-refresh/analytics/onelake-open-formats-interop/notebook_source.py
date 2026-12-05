@@ -49,7 +49,9 @@ EXPECTED_ROWS = 2000  # from local_validation.py, seed 5
 from pyspark.sql import functions as fn  # Fabric provides `spark`
 
 raw = (
-    spark.read.option("header", True).option("inferSchema", True).csv(LANDING_PATH)  # noqa: F821
+    spark.read.option("header", True)  # noqa: F821
+    .option("inferSchema", True)
+    .csv(LANDING_PATH)
     .withColumn("reading_date", fn.to_date("reading_date"))
 )
 

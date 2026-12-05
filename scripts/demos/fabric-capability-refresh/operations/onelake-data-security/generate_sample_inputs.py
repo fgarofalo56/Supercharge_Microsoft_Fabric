@@ -68,25 +68,57 @@ COLUMNS = ["case_id", "district", "offense_category", "status", "informant_code"
 def build(rng: random.Random, salt: str) -> dict[str, Any]:
     cases = []
     for i in range(200):
-        cases.append([
-            "case-" + hash_id(salt, f"case{i}")[:10],
-            rng.choice(DISTRICTS),
-            rng.choice(["fraud", "trafficking", "cyber", "civil-rights"]),
-            rng.choice(["open", "closed", "sealed"]),
-            "inf-" + hash_id(salt, f"informant{i}")[:8],
-        ])
+        cases.append(
+            [
+                "case-" + hash_id(salt, f"case{i}")[:10],
+                rng.choice(DISTRICTS),
+                rng.choice(["fraud", "trafficking", "cyber", "civil-rights"]),
+                rng.choice(["open", "closed", "sealed"]),
+                "inf-" + hash_id(salt, f"informant{i}")[:8],
+            ]
+        )
     roles = [
-        {"name": "d01-analyst", "permission": "Read", "path": "Tables/cases", "rows": "district = 'D01'",
-         "columns": ["case_id", "district", "offense_category", "status"], "members": ["analyst_d01"]},
-        {"name": "d02-analyst", "permission": "Read", "path": "Tables/cases", "rows": "district IN ('D02','D03')",
-         "columns": ["case_id", "district", "offense_category", "status"], "members": ["analyst_d02"]},
-        {"name": "auditor", "permission": "Read", "path": "Tables/cases", "rows": None, "columns": None, "members": ["auditor"]},
-        {"name": "ingest-writer", "permission": "ReadWrite", "path": "Tables/cases", "rows": None, "columns": None, "members": ["writer"]},
+        {
+            "name": "d01-analyst",
+            "permission": "Read",
+            "path": "Tables/cases",
+            "rows": "district = 'D01'",
+            "columns": ["case_id", "district", "offense_category", "status"],
+            "members": ["analyst_d01"],
+        },
+        {
+            "name": "d02-analyst",
+            "permission": "Read",
+            "path": "Tables/cases",
+            "rows": "district IN ('D02','D03')",
+            "columns": ["case_id", "district", "offense_category", "status"],
+            "members": ["analyst_d02"],
+        },
+        {
+            "name": "auditor",
+            "permission": "Read",
+            "path": "Tables/cases",
+            "rows": None,
+            "columns": None,
+            "members": ["auditor"],
+        },
+        {
+            "name": "ingest-writer",
+            "permission": "ReadWrite",
+            "path": "Tables/cases",
+            "rows": None,
+            "columns": None,
+            "members": ["writer"],
+        },
     ]
     principals = [
         {"id": "admin", "workspace_role": "Admin", "item_permission": "Write"},
         {"id": "member", "workspace_role": "Member", "item_permission": "Write"},
-        {"id": "contributor", "workspace_role": "Contributor", "item_permission": "Write"},
+        {
+            "id": "contributor",
+            "workspace_role": "Contributor",
+            "item_permission": "Write",
+        },
         {"id": "analyst_d01", "workspace_role": "Viewer", "item_permission": "Read"},
         {"id": "analyst_d02", "workspace_role": "Viewer", "item_permission": "Read"},
         {"id": "auditor", "workspace_role": "Viewer", "item_permission": "Read"},
@@ -100,7 +132,11 @@ def build(rng: random.Random, salt: str) -> dict[str, Any]:
         "workspace_role_matrix": {
             "Admin": {"edit_security": True, "write": True, "read_onelake": True},
             "Member": {"edit_security": True, "write": True, "read_onelake": True},
-            "Contributor": {"edit_security": False, "write": True, "read_onelake": True},
+            "Contributor": {
+                "edit_security": False,
+                "write": True,
+                "read_onelake": True,
+            },
             "Viewer": {"edit_security": False, "write": False, "read_onelake": False},
         },
         "columns": COLUMNS,
@@ -119,16 +155,24 @@ def write(out: Path, salt: str) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
-    parser = argparse.ArgumentParser(description="Generate deterministic synthetic inputs.")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory")
+    parser = argparse.ArgumentParser(
+        description="Generate deterministic synthetic inputs."
+    )
+    parser.add_argument(
+        "--out", type=Path, default=DEFAULT_OUT, help="output directory"
+    )
     args = parser.parse_args(argv)
     salt = os.environ.get(SALT_ENV, "")
     if not salt:
-        sys.stderr.write(f"ERROR: {SALT_ENV} is required (any non-secret demo value).\n")
+        sys.stderr.write(
+            f"ERROR: {SALT_ENV} is required (any non-secret demo value).\n"
+        )
         return 2
     args.out.mkdir(parents=True, exist_ok=True)
     names = write(args.out, salt)
-    manifest = {n: hashlib.sha256((args.out / n).read_bytes()).hexdigest() for n in names}
+    manifest = {
+        n: hashlib.sha256((args.out / n).read_bytes()).hexdigest() for n in names
+    }
     write_json(args.out / "manifest.json", manifest)
     total = sum((args.out / n).stat().st_size for n in [*names, "manifest.json"])
     print(f"wrote {len(names) + 1} files ({total} bytes) to {args.out}")

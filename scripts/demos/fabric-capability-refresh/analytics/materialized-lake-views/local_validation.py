@@ -38,7 +38,10 @@ def apply_changes(source: pd.DataFrame, changes: pd.DataFrame) -> pd.DataFrame:
 
 
 def incremental_refresh(
-    view: pd.DataFrame, changes: pd.DataFrame, schema_changed: bool, source: pd.DataFrame
+    view: pd.DataFrame,
+    changes: pd.DataFrame,
+    schema_changed: bool,
+    source: pd.DataFrame,
 ) -> tuple[pd.DataFrame, str, int]:
     """Refresh using the unique-key hint. Returns (view, mode, rows_touched)."""
     if schema_changed:
@@ -91,7 +94,11 @@ def run(inputs: Path) -> list[str]:
         log.append(f"PASS {label}: {detail}")
 
     view = mlv_definition(initial)
-    check("initial-view-rows", len(view) == len(initial) - 20, f"{len(view)} rows (20 negative amounts dropped)")
+    check(
+        "initial-view-rows",
+        len(view) == len(initial) - 20,
+        f"{len(view)} rows (20 negative amounts dropped)",
+    )
 
     # Cycle 1: inserts only, 2: updates only, 3: deletes only, 4: all three.
     cycles = {
@@ -110,14 +117,26 @@ def run(inputs: Path) -> list[str]:
             same and mode == "incremental" and touched == len(batch),
             f"mode={mode} touched={touched} rows={len(inc)} full_rows={len(full)}",
         )
-    check("incremental-touches-less", len(changes) < len(initial), f"{len(changes)} change rows vs {len(initial)} source rows")
+    check(
+        "incremental-touches-less",
+        len(changes) < len(initial),
+        f"{len(changes)} change rows vs {len(initial)} source rows",
+    )
 
     src = apply_changes(initial, changes)
     _, mode, touched = incremental_refresh(view, changes, True, src)
-    check("schema-change-falls-back-to-full", mode == "full" and touched == len(src), f"mode={mode} touched={touched}")
+    check(
+        "schema-change-falls-back-to-full",
+        mode == "full" and touched == len(src),
+        f"mode={mode} touched={touched}",
+    )
 
     dupes, nulls = check_hint_unique(view, [KEY])
-    check("refresh-hint-key-unique", dupes == 0 and nulls == 0, f"duplicate_keys={dupes} null_keys={nulls}")
+    check(
+        "refresh-hint-key-unique",
+        dupes == 0 and nulls == 0,
+        f"duplicate_keys={dupes} null_keys={nulls}",
+    )
     bad = pd.concat([view, view.head(3)], ignore_index=True)
     dupes, _ = check_hint_unique(bad, [KEY])
     check("duplicate-key-detected", dupes == 3, f"duplicate_keys={dupes} (3 injected)")
@@ -130,7 +149,11 @@ def run(inputs: Path) -> list[str]:
     except ValueError as exc:
         check("constraint-fail", "20 rows" in str(exc), str(exc))
 
-    check("pyspark-authoring-full-only", pyspark_refresh_mode("optimal") == "full", "requested optimal -> full")
+    check(
+        "pyspark-authoring-full-only",
+        pyspark_refresh_mode("optimal") == "full",
+        "requested optimal -> full",
+    )
     validate_refresh_mlv_args("cage_txn_mlv", "optimal")
     try:
         validate_refresh_mlv_args("cage_txn_mlv", "incremental")
@@ -145,7 +168,10 @@ def main() -> int:
     parser.add_argument("--inputs", type=Path, default=DEFAULT_INPUTS)
     args = parser.parse_args()
     if not (args.inputs / "initial.csv").exists():
-        print(f"missing inputs in {args.inputs}; run generate_sample_inputs.py first", file=sys.stderr)
+        print(
+            f"missing inputs in {args.inputs}; run generate_sample_inputs.py first",
+            file=sys.stderr,
+        )
         return 2
     print("LOCAL SIMULATION (not executed in Fabric)")
     try:

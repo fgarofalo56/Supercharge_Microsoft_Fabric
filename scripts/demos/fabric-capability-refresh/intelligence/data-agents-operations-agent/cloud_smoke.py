@@ -140,7 +140,9 @@ def load_scope(path: Path) -> dict[str, Any]:
 
 
 # --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
-_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_ID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 _WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
 _VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
 _QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
@@ -164,18 +166,36 @@ def safe_url(url: str) -> str:
     """
     parts = urllib.parse.urlsplit(url)
     host = next((h for h in _HOSTS if h == parts.hostname), None)
-    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+    if (
+        parts.scheme != "https"
+        or host is None
+        or parts.port not in (None, 443)
+        or parts.username
+        or parts.password
+    ):
         raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
     segments = parts.path.split("/")[1:]
     for segment in segments:
-        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
-            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
-    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+        if not (
+            _ID_RE.match(segment)
+            or _WORD_RE.match(segment)
+            or _VERSION_RE.match(segment)
+        ):
+            raise ValueError(
+                f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}"
+            )
+    pairs = urllib.parse.parse_qsl(
+        parts.query, keep_blank_values=True, strict_parsing=bool(parts.query)
+    )
     for key, value in pairs:
         if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
             raise ValueError(f"refusing query parameter {key[:40]!r}")
     quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
-    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    query = (
+        "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote)
+        if pairs
+        else ""
+    )
     return "https://" + host + "/" + quoted + query
 
 

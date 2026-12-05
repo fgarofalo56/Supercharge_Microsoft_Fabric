@@ -41,7 +41,11 @@ ITEM_TYPES = (
     ("MLModel", True, True),
     ("MLExperiment", True, True),
     ("OperationsAgent", True, True),
-    ("Dashboard", False, False),  # legacy Power BI dashboards: not supported (synthetic flag)
+    (
+        "Dashboard",
+        False,
+        False,
+    ),  # legacy Power BI dashboards: not supported (synthetic flag)
 )
 
 
@@ -92,7 +96,11 @@ def build_library() -> dict[str, object]:
         "value_sets": {
             "dev": {},
             "test": {"lakehouse_name": "lh_pdm_test", "batch_size": 2000},
-            "prod": {"lakehouse_name": "lh_pdm_prod", "batch_size": 10000, "alert_threshold_pct": 1.5},
+            "prod": {
+                "lakehouse_name": "lh_pdm_prod",
+                "batch_size": 10000,
+                "alert_threshold_pct": 1.5,
+            },
         },
         "active_value_set_by_stage": {"dev": "dev", "test": "test", "prod": "prod"},
     }
@@ -108,20 +116,44 @@ def build_stages() -> dict[str, object]:
                 "order": i,
                 "workspace_id": f"00000000-0000-4000-8000-{i + 1:012d}",
                 "rules": [
-                    {"kind": "data-source", "item": "notebook_00", "replace": "lh_pdm_dev", "with": f"lh_pdm_{name}"},
-                    {"kind": "parameter", "item": "datapipeline_01", "name": "batch_size", "value": [500, 2000, 10000][i]},
+                    {
+                        "kind": "data-source",
+                        "item": "notebook_00",
+                        "replace": "lh_pdm_dev",
+                        "with": f"lh_pdm_{name}",
+                    },
+                    {
+                        "kind": "parameter",
+                        "item": "datapipeline_01",
+                        "name": "batch_size",
+                        "value": [500, 2000, 10000][i],
+                    },
                 ],
             }
         )
-    return {"stages": stages, "max_items_per_deployment": 300, "batch_sizes": [40, 300, 301]}
+    return {
+        "stages": stages,
+        "max_items_per_deployment": 300,
+        "batch_sizes": [40, 300, 301],
+    }
 
 
 def build_plan() -> dict[str, object]:
     """Deployment plan: ordered groups with pre/post actions."""
     return {
         "groups": [
-            {"id": "g1", "order": 1, "depends_on": [], "items": ["lakehouse_02", "variablelibrary_03"]},
-            {"id": "g2", "order": 2, "depends_on": ["g1"], "items": ["notebook_00", "datapipeline_01"]},
+            {
+                "id": "g1",
+                "order": 1,
+                "depends_on": [],
+                "items": ["lakehouse_02", "variablelibrary_03"],
+            },
+            {
+                "id": "g2",
+                "order": 2,
+                "depends_on": ["g1"],
+                "items": ["notebook_00", "datapipeline_01"],
+            },
             {"id": "g3", "order": 3, "depends_on": ["g2"], "items": ["mlmodel_04"]},
         ],
         "actions": [
@@ -131,7 +163,11 @@ def build_plan() -> dict[str, object]:
         ],
         "warehouse_scripts": [
             {"id": "w1", "phase": "pre", "sql": "-- synthetic: drop temp objects"},
-            {"id": "w2", "phase": "post", "sql": "-- synthetic: grant select to reporting role"},
+            {
+                "id": "w2",
+                "phase": "post",
+                "sql": "-- synthetic: grant select to reporting role",
+            },
         ],
         "udf_return_bytes": 600 * 1024,
     }
@@ -147,7 +183,9 @@ def build_git_changes() -> list[dict[str, object]]:
         ("variablelibrary_03", "variables.json"),
         ("mlmodel_04", "metadata.json"),
     ]
-    return [{"item": i, "path": p, "selected": n % 2 == 0} for n, (i, p) in enumerate(files)]
+    return [
+        {"item": i, "path": p, "selected": n % 2 == 0} for n, (i, p) in enumerate(files)
+    ]
 
 
 def build_definitions() -> dict[str, str]:
@@ -160,8 +198,12 @@ def build_definitions() -> dict[str, str]:
 
 def main(argv: list[str] | None = None) -> int:
     """Generate every input file and a manifest."""
-    parser = argparse.ArgumentParser(description="Generate synthetic inputs (group 06).")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory")
+    parser = argparse.ArgumentParser(
+        description="Generate synthetic inputs (group 06)."
+    )
+    parser.add_argument(
+        "--out", type=Path, default=DEFAULT_OUT, help="output directory"
+    )
     args = parser.parse_args(argv)
     salt = require_salt()
     rng = random.Random(SEED)
@@ -177,7 +219,9 @@ def main(argv: list[str] | None = None) -> int:
         "definitions.json": build_definitions(),
     }
     for name, payload in files.items():
-        (out / name).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        (out / name).write_text(
+            json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
     manifest = {
         "seed": SEED,
         "items": len(items),
@@ -185,7 +229,9 @@ def main(argv: list[str] | None = None) -> int:
         "in_git": sum(1 for i in items if i["in_git"]),
         "preview_items": sum(1 for i in items if i["preview_type"]),
     }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (out / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     print(f"wrote {len(files)} data files and manifest.json to {out}")
     return 0
 

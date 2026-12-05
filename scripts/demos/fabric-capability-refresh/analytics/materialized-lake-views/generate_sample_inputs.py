@@ -30,7 +30,9 @@ DELETES = 30
 DEFAULT_OUT = Path(__file__).resolve().parent / "sample_inputs" / "generated"
 
 
-def _row(rng: random.Random, txn_id: int, amount: float | None = None) -> dict[str, object]:
+def _row(
+    rng: random.Random, txn_id: int, amount: float | None = None
+) -> dict[str, object]:
     return {
         "txn_id": txn_id,
         "player_id": f"P{rng.randint(0, 999):05d}",
@@ -60,7 +62,11 @@ def generate(out: Path, seed: int = SEED) -> dict[str, int]:
     for txn_id in chosen[:UPDATES]:
         base = rows[txn_id - 1]
         changes.append(
-            {**base, "amount": round(rng.uniform(5, 5000), 2), "_change_type": "update_postimage"}
+            {
+                **base,
+                "amount": round(rng.uniform(5, 5000), 2),
+                "_change_type": "update_postimage",
+            }
         )
     for txn_id in chosen[UPDATES:]:
         changes.append({**rows[txn_id - 1], "_change_type": "delete"})
@@ -74,7 +80,9 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args()
     counts = generate(args.out, args.seed)
-    print(f"wrote initial={counts['initial']} changes={counts['changes']} to {args.out}")
+    print(
+        f"wrote initial={counts['initial']} changes={counts['changes']} to {args.out}"
+    )
     return 0
 
 

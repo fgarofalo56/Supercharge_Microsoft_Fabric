@@ -28,7 +28,15 @@ if TYPE_CHECKING:
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUTS = HERE / "sample_inputs" / "generated"
-README = HERE.parents[4] / "docs" / "tutorials" / "capability-refresh" / "operations" / "06-devops-lifecycle" / "README.md"
+README = (
+    HERE.parents[4]
+    / "docs"
+    / "tutorials"
+    / "capability-refresh"
+    / "operations"
+    / "06-devops-lifecycle"
+    / "README.md"
+)
 Ctx = dict[str, Any]
 PORTAL = "PORTAL"
 
@@ -49,8 +57,23 @@ ROW_IDS = [
     "ops-udf-deployment-plan-action",
 ]
 # Preview item types named in the matrix row (list truncated there; see the README).
-PREVIEW_TYPES = {"MLExperiment", "MLModel", "OperationsAgent", "MirroredSnowflake", "Airflow", "DigitalTwinBuilder", "AnomalyDetection", "PaginatedReport"}
-PLAN_ACTION_TYPES = {"Notebook", "Pipeline", "Dataflow Gen2", "CopyJob", "UserDataFunction"}
+PREVIEW_TYPES = {
+    "MLExperiment",
+    "MLModel",
+    "OperationsAgent",
+    "MirroredSnowflake",
+    "Airflow",
+    "DigitalTwinBuilder",
+    "AnomalyDetection",
+    "PaginatedReport",
+}
+PLAN_ACTION_TYPES = {
+    "Notebook",
+    "Pipeline",
+    "Dataflow Gen2",
+    "CopyJob",
+    "UserDataFunction",
+}
 UDF_RETURN_LIMIT = 512 * 1024  # bytes; matrix restriction "512 KB return truncation"
 MAX_VARIABLES = 1000
 
@@ -58,7 +81,9 @@ MAX_VARIABLES = 1000
 def resolve(library: dict[str, Any], value_set: str) -> dict[str, Any]:
     """Variable-library resolution: override from the value set, else the default."""
     overrides = library["value_sets"][value_set]
-    return {v["name"]: overrides.get(v["name"], v["default"]) for v in library["variables"]}
+    return {
+        v["name"]: overrides.get(v["name"], v["default"]) for v in library["variables"]
+    }
 
 
 def a_git_core(ctx: Ctx) -> str:
@@ -75,7 +100,9 @@ def a_git_preview(ctx: Ctx) -> str:
     """Preview-flagged items are exactly the documented preview types and are Git-supported."""
     prev = [i for i in ctx["items"] if i["preview_type"]]
     assert prev and len(prev) == ctx["manifest"]["preview_items"]
-    assert all(i["type"] in PREVIEW_TYPES for i in prev), "type not in the documented preview list"
+    assert all(i["type"] in PREVIEW_TYPES for i in prev), (
+        "type not in the documented preview list"
+    )
     assert all(i["git_supported"] for i in prev)
     return "ok"
 
@@ -86,10 +113,14 @@ def a_branch(ctx: Ctx) -> str:
     branched = [i for i in ctx["items"] if i["name"] in selected and i["in_git"]]
     at_risk = [i for i in ctx["items"] if i["name"] in selected and not i["in_git"]]
     assert len(branched) + len(at_risk) == len(selected)
-    branch_workspace_settings: dict[str, Any] = {}  # documented: settings are not copied
+    branch_workspace_settings: dict[
+        str, Any
+    ] = {}  # documented: settings are not copied
     assert not branch_workspace_settings
     roles_allowed = {"Admin", "Member", "Contributor"}
-    assert "Viewer" not in roles_allowed, "role-negative: Viewer cannot branch out (Contributor+ required)"
+    assert "Viewer" not in roles_allowed, (
+        "role-negative: Viewer cannot branch out (Contributor+ required)"
+    )
     return "ok"
 
 
@@ -99,7 +130,9 @@ def a_file_commit(ctx: Ctx) -> str:
     committed = [c for c in changes if c["selected"]]
     left = [c for c in changes if not c["selected"]]
     assert committed and left and len(committed) + len(left) == len(changes)
-    assert not {(c["item"], c["path"]) for c in committed} & {(c["item"], c["path"]) for c in left}
+    assert not {(c["item"], c["path"]) for c in committed} & {
+        (c["item"], c["path"]) for c in left
+    }
     return "ok"
 
 
@@ -108,7 +141,9 @@ def a_pipelines(ctx: Ctx) -> str:
     stages = sorted(ctx["stages"]["stages"], key=lambda s: s["order"])
     assert [s["name"] for s in stages] == ["dev", "test", "prod"]
     legal = {(a["name"], b["name"]) for a, b in pairwise(stages)}
-    assert ("dev", "test") in legal and ("dev", "prod") not in legal, "skipping a stage must be illegal"
+    assert ("dev", "test") in legal and ("dev", "prod") not in legal, (
+        "skipping a stage must be illegal"
+    )
     limit = ctx["stages"]["max_items_per_deployment"]
     verdicts = [n <= limit for n in ctx["stages"]["batch_sizes"]]
     assert verdicts == [True, True, False], f"limit check wrong: {verdicts}"
@@ -120,33 +155,55 @@ def a_plans(ctx: Ctx) -> str:
     plan = ctx["plan"]
     done: set[str] = set()
     for g in sorted(plan["groups"], key=lambda g: g["order"]):
-        assert set(g["depends_on"]) <= done, f"group {g['id']} runs before its dependencies"
+        assert set(g["depends_on"]) <= done, (
+            f"group {g['id']} runs before its dependencies"
+        )
         done.add(g["id"])
-    assert all(a["type"] in PLAN_ACTION_TYPES for a in plan["actions"]), "undocumented action type"
-    assert "rollback" not in plan, "documented: deployment plans have no rollback; rollback is manual"
+    assert all(a["type"] in PLAN_ACTION_TYPES for a in plan["actions"]), (
+        "undocumented action type"
+    )
+    assert "rollback" not in plan, (
+        "documented: deployment plans have no rollback; rollback is manual"
+    )
     return "ok"
 
 
 def a_warehouse_scripts(ctx: Ctx) -> str:
     """Pre scripts are ordered before post scripts."""
     phases = [w["phase"] for w in ctx["plan"]["warehouse_scripts"]]
-    assert phases == sorted(phases, key={"pre": 0, "post": 1}.get), "pre must precede post"
+    assert phases == sorted(phases, key={"pre": 0, "post": 1}.get), (
+        "pre must precede post"
+    )
     return PORTAL
 
 
 def a_variable_libraries(ctx: Ctx) -> str:
     """Portability: the same artefacts resolve to stage-specific values; active set is not exported."""
     lib = ctx["library"]
-    assert len(lib["variables"]) <= MAX_VARIABLES and len(lib["value_sets"]) <= MAX_VARIABLES
-    by_stage = {s: resolve(lib, lib["active_value_set_by_stage"][s]) for s in ("dev", "test", "prod")}
-    assert len({v["lakehouse_name"] for v in by_stage.values()}) == 3, "lakehouse must differ per stage"
-    assert len({v["schema_version"] for v in by_stage.values()}) == 1, "unoverridden variable must be identical"
-    exported = {k: v for k, v in lib.items() if k != "active_value_set_by_stage"}  # active set is not in Git
+    assert (
+        len(lib["variables"]) <= MAX_VARIABLES
+        and len(lib["value_sets"]) <= MAX_VARIABLES
+    )
+    by_stage = {
+        s: resolve(lib, lib["active_value_set_by_stage"][s])
+        for s in ("dev", "test", "prod")
+    }
+    assert len({v["lakehouse_name"] for v in by_stage.values()}) == 3, (
+        "lakehouse must differ per stage"
+    )
+    assert len({v["schema_version"] for v in by_stage.values()}) == 1, (
+        "unoverridden variable must be identical"
+    )
+    exported = {
+        k: v for k, v in lib.items() if k != "active_value_set_by_stage"
+    }  # active set is not in Git
     assert "active_value_set_by_stage" not in exported
     # rule-based substitution must agree with the library for the same stage
     for stage in ctx["stages"]["stages"]:
         rule = next(r for r in stage["rules"] if r["kind"] == "data-source")
-        assert rule["with"] == by_stage[stage["name"]]["lakehouse_name"], f"rule and library disagree in {stage['name']}"
+        assert rule["with"] == by_stage[stage["name"]]["lakehouse_name"], (
+            f"rule and library disagree in {stage['name']}"
+        )
     return "ok"
 
 
@@ -166,13 +223,17 @@ def a_portal_only(_ctx: Ctx) -> str:
 
 def a_rest(_ctx: Ctx) -> str:
     """Every operation in cloud_smoke.py is a GET under /v1/ and none is an admin API."""
-    spec = importlib.util.spec_from_file_location("devops_cloud_smoke", HERE / "cloud_smoke.py")
+    spec = importlib.util.spec_from_file_location(
+        "devops_cloud_smoke", HERE / "cloud_smoke.py"
+    )
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     for op in mod.OPERATIONS:
         assert op["method"] == "GET" and op["path"].startswith("/v1/"), op
-        assert "/admin/" not in op["path"], "Fabric Admin APIs are UNCONFIRMED and must not be runnable"
+        assert "/admin/" not in op["path"], (
+            "Fabric Admin APIs are UNCONFIRMED and must not be runnable"
+        )
     return PORTAL
 
 
@@ -215,9 +276,14 @@ def load_ctx(inputs: Path) -> Ctx:
     }
     missing = [n for n in names.values() if not (inputs / n).is_file()]
     if missing:
-        sys.stderr.write(f"ERROR: missing inputs in {inputs}: {', '.join(missing)}. Run generate_sample_inputs.py --out <dir> first.\n")
+        sys.stderr.write(
+            f"ERROR: missing inputs in {inputs}: {', '.join(missing)}. Run generate_sample_inputs.py --out <dir> first.\n"
+        )
         raise SystemExit(2)
-    return {k: json.loads((inputs / n).read_text(encoding="utf-8")) for k, n in names.items()}
+    return {
+        k: json.loads((inputs / n).read_text(encoding="utf-8"))
+        for k, n in names.items()
+    }
 
 
 def check_readme(path: Path) -> list[str]:

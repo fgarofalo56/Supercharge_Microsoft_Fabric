@@ -48,7 +48,16 @@ def dar_sync(role: str, target_dar_enabled: bool, target_opted_in: bool) -> str:
 
 def agent_scope_ok(scope: dict[str, object]) -> list[str]:
     """Approval gate for the data engineering agent (preview): never run unscoped."""
-    missing = [k for k in ("workspace_id", "approved_lakehouses", "approved_budget_usd", "sandbox") if not scope.get(k)]
+    missing = [
+        k
+        for k in (
+            "workspace_id",
+            "approved_lakehouses",
+            "approved_budget_usd",
+            "sandbox",
+        )
+        if not scope.get(k)
+    ]
     return [f"scope missing {k}" for k in missing]
 
 
@@ -62,31 +71,78 @@ def run(inputs: Path) -> list[str]:
 
     repo = inputs / "git_repo"
     rules = json.loads((inputs / "deployment_rules.json").read_text(encoding="utf-8"))
-    targets = json.loads((inputs / "target_workspaces.json").read_text(encoding="utf-8"))["Test"]
+    targets = json.loads(
+        (inputs / "target_workspaces.json").read_text(encoding="utf-8")
+    )["Test"]
     bronze = resolve_binding("Bronze_Load", "lh_bronze", targets, rules)
     gold = resolve_binding("Gold_Kpi", "lh_gold", targets, rules)
     prod_gold = resolve_binding("Gold_Kpi", "lh_missing", targets, rules)
     check("auto-binding-by-name", gold == ("lh_gold", "auto-binding"), str(gold))
-    check("deployment-rule-overrides", bronze == ("lh_bronze_test", "deployment-rule"), str(bronze))
+    check(
+        "deployment-rule-overrides",
+        bronze == ("lh_bronze_test", "deployment-rule"),
+        str(bronze),
+    )
     check("unbound-when-absent", prod_gold == (None, "unbound"), str(prod_gold))
 
     sizes = [p.stat().st_size for p in repo.rglob("lookup.csv")]
-    check("resources-under-limit", resources_ok(sum(sizes)), f"files={len(sizes)} bytes={sum(sizes)} limit={RESOURCES_COMMIT_LIMIT_BYTES}")
-    check("resources-over-limit-detected", not resources_ok(60 * 1024 * 1024), "60 MB resource set would exceed the 50 MB commit limit")
+    check(
+        "resources-under-limit",
+        resources_ok(sum(sizes)),
+        f"files={len(sizes)} bytes={sum(sizes)} limit={RESOURCES_COMMIT_LIMIT_BYTES}",
+    )
+    check(
+        "resources-over-limit-detected",
+        not resources_ok(60 * 1024 * 1024),
+        "60 MB resource set would exceed the 50 MB commit limit",
+    )
     patterns = (repo / ".gitignore").read_text(encoding="utf-8").split()
-    check("gitignore-patterns", ignored("a.tmp", patterns) and not ignored("lookup.csv", patterns), f"patterns={patterns}")
+    check(
+        "gitignore-patterns",
+        ignored("a.tmp", patterns) and not ignored("lookup.csv", patterns),
+        f"patterns={patterns}",
+    )
 
-    shortcuts = json.loads((repo / "lh_bronze.Lakehouse" / "shortcuts.metadata.json").read_text(encoding="utf-8"))
-    check("lakehouse-shortcut-definitions", len(shortcuts) == 3 and all("target" in s for s in shortcuts), f"shortcuts={len(shortcuts)}")
-    roles = json.loads((repo / "lh_bronze.Lakehouse" / "data-access-roles.json").read_text(encoding="utf-8"))
+    shortcuts = json.loads(
+        (repo / "lh_bronze.Lakehouse" / "shortcuts.metadata.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    check(
+        "lakehouse-shortcut-definitions",
+        len(shortcuts) == 3 and all("target" in s for s in shortcuts),
+        f"shortcuts={len(shortcuts)}",
+    )
+    roles = json.loads(
+        (repo / "lh_bronze.Lakehouse" / "data-access-roles.json").read_text(
+            encoding="utf-8"
+        )
+    )
     check("dar-definition", len(roles) == 1, f"roles={len(roles)} (preview feature)")
-    check("dar-sync-permissions", dar_sync("Contributor", False, False).startswith("skipped"), dar_sync("Contributor", False, False))
-    check("dar-opt-in-error", dar_sync("Admin", True, False) == "LakehouseImportUserActionNeededForObjectOverwrite", "target DAR enabled but not opted in")
+    check(
+        "dar-sync-permissions",
+        dar_sync("Contributor", False, False).startswith("skipped"),
+        dar_sync("Contributor", False, False),
+    )
+    check(
+        "dar-opt-in-error",
+        dar_sync("Admin", True, False)
+        == "LakehouseImportUserActionNeededForObjectOverwrite",
+        "target DAR enabled but not opted in",
+    )
     check("dar-sync-ok", dar_sync("Member", True, True) == "synced", "opted in")
 
     scope = json.loads((inputs / "agent_scope.json").read_text(encoding="utf-8"))
-    check("agent-scope-complete", agent_scope_ok(scope) == [], "scope has workspace, lakehouses, budget, sandbox")
-    check("agent-scope-missing-detected", len(agent_scope_ok({})) == 4, "empty scope -> 4 problems")
+    check(
+        "agent-scope-complete",
+        agent_scope_ok(scope) == [],
+        "scope has workspace, lakehouses, budget, sandbox",
+    )
+    check(
+        "agent-scope-missing-detected",
+        len(agent_scope_ok({})) == 4,
+        "empty scope -> 4 problems",
+    )
     return log
 
 
@@ -95,7 +151,10 @@ def main() -> int:
     parser.add_argument("--inputs", type=Path, default=DEFAULT_INPUTS)
     args = parser.parse_args()
     if not (args.inputs / "git_repo").exists():
-        print(f"missing inputs in {args.inputs}; run generate_sample_inputs.py first", file=sys.stderr)
+        print(
+            f"missing inputs in {args.inputs}; run generate_sample_inputs.py first",
+            file=sys.stderr,
+        )
         return 2
     print("LOCAL SIMULATION (not executed in Fabric)")
     try:

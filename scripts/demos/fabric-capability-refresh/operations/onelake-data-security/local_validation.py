@@ -29,16 +29,26 @@ if TYPE_CHECKING:
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUTS = HERE / "sample_inputs" / "generated"
-README = HERE.parents[4] / "docs" / "tutorials" / "capability-refresh" / "operations" / "03-onelake-data-security" / "README.md"
+README = (
+    HERE.parents[4]
+    / "docs"
+    / "tutorials"
+    / "capability-refresh"
+    / "operations"
+    / "03-onelake-data-security"
+    / "README.md"
+)
 Ctx = dict[str, Any]
-NEEDED = ['cases.csv', 'roles.json', 'principals.json', 'config.json']
-ROW_IDS = ['ops-onelake-security-data-access-roles',
- 'ops-onelake-security-rls-cls',
- 'ops-onelake-security-sql-endpoint-modes',
- 'ops-onelake-security-authorized-third-party-engines',
- 'ops-workspace-roles',
- 'ops-item-permissions-and-sharing',
- 'ops-onelake-catalog-secure-tab']
+NEEDED = ["cases.csv", "roles.json", "principals.json", "config.json"]
+ROW_IDS = [
+    "ops-onelake-security-data-access-roles",
+    "ops-onelake-security-rls-cls",
+    "ops-onelake-security-sql-endpoint-modes",
+    "ops-onelake-security-authorized-third-party-engines",
+    "ops-workspace-roles",
+    "ops-item-permissions-and-sharing",
+    "ops-onelake-catalog-secure-tab",
+]
 PORTAL_ONLY = []
 
 
@@ -80,10 +90,16 @@ def predicate(expr: str | None) -> Callable[[dict[str, str]], bool]:
 
 def validate_roles(roles: list[dict[str, Any]]) -> list[str]:
     """ReadWrite roles cannot carry RLS or CLS constraints."""
-    return [r["name"] for r in roles if r["permission"] == "ReadWrite" and (r["rows"] or r["columns"])]
+    return [
+        r["name"]
+        for r in roles
+        if r["permission"] == "ReadWrite" and (r["rows"] or r["columns"])
+    ]
 
 
-def visible(ctx: Ctx, principal_id: str, *, identity: str | None = None) -> tuple[int, list[str]]:
+def visible(
+    ctx: Ctx, principal_id: str, *, identity: str | None = None
+) -> tuple[int, list[str]]:
     """Rows and columns visible to a principal; union across the roles it belongs to."""
     who = ctx["principals"][identity or principal_id]
     all_cols = ctx["cfg"]["columns"]
@@ -103,24 +119,39 @@ def a_roles(ctx: Ctx) -> None:
     n, cols = visible(ctx, "analyst_d01")
     assert n > 0 and cols, "a role member sees data"
     n, cols = visible(ctx, "outsider")
-    assert (n, cols) == (0, []), "role-negative: a Viewer in no role sees zero rows and zero columns"
+    assert (n, cols) == (0, []), (
+        "role-negative: a Viewer in no role sees zero rows and zero columns"
+    )
     n_admin, _ = visible(ctx, "contributor")
-    assert n_admin == len(ctx["cases"]), "Admin, Member and Contributor already have data access"
+    assert n_admin == len(ctx["cases"]), (
+        "Admin, Member and Contributor already have data access"
+    )
 
 
 def a_rls_cls(ctx: Ctx) -> None:
     d01 = sum(1 for r in ctx["cases"] if r["district"] == "D01")
     n, cols = visible(ctx, "analyst_d01")
     assert n == d01, "RLS limits rows to the district"
-    assert "informant_code" not in cols and "case_id" in cols, "CLS hides the column (absent, not masked)"
+    assert "informant_code" not in cols and "case_id" in cols, (
+        "CLS hides the column (absent, not masked)"
+    )
     assert all(c in ctx["cfg"]["columns"] for c in cols)
     n2, _ = visible(ctx, "analyst_d02")
     assert n2 == sum(1 for r in ctx["cases"] if r["district"] in ("D02", "D03"))
     na, cols_a = visible(ctx, "auditor")
-    assert na == len(ctx["cases"]) and "informant_code" in cols_a, "the auditor sees every row and column"
+    assert na == len(ctx["cases"]) and "informant_code" in cols_a, (
+        "the auditor sees every row and column"
+    )
     assert visible(ctx, "outsider") == (0, [])
     assert validate_roles(ctx["roles"]) == [], "ReadWrite roles carry no constraints"
-    bad = [{"name": "x", "permission": "ReadWrite", "rows": "district = 'D01'", "columns": None}]
+    bad = [
+        {
+            "name": "x",
+            "permission": "ReadWrite",
+            "rows": "district = 'D01'",
+            "columns": None,
+        }
+    ]
     assert validate_roles(bad) == ["x"], "a ReadWrite role with RLS is rejected"
 
 
@@ -129,8 +160,12 @@ def a_sql_modes(ctx: Ctx) -> None:
     n_user, _ = visible(ctx, "sql_only")
     assert n_user == 0, "user identity mode: the caller's own roles apply (none)"
     n_delegated, _ = visible(ctx, "sql_only", identity=owner)
-    assert n_delegated == len(ctx["cases"]), "delegated mode evaluates under the item owner's identity"
-    assert ctx["principals"]["sql_only"]["item_permission"] == "ReadData", "ReadData is what opens SQL in delegated mode"
+    assert n_delegated == len(ctx["cases"]), (
+        "delegated mode evaluates under the item owner's identity"
+    )
+    assert ctx["principals"]["sql_only"]["item_permission"] == "ReadData", (
+        "ReadData is what opens SQL in delegated mode"
+    )
 
 
 def a_engines(ctx: Ctx) -> None:
@@ -139,16 +174,30 @@ def a_engines(ctx: Ctx) -> None:
     def engine_rows(engine: str, principal: str) -> int:
         return visible(ctx, principal)[0] if engine in authorized else 0
 
-    assert engine_rows("engine-registered", "analyst_d01") == visible(ctx, "analyst_d01")[0]
-    assert engine_rows("engine-unregistered", "analyst_d01") == 0, "an unregistered engine is denied protected data"
+    assert (
+        engine_rows("engine-registered", "analyst_d01")
+        == visible(ctx, "analyst_d01")[0]
+    )
+    assert engine_rows("engine-unregistered", "analyst_d01") == 0, (
+        "an unregistered engine is denied protected data"
+    )
 
 
 def a_workspace_roles(ctx: Ctx) -> None:
     m = ctx["cfg"]["workspace_role_matrix"]
     assert m["Admin"]["edit_security"] and m["Member"]["edit_security"]
     assert m["Contributor"]["write"] and not m["Contributor"]["edit_security"]
-    assert not m["Viewer"]["read_onelake"], "Viewer cannot read OneLake data without a security role"
-    assert sum(1 for p in ctx["principals"].values() if p["workspace_role"] == "Viewer" and p["id"] != "outsider") >= 1
+    assert not m["Viewer"]["read_onelake"], (
+        "Viewer cannot read OneLake data without a security role"
+    )
+    assert (
+        sum(
+            1
+            for p in ctx["principals"].values()
+            if p["workspace_role"] == "Viewer" and p["id"] != "outsider"
+        )
+        >= 1
+    )
 
 
 def a_item_permissions(ctx: Ctx) -> None:
@@ -160,7 +209,11 @@ def a_item_permissions(ctx: Ctx) -> None:
     }
     seen = {p["item_permission"] for p in ctx["principals"].values()}
     assert seen <= set(grants), "every generated permission is a known level"
-    assert grants["Read"]["metadata"] and not grants["Read"]["sql"] and not grants["Read"]["onelake"]
+    assert (
+        grants["Read"]["metadata"]
+        and not grants["Read"]["sql"]
+        and not grants["Read"]["onelake"]
+    )
 
 
 def a_secure_tab(ctx: Ctx) -> None:
@@ -170,8 +223,12 @@ def a_secure_tab(ctx: Ctx) -> None:
             return [r["name"] for r in ctx["roles"]]
         return [r["name"] for r in ctx["roles"] if pid in r["members"]]
 
-    assert len(visible_roles("admin")) == len(ctx["roles"]), "Admin and Member see all roles"
-    assert visible_roles("analyst_d01") == ["d01-analyst"], "Viewers see only their own access"
+    assert len(visible_roles("admin")) == len(ctx["roles"]), (
+        "Admin and Member see all roles"
+    )
+    assert visible_roles("analyst_d01") == ["d01-analyst"], (
+        "Viewers see only their own access"
+    )
     assert visible_roles("outsider") == [], "role-negative: no roles, nothing to see"
 
 
@@ -193,7 +250,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     missing = [n for n in NEEDED if not (args.inputs / n).is_file()]
     if missing:
-        sys.stderr.write(f"ERROR: missing inputs in {args.inputs}: {', '.join(missing)}. Run generate_sample_inputs.py first.\n")
+        sys.stderr.write(
+            f"ERROR: missing inputs in {args.inputs}: {', '.join(missing)}. Run generate_sample_inputs.py first.\n"
+        )
         return 2
     print("LOCAL SIMULATION - not executed in Fabric (as of 2026-12-04)")
     ctx = load(args.inputs)
@@ -223,7 +282,9 @@ def main(argv: list[str] | None = None) -> int:
         failures += 1
         print(f"FAIL  README not found: {README}")
     simulated = len(ROW_IDS) - len(PORTAL_ONLY)
-    print(f"{simulated}/{simulated} simulated rows checked, {len(PORTAL_ONLY)} portal-only rows, {failures} failure(s)")
+    print(
+        f"{simulated}/{simulated} simulated rows checked, {len(PORTAL_ONLY)} portal-only rows, {failures} failure(s)"
+    )
     return 1 if failures else 0
 
 

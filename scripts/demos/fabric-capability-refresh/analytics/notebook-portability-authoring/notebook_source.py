@@ -29,7 +29,9 @@ import notebookutils  # provided by the Fabric runtime
 context = notebookutils.runtime.context
 print("workspace:", context.get("currentWorkspaceName"))
 print("default lakehouse:", context.get("defaultLakehouseName"))
-assert context.get("defaultLakehouseName"), "no default lakehouse bound: check auto-binding / deployment rules"
+assert context.get("defaultLakehouseName"), (
+    "no default lakehouse bound: check auto-binding / deployment rules"
+)
 
 # COMMAND ----------
 

@@ -63,12 +63,27 @@ SCHEMA_SET: dict[str, Any] = {
 }
 
 CONSUMERS = [
-    {"name": "eventstream-consumer", "kind": "eventstream", "region": "eastus2",
-     "schemaSet": "ess-maintenance-demo", "eventTypes": ["MaintenanceThresholdBreached", "WorkOrderClosed"]},
-    {"name": "activator-consumer", "kind": "activator", "region": "eastus2",
-     "schemaSet": "ess-maintenance-demo", "eventTypes": ["MaintenanceThresholdBreached"]},
-    {"name": "wrong-region-consumer", "kind": "eventstream", "region": "westus3",
-     "schemaSet": "ess-maintenance-demo", "eventTypes": ["WorkOrderClosed"]},
+    {
+        "name": "eventstream-consumer",
+        "kind": "eventstream",
+        "region": "eastus2",
+        "schemaSet": "ess-maintenance-demo",
+        "eventTypes": ["MaintenanceThresholdBreached", "WorkOrderClosed"],
+    },
+    {
+        "name": "activator-consumer",
+        "kind": "activator",
+        "region": "eastus2",
+        "schemaSet": "ess-maintenance-demo",
+        "eventTypes": ["MaintenanceThresholdBreached"],
+    },
+    {
+        "name": "wrong-region-consumer",
+        "kind": "eventstream",
+        "region": "westus3",
+        "schemaSet": "ess-maintenance-demo",
+        "eventTypes": ["WorkOrderClosed"],
+    },
 ]
 
 
@@ -77,12 +92,27 @@ def make_event(rng: random.Random, n: int, publisher: str) -> dict[str, Any]:
     eq = f"EQ-{rng.randint(1, 12):03d}"
     if rng.random() < 0.6:
         kind = "MaintenanceThresholdBreached"
-        data: dict[str, Any] = {"equipmentId": eq, "metric": rng.choice(["temp_c", "vibration_mm_s"]),
-                                "value": round(rng.uniform(70, 95), 2), "threshold": 70.0}
+        data: dict[str, Any] = {
+            "equipmentId": eq,
+            "metric": rng.choice(["temp_c", "vibration_mm_s"]),
+            "value": round(rng.uniform(70, 95), 2),
+            "threshold": 70.0,
+        }
     else:
         kind = "WorkOrderClosed"
-        data = {"workOrderId": f"WO-{n:04d}", "equipmentId": eq, "durationMin": rng.randint(5, 240)}
-    return {"seq": n, "publisher": publisher, "eventTypeName": kind, "dataVersion": "v1", "time": ts, "eventData": data}
+        data = {
+            "workOrderId": f"WO-{n:04d}",
+            "equipmentId": eq,
+            "durationMin": rng.randint(5, 240),
+        }
+    return {
+        "seq": n,
+        "publisher": publisher,
+        "eventTypeName": kind,
+        "dataVersion": "v1",
+        "time": ts,
+        "eventData": data,
+    }
 
 
 def generate(out: Path, seed: int = DEFAULT_SEED) -> None:
@@ -93,13 +123,22 @@ def generate(out: Path, seed: int = DEFAULT_SEED) -> None:
         batch[n]["eventData"].pop("equipmentId")
     batch[55]["eventTypeName"] = "UnknownEventType"
     fixture = [make_event(rng, 1000 + n, "fixture") for n in range(40)]
-    (out / "event_schema_set.json").write_text(json.dumps(SCHEMA_SET, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    (out / "consumers.json").write_text(json.dumps(CONSUMERS, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (out / "event_schema_set.json").write_text(
+        json.dumps(SCHEMA_SET, indent=1, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    (out / "consumers.json").write_text(
+        json.dumps(CONSUMERS, indent=1, sort_keys=True) + "\n", encoding="utf-8"
+    )
     for name, rows in (("publish_batch.jsonl", batch), ("bus_fixture.jsonl", fixture)):
         with (out / name).open("w", encoding="utf-8", newline="\n") as fh:
             for rec in rows:
                 fh.write(json.dumps(rec, sort_keys=True) + "\n")
-    for name in ("event_schema_set.json", "publish_batch.jsonl", "bus_fixture.jsonl", "consumers.json"):
+    for name in (
+        "event_schema_set.json",
+        "publish_batch.jsonl",
+        "bus_fixture.jsonl",
+        "consumers.json",
+    ):
         print(f"wrote {out / name}")
 
 

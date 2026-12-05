@@ -28,7 +28,15 @@ if TYPE_CHECKING:
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUTS = HERE / "sample_inputs" / "generated"
-README = HERE.parents[4] / "docs" / "tutorials" / "capability-refresh" / "operations" / "05-monitoring-and-audit" / "README.md"
+README = (
+    HERE.parents[4]
+    / "docs"
+    / "tutorials"
+    / "capability-refresh"
+    / "operations"
+    / "05-monitoring-and-audit"
+    / "README.md"
+)
 Row = dict[str, str]
 Ctx = dict[str, object]
 PORTAL = "PORTAL"
@@ -47,7 +55,11 @@ ROW_IDS = [
     "ops-monitor-hub-failure-notifications",
 ]
 DML = {"INSERT", "UPDATE", "DELETE"}
-DOCUMENTED_AUDIT_OPERATIONS = {"ApplyWorkspaceEncryption", "CreatedWorkspaceRelation", "GitSwitchedBranch"}
+DOCUMENTED_AUDIT_OPERATIONS = {
+    "ApplyWorkspaceEncryption",
+    "CreatedWorkspaceRelation",
+    "GitSwitchedBranch",
+}
 
 
 def parse(ts: str) -> datetime:
@@ -63,9 +75,13 @@ def jobs(ctx: Ctx) -> list[Row]:
 def a_usage_by_workspace(ctx: Ctx) -> str:
     """Usage aggregate: summarize by WorkspaceId, equal to a day-by-day roll-up."""
     per_ws = Counter(r["WorkspaceId"] for r in jobs(ctx))
-    per_day: Counter[tuple[str, str]] = Counter((r["WorkspaceId"], r["Timestamp"][:10]) for r in jobs(ctx))
+    per_day: Counter[tuple[str, str]] = Counter(
+        (r["WorkspaceId"], r["Timestamp"][:10]) for r in jobs(ctx)
+    )
     assert sum(per_ws.values()) == len(jobs(ctx)), "workspace roll-up lost rows"
-    assert sum(per_day.values()) == sum(per_ws.values()), "daily roll-up does not equal total"
+    assert sum(per_day.values()) == sum(per_ws.values()), (
+        "daily roll-up does not equal total"
+    )
     return PORTAL
 
 
@@ -83,8 +99,12 @@ def a_onelake_diagnostics(ctx: Ctx) -> str:
     assert paths, "no partitions"
     assert all("/y=" in p and p.endswith("/m=00/PT1H.json") for p in paths)
     redacted = [dict(e, user=None) for e in events]
-    assert all(e["user"] is None for e in redacted), "identifier exclusion must null every user"
-    assert any(e["user"] is not None for e in events), "fixture should contain identifiers before exclusion"
+    assert all(e["user"] is None for e in redacted), (
+        "identifier exclusion must null every user"
+    )
+    assert any(e["user"] is not None for e in events), (
+        "fixture should contain identifiers before exclusion"
+    )
     return "ok"
 
 
@@ -94,12 +114,18 @@ def a_workspace_monitoring(ctx: Ctx) -> str:
     days = int(ctx["manifest"]["retention_days"])  # type: ignore[index]
     keep = [r for r in jobs(ctx) if parse(r["Timestamp"]) >= now - timedelta(days=days)]
     dropped = len(jobs(ctx)) - len(keep)
-    assert 0 < len(keep) < len(jobs(ctx)), "fixture must straddle the retention boundary"
+    assert 0 < len(keep) < len(jobs(ctx)), (
+        "fixture must straddle the retention boundary"
+    )
     assert dropped == len(jobs(ctx)) - len(keep)
     roles = ctx["roles"]
     assert isinstance(roles, dict)
-    assert "Viewer" not in roles["enable_workspace_monitoring"], "role-negative: Viewer must be denied"
-    assert "Contributor" not in roles["enable_workspace_monitoring"], "role-negative: Contributor must be denied"
+    assert "Viewer" not in roles["enable_workspace_monitoring"], (
+        "role-negative: Viewer must be denied"
+    )
+    assert "Contributor" not in roles["enable_workspace_monitoring"], (
+        "role-negative: Contributor must be denied"
+    )
     return "ok"
 
 
@@ -118,8 +144,12 @@ def a_item_job_event_logs(ctx: Ctx) -> str:
         assert durations[0] <= p95 <= durations[-1], f"p95 out of range for {kind}"
         assert 0 <= failed <= len(rows)
         total_failed += failed
-    assert total_failed == int(ctx["manifest"]["failed_jobs"]), "failed count differs from manifest"  # type: ignore[index]
-    assert all(r["JobEndTime"] >= r["JobStartTime"] for r in jobs(ctx)), "end before start"
+    assert total_failed == int(ctx["manifest"]["failed_jobs"]), (
+        "failed count differs from manifest"
+    )  # type: ignore[index]
+    assert all(r["JobEndTime"] >= r["JobStartTime"] for r in jobs(ctx)), (
+        "end before start"
+    )
     return "ok"
 
 
@@ -139,7 +169,9 @@ def a_sql_audit_warehouse(ctx: Ctx) -> str:
     assert [r for r in wh if r["action"] in DML], "warehouse fixture should include DML"
     roles = ctx["roles"]
     assert isinstance(roles, dict)
-    assert "Viewer" not in roles["query_sql_audit_logs"], "role-negative: Viewer cannot query audit logs"
+    assert "Viewer" not in roles["query_sql_audit_logs"], (
+        "role-negative: Viewer cannot query audit logs"
+    )
     return "ok"
 
 
@@ -159,17 +191,27 @@ def a_fabric_audit_log(ctx: Ctx) -> str:
     audit = ctx["audit"]
     assert isinstance(audit, list)
     ops = Counter(r["Operation"] for r in audit)
-    assert set(ops) <= DOCUMENTED_AUDIT_OPERATIONS, f"undocumented operation: {set(ops) - DOCUMENTED_AUDIT_OPERATIONS}"
+    assert set(ops) <= DOCUMENTED_AUDIT_OPERATIONS, (
+        f"undocumented operation: {set(ops) - DOCUMENTED_AUDIT_OPERATIONS}"
+    )
     assert sum(ops.values()) == len(audit)
     return "ok"
 
 
 def a_failure_notifications(ctx: Ctx) -> str:
     """A failure rule fires once per failed scheduled job and never for on-demand or completed jobs."""
-    fired = [r for r in jobs(ctx) if r["JobStatus"] == "Failed" and r["JobInvokeType"] == "scheduled"]
+    fired = [
+        r
+        for r in jobs(ctx)
+        if r["JobStatus"] == "Failed" and r["JobInvokeType"] == "scheduled"
+    ]
     quiet = [r for r in jobs(ctx) if r not in fired]
     assert fired, "fixture must contain failed scheduled jobs"
-    assert not [r for r in quiet if r["JobStatus"] == "Failed" and r["JobInvokeType"] == "scheduled"]
+    assert not [
+        r
+        for r in quiet
+        if r["JobStatus"] == "Failed" and r["JobInvokeType"] == "scheduled"
+    ]
     assert len(fired) + len(quiet) == len(jobs(ctx))
     return "ok"
 
@@ -197,12 +239,23 @@ def read_csv(path: Path) -> list[Row]:
 
 def load_ctx(inputs: Path) -> Ctx:
     """Load every generated input; exit 2 with a clear message when missing."""
-    needed = ("item_job_event_logs.csv", "audit_events.csv", "sql_audit.csv", "onelake_diagnostics.jsonl", "role_matrix.json", "manifest.json")
+    needed = (
+        "item_job_event_logs.csv",
+        "audit_events.csv",
+        "sql_audit.csv",
+        "onelake_diagnostics.jsonl",
+        "role_matrix.json",
+        "manifest.json",
+    )
     missing = [n for n in needed if not (inputs / n).is_file()]
     if missing:
-        sys.stderr.write(f"ERROR: missing inputs in {inputs}: {', '.join(missing)}. Run generate_sample_inputs.py --out <dir> first.\n")
+        sys.stderr.write(
+            f"ERROR: missing inputs in {inputs}: {', '.join(missing)}. Run generate_sample_inputs.py --out <dir> first.\n"
+        )
         raise SystemExit(2)
-    lines = (inputs / "onelake_diagnostics.jsonl").read_text(encoding="utf-8").splitlines()
+    lines = (
+        (inputs / "onelake_diagnostics.jsonl").read_text(encoding="utf-8").splitlines()
+    )
     return {
         "jobs": read_csv(inputs / "item_job_event_logs.csv"),
         "audit": read_csv(inputs / "audit_events.csv"),

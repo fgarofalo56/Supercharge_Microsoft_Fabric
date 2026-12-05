@@ -26,7 +26,15 @@ if TYPE_CHECKING:
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUTS = HERE / "sample_inputs" / "generated"
-README = HERE.parents[4] / "docs" / "tutorials" / "capability-refresh" / "operations" / "08-resilience-and-government-clouds" / "README.md"
+README = (
+    HERE.parents[4]
+    / "docs"
+    / "tutorials"
+    / "capability-refresh"
+    / "operations"
+    / "08-resilience-and-government-clouds"
+    / "README.md"
+)
 Ctx = dict[str, Any]
 PORTAL = "PORTAL"
 
@@ -44,7 +52,12 @@ GCC_HIGH_UNAVAILABLE = {
     "user-data-functions",
     "fabric-iq-items",
 }
-FORBIDDEN_CLAIMS = ("fedramp high authorized", "fedramp authorized", "cjis compliant", "cmmc compliant")
+FORBIDDEN_CLAIMS = (
+    "fedramp high authorized",
+    "fedramp authorized",
+    "cjis compliant",
+    "cmmc compliant",
+)
 
 
 def parse(ts: str) -> datetime:
@@ -55,7 +68,9 @@ def parse(ts: str) -> datetime:
 def compute_rpo_rto(timeline: dict[str, Any]) -> tuple[float, float]:
     """RPO = incident start minus the last replicated checkpoint; RTO = restored minus incident start (minutes)."""
     start = parse(timeline["incident_start"])
-    last = max(parse(c) for c in timeline["replicated_checkpoints"] if parse(c) <= start)
+    last = max(
+        parse(c) for c in timeline["replicated_checkpoints"] if parse(c) <= start
+    )
     restored = parse(timeline["service_restored"])
     return (start - last).total_seconds() / 60, (restored - start).total_seconds() / 60
 
@@ -64,10 +79,14 @@ def a_dr(ctx: Ctx) -> str:
     """RPO/RTO against synthetic targets, 30-day wait, meter units, items outside OneLake, role-negative."""
     t = ctx["timeline"]
     rpo, rto = compute_rpo_rto(t)
-    assert 0 < rpo <= 30, f"RPO should be under two 15-minute checkpoint intervals, was {rpo}"
+    assert 0 < rpo <= 30, (
+        f"RPO should be under two 15-minute checkpoint intervals, was {rpo}"
+    )
     assert rpo <= t["target_rpo_min"], f"RPO {rpo} over target"
     assert rto <= t["target_rto_min"], f"RTO {rto} over target"
-    assert parse(t["failover_declared"]) > parse(t["incident_start"]) and parse(t["service_restored"]) > parse(t["failover_declared"])
+    assert parse(t["failover_declared"]) > parse(t["incident_start"]) and parse(
+        t["service_restored"]
+    ) > parse(t["failover_declared"])
     dr = ctx["dr"]
     enabled = parse(dr["toggle_enabled_at"])
     effective = enabled + timedelta(days=dr["wait_days"])
@@ -75,20 +94,30 @@ def a_dr(ctx: Ctx) -> str:
     assert parse(t["incident_start"]) < effective + timedelta(days=60)
     storage = sum(g * dr["units_per_gb_day"] for g in dr["storage_gb_by_day"])
     ops = sum(o / 1000 * dr["units_per_1k_operations"] for o in dr["operations_by_day"])
-    assert storage > 0 and ops > 0 and dr["meters"] == ["BCDR Storage", "BCDR Operations"]
+    assert (
+        storage > 0 and ops > 0 and dr["meters"] == ["BCDR Storage", "BCDR Operations"]
+    )
     outside = [i for i in ctx["items"] if not i["in_onelake"]]
-    assert outside and all(i["type"] in {"KQLDatabase", "KQLQueryset"} for i in outside), "KQL items need a separate approach"
-    assert "Viewer" not in ctx["roles"]["change_dr_setting"], "role-negative: a Viewer cannot change the DR setting"
+    assert outside and all(
+        i["type"] in {"KQLDatabase", "KQLQueryset"} for i in outside
+    ), "KQL items need a separate approach"
+    assert "Viewer" not in ctx["roles"]["change_dr_setting"], (
+        "role-negative: a Viewer cannot change the DR setting"
+    )
     return PORTAL
 
 
 def a_gcc_high(ctx: Ctx) -> str:
     """GCC High unavailable list matches the matrix; no authorization claim is present."""
     gh = ctx["boundary"]["gcc-high"]
-    assert set(gh["unavailable"]) == GCC_HIGH_UNAVAILABLE, "unavailable list drifted from the matrix"
+    assert set(gh["unavailable"]) == GCC_HIGH_UNAVAILABLE, (
+        "unavailable list drifted from the matrix"
+    )
     assert gh["fedramp_high"] == "assessment-in-progress"
     text = json.dumps(ctx["boundary"]).lower()
-    assert not [c for c in FORBIDDEN_CLAIMS if c in text], "forbidden compliance claim present"
+    assert not [c for c in FORBIDDEN_CLAIMS if c in text], (
+        "forbidden compliance claim present"
+    )
     assert ctx["boundary"]["commercial"]["unavailable"] == []
     return PORTAL
 
@@ -96,7 +125,9 @@ def a_gcc_high(ctx: Ctx) -> str:
 def a_gcc_commercial(ctx: Ctx) -> str:
     """Commercial Fabric for GCC customers carries no GCC commitments and no REST API for Power BI GCC."""
     gcc = ctx["boundary"]["gcc"]
-    assert gcc["compliance_commitments"] == [], "commercial docs do not establish GCC commitments"
+    assert gcc["compliance_commitments"] == [], (
+        "commercial docs do not establish GCC commitments"
+    )
     assert gcc["fabric_rest_api_for_power_bi_gcc"] is False
     assert "CJIS" in gcc["note"] and "not covered" in gcc["note"]
     return PORTAL
@@ -121,9 +152,14 @@ def load_ctx(inputs: Path) -> Ctx:
     }
     missing = [n for n in names.values() if not (inputs / n).is_file()]
     if missing:
-        sys.stderr.write(f"ERROR: missing inputs in {inputs}: {', '.join(missing)}. Run generate_sample_inputs.py --out <dir> first.\n")
+        sys.stderr.write(
+            f"ERROR: missing inputs in {inputs}: {', '.join(missing)}. Run generate_sample_inputs.py --out <dir> first.\n"
+        )
         raise SystemExit(2)
-    return {k: json.loads((inputs / n).read_text(encoding="utf-8")) for k, n in names.items()}
+    return {
+        k: json.loads((inputs / n).read_text(encoding="utf-8"))
+        for k, n in names.items()
+    }
 
 
 def check_readme(path: Path) -> list[str]:

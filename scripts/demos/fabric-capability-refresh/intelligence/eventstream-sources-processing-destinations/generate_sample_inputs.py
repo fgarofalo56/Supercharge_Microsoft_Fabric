@@ -77,7 +77,9 @@ def telemetry(rng: random.Random) -> list[dict[str, Any]]:
             for half in range(2):
                 ts = START + timedelta(minutes=minute, seconds=30 * half)
                 base = 60 + (eq % 4) * 5
-                temp = round(base + rng.gauss(0, 3) + (12 if eq == 7 and minute >= 14 else 0), 2)
+                temp = round(
+                    base + rng.gauss(0, 3) + (12 if eq == 7 and minute >= 14 else 0), 2
+                )
                 rec: dict[str, Any] = {
                     "event_id": f"EV-{n:05d}",
                     "equipment_id": f"EQ-{eq:03d}" if eq != 12 else "EQ-099",
@@ -89,7 +91,9 @@ def telemetry(rng: random.Random) -> list[dict[str, Any]]:
                 if eq % 2 == 0:  # schema v2 adds vibration
                     rec["vibration_mm_s"] = round(abs(rng.gauss(2.5, 0.8)), 3)
                 if n % 997 == 5:
-                    rec["payload_bytes"] = 1_500_000  # declared size only; no real payload
+                    rec["payload_bytes"] = (
+                        1_500_000  # declared size only; no real payload
+                    )
                 rows.append(rec)
                 n += 1
     return rows
@@ -102,7 +106,9 @@ def reference(rng: random.Random) -> list[dict[str, Any]]:
             "line": f"LINE-{(i - 1) // 4 + 1}",
             "criticality": rng.choice(["low", "medium", "high"]),
         }
-        for i in range(1, N_EQUIPMENT)  # EQ-012 deliberately absent; telemetry uses EQ-099
+        for i in range(
+            1, N_EQUIPMENT
+        )  # EQ-012 deliberately absent; telemetry uses EQ-099
     ]
 
 
@@ -110,10 +116,24 @@ def cdc(rng: random.Random) -> list[dict[str, Any]]:
     """Work-order table CDC: inserts, updates, deletes (for DeltaFlow-style flattening)."""
     ops: list[dict[str, Any]] = []
     for i in range(1, 9):
-        ops.append({"seq": len(ops), "op": "c", "wo_id": f"WO-{i:03d}",
-                    "equipment_id": f"EQ-{rng.randint(1, 11):03d}", "status": "open"})
+        ops.append(
+            {
+                "seq": len(ops),
+                "op": "c",
+                "wo_id": f"WO-{i:03d}",
+                "equipment_id": f"EQ-{rng.randint(1, 11):03d}",
+                "status": "open",
+            }
+        )
     for i in (2, 4, 6):
-        ops.append({"seq": len(ops), "op": "u", "wo_id": f"WO-{i:03d}", "status": "in_progress"})
+        ops.append(
+            {
+                "seq": len(ops),
+                "op": "u",
+                "wo_id": f"WO-{i:03d}",
+                "status": "in_progress",
+            }
+        )
     ops.append({"seq": len(ops), "op": "u", "wo_id": "WO-002", "status": "closed"})
     ops.append({"seq": len(ops), "op": "d", "wo_id": "WO-008"})
     return ops
@@ -126,17 +146,34 @@ def generate(out: Path, seed: int = DEFAULT_SEED) -> None:
     with (out / "telemetry.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
         for rec in tele:
             fh.write(json.dumps(rec, sort_keys=True) + "\n")
-    with (out / "reference_equipment.csv").open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=["equipment_id", "line", "criticality"], lineterminator="\n")
+    with (out / "reference_equipment.csv").open(
+        "w", encoding="utf-8", newline=""
+    ) as fh:
+        writer = csv.DictWriter(
+            fh, fieldnames=["equipment_id", "line", "criticality"], lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(reference(rng))
     with (out / "cdc_changes.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
         for rec in cdc(rng):
             fh.write(json.dumps(rec, sort_keys=True) + "\n")
-    conn = [{"row_id": r, "availability": a, "needs_external_system": e} for r, a, e in CONNECTORS]
-    (out / "connectors.json").write_text(json.dumps(conn, indent=1) + "\n", encoding="utf-8")
-    (out / "telemetry_schema.json").write_text(json.dumps(TELEMETRY_SCHEMA, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    for name in ("telemetry.jsonl", "reference_equipment.csv", "cdc_changes.jsonl", "connectors.json", "telemetry_schema.json"):
+    conn = [
+        {"row_id": r, "availability": a, "needs_external_system": e}
+        for r, a, e in CONNECTORS
+    ]
+    (out / "connectors.json").write_text(
+        json.dumps(conn, indent=1) + "\n", encoding="utf-8"
+    )
+    (out / "telemetry_schema.json").write_text(
+        json.dumps(TELEMETRY_SCHEMA, indent=1, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    for name in (
+        "telemetry.jsonl",
+        "reference_equipment.csv",
+        "cdc_changes.jsonl",
+        "connectors.json",
+        "telemetry_schema.json",
+    ):
         print(f"wrote {out / name}")
 
 

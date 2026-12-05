@@ -45,27 +45,53 @@ def build_telemetry(rng: random.Random, salt: str) -> pd.DataFrame:
     machines = [hash_id(f"SLOT-{i:04d}", salt) for i in range(MACHINES)]
     rows = []
     for i in range(ROWS):
-        rows.append({
-            "event_id": i + 1,
-            "machine_hash": rng.choice(machines),
-            "zone": rng.choice(ZONES),
-            "event_date": (START + timedelta(days=rng.randrange(60))).isoformat(),
-            "coin_in": round(rng.uniform(1, 500), 2),
-        })
+        rows.append(
+            {
+                "event_id": i + 1,
+                "machine_hash": rng.choice(machines),
+                "zone": rng.choice(ZONES),
+                "event_date": (START + timedelta(days=rng.randrange(60))).isoformat(),
+                "coin_in": round(rng.uniform(1, 500), 2),
+            }
+        )
     return pd.DataFrame(rows)
 
 
 def delta_tables() -> list[dict[str, object]]:
     """Simulated table properties relevant to metadata sync V2 (documented blockers only)."""
     return [
-        {"table": "dbo.fact_slot_telemetry", "checkpoint_policy": "v2", "multi_part_checkpoint": False,
-         "column_mapping": "name", "commits_since_checkpoint": 12, "rows": 2000},
-        {"table": "dbo.fact_legacy_events", "checkpoint_policy": "classic", "multi_part_checkpoint": True,
-         "column_mapping": "none", "commits_since_checkpoint": 40, "rows": 500},
-        {"table": "dbo.dim_slot_id_mapped", "checkpoint_policy": "classic", "multi_part_checkpoint": False,
-         "column_mapping": "id", "commits_since_checkpoint": 5, "rows": 100},
-        {"table": "dbo.fact_noisy_commits", "checkpoint_policy": "classic", "multi_part_checkpoint": False,
-         "column_mapping": "name", "commits_since_checkpoint": 1400, "rows": 800},
+        {
+            "table": "dbo.fact_slot_telemetry",
+            "checkpoint_policy": "v2",
+            "multi_part_checkpoint": False,
+            "column_mapping": "name",
+            "commits_since_checkpoint": 12,
+            "rows": 2000,
+        },
+        {
+            "table": "dbo.fact_legacy_events",
+            "checkpoint_policy": "classic",
+            "multi_part_checkpoint": True,
+            "column_mapping": "none",
+            "commits_since_checkpoint": 40,
+            "rows": 500,
+        },
+        {
+            "table": "dbo.dim_slot_id_mapped",
+            "checkpoint_policy": "classic",
+            "multi_part_checkpoint": False,
+            "column_mapping": "id",
+            "commits_since_checkpoint": 5,
+            "rows": 100,
+        },
+        {
+            "table": "dbo.fact_noisy_commits",
+            "checkpoint_policy": "classic",
+            "multi_part_checkpoint": False,
+            "column_mapping": "name",
+            "commits_since_checkpoint": 1400,
+            "rows": 800,
+        },
     ]
 
 
@@ -90,15 +116,29 @@ def pool_config() -> dict[str, object]:
 def statements() -> list[dict[str, str]]:
     """Simulated statements tagged with application names."""
     return [
-        {"id": "s1", "application_name": "pipeline-loader", "text": "INSERT INTO dbo.fact_slot_telemetry SELECT 1"},
-        {"id": "s2", "application_name": "powerbi", "text": "SELECT TOP 10 * FROM dbo.fact_slot_telemetry"},
-        {"id": "s3", "application_name": "ssms", "text": "SELECT COUNT(*) FROM dbo.fact_slot_telemetry"},
+        {
+            "id": "s1",
+            "application_name": "pipeline-loader",
+            "text": "INSERT INTO dbo.fact_slot_telemetry SELECT 1",
+        },
+        {
+            "id": "s2",
+            "application_name": "powerbi",
+            "text": "SELECT TOP 10 * FROM dbo.fact_slot_telemetry",
+        },
+        {
+            "id": "s3",
+            "application_name": "ssms",
+            "text": "SELECT COUNT(*) FROM dbo.fact_slot_telemetry",
+        },
     ]
 
 
 def write_json(path: Path, payload: object) -> None:
     """Write stable, sorted JSON."""
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -114,7 +154,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     rng = random.Random(args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
-    build_telemetry(rng, salt).to_csv(args.out / "slot_telemetry.csv", index=False, lineterminator="\n")
+    build_telemetry(rng, salt).to_csv(
+        args.out / "slot_telemetry.csv", index=False, lineterminator="\n"
+    )
     write_json(args.out / "delta_tables.json", delta_tables())
     write_json(args.out / "pool_config.json", pool_config())
     write_json(args.out / "statements.json", statements())
@@ -125,7 +167,9 @@ def main(argv: list[str] | None = None) -> int:
     }
     write_json(args.out / "manifest.json", manifest)
     total = sum(p.stat().st_size for p in args.out.iterdir() if p.is_file())
-    print(f"wrote {len(manifest)} files to {args.out} ({total} bytes, seed={args.seed})")
+    print(
+        f"wrote {len(manifest)} files to {args.out} ({total} bytes, seed={args.seed})"
+    )
     return 0
 
 

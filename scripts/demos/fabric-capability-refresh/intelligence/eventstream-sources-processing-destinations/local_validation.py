@@ -34,9 +34,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate_sample_inputs as gen
 
 ROOT = Path(__file__).resolve().parents[5]
-README = ROOT / "docs/tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md"
+README = (
+    ROOT
+    / "docs/tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md"
+)
 MATRIX = ROOT / "docs/validation/fabric-capability-coverage.yaml"
-LARGE_BYTES = 1_000_000  # illustrative threshold for the demo, NOT the documented service limit
+LARGE_BYTES = (
+    1_000_000  # illustrative threshold for the demo, NOT the documented service limit
+)
 THRESHOLD_C = 70.0
 
 COVERAGE = {
@@ -80,7 +85,9 @@ def validate(instance: Any, schema: dict[str, Any]) -> list[str]:
     if want and (not isinstance(instance, kinds[want]) or isinstance(instance, bool)):
         return [f"expected {want}"]
     if isinstance(instance, dict):
-        errs += [f"missing {k}" for k in schema.get("required", []) if k not in instance]
+        errs += [
+            f"missing {k}" for k in schema.get("required", []) if k not in instance
+        ]
         for key, sub in schema.get("properties", {}).items():
             if key in instance:
                 errs += [f"{key}: {e}" for e in validate(instance[key], sub)]
@@ -112,7 +119,9 @@ def flatten_cdc(ops: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         if op["op"] == "c":
             state[op["wo_id"]] = {k: v for k, v in op.items() if k not in ("seq", "op")}
         elif op["op"] == "u":
-            state[op["wo_id"]].update({k: v for k, v in op.items() if k not in ("seq", "op", "wo_id")})
+            state[op["wo_id"]].update(
+                {k: v for k, v in op.items() if k not in ("seq", "op", "wo_id")}
+            )
         elif op["op"] == "d":
             state.pop(op["wo_id"], None)
     return state
@@ -122,31 +131,51 @@ def run(inputs: Path) -> list[str]:
     failures: list[str] = []
 
     def check(name: str, ok: bool, detail: str = "") -> None:
-        print(f"{'PASS' if ok else 'FAIL'}  {name}{(': ' + detail) if detail and not ok else ''}")
+        print(
+            f"{'PASS' if ok else 'FAIL'}  {name}{(': ' + detail) if detail and not ok else ''}"
+        )
         if not ok:
             failures.append(name)
 
-    events = [json.loads(x) for x in (inputs / "telemetry.jsonl").read_text(encoding="utf-8").splitlines()]
+    events = [
+        json.loads(x)
+        for x in (inputs / "telemetry.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
     schema = json.loads((inputs / "telemetry_schema.json").read_text(encoding="utf-8"))
-    cdc_ops = [json.loads(x) for x in (inputs / "cdc_changes.jsonl").read_text(encoding="utf-8").splitlines()]
+    cdc_ops = [
+        json.loads(x)
+        for x in (inputs / "cdc_changes.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
     with (inputs / "reference_equipment.csv").open(encoding="utf-8", newline="") as fh:
         ref = {r["equipment_id"]: r for r in csv.DictReader(fh)}
     conns = json.loads((inputs / "connectors.json").read_text(encoding="utf-8"))
 
     bad = [e["event_id"] for e in events if validate(e, schema)]
     check("every event validates against the JSON schema", not bad, str(bad[:3]))
-    check("a corrupted event is rejected by the validator", bool(validate({**events[0], "temp_c": 9999}, schema)))
+    check(
+        "a corrupted event is rejected by the validator",
+        bool(validate({**events[0], "temp_c": 9999}, schema)),
+    )
     check("event ids are unique", len({e["event_id"] for e in events}) == len(events))
 
     per_source: dict[str, int] = defaultdict(int)
     for e in events:
         per_source[e["source"]] += 1
-    check("all 4 source styles present and counts reconcile", len(per_source) == 4 and sum(per_source.values()) == len(events))
+    check(
+        "all 4 source styles present and counts reconcile",
+        len(per_source) == 4 and sum(per_source.values()) == len(events),
+    )
 
     hot = [e for e in events if e["temp_c"] > THRESHOLD_C]  # filter operator
     check("filter operator: hot events found", len(hot) > 0)
-    managed = [{"equipment": e["equipment_id"], "temp_f": round(e["temp_c"] * 9 / 5 + 32, 2)} for e in events]
-    check("manage fields: rename + derive keeps row count", len(managed) == len(events) and "temp_f" in managed[0])
+    managed = [
+        {"equipment": e["equipment_id"], "temp_f": round(e["temp_c"] * 9 / 5 + 32, 2)}
+        for e in events
+    ]
+    check(
+        "manage fields: rename + derive keeps row count",
+        len(managed) == len(events) and "temp_f" in managed[0],
+    )
 
     py_win = window_avg(events)
     try:
@@ -154,15 +183,28 @@ def run(inputs: Path) -> list[str]:
 
         frame = pd.DataFrame(events)
         frame["minute"] = frame["ts"].str.slice(0, 16)
-        pd_win = frame.groupby(["equipment_id", "minute"])["temp_c"].mean().round(4).to_dict()
+        pd_win = (
+            frame.groupby(["equipment_id", "minute"])["temp_c"]
+            .mean()
+            .round(4)
+            .to_dict()
+        )
         check("tumbling 1-minute window: pure Python equals pandas", py_win == pd_win)
     except ImportError:
         print("SKIP  pandas not installed; window reconciliation uses pure Python only")
 
     con = sqlite3.connect(":memory:")
     con.execute("create table ev (equipment_id text, ts text, temp_c real)")
-    con.executemany("insert into ev values (?,?,?)", [(e["equipment_id"], e["ts"], e["temp_c"]) for e in events])
-    sql_hot = dict(con.execute("select equipment_id, count(*) from ev where temp_c > ? group by equipment_id", (THRESHOLD_C,)).fetchall())
+    con.executemany(
+        "insert into ev values (?,?,?)",
+        [(e["equipment_id"], e["ts"], e["temp_c"]) for e in events],
+    )
+    sql_hot = dict(
+        con.execute(
+            "select equipment_id, count(*) from ev where temp_c > ? group by equipment_id",
+            (THRESHOLD_C,),
+        ).fetchall()
+    )
     py_hot: dict[str, int] = defaultdict(int)
     for e in hot:
         py_hot[e["equipment_id"]] += 1
@@ -170,22 +212,49 @@ def run(inputs: Path) -> list[str]:
     con.close()
 
     unmatched = {e["equipment_id"] for e in events if e["equipment_id"] not in ref}
-    enriched = [{**e, **ref[e["equipment_id"]]} for e in events if e["equipment_id"] in ref]
-    check("reference join: unknown equipment flagged exactly (EQ-099)", unmatched == {"EQ-099"}, str(unmatched))
-    check("reference join: enriched rows carry line and criticality", all("line" in r and "criticality" in r for r in enriched))
+    enriched = [
+        {**e, **ref[e["equipment_id"]]} for e in events if e["equipment_id"] in ref
+    ]
+    check(
+        "reference join: unknown equipment flagged exactly (EQ-099)",
+        unmatched == {"EQ-099"},
+        str(unmatched),
+    )
+    check(
+        "reference join: enriched rows carry line and criticality",
+        all("line" in r and "criticality" in r for r in enriched),
+    )
 
     v2 = [e for e in events if "vibration_mm_s" in e]
     v1 = [e for e in events if "vibration_mm_s" not in e]
-    check("multi-schema inference: two shapes (v1 without, v2 with vibration)", bool(v1) and bool(v2) and len(v1) + len(v2) == len(events))
+    check(
+        "multi-schema inference: two shapes (v1 without, v2 with vibration)",
+        bool(v1) and bool(v2) and len(v1) + len(v2) == len(events),
+    )
 
     state = flatten_cdc(cdc_ops)
-    check("DeltaFlow-style flatten: delete removes WO-008, WO-002 closed", "WO-008" not in state and state["WO-002"]["status"] == "closed" and len(state) == 7)
+    check(
+        "DeltaFlow-style flatten: delete removes WO-008, WO-002 closed",
+        "WO-008" not in state
+        and state["WO-002"]["status"] == "closed"
+        and len(state) == 7,
+    )
 
     large = [e["event_id"] for e in events if e["payload_bytes"] >= LARGE_BYTES]
-    check("large-message flag finds the oversize events", len(large) >= 1, str(len(large)))
+    check(
+        "large-message flag finds the oversize events", len(large) >= 1, str(len(large))
+    )
 
-    routes = {"eventhouse": len(events), "lakehouse": len(events) - len(large), "derived": len(hot)}
-    check("destination routing: eventhouse receives all, lakehouse excludes large", routes["eventhouse"] == len(events) and routes["lakehouse"] + len(large) == len(events))
+    routes = {
+        "eventhouse": len(events),
+        "lakehouse": len(events) - len(large),
+        "derived": len(hot),
+    }
+    check(
+        "destination routing: eventhouse receives all, lakehouse excludes large",
+        routes["eventhouse"] == len(events)
+        and routes["lakehouse"] + len(large) == len(events),
+    )
 
     alerts = []
     last_hot: dict[str, bool] = {}
@@ -194,17 +263,36 @@ def run(inputs: Path) -> list[str]:
         if now_hot and not last_hot.get(e["equipment_id"], False):
             alerts.append(e["event_id"])
         last_hot[e["equipment_id"]] = now_hot
-    check("Activator-style rule alerts on transitions, fewer than raw hot events", 0 < len(alerts) <= len(hot))
+    check(
+        "Activator-style rule alerts on transitions, fewer than raw hot events",
+        0 < len(alerts) <= len(hot),
+    )
 
     matrix_avail: dict[str, str] = {}
     if MATRIX.is_file():
         import yaml
 
         data = yaml.safe_load(MATRIX.read_text(encoding="utf-8"))
-        matrix_avail = {r["id"]: r["availability"] for r in data["capabilities"] if r.get("demo_group") == "eventstream-sources-processing-destinations"}
-        mism = [c["row_id"] for c in conns if matrix_avail.get(c["row_id"]) != c["availability"]]
-        check("connector availability labels match the coverage matrix", not mism, str(mism))
-        check("coverage map equals the matrix row ids for the group", set(COVERAGE) == set(matrix_avail), str(set(COVERAGE) ^ set(matrix_avail)))
+        matrix_avail = {
+            r["id"]: r["availability"]
+            for r in data["capabilities"]
+            if r.get("demo_group") == "eventstream-sources-processing-destinations"
+        }
+        mism = [
+            c["row_id"]
+            for c in conns
+            if matrix_avail.get(c["row_id"]) != c["availability"]
+        ]
+        check(
+            "connector availability labels match the coverage matrix",
+            not mism,
+            str(mism),
+        )
+        check(
+            "coverage map equals the matrix row ids for the group",
+            set(COVERAGE) == set(matrix_avail),
+            str(set(COVERAGE) ^ set(matrix_avail)),
+        )
     else:
         print("SKIP  coverage matrix not found")
     check("coverage map has all 29 row ids", len(COVERAGE) == 29, str(len(COVERAGE)))
@@ -219,7 +307,12 @@ def run(inputs: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--inputs", type=Path, default=None, help="read pre-generated inputs instead of generating")
+    parser.add_argument(
+        "--inputs",
+        type=Path,
+        default=None,
+        help="read pre-generated inputs instead of generating",
+    )
     args = parser.parse_args(argv)
     print("LOCAL SIMULATION - nothing here ran in Fabric")
     if args.inputs is not None:

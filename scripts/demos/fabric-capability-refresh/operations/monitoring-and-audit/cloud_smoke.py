@@ -49,22 +49,30 @@ HTTP_TIMEOUT = 30
 DONE_STATES = {"Succeeded", "Failed", "Cancelled", "Undefined"}
 
 # Every operation is a read-only GET.
-OPERATIONS: list[dict[str, Any]] = [{'name': 'List workspaces',
-  'path': '/v1/workspaces',
-  'doc': 'https://learn.microsoft.com/rest/api/fabric/core/workspaces/list-workspaces',
-  'method': 'GET'},
- {'name': 'List items in the approved workspace',
-  'path': '/v1/workspaces/<workspace-id>/items',
-  'doc': 'https://learn.microsoft.com/rest/api/fabric/core/items/list-items',
-  'method': 'GET'}]
+OPERATIONS: list[dict[str, Any]] = [
+    {
+        "name": "List workspaces",
+        "path": "/v1/workspaces",
+        "doc": "https://learn.microsoft.com/rest/api/fabric/core/workspaces/list-workspaces",
+        "method": "GET",
+    },
+    {
+        "name": "List items in the approved workspace",
+        "path": "/v1/workspaces/<workspace-id>/items",
+        "doc": "https://learn.microsoft.com/rest/api/fabric/core/items/list-items",
+        "method": "GET",
+    },
+]
 
-PORTAL_STEPS: list[str] = ['Enable workspace monitoring (workspace settings, Monitoring) and query the monitoring Eventhouse '
- 'with KQL',
- 'Enable OneLake diagnostics, SQL audit logs and SQL database auditing in their settings pages, '
- 'then read the logs in OneLake',
- 'Search the Purview unified audit log and open the Monitor hub pages and failure-notification '
- 'settings',
- 'No documented REST surface was verified for these settings; none is called by this script']
+PORTAL_STEPS: list[str] = [
+    "Enable workspace monitoring (workspace settings, Monitoring) and query the monitoring Eventhouse "
+    "with KQL",
+    "Enable OneLake diagnostics, SQL audit logs and SQL database auditing in their settings pages, "
+    "then read the logs in OneLake",
+    "Search the Purview unified audit log and open the Monitor hub pages and failure-notification "
+    "settings",
+    "No documented REST surface was verified for these settings; none is called by this script",
+]
 
 
 def planned_lines() -> list[str]:
@@ -85,20 +93,41 @@ def load_scope(path: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         sys.stderr.write(f"ERROR: scope file unreadable: {exc}\n")
         raise SystemExit(2) from exc
-    for key in ("approved_by", "approval_ref", "workspace_id", "capacity_id", "budget_usd"):
+    for key in (
+        "approved_by",
+        "approval_ref",
+        "workspace_id",
+        "capacity_id",
+        "budget_usd",
+    ):
         if key not in scope:
             problems.append(f"missing key {key}")
     if not problems:
-        if not str(scope["approved_by"]).strip() or not str(scope["approval_ref"]).strip():
+        if (
+            not str(scope["approved_by"]).strip()
+            or not str(scope["approval_ref"]).strip()
+        ):
             problems.append("approved_by / approval_ref must be non-empty")
         budget = scope["budget_usd"]
-        if isinstance(budget, bool) or not isinstance(budget, (int, float)) or budget <= 0:
+        if (
+            isinstance(budget, bool)
+            or not isinstance(budget, (int, float))
+            or budget <= 0
+        ):
             problems.append("budget_usd must be positive")
-        problems += [f"{k} must be a GUID" for k in ("workspace_id", "capacity_id") if not GUID.match(str(scope[k]))]
+        problems += [
+            f"{k} must be a GUID"
+            for k in ("workspace_id", "capacity_id")
+            if not GUID.match(str(scope[k]))
+        ]
         if scope.get("allow_actions"):
-            problems.append("allow_actions must be empty: this script implements no mutating call")
+            problems.append(
+                "allow_actions must be empty: this script implements no mutating call"
+            )
     if problems:
-        sys.stderr.write("ERROR: invalid scope file:\n" + "".join(f"  - {p}\n" for p in problems))
+        sys.stderr.write(
+            "ERROR: invalid scope file:\n" + "".join(f"  - {p}\n" for p in problems)
+        )
         raise SystemExit(2)
     return scope
 
@@ -122,7 +151,9 @@ def get_token() -> str:
 
 
 # --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
-_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_ID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 _WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
 _VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
 _QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
@@ -146,18 +177,36 @@ def safe_url(url: str) -> str:
     """
     parts = urllib.parse.urlsplit(url)
     host = next((h for h in _HOSTS if h == parts.hostname), None)
-    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+    if (
+        parts.scheme != "https"
+        or host is None
+        or parts.port not in (None, 443)
+        or parts.username
+        or parts.password
+    ):
         raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
     segments = parts.path.split("/")[1:]
     for segment in segments:
-        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
-            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
-    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+        if not (
+            _ID_RE.match(segment)
+            or _WORD_RE.match(segment)
+            or _VERSION_RE.match(segment)
+        ):
+            raise ValueError(
+                f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}"
+            )
+    pairs = urllib.parse.parse_qsl(
+        parts.query, keep_blank_values=True, strict_parsing=bool(parts.query)
+    )
     for key, value in pairs:
         if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
             raise ValueError(f"refusing query parameter {key[:40]!r}")
     quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
-    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    query = (
+        "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote)
+        if pairs
+        else ""
+    )
     return "https://" + host + "/" + quoted + query
 
 
@@ -167,7 +216,9 @@ def get_json(url: str, token: str) -> tuple[int, dict[str, Any], dict[str, str]]
         raise ValueError("only https://api.fabric.microsoft.com/v1/ URLs are allowed")
     url = safe_url(url)
     for attempt in range(1, MAX_RETRIES + 1):
-        req = urllib.request.Request(url, method="GET", headers={"Authorization": f"Bearer {token}"})
+        req = urllib.request.Request(
+            url, method="GET", headers={"Authorization": f"Bearer {token}"}
+        )
         try:
             with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
                 raw = resp.read().decode("utf-8") or "{}"
@@ -193,7 +244,9 @@ def run_op(op: dict[str, Any], workspace: str, token: str) -> bool:
         if not location:
             print("  202 without a Location header; stopping")
             return False
-        time.sleep(min(int(headers.get("Retry-After", POLL_SECONDS) or POLL_SECONDS), 60))
+        time.sleep(
+            min(int(headers.get("Retry-After", POLL_SECONDS) or POLL_SECONDS), 60)
+        )
         status, body, headers = get_json(location, token)
         state = body.get("status", "?")
         print(f"  poll {poll}/{MAX_POLLS}: HTTP {status} status={state}")
@@ -216,20 +269,34 @@ def execute(scope: dict[str, Any]) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point; dry-run unless --execute."""
-    parser = argparse.ArgumentParser(description="Cloud smoke test (dry-run by default; read-only).")
-    parser.add_argument("--execute", action="store_true", help="really call the read-only Fabric API operations")
-    parser.add_argument("--scope-file", type=Path, default=None, help="approved scope JSON")
+    parser = argparse.ArgumentParser(
+        description="Cloud smoke test (dry-run by default; read-only)."
+    )
+    parser.add_argument(
+        "--execute",
+        action="store_true",
+        help="really call the read-only Fabric API operations",
+    )
+    parser.add_argument(
+        "--scope-file", type=Path, default=None, help="approved scope JSON"
+    )
     args = parser.parse_args(argv)
     if not args.execute:
-        print("DRY RUN - not executed in Fabric. No network calls are made. Planned operations:")
+        print(
+            "DRY RUN - not executed in Fabric. No network calls are made. Planned operations:"
+        )
         for line in planned_lines():
             print("  " + line)
         return 0
     if args.scope_file is None:
-        sys.stderr.write("ERROR: --execute requires --scope-file naming the approved workspace, capacity and budget.\n")
+        sys.stderr.write(
+            "ERROR: --execute requires --scope-file naming the approved workspace, capacity and budget.\n"
+        )
         return 2
     scope = load_scope(args.scope_file)
-    print(f"EXECUTING read-only calls against approved workspace {scope['workspace_id']} (approval {scope['approval_ref']}, budget ${scope['budget_usd']})")
+    print(
+        f"EXECUTING read-only calls against approved workspace {scope['workspace_id']} (approval {scope['approval_ref']}, budget ${scope['budget_usd']})"
+    )
     return execute(scope)
 
 

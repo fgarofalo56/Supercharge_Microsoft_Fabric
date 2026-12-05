@@ -65,7 +65,12 @@ CAPACITY_CU = 64
 BUCKET_SECONDS = 300
 BUCKETS = 576  # 48 hours
 LABELS = ["slots-telemetry", "marketing-bi", "adhoc-dev", "compliance-reporting"]
-BASELINE = {"slots-telemetry": 900, "marketing-bi": 500, "adhoc-dev": 300, "compliance-reporting": 400}
+BASELINE = {
+    "slots-telemetry": 900,
+    "marketing-bi": 500,
+    "adhoc-dev": 300,
+    "compliance-reporting": 400,
+}
 
 
 def build(rng: random.Random, salt: str) -> dict[str, Any]:
@@ -93,7 +98,11 @@ def build(rng: random.Random, salt: str) -> dict[str, Any]:
     }
     bg = []
     for t in range(BUCKETS):
-        lift = 45.0 if 300 <= t < 440 else (45.0 * (1 - (t - 440) / 40) if 440 <= t < 480 else 0.0)
+        lift = (
+            45.0
+            if 300 <= t < 440
+            else (45.0 * (1 - (t - 440) / 40) if 440 <= t < 480 else 0.0)
+        )
         bg.append(round(50 + lift + rng.uniform(-3, 3), 2))
     billing = {
         "note": "demo placeholder rate, NOT a price; look up current pricing in the Azure portal",
@@ -104,7 +113,10 @@ def build(rng: random.Random, salt: str) -> dict[str, Any]:
         "category_spend_limit_cu_hours": 6.0,
         "category_inflight_cu_hours": 1.2,
     }
-    skus = [{"sku": f"F{n}", "cu": n} for n in (2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192)]
+    skus = [
+        {"sku": f"F{n}", "cu": n}
+        for n in (2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192)
+    ]
     return {
         "cu_series": rows,
         "config": config,
@@ -118,25 +130,42 @@ def build(rng: random.Random, salt: str) -> dict[str, Any]:
 def write(out: Path, salt: str) -> list[str]:
     rng = random.Random(SEED)
     data = build(rng, salt)
-    write_csv(out / "cu_series.csv", ["bucket", "workspace", "cu_seconds"], data["cu_series"])
+    write_csv(
+        out / "cu_series.csv", ["bucket", "workspace", "cu_seconds"], data["cu_series"]
+    )
     write_csv(out / "bg24.csv", ["bucket", "bg24_pct"], data["bg24"])
     for name in ("config", "billing", "sku_catalog", "trial"):
         write_json(out / f"{name}.json", data[name])
-    return ["cu_series.csv", "bg24.csv", "config.json", "billing.json", "sku_catalog.json", "trial.json"]
+    return [
+        "cu_series.csv",
+        "bg24.csv",
+        "config.json",
+        "billing.json",
+        "sku_catalog.json",
+        "trial.json",
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
-    parser = argparse.ArgumentParser(description="Generate deterministic synthetic inputs.")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="output directory")
+    parser = argparse.ArgumentParser(
+        description="Generate deterministic synthetic inputs."
+    )
+    parser.add_argument(
+        "--out", type=Path, default=DEFAULT_OUT, help="output directory"
+    )
     args = parser.parse_args(argv)
     salt = os.environ.get(SALT_ENV, "")
     if not salt:
-        sys.stderr.write(f"ERROR: {SALT_ENV} is required (any non-secret demo value).\n")
+        sys.stderr.write(
+            f"ERROR: {SALT_ENV} is required (any non-secret demo value).\n"
+        )
         return 2
     args.out.mkdir(parents=True, exist_ok=True)
     names = write(args.out, salt)
-    manifest = {n: hashlib.sha256((args.out / n).read_bytes()).hexdigest() for n in names}
+    manifest = {
+        n: hashlib.sha256((args.out / n).read_bytes()).hexdigest() for n in names
+    }
     write_json(args.out / "manifest.json", manifest)
     total = sum((args.out / n).stat().st_size for n in [*names, "manifest.json"])
     print(f"wrote {len(names) + 1} files ({total} bytes) to {args.out}")

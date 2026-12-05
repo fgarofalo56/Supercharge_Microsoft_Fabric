@@ -26,7 +26,15 @@ if TYPE_CHECKING:
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUTS = HERE / "sample_inputs" / "generated"
-README = HERE.parents[4] / "docs" / "tutorials" / "capability-refresh" / "operations" / "07-extensibility-and-udf" / "README.md"
+README = (
+    HERE.parents[4]
+    / "docs"
+    / "tutorials"
+    / "capability-refresh"
+    / "operations"
+    / "07-extensibility-and-udf"
+    / "README.md"
+)
 Ctx = dict[str, Any]
 PORTAL = "PORTAL"
 
@@ -71,9 +79,14 @@ udf = _StubUserDataFunctions()
 def validate_equipment_note(productDescription: str, productModelId: int) -> str:  # noqa: N803 - mirrors the documented sample's argument style
     """Input validation only (no connection is bound in the local stub)."""
     if len(productDescription) > DESCRIPTION_LIMIT:
-        raise UserThrownError(f"Descriptions have a {DESCRIPTION_LIMIT} character limit.", {"Description": productDescription[:20]})
+        raise UserThrownError(
+            f"Descriptions have a {DESCRIPTION_LIMIT} character limit.",
+            {"Description": productDescription[:20]},
+        )
     if productModelId <= 0:
-        raise UserThrownError("productModelId must be positive.", {"productModelId": productModelId})
+        raise UserThrownError(
+            "productModelId must be positive.", {"productModelId": productModelId}
+        )
     return "accepted"
 
 
@@ -84,18 +97,25 @@ def invoke(call: dict[str, Any]) -> str:
     if call["duration_s"] > TIMEOUT_S:
         return "rejected-timeout"
     try:
-        return udf.registry["validate_equipment_note"](call["productDescription"], call["productModelId"])
+        return udf.registry["validate_equipment_note"](
+            call["productDescription"], call["productModelId"]
+        )
     except UserThrownError:
         return "user-error"
 
 
-def workload_available(workload: dict[str, Any], workspace: str, capacity: str, settings: dict[str, Any]) -> bool:
+def workload_available(
+    workload: dict[str, Any], workspace: str, capacity: str, settings: dict[str, Any]
+) -> bool:
     """Availability: tenant enabled, capacity allowed, workspace-level assignment allowed."""
     if not workload["tenant_enabled"] or capacity not in workload["capacities"]:
         return False
     if not workload["workspaces"].get(workspace, False):
         return False
-    return not (workload["stage"] == "preview" and not settings["workspace_admins_can_add_workloads_preview"])
+    return not (
+        workload["stage"] == "preview"
+        and not settings["workspace_admins_can_add_workloads_preview"]
+    )
 
 
 def a_workload_hub(ctx: Ctx) -> str:
@@ -103,25 +123,40 @@ def a_workload_hub(ctx: Ctx) -> str:
     wl = {w["name"]: w for w in ctx["workloads"]}
     s = ctx["settings"]
     assert workload_available(wl["Contoso Sensor Viewer"], "ws-1", "cap-a", s)
-    assert not workload_available(wl["Northwind Ledger"], "ws-2", "cap-b", s), "tenant-disabled workload must be unavailable"
-    assert not workload_available(wl["Contoso Sensor Viewer"], "ws-1", "cap-z", s), "capacity not allowed"
+    assert not workload_available(wl["Northwind Ledger"], "ws-2", "cap-b", s), (
+        "tenant-disabled workload must be unavailable"
+    )
+    assert not workload_available(wl["Contoso Sensor Viewer"], "ws-1", "cap-z", s), (
+        "capacity not allowed"
+    )
     assert {w["stage"] for w in wl.values()} <= {"GA", "preview"}
     return PORTAL
 
 
 def a_udf_core(ctx: Ctx) -> str:
     """Local stub: validation outcomes match the fixture kinds; owner-only edit (role-negative)."""
-    expected = {"ok": "accepted", "long-description": "user-error", "bad-model-id": "user-error"}
+    expected = {
+        "ok": "accepted",
+        "long-description": "user-error",
+        "bad-model-id": "user-error",
+    }
     for call in ctx["calls"]:
         got = invoke(call)
         if call["kind"] == "oversize":
             assert got == "rejected-payload", f"call {call['call_id']}: {got}"
         else:
-            assert got == expected[call["kind"]], f"call {call['call_id']} ({call['kind']}): {got}"
+            assert got == expected[call["kind"]], (
+                f"call {call['call_id']} ({call['kind']}): {got}"
+            )
     roles = ctx["roles"]
     assert roles["edit_function"] == ["Owner"], "documented: owner-only edit"
-    assert "Contributor" not in roles["edit_function"], "role-negative: a Contributor cannot edit"
-    counts = {k: sum(1 for c in ctx["calls"] if c["kind"] == k) for k in ctx["manifest"]["by_kind"]}
+    assert "Contributor" not in roles["edit_function"], (
+        "role-negative: a Contributor cannot edit"
+    )
+    counts = {
+        k: sum(1 for c in ctx["calls"] if c["kind"] == k)
+        for k in ctx["manifest"]["by_kind"]
+    }
     assert counts == ctx["manifest"]["by_kind"]
     return "ok"
 
@@ -133,8 +168,12 @@ def a_assignment(ctx: Ctx) -> str:
     off = {"workspace_admins_can_add_workloads_preview": False}
     preview = wl["Fabrikam Quality Lab"]
     assert workload_available(preview, "ws-1", "cap-a", on)
-    assert not workload_available(preview, "ws-1", "cap-a", off), "setting off must block workspace-level preview assignment"
-    assert workload_available(wl["Contoso Sensor Viewer"], "ws-1", "cap-a", off), "GA capacity-level assignment has no preview label"
+    assert not workload_available(preview, "ws-1", "cap-a", off), (
+        "setting off must block workspace-level preview assignment"
+    )
+    assert workload_available(wl["Contoso Sensor Viewer"], "ws-1", "cap-a", off), (
+        "GA capacity-level assignment has no preview label"
+    )
     assert ctx["roles"]["assign_workload_to_workspace"] == ["Admin"]
     return PORTAL
 
@@ -157,9 +196,14 @@ def load_ctx(inputs: Path) -> Ctx:
     }
     missing = [n for n in names.values() if not (inputs / n).is_file()]
     if missing:
-        sys.stderr.write(f"ERROR: missing inputs in {inputs}: {', '.join(missing)}. Run generate_sample_inputs.py --out <dir> first.\n")
+        sys.stderr.write(
+            f"ERROR: missing inputs in {inputs}: {', '.join(missing)}. Run generate_sample_inputs.py --out <dir> first.\n"
+        )
         raise SystemExit(2)
-    return {k: json.loads((inputs / n).read_text(encoding="utf-8")) for k, n in names.items()}
+    return {
+        k: json.loads((inputs / n).read_text(encoding="utf-8"))
+        for k, n in names.items()
+    }
 
 
 def check_readme(path: Path) -> list[str]:

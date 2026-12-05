@@ -28,9 +28,20 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-REQUIRED_ENV = ('FABRIC_TENANT_ID', 'FABRIC_WORKSPACE_ID', 'FABRIC_POC_HASH_SALT', 'FABRIC_CAPACITY_ID')
+REQUIRED_ENV = (
+    "FABRIC_TENANT_ID",
+    "FABRIC_WORKSPACE_ID",
+    "FABRIC_POC_HASH_SALT",
+    "FABRIC_CAPACITY_ID",
+)
 GUID = re.compile(r"^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
-SCOPE_KEYS = ("approved_by", "approval_ref", "workspace_id", "budget_usd", "allow_actions")
+SCOPE_KEYS = (
+    "approved_by",
+    "approval_ref",
+    "workspace_id",
+    "budget_usd",
+    "allow_actions",
+)
 
 
 def check_env(env: Mapping[str, str]) -> list[str]:
@@ -79,19 +90,28 @@ def check_scope(path: Path, env: Mapping[str, str]) -> list[str]:
         problems.append("scope budget_usd must be a non-negative number")
     if not GUID.match(str(scope["workspace_id"])):
         problems.append("scope workspace_id must be a GUID")
-    elif env.get("FABRIC_WORKSPACE_ID") and str(scope["workspace_id"]).lower() != env["FABRIC_WORKSPACE_ID"].lower():
+    elif (
+        env.get("FABRIC_WORKSPACE_ID")
+        and str(scope["workspace_id"]).lower() != env["FABRIC_WORKSPACE_ID"].lower()
+    ):
         problems.append("scope workspace_id does not match FABRIC_WORKSPACE_ID")
     if not isinstance(scope["allow_actions"], list):
         problems.append("scope allow_actions must be a list")
     elif scope["allow_actions"] and not str(scope.get("rollback_file", "")).strip():
-        problems.append("scope rollback_file is required when allow_actions is not empty (every change needs a recorded rollback)")
+        problems.append(
+            "scope rollback_file is required when allow_actions is not empty (every change needs a recorded rollback)"
+        )
     return problems
 
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
-    parser = argparse.ArgumentParser(description="Validate environment and approval scope.")
-    parser.add_argument("--scope-file", type=Path, default=None, help="approval scope JSON")
+    parser = argparse.ArgumentParser(
+        description="Validate environment and approval scope."
+    )
+    parser.add_argument(
+        "--scope-file", type=Path, default=None, help="approval scope JSON"
+    )
     args = parser.parse_args(argv)
     problems = check_env(os.environ)
     if args.scope_file is not None:
@@ -102,7 +122,11 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"  - {p}\n")
         sys.stderr.write("See the README prerequisites section for each variable.\n")
         return 2
-    print("preflight ok: environment" + (" and scope file" if args.scope_file else "") + " are complete")
+    print(
+        "preflight ok: environment"
+        + (" and scope file" if args.scope_file else "")
+        + " are complete"
+    )
     return 0
 
 

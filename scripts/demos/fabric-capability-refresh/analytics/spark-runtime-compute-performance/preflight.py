@@ -19,7 +19,13 @@ from pathlib import Path
 
 GUID = re.compile(r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
 SKU = re.compile(r"^(F(2|4|8|16|32|64|128|256|512|1024|2048)|Trial)$")
-REQUIRED = ["FABRIC_WORKSPACE_ID", "FABRIC_CAPACITY_SKU", "FABRIC_REGION", "FABRIC_DEMO_CONFIRMED", "FABRIC_CUSTOM_POOLS_ENABLED"]
+REQUIRED = [
+    "FABRIC_WORKSPACE_ID",
+    "FABRIC_CAPACITY_SKU",
+    "FABRIC_REGION",
+    "FABRIC_DEMO_CONFIRMED",
+    "FABRIC_CUSTOM_POOLS_ENABLED",
+]
 
 
 CONFIG_SUFFIXES = (".json", ".yaml", ".yml")
@@ -48,18 +54,27 @@ def collect(config: Path | None) -> dict[str, str]:
 
 def problems(values: dict[str, str]) -> list[str]:
     found = [f"missing {k}" for k in REQUIRED if not values.get(k)]
-    if values.get("FABRIC_WORKSPACE_ID") and not GUID.match(values["FABRIC_WORKSPACE_ID"]):
+    if values.get("FABRIC_WORKSPACE_ID") and not GUID.match(
+        values["FABRIC_WORKSPACE_ID"]
+    ):
         found.append("FABRIC_WORKSPACE_ID is not a GUID")
-    if values.get("FABRIC_CAPACITY_SKU") and not SKU.match(values["FABRIC_CAPACITY_SKU"]):
+    if values.get("FABRIC_CAPACITY_SKU") and not SKU.match(
+        values["FABRIC_CAPACITY_SKU"]
+    ):
         found.append("FABRIC_CAPACITY_SKU must be an F SKU (for example F64) or Trial")
-    if values.get("FABRIC_DEMO_CONFIRMED") and values["FABRIC_DEMO_CONFIRMED"].lower() != "yes":
+    if (
+        values.get("FABRIC_DEMO_CONFIRMED")
+        and values["FABRIC_DEMO_CONFIRMED"].lower() != "yes"
+    ):
         found.append("FABRIC_DEMO_CONFIRMED must be 'yes'")
     return found
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--config", type=Path, default=None, help="optional JSON with the same keys")
+    parser.add_argument(
+        "--config", type=Path, default=None, help="optional JSON with the same keys"
+    )
     args = parser.parse_args()
     found = problems(collect(args.config))
     if found:
@@ -67,7 +82,9 @@ def main() -> int:
         for line in found:
             print(f"  - {line}", file=sys.stderr)
         return 1
-    print("preflight ok: configuration is present (nothing was verified against Fabric)")
+    print(
+        "preflight ok: configuration is present (nothing was verified against Fabric)"
+    )
     return 0
 
 

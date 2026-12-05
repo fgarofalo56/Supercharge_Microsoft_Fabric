@@ -57,24 +57,36 @@ def validate(instance: Any, schema: dict[str, Any]) -> list[str]:
     if want and (not isinstance(instance, kinds[want]) or isinstance(instance, bool)):
         return [f"expected {want}"]
     if isinstance(instance, dict):
-        errs += [f"missing {k}" for k in schema.get("required", []) if k not in instance]
+        errs += [
+            f"missing {k}" for k in schema.get("required", []) if k not in instance
+        ]
         for key, sub in schema.get("properties", {}).items():
             if key in instance:
                 errs += [f"{key}: {e}" for e in validate(instance[key], sub)]
     if "enum" in schema and instance not in schema["enum"]:
         errs.append("not in enum")
-    if isinstance(instance, (int, float)) and "minimum" in schema and instance < schema["minimum"]:
+    if (
+        isinstance(instance, (int, float))
+        and "minimum" in schema
+        and instance < schema["minimum"]
+    ):
         errs.append("below minimum")
     return errs
 
 
-def publish(batch: list[dict[str, Any]], schema_set: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def publish(
+    batch: list[dict[str, Any]], schema_set: dict[str, Any]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Publish side only: returns (bus, rejected). Needs no consumer."""
     bus: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
     for ev in batch:
         spec = schema_set["eventTypes"].get(ev["eventTypeName"])
-        if spec is None or ev["dataVersion"] != spec["version"] or validate(ev["eventData"], spec["schema"]):
+        if (
+            spec is None
+            or ev["dataVersion"] != spec["version"]
+            or validate(ev["eventData"], spec["schema"])
+        ):
             rejected.append(ev)
         else:
             bus.append(ev)
@@ -83,17 +95,27 @@ def publish(batch: list[dict[str, Any]], schema_set: dict[str, Any]) -> tuple[li
 
 def can_consume(consumer: dict[str, Any], schema_set: dict[str, Any]) -> bool:
     """Consumer must be in the same region as the Event Schema Set."""
-    return consumer["region"] == schema_set["region"] and consumer["schemaSet"] == schema_set["name"]
+    return (
+        consumer["region"] == schema_set["region"]
+        and consumer["schemaSet"] == schema_set["name"]
+    )
 
 
-def consume(bus: list[dict[str, Any]], consumer: dict[str, Any], schema_set: dict[str, Any]) -> list[dict[str, Any]]:
+def consume(
+    bus: list[dict[str, Any]], consumer: dict[str, Any], schema_set: dict[str, Any]
+) -> list[dict[str, Any]]:
     """Consume side only: needs a bus, never a publisher."""
     if not can_consume(consumer, schema_set):
         return []
     return [e for e in bus if e["eventTypeName"] in consumer["eventTypes"]]
 
 
-def notebook_publish_call(schema_set: dict[str, Any], event_type: str, data: dict[str, Any], version: str = "v1") -> str:
+def notebook_publish_call(
+    schema_set: dict[str, Any],
+    event_type: str,
+    data: dict[str, Any],
+    version: str = "v1",
+) -> str:
     """Return the DOCUMENTED call text (notebookutils.businessEvents.publish); never executed here."""
     return (
         "notebookutils.businessEvents.publish("
@@ -106,58 +128,126 @@ def run(inputs: Path) -> list[str]:
     failures: list[str] = []
 
     def check(name: str, ok: bool, detail: str = "") -> None:
-        print(f"{'PASS' if ok else 'FAIL'}  {name}{(': ' + detail) if detail and not ok else ''}")
+        print(
+            f"{'PASS' if ok else 'FAIL'}  {name}{(': ' + detail) if detail and not ok else ''}"
+        )
         if not ok:
             failures.append(name)
 
     sset = json.loads((inputs / "event_schema_set.json").read_text(encoding="utf-8"))
-    batch = [json.loads(x) for x in (inputs / "publish_batch.jsonl").read_text(encoding="utf-8").splitlines()]
-    fixture = [json.loads(x) for x in (inputs / "bus_fixture.jsonl").read_text(encoding="utf-8").splitlines()]
+    batch = [
+        json.loads(x)
+        for x in (inputs / "publish_batch.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    fixture = [
+        json.loads(x)
+        for x in (inputs / "bus_fixture.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
     consumers = json.loads((inputs / "consumers.json").read_text(encoding="utf-8"))
     by_name = {c["name"]: c for c in consumers}
 
     print("-- PUBLISH side (no consumer involved)")
     bus, rejected = publish(batch, sset)
-    check("publish: 3 schema violations + 1 unknown type rejected", len(rejected) == 4, str(len(rejected)))
-    check("publish: accepted + rejected == batch size", len(bus) + len(rejected) == len(batch))
+    check(
+        "publish: 3 schema violations + 1 unknown type rejected",
+        len(rejected) == 4,
+        str(len(rejected)),
+    )
+    check(
+        "publish: accepted + rejected == batch size",
+        len(bus) + len(rejected) == len(batch),
+    )
     per_pub = Counter(e["publisher"] for e in bus)
-    check("publish: all four publisher kinds represented", set(per_pub) == set(gen.PUBLISHERS), str(dict(per_pub)))
-    check("publish: unknown event type is never put on the bus", all(e["eventTypeName"] in sset["eventTypes"] for e in bus))
+    check(
+        "publish: all four publisher kinds represented",
+        set(per_pub) == set(gen.PUBLISHERS),
+        str(dict(per_pub)),
+    )
+    check(
+        "publish: unknown event type is never put on the bus",
+        all(e["eventTypeName"] in sset["eventTypes"] for e in bus),
+    )
 
     print("-- CONSUME side (pre-seeded fixture, no publisher run)")
     es = consume(fixture, by_name["eventstream-consumer"], sset)
     act = consume(fixture, by_name["activator-consumer"], sset)
     wrong = consume(fixture, by_name["wrong-region-consumer"], sset)
-    check("consume: eventstream consumer gets every fixture event", len(es) == len(fixture))
-    check("consume: activator consumer gets only MaintenanceThresholdBreached", 0 < len(act) < len(fixture) and {e["eventTypeName"] for e in act} == {"MaintenanceThresholdBreached"})
+    check(
+        "consume: eventstream consumer gets every fixture event",
+        len(es) == len(fixture),
+    )
+    check(
+        "consume: activator consumer gets only MaintenanceThresholdBreached",
+        0 < len(act) < len(fixture)
+        and {e["eventTypeName"] for e in act} == {"MaintenanceThresholdBreached"},
+    )
     check("consume: consumer in another region gets nothing", wrong == [])
-    check("consume: events from the fixture all validate", not publish(fixture, sset)[1])
+    check(
+        "consume: events from the fixture all validate", not publish(fixture, sset)[1]
+    )
 
     print("-- RECONCILE publish -> bus -> consume")
     es2 = consume(bus, by_name["eventstream-consumer"], sset)
     act2 = consume(bus, by_name["activator-consumer"], sset)
-    breached = sum(1 for e in bus if e["eventTypeName"] == "MaintenanceThresholdBreached")
+    breached = sum(
+        1 for e in bus if e["eventTypeName"] == "MaintenanceThresholdBreached"
+    )
     check("reconcile: eventstream consumer == published", len(es2) == len(bus))
-    check("reconcile: activator consumer == published MaintenanceThresholdBreached", len(act2) == breached)
+    check(
+        "reconcile: activator consumer == published MaintenanceThresholdBreached",
+        len(act2) == breached,
+    )
 
     print("-- retention, call shape, preview publisher")
     cutoff = max(e["time"] for e in bus)
     day = int(cutoff[8:10])
     kept = [e for e in bus if day - int(e["time"][8:10]) < RETENTION_DAYS]
     check("retention window keeps all events of a one-day demo", len(kept) == len(bus))
-    call = notebook_publish_call(sset, "WorkOrderClosed", {"workOrderId": "WO-9999", "equipmentId": "EQ-001", "durationMin": 30})
-    check("notebook call uses documented API and parameter order", call.startswith("notebookutils.businessEvents.publish(eventSchemaSetWorkspace=") and call.index("eventSchemaSet=") < call.index("eventTypeName=") < call.index("eventData=") < call.index("dataVersion='v1'"))
-    texts = [p.read_text(encoding="utf-8") for p in list(GROUP_DOCS.glob("*.md")) + list(Path(__file__).parent.glob("*.py")) if p.is_file()]
-    check("the non-existent notification publish API appears nowhere in this group", all(BANNED_API not in t for t in texts))
+    call = notebook_publish_call(
+        sset,
+        "WorkOrderClosed",
+        {"workOrderId": "WO-9999", "equipmentId": "EQ-001", "durationMin": 30},
+    )
+    check(
+        "notebook call uses documented API and parameter order",
+        call.startswith("notebookutils.businessEvents.publish(eventSchemaSetWorkspace=")
+        and call.index("eventSchemaSet=")
+        < call.index("eventTypeName=")
+        < call.index("eventData=")
+        < call.index("dataVersion='v1'"),
+    )
+    texts = [
+        p.read_text(encoding="utf-8")
+        for p in list(GROUP_DOCS.glob("*.md"))
+        + list(Path(__file__).parent.glob("*.py"))
+        if p.is_file()
+    ]
+    check(
+        "the non-existent notification publish API appears nowhere in this group",
+        all(BANNED_API not in t for t in texts),
+    )
     activator_events = [e for e in bus if e["publisher"] == "activator"]
-    check("activator (preview) publisher is counted separately from GA publishers", 0 < len(activator_events) < len(bus))
+    check(
+        "activator (preview) publisher is counted separately from GA publishers",
+        0 < len(activator_events) < len(bus),
+    )
 
     if MATRIX.is_file():
         import yaml
 
         data = yaml.safe_load(MATRIX.read_text(encoding="utf-8"))
-        ids = {r["id"] for r in data["capabilities"] if r.get("demo_group") == "business-events"}
-        check("coverage map equals the matrix row ids for the group", set(COVERAGE) == ids, str(set(COVERAGE) ^ ids))
+        ids = {
+            r["id"]
+            for r in data["capabilities"]
+            if r.get("demo_group") == "business-events"
+        }
+        check(
+            "coverage map equals the matrix row ids for the group",
+            set(COVERAGE) == ids,
+            str(set(COVERAGE) ^ ids),
+        )
     else:
         print("SKIP  coverage matrix not found")
     check("coverage map has all 6 row ids", len(COVERAGE) == 6, str(len(COVERAGE)))
@@ -172,7 +262,12 @@ def run(inputs: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--inputs", type=Path, default=None, help="read pre-generated inputs instead of generating")
+    parser.add_argument(
+        "--inputs",
+        type=Path,
+        default=None,
+        help="read pre-generated inputs instead of generating",
+    )
     args = parser.parse_args(argv)
     print("LOCAL SIMULATION - nothing here ran in Fabric")
     if args.inputs is not None:

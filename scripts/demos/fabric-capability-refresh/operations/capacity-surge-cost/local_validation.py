@@ -29,32 +29,51 @@ if TYPE_CHECKING:
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUTS = HERE / "sample_inputs" / "generated"
-README = HERE.parents[4] / "docs" / "tutorials" / "capability-refresh" / "operations" / "01-capacity-surge-cost" / "README.md"
+README = (
+    HERE.parents[4]
+    / "docs"
+    / "tutorials"
+    / "capability-refresh"
+    / "operations"
+    / "01-capacity-surge-cost"
+    / "README.md"
+)
 Ctx = dict[str, Any]
-NEEDED = ['cu_series.csv', 'bg24.csv', 'config.json', 'billing.json', 'sku_catalog.json', 'trial.json']
-ROW_IDS = ['ops-surge-workspace-level',
- 'ops-surge-workspace-states-block-unblock',
- 'ops-surge-protection-capacity-level',
- 'ops-surge-notifications',
- 'ops-surge-metrics-app-workspace-blocked-details',
- 'ops-capacity-metrics-app',
- 'ops-chargeback-app',
- 'ops-sku-estimator',
- 'ops-autoscale-billing-spark',
- 'ops-on-demand-billing-f0',
- 'ops-capacity-management-govern',
- 'ops-capacity-metrics-preview-report',
- 'ops-capacity-metrics-on-demand-compute-pages',
- 'ops-capacity-alert-templates',
- 'ops-capacity-skus-and-licenses',
- 'ops-fabric-region-availability',
- 'ops-fabric-trial']
-PORTAL_ONLY = ['ops-capacity-metrics-app',
- 'ops-sku-estimator',
- 'ops-capacity-management-govern',
- 'ops-capacity-metrics-preview-report',
- 'ops-capacity-metrics-on-demand-compute-pages',
- 'ops-fabric-region-availability']
+NEEDED = [
+    "cu_series.csv",
+    "bg24.csv",
+    "config.json",
+    "billing.json",
+    "sku_catalog.json",
+    "trial.json",
+]
+ROW_IDS = [
+    "ops-surge-workspace-level",
+    "ops-surge-workspace-states-block-unblock",
+    "ops-surge-protection-capacity-level",
+    "ops-surge-notifications",
+    "ops-surge-metrics-app-workspace-blocked-details",
+    "ops-capacity-metrics-app",
+    "ops-chargeback-app",
+    "ops-sku-estimator",
+    "ops-autoscale-billing-spark",
+    "ops-on-demand-billing-f0",
+    "ops-capacity-management-govern",
+    "ops-capacity-metrics-preview-report",
+    "ops-capacity-metrics-on-demand-compute-pages",
+    "ops-capacity-alert-templates",
+    "ops-capacity-skus-and-licenses",
+    "ops-fabric-region-availability",
+    "ops-fabric-trial",
+]
+PORTAL_ONLY = [
+    "ops-capacity-metrics-app",
+    "ops-sku-estimator",
+    "ops-capacity-management-govern",
+    "ops-capacity-metrics-preview-report",
+    "ops-capacity-metrics-on-demand-compute-pages",
+    "ops-fabric-region-availability",
+]
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -100,8 +119,16 @@ def simulate(
     ends unless consumption is forgiven.
     """
     window = int(cfg["window_buckets"])
-    limit = cfg["workspace_cap_pct"] / 100 * cfg["capacity_cu"] * cfg["bucket_seconds"] * window
-    block_buckets = int((block_hours or cfg["block_hours"]) * 3600 / cfg["bucket_seconds"])
+    limit = (
+        cfg["workspace_cap_pct"]
+        / 100
+        * cfg["capacity_cu"]
+        * cfg["bucket_seconds"]
+        * window
+    )
+    block_buckets = int(
+        (block_hours or cfg["block_hours"]) * 3600 / cfg["bucket_seconds"]
+    )
     accepted: list[int] = []
     events: list[tuple[int, str]] = []
     blocked_until = -1
@@ -144,8 +171,12 @@ def a_states(ctx: Ctx) -> None:
     _, forgiven = simulate(values, ctx["cfg"], block_hours=1, forgive=True)
     n_plain = sum(1 for _, e in plain if e == "block")
     n_forgiven = sum(1 for _, e in forgiven if e == "block")
-    assert n_plain >= 2, "without forgiving, the window does not reset so the block repeats"
-    assert n_forgiven < n_plain, "forgiving recorded consumption makes a repeat block less likely"
+    assert n_plain >= 2, (
+        "without forgiving, the window does not reset so the block repeats"
+    )
+    assert n_forgiven < n_plain, (
+        "forgiving recorded consumption makes a repeat block less likely"
+    )
 
 
 def a_surge_capacity(ctx: Ctx) -> None:
@@ -160,7 +191,9 @@ def a_surge_capacity(ctx: Ctx) -> None:
         history.append(rejecting)
     assert flips == 2, f"expected one reject and one recover, saw {flips} transitions"
     between = [h for h, p in zip(history, ctx["bg"], strict=True) if lo <= p < hi]
-    assert any(between) and not all(between), "values between thresholds keep the previous state"
+    assert any(between) and not all(between), (
+        "values between thresholds keep the previous state"
+    )
 
 
 def a_notifications(ctx: Ctx) -> None:
@@ -168,7 +201,9 @@ def a_notifications(ctx: Ctx) -> None:
     blocks = [e for e in events if e[1] == "block"]
     messages = [(t, c) for t, _ in blocks for c in ctx["cfg"]["contacts"]]
     assert len(messages) == len(blocks) * len(ctx["cfg"]["contacts"]) >= 1
-    assert ctx["cfg"]["email_options_preview"] is True, "e-mail options are labelled preview"
+    assert ctx["cfg"]["email_options_preview"] is True, (
+        "e-mail options are labelled preview"
+    )
 
 
 def a_blocked_details(ctx: Ctx) -> None:
@@ -176,7 +211,9 @@ def a_blocked_details(ctx: Ctx) -> None:
     starts = [t for t, e in events if e == "block"]
     ends = [t for t, e in events if e == "unblock"]
     assert starts and len(ends) <= len(starts)
-    assert all(e > s for s, e in zip(starts, ends, strict=False)), "each interval ends after it starts"
+    assert all(e > s for s, e in zip(starts, ends, strict=False)), (
+        "each interval ends after it starts"
+    )
     assert max(starts) < 14 * 24 * 12, "blocked-details window is the last 14 days"
 
 
@@ -186,24 +223,41 @@ def a_chargeback(ctx: Ctx) -> None:
     for name, values in ctx["series"].items():
         accepted, _ = simulate(values, ctx["cfg"])
         shares[name] = sum(accepted) / 3600 * rate
-    total = sum(sum(simulate(v, ctx["cfg"])[0]) for v in ctx["series"].values()) / 3600 * rate
-    assert abs(sum(shares.values()) - total) < 1e-6, "allocated cost must equal total cost"
+    total = (
+        sum(sum(simulate(v, ctx["cfg"])[0]) for v in ctx["series"].values())
+        / 3600
+        * rate
+    )
+    assert abs(sum(shares.values()) - total) < 1e-6, (
+        "allocated cost must equal total cost"
+    )
     assert max(shares, key=shares.get) != adhoc(ctx) or shares[adhoc(ctx)] > 0
 
 
 def a_autoscale_spark(ctx: Ctx) -> None:
-    demand, cap, rate = ctx["billing"]["spark_demand_cu"], ctx["billing"]["spark_max_cu"], ctx["billing"]["rate_per_cu_hour"]
+    demand, cap, rate = (
+        ctx["billing"]["spark_demand_cu"],
+        ctx["billing"]["spark_max_cu"],
+        ctx["billing"]["rate_per_cu_hour"],
+    )
     used = [min(d, cap) for d in demand]
     assert any(d > cap for d in demand), "scenario must exceed the cap at least once"
     assert max(used) <= cap
     cost = sum(used) * rate * ctx["billing"]["on_demand_multiplier"]
-    assert cost <= cap * 24 * rate * ctx["billing"]["on_demand_multiplier"], "cost is bounded by the max CU cap"
+    assert cost <= cap * 24 * rate * ctx["billing"]["on_demand_multiplier"], (
+        "cost is bounded by the max CU cap"
+    )
 
 
 def a_on_demand(ctx: Ctx) -> None:
-    limit, inflight = ctx["billing"]["category_spend_limit_cu_hours"], ctx["billing"]["category_inflight_cu_hours"]
+    limit, inflight = (
+        ctx["billing"]["category_spend_limit_cu_hours"],
+        ctx["billing"]["category_inflight_cu_hours"],
+    )
     charged = limit + inflight
-    assert charged > limit, "spend limit is not a hard cap: in-progress jobs finish and are charged"
+    assert charged > limit, (
+        "spend limit is not a hard cap: in-progress jobs finish and are charged"
+    )
     zero_limit_accepts_new = 0 > 0
     assert not zero_limit_accepts_new, "a limit of 0 rejects new work"
 
@@ -217,7 +271,9 @@ def a_alerts(ctx: Ctx) -> None:
             armed = False
         elif pct < threshold - 5:
             armed = True
-    assert len(fired) == 1, f"one excursion should fire exactly one alert, got {len(fired)}"
+    assert len(fired) == 1, (
+        f"one excursion should fire exactly one alert, got {len(fired)}"
+    )
 
 
 def a_skus(ctx: Ctx) -> None:
@@ -256,7 +312,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     missing = [n for n in NEEDED if not (args.inputs / n).is_file()]
     if missing:
-        sys.stderr.write(f"ERROR: missing inputs in {args.inputs}: {', '.join(missing)}. Run generate_sample_inputs.py first.\n")
+        sys.stderr.write(
+            f"ERROR: missing inputs in {args.inputs}: {', '.join(missing)}. Run generate_sample_inputs.py first.\n"
+        )
         return 2
     print("LOCAL SIMULATION - not executed in Fabric (as of 2026-12-04)")
     ctx = load(args.inputs)
@@ -286,7 +344,9 @@ def main(argv: list[str] | None = None) -> int:
         failures += 1
         print(f"FAIL  README not found: {README}")
     simulated = len(ROW_IDS) - len(PORTAL_ONLY)
-    print(f"{simulated}/{simulated} simulated rows checked, {len(PORTAL_ONLY)} portal-only rows, {failures} failure(s)")
+    print(
+        f"{simulated}/{simulated} simulated rows checked, {len(PORTAL_ONLY)} portal-only rows, {failures} failure(s)"
+    )
     return 1 if failures else 0
 
 

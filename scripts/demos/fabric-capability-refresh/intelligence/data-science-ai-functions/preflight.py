@@ -116,7 +116,9 @@ def check_scope(path: Path | None, env: dict[str, str]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--scope-file", type=Path, default=os.environ.get("DEMO_SCOPE_FILE") or None)
+    parser.add_argument(
+        "--scope-file", type=Path, default=os.environ.get("DEMO_SCOPE_FILE") or None
+    )
     args = parser.parse_args(argv)
     scope_path = args.scope_file
     problems = check_environment(dict(os.environ)) + check_scope(

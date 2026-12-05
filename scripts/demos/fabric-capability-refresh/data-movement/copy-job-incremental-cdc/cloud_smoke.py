@@ -48,28 +48,38 @@ HTTP_TIMEOUT = 30
 RESOURCE_KEY = "copy_job_ids"
 
 # kind: read (default, status only) | action (changes state; needs scope allow_actions) | cleanup (delete/stop)
-OPERATIONS: list[dict[str, Any]] = [{'name': 'Get copy job',
-  'method': 'GET',
-  'path': '/v1/workspaces/<workspace-id>/copyJobs/<item-id>',
-  'kind': 'read',
-  'doc': 'https://learn.microsoft.com/fabric/data-factory/copy-job-rest-api-capabilities#get-copy-job'},
- {'name': 'Run copy job on demand',
-  'method': 'POST',
-  'path': '/v1/workspaces/<workspace-id>/items/<item-id>/jobs/instances?jobType=Execute',
-  'kind': 'action',
-  'flag': 'run_copy_job',
-  'doc': 'https://learn.microsoft.com/fabric/data-factory/copy-job-rest-api-capabilities#run-on-demand-copy-job'},
- {'name': 'Delete copy job',
-  'method': 'DELETE',
-  'path': '/v1/workspaces/<workspace-id>/copyJobs/<item-id>',
-  'kind': 'cleanup',
-  'doc': 'https://learn.microsoft.com/fabric/data-factory/copy-job-rest-api-capabilities#delete-copy-job'}]
+OPERATIONS: list[dict[str, Any]] = [
+    {
+        "name": "Get copy job",
+        "method": "GET",
+        "path": "/v1/workspaces/<workspace-id>/copyJobs/<item-id>",
+        "kind": "read",
+        "doc": "https://learn.microsoft.com/fabric/data-factory/copy-job-rest-api-capabilities#get-copy-job",
+    },
+    {
+        "name": "Run copy job on demand",
+        "method": "POST",
+        "path": "/v1/workspaces/<workspace-id>/items/<item-id>/jobs/instances?jobType=Execute",
+        "kind": "action",
+        "flag": "run_copy_job",
+        "doc": "https://learn.microsoft.com/fabric/data-factory/copy-job-rest-api-capabilities#run-on-demand-copy-job",
+    },
+    {
+        "name": "Delete copy job",
+        "method": "DELETE",
+        "path": "/v1/workspaces/<workspace-id>/copyJobs/<item-id>",
+        "kind": "cleanup",
+        "doc": "https://learn.microsoft.com/fabric/data-factory/copy-job-rest-api-capabilities#delete-copy-job",
+    },
+]
 
-PORTAL_STEPS: list[str] = ['Enable CDC on the source and create the CDC / SCD2 / audit-column / staging / partitioning / eventstream '
- 'settings in the Copy job UI (no documented REST surface was verified for these options)',
- 'Read the Copy job run history in the Copy job panel and Monitoring hub; query workspace monitoring for run '
- 'records',
- 'Disable schedules and delete only the created items listed in your scope file']
+PORTAL_STEPS: list[str] = [
+    "Enable CDC on the source and create the CDC / SCD2 / audit-column / staging / partitioning / eventstream "
+    "settings in the Copy job UI (no documented REST surface was verified for these options)",
+    "Read the Copy job run history in the Copy job panel and Monitoring hub; query workspace monitoring for run "
+    "records",
+    "Disable schedules and delete only the created items listed in your scope file",
+]
 
 
 def planned_lines() -> list[str]:
@@ -81,7 +91,9 @@ def planned_lines() -> list[str]:
             "action": f"needs allow_actions: {op.get('flag', '')}",
             "cleanup": "needs --confirm-delete",
         }[op["kind"]]
-        lines.append(f"[REST {gate}] {op['method']} {op['path']}  <- {op['name']}  (doc: {op['doc']})")
+        lines.append(
+            f"[REST {gate}] {op['method']} {op['path']}  <- {op['name']}  (doc: {op['doc']})"
+        )
     lines += [f"[PORTAL] {s}" for s in PORTAL_STEPS]
     return lines
 
@@ -94,23 +106,42 @@ def load_scope(path: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError) as exc:
         sys.stderr.write(f"ERROR: scope file unreadable: {exc}\n")
         raise SystemExit(2) from exc
-    for key in ("approved_by", "approval_ref", "workspace_id", "capacity_id", "budget_usd", "resources"):
+    for key in (
+        "approved_by",
+        "approval_ref",
+        "workspace_id",
+        "capacity_id",
+        "budget_usd",
+        "resources",
+    ):
         if key not in scope:
             problems.append(f"missing key {key}")
     if not problems:
-        if not str(scope["approved_by"]).strip() or not str(scope["approval_ref"]).strip():
+        if (
+            not str(scope["approved_by"]).strip()
+            or not str(scope["approval_ref"]).strip()
+        ):
             problems.append("approved_by / approval_ref must be non-empty")
-        if not isinstance(scope["budget_usd"], (int, float)) or scope["budget_usd"] <= 0:
+        if (
+            not isinstance(scope["budget_usd"], (int, float))
+            or scope["budget_usd"] <= 0
+        ):
             problems.append("budget_usd must be positive")
         for key in ("workspace_id", "capacity_id"):
             if not GUID.match(str(scope[key])):
                 problems.append(f"{key} must be a GUID")
-        ids = list(scope["resources"].get(RESOURCE_KEY, [])) + list(scope.get("created_item_ids", []))
+        ids = list(scope["resources"].get(RESOURCE_KEY, [])) + list(
+            scope.get("created_item_ids", [])
+        )
         problems += [f"not a GUID: {i}" for i in ids if not GUID.match(str(i))]
         if not scope["resources"].get(RESOURCE_KEY):
-            problems.append(f"resources.{RESOURCE_KEY} must list at least one id you created")
+            problems.append(
+                f"resources.{RESOURCE_KEY} must list at least one id you created"
+            )
     if problems:
-        sys.stderr.write("ERROR: invalid scope file:\n" + "".join(f"  - {p}\n" for p in problems))
+        sys.stderr.write(
+            "ERROR: invalid scope file:\n" + "".join(f"  - {p}\n" for p in problems)
+        )
         raise SystemExit(2)
     return scope
 
@@ -123,7 +154,9 @@ def get_token() -> str:
 
 
 # --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
-_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_ID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 _WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
 _VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
 _QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
@@ -147,18 +180,36 @@ def safe_url(url: str) -> str:
     """
     parts = urllib.parse.urlsplit(url)
     host = next((h for h in _HOSTS if h == parts.hostname), None)
-    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+    if (
+        parts.scheme != "https"
+        or host is None
+        or parts.port not in (None, 443)
+        or parts.username
+        or parts.password
+    ):
         raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
     segments = parts.path.split("/")[1:]
     for segment in segments:
-        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
-            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
-    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+        if not (
+            _ID_RE.match(segment)
+            or _WORD_RE.match(segment)
+            or _VERSION_RE.match(segment)
+        ):
+            raise ValueError(
+                f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}"
+            )
+    pairs = urllib.parse.parse_qsl(
+        parts.query, keep_blank_values=True, strict_parsing=bool(parts.query)
+    )
     for key, value in pairs:
         if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
             raise ValueError(f"refusing query parameter {key[:40]!r}")
     quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
-    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    query = (
+        "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote)
+        if pairs
+        else ""
+    )
     return "https://" + host + "/" + quoted + query
 
 
@@ -168,7 +219,9 @@ def call(method: str, path: str, token: str) -> tuple[int, dict[str, Any]]:
         raise ValueError("only /v1/ Fabric API paths are allowed")
     url = safe_url(API_ROOT + path)
     for attempt in range(1, MAX_RETRIES + 1):
-        req = urllib.request.Request(url, method=method, headers={"Authorization": f"Bearer {token}"})
+        req = urllib.request.Request(
+            url, method=method, headers={"Authorization": f"Bearer {token}"}
+        )
         if method == "POST":
             req.add_header("Content-Length", "0")
         try:
@@ -186,10 +239,16 @@ def call(method: str, path: str, token: str) -> tuple[int, dict[str, Any]]:
 
 def run_op(op: dict[str, Any], workspace: str, item: str, token: str) -> bool:
     """Run one operation for one id, with bounded polling when the op declares it."""
-    path = op["path"].replace("<workspace-id>", seg(workspace)).replace("<item-id>", seg(item))
+    path = (
+        op["path"]
+        .replace("<workspace-id>", seg(workspace))
+        .replace("<item-id>", seg(item))
+    )
     for poll in range(1, MAX_POLLS + 1):
         status, body = call(op["method"], path, token)
-        print(f"  {op['method']} {op['name']} item={item[:8]}... -> HTTP {status} {json.dumps(body)[:160]}")
+        print(
+            f"  {op['method']} {op['name']} item={item[:8]}... -> HTTP {status} {json.dumps(body)[:160]}"
+        )
         if status >= 400 or "until" not in op:
             return status < 400
         if body.get(op["until_field"]) in op["until"]:
@@ -224,21 +283,35 @@ def execute(scope: dict[str, Any], confirm_delete: bool) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point; dry-run unless --execute."""
-    parser = argparse.ArgumentParser(description="Cloud smoke test (dry-run by default).")
-    parser.add_argument("--execute", action="store_true", help="really call the Fabric API")
-    parser.add_argument("--scope-file", type=Path, default=None, help="approved scope JSON")
-    parser.add_argument("--confirm-delete", action="store_true", help="allow cleanup of created ids")
+    parser = argparse.ArgumentParser(
+        description="Cloud smoke test (dry-run by default)."
+    )
+    parser.add_argument(
+        "--execute", action="store_true", help="really call the Fabric API"
+    )
+    parser.add_argument(
+        "--scope-file", type=Path, default=None, help="approved scope JSON"
+    )
+    parser.add_argument(
+        "--confirm-delete", action="store_true", help="allow cleanup of created ids"
+    )
     args = parser.parse_args(argv)
     if not args.execute:
-        print("DRY RUN - not executed in Fabric. No network calls are made. Planned operations:")
+        print(
+            "DRY RUN - not executed in Fabric. No network calls are made. Planned operations:"
+        )
         for line in planned_lines():
             print("  " + line)
         return 0
     if args.scope_file is None:
-        sys.stderr.write("ERROR: --execute requires --scope-file naming the approved workspace, capacity and budget.\n")
+        sys.stderr.write(
+            "ERROR: --execute requires --scope-file naming the approved workspace, capacity and budget.\n"
+        )
         return 2
     scope = load_scope(args.scope_file)
-    print(f"EXECUTING against approved workspace {scope['workspace_id']} (approval {scope['approval_ref']}, budget ${scope['budget_usd']})")
+    print(
+        f"EXECUTING against approved workspace {scope['workspace_id']} (approval {scope['approval_ref']}, budget ${scope['budget_usd']})"
+    )
     return execute(scope, args.confirm_delete)
 
 

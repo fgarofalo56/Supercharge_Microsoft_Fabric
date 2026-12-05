@@ -29,41 +29,60 @@ if TYPE_CHECKING:
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_INPUTS = HERE / "sample_inputs" / "generated"
-README = HERE.parents[4] / "docs" / "tutorials" / "capability-refresh" / "operations" / "02-governance-catalog-policies" / "README.md"
+README = (
+    HERE.parents[4]
+    / "docs"
+    / "tutorials"
+    / "capability-refresh"
+    / "operations"
+    / "02-governance-catalog-policies"
+    / "README.md"
+)
 Ctx = dict[str, Any]
-NEEDED = ['items.csv', 'lineage_edges.csv', 'config.json', 'connections.json', 'policies.json', 'tenant_settings.json']
-ROW_IDS = ['ops-onelake-catalog-govern',
- 'ops-onelake-catalog-explore',
- 'ops-catalog-search-rest-api',
- 'ops-domains-subdomains',
- 'ops-tags',
- 'ops-endorsement',
- 'ops-metadata-scanning',
- 'ops-domain-default-sensitivity-label',
- 'ops-sensitivity-labels-default-mandatory',
- 'ops-dlp-restrict-access',
- 'ops-protection-policies',
- 'ops-fabric-policies-core',
- 'ops-fabric-policy-external-data-sharing',
- 'ops-fabric-policy-item-creation',
- 'ops-fabric-policy-workspace-settings',
- 'ops-connection-authentication-allowlist',
- 'ops-connection-tenant-allowlist',
- 'ops-cloud-connection-admin-apis',
- 'ops-onelake-catalog-explore-govern-secure-overview',
- 'ops-lineage-view',
- 'ops-impact-analysis',
- 'ops-govern-admin-experiences',
- 'ops-tenant-settings-framework',
- 'ops-tenant-settings-fabric-feature-gates',
- 'ops-tenant-settings-information-protection-sharing',
- 'ops-tenant-settings-networking-encryption',
- 'ops-tenant-settings-developer-api-identities',
- 'ops-tenant-settings-onelake-audit-monitoring']
-PORTAL_ONLY = ['ops-dlp-restrict-access',
- 'ops-protection-policies',
- 'ops-onelake-catalog-explore-govern-secure-overview',
- 'ops-govern-admin-experiences']
+NEEDED = [
+    "items.csv",
+    "lineage_edges.csv",
+    "config.json",
+    "connections.json",
+    "policies.json",
+    "tenant_settings.json",
+]
+ROW_IDS = [
+    "ops-onelake-catalog-govern",
+    "ops-onelake-catalog-explore",
+    "ops-catalog-search-rest-api",
+    "ops-domains-subdomains",
+    "ops-tags",
+    "ops-endorsement",
+    "ops-metadata-scanning",
+    "ops-domain-default-sensitivity-label",
+    "ops-sensitivity-labels-default-mandatory",
+    "ops-dlp-restrict-access",
+    "ops-protection-policies",
+    "ops-fabric-policies-core",
+    "ops-fabric-policy-external-data-sharing",
+    "ops-fabric-policy-item-creation",
+    "ops-fabric-policy-workspace-settings",
+    "ops-connection-authentication-allowlist",
+    "ops-connection-tenant-allowlist",
+    "ops-cloud-connection-admin-apis",
+    "ops-onelake-catalog-explore-govern-secure-overview",
+    "ops-lineage-view",
+    "ops-impact-analysis",
+    "ops-govern-admin-experiences",
+    "ops-tenant-settings-framework",
+    "ops-tenant-settings-fabric-feature-gates",
+    "ops-tenant-settings-information-protection-sharing",
+    "ops-tenant-settings-networking-encryption",
+    "ops-tenant-settings-developer-api-identities",
+    "ops-tenant-settings-onelake-audit-monitoring",
+]
+PORTAL_ONLY = [
+    "ops-dlp-restrict-access",
+    "ops-protection-policies",
+    "ops-onelake-catalog-explore-govern-secure-overview",
+    "ops-govern-admin-experiences",
+]
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -79,7 +98,9 @@ def load(inputs: Path) -> Ctx:
     items = read_csv(inputs / "items.csv")
     return {
         "items": items,
-        "edges": [(r["source"], r["target"]) for r in read_csv(inputs / "lineage_edges.csv")],
+        "edges": [
+            (r["source"], r["target"]) for r in read_csv(inputs / "lineage_edges.csv")
+        ],
         "cfg": read_json(inputs / "config.json"),
         "conns": read_json(inputs / "connections.json"),
         "policies": read_json(inputs / "policies.json"),
@@ -99,14 +120,21 @@ def completeness(items: list[dict[str, str]]) -> float:
 def a_govern(ctx: Ctx) -> None:
     score = completeness(ctx["items"])
     assert 0 < score < 100, "synthetic estate is partially governed"
-    gaps = {f: sum(1 for it in ctx["items"] if not it[f]) for f in ("domain", "owner", "label")}
+    gaps = {
+        f: sum(1 for it in ctx["items"] if not it[f])
+        for f in ("domain", "owner", "label")
+    }
     ranked = sorted(gaps.items(), key=lambda kv: (-kv[1], kv[0]))
-    assert ranked[0][1] >= ranked[-1][1] and score == completeness(ctx["items"]), "recommended actions are ranked and deterministic"
+    assert ranked[0][1] >= ranked[-1][1] and score == completeness(ctx["items"]), (
+        "recommended actions are ranked and deterministic"
+    )
 
 
 def a_explore(ctx: Ctx) -> None:
     visible = [it for it in ctx["items"] if it["viewer_can_access"] == "True"]
-    assert 0 < len(visible) < len(ctx["items"]), "a user sees only items they can access"
+    assert 0 < len(visible) < len(ctx["items"]), (
+        "a user sees only items they can access"
+    )
     nobody = [it for it in ctx["items"] if it["viewer_can_access"] == "denied"]
     assert not nobody, "role-negative: a principal with no grants sees zero items"
     lakehouses = [it for it in visible if it["item_type"] == "Lakehouse"]
@@ -124,22 +152,33 @@ def a_search(ctx: Ctx) -> None:
         if token >= len(hits):
             break
     flat = [x for p in pages for x in p]
-    assert flat == hits and len(set(flat)) == len(flat), "paging yields every hit exactly once"
+    assert flat == hits and len(set(flat)) == len(flat), (
+        "paging yields every hit exactly once"
+    )
 
 
 def a_domains(ctx: Ctx) -> None:
     domains = ctx["cfg"]["domains"]
     for it in ctx["items"]:
         if it["domain"] and it["subdomain"]:
-            assert it["subdomain"] in domains[it["domain"]]["subdomains"], "subdomain must belong to its domain"
+            assert it["subdomain"] in domains[it["domain"]]["subdomains"], (
+                "subdomain must belong to its domain"
+            )
     unassigned = [it for it in ctx["items"] if not it["domain"]]
     assert len(unassigned) == sum(1 for it in ctx["items"] if it["domain"] == "")
 
 
 def a_tags(ctx: Ctx) -> None:
     defined = set(ctx["cfg"]["defined_tags"])
-    bad = [it["item_id"] for it in ctx["items"] for t in filter(None, it["tags"].split(";")) if t not in defined]
-    expected = [it["item_id"] for it in ctx["items"] if "undefined-tag" in it["tags"].split(";")]
+    bad = [
+        it["item_id"]
+        for it in ctx["items"]
+        for t in filter(None, it["tags"].split(";"))
+        if t not in defined
+    ]
+    expected = [
+        it["item_id"] for it in ctx["items"] if "undefined-tag" in it["tags"].split(";")
+    ]
     assert bad == expected, "only undefined tags are flagged"
 
 
@@ -178,7 +217,9 @@ def a_default_label(ctx: Ctx) -> None:
     after = apply_default_label(ctx)
     for before, now in zip(ctx["items"], after, strict=True):
         if before["label"]:
-            assert now["label"] == before["label"], "explicit labels are never overwritten"
+            assert now["label"] == before["label"], (
+                "explicit labels are never overwritten"
+            )
         if before["domain"]:
             assert now["label"], "domain items end up labelled"
 
@@ -203,8 +244,12 @@ def evaluate(policy: dict[str, Any], request: dict[str, str]) -> str:
 def check_policy(ctx: Ctx, name: str) -> None:
     policy = ctx["policies"][name]
     for request, expected in policy["cases"]:
-        assert evaluate(policy, request) == expected, f"{name}: {request} should be {expected}"
-    assert evaluate({"default": policy["default"], "rules": []}, {}) == policy["default"], "no rules: default applies"
+        assert evaluate(policy, request) == expected, (
+            f"{name}: {request} should be {expected}"
+        )
+    assert (
+        evaluate({"default": policy["default"], "rules": []}, {}) == policy["default"]
+    ), "no rules: default applies"
 
 
 def a_policies_core(ctx: Ctx) -> None:
@@ -214,7 +259,9 @@ def a_policies_core(ctx: Ctx) -> None:
     for name, pol in ctx["policies"].items():
         active[pol["scope"] + ":" + name.split("-")[0]] = name
     scopes = [p["scope"] for p in ctx["policies"].values()]
-    assert set(scopes) == {"tenant", "capacity"}, "policies exist for tenant and capacity scopes"
+    assert set(scopes) == {"tenant", "capacity"}, (
+        "policies exist for tenant and capacity scopes"
+    )
 
 
 def a_conn_auth(ctx: Ctx) -> None:
@@ -225,13 +272,19 @@ def a_conn_auth(ctx: Ctx) -> None:
 
 def a_conn_tenant(ctx: Ctx) -> None:
     trusted = ctx["cfg"]["trusted_tenants"]
-    assert len(trusted) <= 100 and all(GUID.match(t) for t in trusted), "max 100 GUID tenant ids"
+    assert len(trusted) <= 100 and all(GUID.match(t) for t in trusted), (
+        "max 100 GUID tenant ids"
+    )
     flagged = [c for c in ctx["conns"] if c["tenant"] not in trusted]
     assert all(c["tenant"] not in trusted for c in flagged)
 
 
 def a_orphans(ctx: Ctx) -> None:
-    orphans = [c["connection_id"] for c in ctx["conns"] if not c["owner"] or int(c["consumers"]) == 0]
+    orphans = [
+        c["connection_id"]
+        for c in ctx["conns"]
+        if not c["owner"] or int(c["consumers"]) == 0
+    ]
     assert orphans, "scenario contains orphaned connections"
     assert len(orphans) < len(ctx["conns"])
 
@@ -239,7 +292,9 @@ def a_orphans(ctx: Ctx) -> None:
 def a_lineage(ctx: Ctx) -> None:
     ids = [it["item_id"] for it in ctx["items"]]
     upstream = [s for s, t in ctx["edges"] if t == ids[4]]
-    assert sorted(upstream) == sorted([ids[2], ids[3]]), "one-step upstream of item 4 is items 2 and 3"
+    assert sorted(upstream) == sorted([ids[2], ids[3]]), (
+        "one-step upstream of item 4 is items 2 and 3"
+    )
 
 
 def a_impact(ctx: Ctx) -> None:
@@ -257,7 +312,11 @@ def a_impact(ctx: Ctx) -> None:
 
 
 def drift(ctx: Ctx, category: str) -> list[str]:
-    return sorted(k for k, v in ctx["settings"].items() if k.startswith(category + "/") and v["expected"] != v["observed"])
+    return sorted(
+        k
+        for k, v in ctx["settings"].items()
+        if k.startswith(category + "/") and v["expected"] != v["observed"]
+    )
 
 
 def make_setting_check(category: str) -> Callable[[Ctx], None]:
@@ -280,20 +339,34 @@ CHECKS: dict[str, Callable[[Ctx], None]] = {
     "ops-domain-default-sensitivity-label": a_default_label,
     "ops-sensitivity-labels-default-mandatory": a_mandatory,
     "ops-fabric-policies-core": a_policies_core,
-    "ops-fabric-policy-external-data-sharing": lambda c: check_policy(c, "external-data-sharing"),
+    "ops-fabric-policy-external-data-sharing": lambda c: check_policy(
+        c, "external-data-sharing"
+    ),
     "ops-fabric-policy-item-creation": lambda c: check_policy(c, "item-creation"),
-    "ops-fabric-policy-workspace-settings": lambda c: check_policy(c, "workspace-settings"),
+    "ops-fabric-policy-workspace-settings": lambda c: check_policy(
+        c, "workspace-settings"
+    ),
     "ops-connection-authentication-allowlist": a_conn_auth,
     "ops-connection-tenant-allowlist": a_conn_tenant,
     "ops-cloud-connection-admin-apis": a_orphans,
     "ops-lineage-view": a_lineage,
     "ops-impact-analysis": a_impact,
     "ops-tenant-settings-framework": make_setting_check("framework"),
-    "ops-tenant-settings-fabric-feature-gates": make_setting_check("fabric-feature-gates"),
-    "ops-tenant-settings-information-protection-sharing": make_setting_check("information-protection-sharing"),
-    "ops-tenant-settings-networking-encryption": make_setting_check("networking-encryption"),
-    "ops-tenant-settings-developer-api-identities": make_setting_check("developer-api-identities"),
-    "ops-tenant-settings-onelake-audit-monitoring": make_setting_check("onelake-audit-monitoring"),
+    "ops-tenant-settings-fabric-feature-gates": make_setting_check(
+        "fabric-feature-gates"
+    ),
+    "ops-tenant-settings-information-protection-sharing": make_setting_check(
+        "information-protection-sharing"
+    ),
+    "ops-tenant-settings-networking-encryption": make_setting_check(
+        "networking-encryption"
+    ),
+    "ops-tenant-settings-developer-api-identities": make_setting_check(
+        "developer-api-identities"
+    ),
+    "ops-tenant-settings-onelake-audit-monitoring": make_setting_check(
+        "onelake-audit-monitoring"
+    ),
 }
 
 
@@ -304,7 +377,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     missing = [n for n in NEEDED if not (args.inputs / n).is_file()]
     if missing:
-        sys.stderr.write(f"ERROR: missing inputs in {args.inputs}: {', '.join(missing)}. Run generate_sample_inputs.py first.\n")
+        sys.stderr.write(
+            f"ERROR: missing inputs in {args.inputs}: {', '.join(missing)}. Run generate_sample_inputs.py first.\n"
+        )
         return 2
     print("LOCAL SIMULATION - not executed in Fabric (as of 2026-12-04)")
     ctx = load(args.inputs)
@@ -334,7 +409,9 @@ def main(argv: list[str] | None = None) -> int:
         failures += 1
         print(f"FAIL  README not found: {README}")
     simulated = len(ROW_IDS) - len(PORTAL_ONLY)
-    print(f"{simulated}/{simulated} simulated rows checked, {len(PORTAL_ONLY)} portal-only rows, {failures} failure(s)")
+    print(
+        f"{simulated}/{simulated} simulated rows checked, {len(PORTAL_ONLY)} portal-only rows, {failures} failure(s)"
+    )
     return 1 if failures else 0
 
 

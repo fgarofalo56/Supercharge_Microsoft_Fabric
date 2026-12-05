@@ -57,10 +57,18 @@ def query_outcome(scenario: dict[str, object]) -> str:
     exceeded = guardrail_exceeded(scenario)
     if scenario["mode"] == "onelake":
         return "error" if exceeded else "direct-lake"
-    needs_fallback = exceeded or bool(scenario["uses_sql_view"]) or bool(scenario["sql_granular_security"])
+    needs_fallback = (
+        exceeded
+        or bool(scenario["uses_sql_view"])
+        or bool(scenario["sql_granular_security"])
+    )
     if not needs_fallback:
         return "direct-lake"
-    return "error" if scenario["direct_lake_behavior"] == "DirectLakeOnly" else "directquery-fallback"
+    return (
+        "error"
+        if scenario["direct_lake_behavior"] == "DirectLakeOnly"
+        else "directquery-fallback"
+    )
 
 
 def composite_allowed(modes: list[str]) -> bool:
@@ -68,11 +76,17 @@ def composite_allowed(modes: list[str]) -> bool:
     return not ("directlake_sql" in modes and ({"directquery", "dual"} & set(modes)))
 
 
-def tmdl_for(table: str, columns: list[tuple[str, str]], measure: tuple[str, str]) -> str:
+def tmdl_for(
+    table: str, columns: list[tuple[str, str]], measure: tuple[str, str]
+) -> str:
     """Render a minimal TMDL table (documented keywords only, tab indentation)."""
     lines = [f"table {table}"]
     for name, data_type in columns:
-        lines += [f"\tcolumn {name}", f"\t\tdataType: {data_type}", f"\t\tsourceColumn: {name}"]
+        lines += [
+            f"\tcolumn {name}",
+            f"\t\tdataType: {data_type}",
+            f"\t\tsourceColumn: {name}",
+        ]
     lines += [f"\tmeasure '{measure[0]}' = {measure[1]}"]
     return "\n".join(lines) + "\n"
 
@@ -90,16 +104,28 @@ def run(inputs: Path) -> list[str]:
     outlets = pd.read_csv(inputs / "dim_outlet.csv")
     check(len(sales) == 2000, f"sales_fact has 2000 rows (got {len(sales)})")
     check(len(outlets) == 8, "dim_outlet has 8 rows")
-    check(sales["outlet_id"].isin(outlets["outlet_id"]).all(), "every sale joins to an outlet")
+    check(
+        sales["outlet_id"].isin(outlets["outlet_id"]).all(),
+        "every sale joins to an outlet",
+    )
     check(sales["cashier_hash"].str.len().eq(16).all(), "cashier ids are salted hashes")
     joined = sales.merge(outlets, on="outlet_id")
     check(len(joined) == len(sales), "join preserves 2000 rows (no fan-out)")
     by_category = joined.groupby("category")["amount"].sum().round(2)
-    check(abs(by_category.sum() - sales["amount"].sum()) < 0.01, "category totals add up to the fact total")
-    print(f"INFO total amount: {sales['amount'].sum():.2f}; by category: {by_category.to_dict()}")
+    check(
+        abs(by_category.sum() - sales["amount"].sum()) < 0.01,
+        "category totals add up to the fact total",
+    )
+    print(
+        f"INFO total amount: {sales['amount'].sum():.2f}; by category: {by_category.to_dict()}"
+    )
 
-    scenarios = {s["name"]: s for s in json.loads(
-        (inputs / "model_scenarios.json").read_text(encoding="utf-8"))}
+    scenarios = {
+        s["name"]: s
+        for s in json.loads(
+            (inputs / "model_scenarios.json").read_text(encoding="utf-8")
+        )
+    }
     expected = {
         "onelake_small": "direct-lake",
         "sql_small": "direct-lake",
@@ -114,39 +140,80 @@ def run(inputs: Path) -> list[str]:
     for name, outcome in expected.items():
         check(query_outcome(scenarios[name]) == outcome, f"{name}: {outcome}")
 
-    composites = {c["name"]: c["modes"] for c in json.loads(
-        (inputs / "composite_cases.json").read_text(encoding="utf-8"))}
-    check(composite_allowed(composites["onelake_plus_import"]), "Direct Lake on OneLake + Import is allowed")
-    check(composite_allowed(composites["onelake_plus_directquery"]),
-          "Direct Lake on OneLake + DirectQuery is allowed (via XMLA tools)")
-    check(composite_allowed(composites["sql_plus_import"]), "Direct Lake on SQL + Import has no documented conflict")
-    check(not composite_allowed(composites["sql_plus_directquery"]), "Direct Lake on SQL + DirectQuery is rejected")
-    check(not composite_allowed(composites["sql_plus_dual"]), "Direct Lake on SQL + Dual is rejected")
+    composites = {
+        c["name"]: c["modes"]
+        for c in json.loads(
+            (inputs / "composite_cases.json").read_text(encoding="utf-8")
+        )
+    }
+    check(
+        composite_allowed(composites["onelake_plus_import"]),
+        "Direct Lake on OneLake + Import is allowed",
+    )
+    check(
+        composite_allowed(composites["onelake_plus_directquery"]),
+        "Direct Lake on OneLake + DirectQuery is allowed (via XMLA tools)",
+    )
+    check(
+        composite_allowed(composites["sql_plus_import"]),
+        "Direct Lake on SQL + Import has no documented conflict",
+    )
+    check(
+        not composite_allowed(composites["sql_plus_directquery"]),
+        "Direct Lake on SQL + DirectQuery is rejected",
+    )
+    check(
+        not composite_allowed(composites["sql_plus_dual"]),
+        "Direct Lake on SQL + Dual is rejected",
+    )
 
-    audiences = [c["audiences"] for c in json.loads(
-        (inputs / "org_app_cases.json").read_text(encoding="utf-8"))]
-    check([a <= ORG_APP_MAX_AUDIENCES for a in audiences] == [True, True, False],
-          "org app audiences: 1 and 25 allowed, 26 rejected (documented maximum 25)")
+    audiences = [
+        c["audiences"]
+        for c in json.loads((inputs / "org_app_cases.json").read_text(encoding="utf-8"))
+    ]
+    check(
+        [a <= ORG_APP_MAX_AUDIENCES for a in audiences] == [True, True, False],
+        "org app audiences: 1 and 25 allowed, 26 rejected (documented maximum 25)",
+    )
 
-    tmdl = tmdl_for("fact_sales", [("sale_id", "int64"), ("amount", "double")],
-                    ("Total Sales", "SUM(fact_sales[amount])"))
-    check(tmdl.startswith("table fact_sales\n") and "\tcolumn amount\n" in tmdl,
-          "generated TMDL uses table/column keywords with tab indentation")
-    check(tmdl == tmdl_for("fact_sales", [("sale_id", "int64"), ("amount", "double")],
-                           ("Total Sales", "SUM(fact_sales[amount])")), "TMDL rendering is deterministic")
+    tmdl = tmdl_for(
+        "fact_sales",
+        [("sale_id", "int64"), ("amount", "double")],
+        ("Total Sales", "SUM(fact_sales[amount])"),
+    )
+    check(
+        tmdl.startswith("table fact_sales\n") and "\tcolumn amount\n" in tmdl,
+        "generated TMDL uses table/column keywords with tab indentation",
+    )
+    check(
+        tmdl
+        == tmdl_for(
+            "fact_sales",
+            [("sale_id", "int64"), ("amount", "double")],
+            ("Total Sales", "SUM(fact_sales[amount])"),
+        ),
+        "TMDL rendering is deterministic",
+    )
 
     manifest = json.loads((inputs / "manifest.json").read_text(encoding="utf-8"))
-    check({"sales_fact.csv", "dim_outlet.csv"} <= set(manifest), "manifest lists the fixtures")
+    check(
+        {"sales_fact.csv", "dim_outlet.csv"} <= set(manifest),
+        "manifest lists the fixtures",
+    )
     return failures
 
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--inputs", "--in", dest="inputs", type=Path, default=DEFAULT_IN)
+    parser.add_argument(
+        "--inputs", "--in", dest="inputs", type=Path, default=DEFAULT_IN
+    )
     args = parser.parse_args(argv)
     if not (args.inputs / "manifest.json").is_file():
-        print(f"no generated inputs in {args.inputs}; run generate_sample_inputs.py first")
+        print(
+            f"no generated inputs in {args.inputs}; run generate_sample_inputs.py first"
+        )
         return 1
     failures = run(args.inputs)
     if failures:

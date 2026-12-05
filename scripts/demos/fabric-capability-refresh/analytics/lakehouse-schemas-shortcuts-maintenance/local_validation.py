@@ -100,29 +100,58 @@ def run(inputs: Path) -> list[str]:
     check("schemas-four-part-name", name == "wsCasino.lhSlots.dbo.slot_events", name)
     check(
         "schemas-explicit-schema",
-        four_part_name("wsCasino", "lhSlots", "floor", "t") == "wsCasino.lhSlots.floor.t",
+        four_part_name("wsCasino", "lhSlots", "floor", "t")
+        == "wsCasino.lhSlots.floor.t",
         "floor schema honoured",
     )
 
     csv_files = sorted((inputs / "csv").glob("*.csv"))
     table, rejected = union_csv_shortcut(csv_files)
-    check("shortcut-csv-rows", len(table) == 1200, f"{len(table)} rows from 3 identical-schema files")
-    check("shortcut-csv-schema-mismatch", rejected == ["zz_bad_schema.csv"], f"rejected={rejected}")
-    check("load-to-tables-rowcount", len(table) == sum(len(pd.read_csv(f)) for f in csv_files[:3]), "table rows equal file rows")
+    check(
+        "shortcut-csv-rows",
+        len(table) == 1200,
+        f"{len(table)} rows from 3 identical-schema files",
+    )
+    check(
+        "shortcut-csv-schema-mismatch",
+        rejected == ["zz_bad_schema.csv"],
+        f"rejected={rejected}",
+    )
+    check(
+        "load-to-tables-rowcount",
+        len(table) == sum(len(pd.read_csv(f)) for f in csv_files[:3]),
+        "table rows equal file rows",
+    )
 
     events = json.loads((inputs / "events.json").read_text(encoding="utf-8"))
     flat = flatten(events[0]["payload"])
     deep = [v for v in flat.values() if isinstance(v, str) and v.startswith("{")]
-    check("shortcut-json-flatten-depth", len(events) == 50 and len(deep) == 1, f"events={len(events)} serialized_deep_values={len(deep)}")
+    check(
+        "shortcut-json-flatten-depth",
+        len(events) == 50 and len(deep) == 1,
+        f"events={len(events)} serialized_deep_values={len(deep)}",
+    )
 
     sheets = json.loads((inputs / "workbook_sheets.json").read_text(encoding="utf-8"))
     frame, skipped = excel_read(sheets)
-    check("excel-sheet-limit", len(frame) == 25 and skipped == 2, f"read_rows={len(frame)} skipped_sheets={skipped}")
-    check("excel-leading-zero-lost", int(frame["badge"].iloc[0]) == 7, "'007' -> 7 (numeric coercion)")
+    check(
+        "excel-sheet-limit",
+        len(frame) == 25 and skipped == 2,
+        f"read_rows={len(frame)} skipped_sheets={skipped}",
+    )
+    check(
+        "excel-leading-zero-lost",
+        int(frame["badge"].iloc[0]) == 7,
+        "'007' -> 7 (numeric coercion)",
+    )
 
     txt = sorted(p.name for p in inputs.glob("note_*.txt"))
     all_notes = sorted(p.name for p in inputs.glob("note_*"))
-    check("ai-transform-txt-only", len(txt) == 5 and len(all_notes) == 6, f"txt_selected={len(txt)} of {len(all_notes)} (rule-based file filter; NOT the AI service)")
+    check(
+        "ai-transform-txt-only",
+        len(txt) == 5 and len(all_notes) == 6,
+        f"txt_selected={len(txt)} of {len(all_notes)} (rule-based file filter; NOT the AI service)",
+    )
 
     # Delegated vs passthrough shortcut access model.
     def can_read(mode: str, caller_has_target: bool, creator_has_target: bool) -> bool:
@@ -136,22 +165,43 @@ def run(inputs: Path) -> list[str]:
 
     small = [40] * 30  # 30 small files, 1200 rows
     big = compact(small, 400)
-    check("maintenance-compaction", sum(big) == 1200 and len(big) == 3, f"{len(small)} files -> {len(big)} files, rows {sum(big)}")
+    check(
+        "maintenance-compaction",
+        sum(big) == 1200 and len(big) == 3,
+        f"{len(small)} files -> {len(big)} files, rows {sum(big)}",
+    )
     live = len(table)
     deleted = 100
-    check("deletion-vectors", live - deleted == 1100 and len(small) == 30, f"live_rows={live - deleted} data_files_rewritten=0")
+    check(
+        "deletion-vectors",
+        live - deleted == 1100 and len(small) == 30,
+        f"live_rows={live - deleted} data_files_rewritten=0",
+    )
 
     renamed = table.rename(columns={"coin_in": "wager_total"})
-    check("column-mapping-rename", len(renamed) == len(table) and renamed["wager_total"].sum() == table["coin_in"].sum(), "rename keeps data")
+    check(
+        "column-mapping-rename",
+        len(renamed) == len(table)
+        and renamed["wager_total"].sum() == table["coin_in"].sum(),
+        "rename keeps data",
+    )
 
     unsorted = table.sort_values("event_id", ascending=False).reset_index(drop=True)
     clustered = table.sort_values("slot_id").reset_index(drop=True)
     before = prune_files(unsorted, "slot_id", 100, "SLOT-0030")
     after = prune_files(clustered, "slot_id", 100, "SLOT-0030")
-    check("liquid-clustering-skipping-model", after < before, f"files_that_may_match before={before} after={after} of {math.ceil(len(table) / 100)} (model, not a timing)")
+    check(
+        "liquid-clustering-skipping-model",
+        after < before,
+        f"files_that_may_match before={before} after={after} of {math.ceil(len(table) / 100)} (model, not a timing)",
+    )
 
     agg = table.groupby("zone")["coin_in"].sum().round(2)
-    check("query-explorer-aggregate", len(agg) == 4, f"zones={len(agg)} (Spark SQL GROUP BY equivalent)")
+    check(
+        "query-explorer-aggregate",
+        len(agg) == 4,
+        f"zones={len(agg)} (Spark SQL GROUP BY equivalent)",
+    )
     return log
 
 
@@ -160,7 +210,10 @@ def main() -> int:
     parser.add_argument("--inputs", type=Path, default=DEFAULT_INPUTS)
     args = parser.parse_args()
     if not (args.inputs / "csv").exists():
-        print(f"missing inputs in {args.inputs}; run generate_sample_inputs.py first", file=sys.stderr)
+        print(
+            f"missing inputs in {args.inputs}; run generate_sample_inputs.py first",
+            file=sys.stderr,
+        )
         return 2
     print("LOCAL SIMULATION (not executed in Fabric)")
     try:

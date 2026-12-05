@@ -115,8 +115,12 @@ def check_scope(path: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     """Run all checks and return the process exit code."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--scope-file", type=Path, default=None,
-                        help="optional approved-scope JSON to validate")
+    parser.add_argument(
+        "--scope-file",
+        type=Path,
+        default=None,
+        help="optional approved-scope JSON to validate",
+    )
     args = parser.parse_args(argv)
 
     problems = check_python() + check_modules() + check_env()

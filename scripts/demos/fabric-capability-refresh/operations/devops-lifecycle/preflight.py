@@ -38,7 +38,13 @@ ENUM_ENV: dict[str, tuple[str, ...]] = {
     "FABRIC_GIT_PROVIDER": ("AzureDevOps", "GitHub"),
 }
 GUID = re.compile(r"^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
-SCOPE_KEYS = ("approved_by", "approval_ref", "workspace_id", "capacity_id", "budget_usd")
+SCOPE_KEYS = (
+    "approved_by",
+    "approval_ref",
+    "workspace_id",
+    "capacity_id",
+    "budget_usd",
+)
 
 
 def check_env(env: Mapping[str, str]) -> list[str]:
@@ -90,8 +96,13 @@ def check_scope(path: Path, env: Mapping[str, str]) -> list[str]:
     if isinstance(budget, bool) or not isinstance(budget, (int, float)) or budget <= 0:
         problems.append("scope budget_usd must be a positive number")
     if scope.get("allow_actions"):
-        problems.append("scope allow_actions must be empty: this bundle implements no mutating call")
-    for key, var in (("workspace_id", "FABRIC_WORKSPACE_ID"), ("capacity_id", "FABRIC_CAPACITY_ID")):
+        problems.append(
+            "scope allow_actions must be empty: this bundle implements no mutating call"
+        )
+    for key, var in (
+        ("workspace_id", "FABRIC_WORKSPACE_ID"),
+        ("capacity_id", "FABRIC_CAPACITY_ID"),
+    ):
         if not GUID.match(str(scope[key])):
             problems.append(f"scope {key} must be a GUID")
         elif env.get(var) and str(scope[key]).lower() != env[var].lower():
@@ -101,8 +112,12 @@ def check_scope(path: Path, env: Mapping[str, str]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
-    parser = argparse.ArgumentParser(description="Validate environment and approval scope.")
-    parser.add_argument("--scope-file", type=Path, default=None, help="approval scope JSON")
+    parser = argparse.ArgumentParser(
+        description="Validate environment and approval scope."
+    )
+    parser.add_argument(
+        "--scope-file", type=Path, default=None, help="approval scope JSON"
+    )
     args = parser.parse_args(argv)
     problems = check_env(os.environ)
     if args.scope_file is not None:
@@ -113,7 +128,11 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"  - {p}\n")
         sys.stderr.write("See the README prerequisites section for each variable.\n")
         return 2
-    print("preflight ok: environment" + (" and scope file" if args.scope_file else "") + " are complete")
+    print(
+        "preflight ok: environment"
+        + (" and scope file" if args.scope_file else "")
+        + " are complete"
+    )
     return 0
 
 

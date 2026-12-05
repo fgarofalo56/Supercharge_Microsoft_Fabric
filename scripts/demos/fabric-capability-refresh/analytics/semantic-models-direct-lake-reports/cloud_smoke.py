@@ -72,17 +72,19 @@ def build_plan(scope: dict[str, Any]) -> Plan:
     ws = str(scope.get("workspace_id", "<workspace-id>"))
     plan = Plan()
     model = str(scope.get("semantic_model_id", "<semantic-model-id>"))
-    plan.operations.append(Operation(
-        name="refresh (reframe) the approved semantic model",
-        method="POST",
-        url=f"https://api.powerbi.com/v1.0/myorg/groups/{ws}/datasets/{model}/refreshes",
-        scope=PBI_SCOPE,
-        # https://learn.microsoft.com/rest/api/power-bi/datasets/refresh-dataset-in-group
-        doc="https://learn.microsoft.com/rest/api/power-bi/datasets/refresh-dataset-in-group",
-        body={"type": "full", "commitMode": "transactional"},
-        poll="pbi_refresh",
-        note="enhanced refresh body; needs Write permission on the model; polls the Location URL",
-    ))
+    plan.operations.append(
+        Operation(
+            name="refresh (reframe) the approved semantic model",
+            method="POST",
+            url=f"https://api.powerbi.com/v1.0/myorg/groups/{ws}/datasets/{model}/refreshes",
+            scope=PBI_SCOPE,
+            # https://learn.microsoft.com/rest/api/power-bi/datasets/refresh-dataset-in-group
+            doc="https://learn.microsoft.com/rest/api/power-bi/datasets/refresh-dataset-in-group",
+            body={"type": "full", "commitMode": "transactional"},
+            poll="pbi_refresh",
+            note="enhanced refresh body; needs Write permission on the model; polls the Location URL",
+        )
+    )
     plan.portal_steps = [
         "Direct Lake mode checks: open the model in the web editor and read the storage mode per table.",
         "Report authoring, visual presets, org apps, scorecards, paginated reports, subscriptions: portal only (see README).",
@@ -125,7 +127,9 @@ def print_plan(plan: Plan, executing: bool) -> None:
 
 
 # --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
-_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_ID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 _WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
 _VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
 _QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
@@ -149,33 +153,63 @@ def safe_url(url: str) -> str:
     """
     parts = urllib.parse.urlsplit(url)
     host = next((h for h in _HOSTS if h == parts.hostname), None)
-    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+    if (
+        parts.scheme != "https"
+        or host is None
+        or parts.port not in (None, 443)
+        or parts.username
+        or parts.password
+    ):
         raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
     segments = parts.path.split("/")[1:]
     for segment in segments:
-        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
-            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
-    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+        if not (
+            _ID_RE.match(segment)
+            or _WORD_RE.match(segment)
+            or _VERSION_RE.match(segment)
+        ):
+            raise ValueError(
+                f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}"
+            )
+    pairs = urllib.parse.parse_qsl(
+        parts.query, keep_blank_values=True, strict_parsing=bool(parts.query)
+    )
     for key, value in pairs:
         if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
             raise ValueError(f"refusing query parameter {key[:40]!r}")
     quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
-    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    query = (
+        "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote)
+        if pairs
+        else ""
+    )
     return "https://" + host + "/" + quoted + query
 
 
-def _request(op: Operation, token: str, url: str, method: str) -> tuple[int, dict[str, str], Any]:
+def _request(
+    op: Operation, token: str, url: str, method: str
+) -> tuple[int, dict[str, str], Any]:
     """Send one HTTPS request with bounded retries on 429 and 5xx."""
     url = safe_url(url)
-    data = json.dumps(op.body).encode("utf-8") if op.body is not None and method == "POST" else None
+    data = (
+        json.dumps(op.body).encode("utf-8")
+        if op.body is not None and method == "POST"
+        else None
+    )
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     last_error = "no attempt made"
     for _ in range(MAX_RETRIES):
         request = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as response:
+            with urllib.request.urlopen(
+                request, timeout=HTTP_TIMEOUT_SECONDS
+            ) as response:
                 raw = response.read().decode("utf-8")
-                return response.status, dict(response.headers), json.loads(raw) if raw else {}
+                return (
+                    response.status,
+                    dict(response.headers),
+                    json.loads(raw) if raw else {},
+                )
         except urllib.error.HTTPError as exc:
             last_error = f"HTTP {exc.code}"
             if exc.code == 429 or exc.code >= 500:
@@ -183,7 +217,9 @@ def _request(op: Operation, token: str, url: str, method: str) -> tuple[int, dic
                 time.sleep(wait)
                 continue
             raise
-    raise RuntimeError(f"gave up after {MAX_RETRIES} attempts ({last_error}) for {op.name}")
+    raise RuntimeError(
+        f"gave up after {MAX_RETRIES} attempts ({last_error}) for {op.name}"
+    )
 
 
 def _poll(op: Operation, token: str, location: str, polls: int, seconds: int) -> str:
@@ -194,12 +230,19 @@ def _poll(op: Operation, token: str, location: str, polls: int, seconds: int) ->
         status = str(body.get("status", "")).lower()
         if op.poll == "fabric_lro" and status in {"succeeded", "failed"}:
             return status
-        if op.poll == "pbi_refresh" and status in {"completed", "failed", "cancelled", "disabled"}:
+        if op.poll == "pbi_refresh" and status in {
+            "completed",
+            "failed",
+            "cancelled",
+            "disabled",
+        }:
             return status
     return "timed-out"
 
 
-def execute(plan: Plan, scope: dict[str, Any], polls: int, seconds: int, state_file: Path) -> int:
+def execute(
+    plan: Plan, scope: dict[str, Any], polls: int, seconds: int, state_file: Path
+) -> int:
     """Run the plan. Imports azure-identity lazily so import stays side-effect free."""
     from azure.identity import DefaultAzureCredential  # lazy: no auth on import
 
@@ -222,21 +265,37 @@ def execute(plan: Plan, scope: dict[str, Any], polls: int, seconds: int, state_f
                 return 1
     state_file.write_text(json.dumps(created, indent=2), encoding="utf-8")
     print(f"created resource ids recorded in {state_file}: {len(created)}")
-    print("Cleanup: delete only the recorded ids in the portal; never delete by name pattern.")
+    print(
+        "Cleanup: delete only the recorded ids in the portal; never delete by name pattern."
+    )
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--execute", action="store_true",
-                        help="perform the operations (requires --scope-file)")
-    parser.add_argument("--scope-file", type=Path, default=None,
-                        help="JSON naming the approved workspace, capacity and budget")
-    parser.add_argument("--max-polls", type=int, default=20, help="bounded polling attempts")
-    parser.add_argument("--poll-seconds", type=int, default=15, help="seconds between polls")
-    parser.add_argument("--state-file", type=Path,
-                        default=Path("temp/fabric-capability-refresh/item4b/created_resources.json"))
+    parser.add_argument(
+        "--execute",
+        action="store_true",
+        help="perform the operations (requires --scope-file)",
+    )
+    parser.add_argument(
+        "--scope-file",
+        type=Path,
+        default=None,
+        help="JSON naming the approved workspace, capacity and budget",
+    )
+    parser.add_argument(
+        "--max-polls", type=int, default=20, help="bounded polling attempts"
+    )
+    parser.add_argument(
+        "--poll-seconds", type=int, default=15, help="seconds between polls"
+    )
+    parser.add_argument(
+        "--state-file",
+        type=Path,
+        default=Path("temp/fabric-capability-refresh/item4b/created_resources.json"),
+    )
     args = parser.parse_args(argv)
 
     scope: dict[str, Any] = {}
@@ -247,7 +306,9 @@ def main(argv: list[str] | None = None) -> int:
         scope = json.loads(args.scope_file.read_text(encoding="utf-8"))
     if args.execute:
         if args.scope_file is None:
-            print("--execute requires --scope-file naming the approved workspace, capacity and budget")
+            print(
+                "--execute requires --scope-file naming the approved workspace, capacity and budget"
+            )
             return 2
         problems = validate_scope(scope)
         if problems:

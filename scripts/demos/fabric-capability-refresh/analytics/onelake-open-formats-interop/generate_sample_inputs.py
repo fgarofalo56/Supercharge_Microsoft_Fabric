@@ -49,34 +49,76 @@ def build_meter_readings(rng: random.Random, salt: str) -> pd.DataFrame:
         region = REGIONS[m % len(REGIONS)]
         base = 180 + (m % 7) * 15
         for d in range(DAYS):
-            rows.append({
-                "meter_hash": meter,
-                "region": region,
-                "reading_date": (START + timedelta(days=d)).isoformat(),
-                "kwh": round(base + rng.uniform(-20, 20), 2),
-            })
+            rows.append(
+                {
+                    "meter_hash": meter,
+                    "region": region,
+                    "reading_date": (START + timedelta(days=d)).isoformat(),
+                    "kwh": round(base + rng.uniform(-20, 20), 2),
+                }
+            )
     return pd.DataFrame(rows)
 
 
 def table_metadata() -> list[dict[str, object]]:
     """Simulated Delta table properties (documented fields only)."""
     return [
-        {"table": "meter_readings", "commits": 120, "data_format": "parquet",
-         "deletion_vectors": False, "column_mapping": "name", "iceberg_compat": "V2",
-         "void_columns": 0, "nested_without_field_ids": 0, "region": "eastus2"},
-        {"table": "meter_events_hot", "commits": 5200, "data_format": "parquet",
-         "deletion_vectors": False, "column_mapping": "name", "iceberg_compat": "V2",
-         "void_columns": 0, "nested_without_field_ids": 0, "region": "eastus2"},
-        {"table": "meter_corrections", "commits": 640, "data_format": "parquet",
-         "deletion_vectors": True, "column_mapping": "name", "iceberg_compat": "V3",
-         "void_columns": 1, "nested_without_field_ids": 0, "region": "eastus2"},
-        {"table": "meter_attributes", "commits": 80, "data_format": "parquet",
-         "deletion_vectors": False, "column_mapping": "none", "iceberg_compat": "none",
-         "void_columns": 0, "nested_without_field_ids": 2, "region": "eastus2"},
-        {"table": "partner_iceberg_equality", "commits": 30, "data_format": "parquet",
-         "deletion_vectors": False, "column_mapping": "name", "iceberg_compat": "V2",
-         "void_columns": 0, "nested_without_field_ids": 0, "region": "eastus2",
-         "iceberg_equality_deletes": True},
+        {
+            "table": "meter_readings",
+            "commits": 120,
+            "data_format": "parquet",
+            "deletion_vectors": False,
+            "column_mapping": "name",
+            "iceberg_compat": "V2",
+            "void_columns": 0,
+            "nested_without_field_ids": 0,
+            "region": "eastus2",
+        },
+        {
+            "table": "meter_events_hot",
+            "commits": 5200,
+            "data_format": "parquet",
+            "deletion_vectors": False,
+            "column_mapping": "name",
+            "iceberg_compat": "V2",
+            "void_columns": 0,
+            "nested_without_field_ids": 0,
+            "region": "eastus2",
+        },
+        {
+            "table": "meter_corrections",
+            "commits": 640,
+            "data_format": "parquet",
+            "deletion_vectors": True,
+            "column_mapping": "name",
+            "iceberg_compat": "V3",
+            "void_columns": 1,
+            "nested_without_field_ids": 0,
+            "region": "eastus2",
+        },
+        {
+            "table": "meter_attributes",
+            "commits": 80,
+            "data_format": "parquet",
+            "deletion_vectors": False,
+            "column_mapping": "none",
+            "iceberg_compat": "none",
+            "void_columns": 0,
+            "nested_without_field_ids": 2,
+            "region": "eastus2",
+        },
+        {
+            "table": "partner_iceberg_equality",
+            "commits": 30,
+            "data_format": "parquet",
+            "deletion_vectors": False,
+            "column_mapping": "name",
+            "iceberg_compat": "V2",
+            "void_columns": 0,
+            "nested_without_field_ids": 0,
+            "region": "eastus2",
+            "iceberg_equality_deletes": True,
+        },
     ]
 
 
@@ -86,8 +128,15 @@ def storage_files(rng: random.Random) -> list[dict[str, object]]:
     out = []
     for i in range(60):
         tier = tiers[i % 3]
-        out.append({"file_id": f"f{i:03d}", "tier": tier,
-                    "stored_days_before_delete": rng.choice([5, 20, 29, 30, 45, 89, 90, 120])})
+        out.append(
+            {
+                "file_id": f"f{i:03d}",
+                "tier": tier,
+                "stored_days_before_delete": rng.choice(
+                    [5, 20, 29, 30, 45, 89, 90, 120]
+                ),
+            }
+        )
     return out
 
 
@@ -109,7 +158,9 @@ def item_inventory() -> list[dict[str, object]]:
 
 def write_json(path: Path, payload: object) -> None:
     """Write stable, sorted JSON."""
-    path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -126,8 +177,9 @@ def main(argv: list[str] | None = None) -> int:
     rng = random.Random(args.seed)
     args.out.mkdir(parents=True, exist_ok=True)
 
-    build_meter_readings(rng, salt).to_csv(args.out / "meter_readings.csv", index=False,
-                                            lineterminator="\n")
+    build_meter_readings(rng, salt).to_csv(
+        args.out / "meter_readings.csv", index=False, lineterminator="\n"
+    )
     write_json(args.out / "table_metadata.json", table_metadata())
     write_json(args.out / "storage_files.json", storage_files(rng))
     write_json(args.out / "shortcut_graph.json", shortcut_graph())
@@ -140,7 +192,9 @@ def main(argv: list[str] | None = None) -> int:
     }
     write_json(args.out / "manifest.json", manifest)
     total = sum(p.stat().st_size for p in args.out.iterdir() if p.is_file())
-    print(f"wrote {len(manifest)} files to {args.out} ({total} bytes, seed={args.seed})")
+    print(
+        f"wrote {len(manifest)} files to {args.out} ({total} bytes, seed={args.seed})"
+    )
     return 0
 
 

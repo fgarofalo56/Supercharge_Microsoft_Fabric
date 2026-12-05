@@ -33,7 +33,12 @@ RESOURCE = "none"
 MAX_POLLS = 30
 POLL_SECONDS = 20
 MAX_RETRIES = 3
-PORTAL_STEPS = ['Workspace settings > Git integration: connect a throwaway Git repo, commit the notebook and a resource file.', 'Notebook settings: enable lakehouse auto-binding (preview), commit, then deploy through a deployment pipeline and inspect the target default lakehouse.', 'Lakehouse Git: confirm shortcuts.metadata.json is tracked; for the preview DAR tracking, opt in and sync as Admin/Member.', 'Preview agent features (Notebook toolkit, data engineering agent, Power BI authoring skills/MCP) run only with an approved scope; see README.']
+PORTAL_STEPS = [
+    "Workspace settings > Git integration: connect a throwaway Git repo, commit the notebook and a resource file.",
+    "Notebook settings: enable lakehouse auto-binding (preview), commit, then deploy through a deployment pipeline and inspect the target default lakehouse.",
+    "Lakehouse Git: confirm shortcuts.metadata.json is tracked; for the preview DAR tracking, opt in and sync as Admin/Member.",
+    "Preview agent features (Notebook toolkit, data engineering agent, Power BI authoring skills/MCP) run only with an approved scope; see README.",
+]
 
 
 @dataclass(frozen=True)
@@ -47,9 +52,15 @@ class Op:
 
 def planned_ops(workspace: str, notebook_id: str) -> list[Op]:
     ops: list[Op] = []
-    ops.append(Op("run imported notebook (optional, scope notebook_id)", "POST",
-                  f"/workspaces/{workspace}/notebooks/{notebook_id}/jobs/execute/instances?jobType=RunNotebook", None,
-                  "https://learn.microsoft.com/fabric/data-engineering/notebook-public-api"))
+    ops.append(
+        Op(
+            "run imported notebook (optional, scope notebook_id)",
+            "POST",
+            f"/workspaces/{workspace}/notebooks/{notebook_id}/jobs/execute/instances?jobType=RunNotebook",
+            None,
+            "https://learn.microsoft.com/fabric/data-engineering/notebook-public-api",
+        )
+    )
     return ops
 
 
@@ -83,7 +94,9 @@ def _token() -> str:
 
 
 # --- SSRF guard: URLs are rebuilt from a constant host plus validated, quoted segments. ---
-_ID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_ID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 _WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
 _VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
 _QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
@@ -107,22 +120,42 @@ def safe_url(url: str) -> str:
     """
     parts = urllib.parse.urlsplit(url)
     host = next((h for h in _HOSTS if h == parts.hostname), None)
-    if parts.scheme != "https" or host is None or parts.port not in (None, 443) or parts.username or parts.password:
+    if (
+        parts.scheme != "https"
+        or host is None
+        or parts.port not in (None, 443)
+        or parts.username
+        or parts.password
+    ):
         raise ValueError("refusing to call a URL outside the fixed Fabric API hosts")
     segments = parts.path.split("/")[1:]
     for segment in segments:
-        if not (_ID_RE.match(segment) or _WORD_RE.match(segment) or _VERSION_RE.match(segment)):
-            raise ValueError(f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}")
-    pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True, strict_parsing=bool(parts.query))
+        if not (
+            _ID_RE.match(segment)
+            or _WORD_RE.match(segment)
+            or _VERSION_RE.match(segment)
+        ):
+            raise ValueError(
+                f"refusing URL path segment that is not a GUID or API word: {segment[:40]!r}"
+            )
+    pairs = urllib.parse.parse_qsl(
+        parts.query, keep_blank_values=True, strict_parsing=bool(parts.query)
+    )
     for key, value in pairs:
         if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
             raise ValueError(f"refusing query parameter {key[:40]!r}")
     quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
-    query = "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote) if pairs else ""
+    query = (
+        "?" + urllib.parse.urlencode(pairs, quote_via=urllib.parse.quote)
+        if pairs
+        else ""
+    )
     return "https://" + host + "/" + quoted + query
 
 
-def call(token: str, method: str, url: str, body: dict[str, Any] | None) -> tuple[int, dict[str, str], Any]:
+def call(
+    token: str, method: str, url: str, body: dict[str, Any] | None
+) -> tuple[int, dict[str, str], Any]:
     url = safe_url(url)
     data = json.dumps(body).encode() if body is not None else None
     for attempt in range(MAX_RETRIES + 1):
@@ -132,7 +165,11 @@ def call(token: str, method: str, url: str, body: dict[str, Any] | None) -> tupl
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 raw = response.read()
-                return response.status, dict(response.headers), json.loads(raw) if raw else None
+                return (
+                    response.status,
+                    dict(response.headers),
+                    json.loads(raw) if raw else None,
+                )
         except urllib.error.HTTPError as err:
             if err.code == 429 and attempt < MAX_RETRIES:
                 time.sleep(min(int(err.headers.get("Retry-After", "10")), 60))
@@ -143,7 +180,9 @@ def call(token: str, method: str, url: str, body: dict[str, Any] | None) -> tupl
 
 def find_lakehouse(token: str, workspace: str) -> str | None:
     """Exact displayName match only (never a wildcard)."""
-    _, _, body = call(token, "GET", f"{API}/workspaces/{seg(workspace)}/lakehouses", None)
+    _, _, body = call(
+        token, "GET", f"{API}/workspaces/{seg(workspace)}/lakehouses", None
+    )
     ids = [i["id"] for i in (body or {}).get("value", []) if i["displayName"] == NAME]
     return ids[0] if len(ids) == 1 else None
 
@@ -166,9 +205,16 @@ def execute(scope: dict[str, Any], ledger: Path) -> int:
     created: dict[str, str] = json.loads(ledger.read_text()) if ledger.exists() else {}
     notebook = scope.get("notebook_id")
     if not notebook:
-        print("no notebook_id in scope: nothing to run; follow the portal steps (dry-run output)")
+        print(
+            "no notebook_id in scope: nothing to run; follow the portal steps (dry-run output)"
+        )
         return 0
-    _, headers, _ = call(token, "POST", f"{API}/workspaces/{seg(workspace)}/notebooks/{seg(notebook)}/jobs/execute/instances?jobType=RunNotebook", None)
+    _, headers, _ = call(
+        token,
+        "POST",
+        f"{API}/workspaces/{seg(workspace)}/notebooks/{seg(notebook)}/jobs/execute/instances?jobType=RunNotebook",
+        None,
+    )
     location = headers.get("Location")
     outcome = wait_for_job(token, location) if location else "NoLocation"
     print(f"notebook job: {outcome}")
@@ -192,10 +238,20 @@ def cleanup(scope: dict[str, Any], ledger: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--execute", action="store_true", help="really call Fabric (needs --scope-file)")
-    parser.add_argument("--cleanup", action="store_true", help="with --execute: delete ledger-recorded ids")
+    parser.add_argument(
+        "--execute", action="store_true", help="really call Fabric (needs --scope-file)"
+    )
+    parser.add_argument(
+        "--cleanup",
+        action="store_true",
+        help="with --execute: delete ledger-recorded ids",
+    )
     parser.add_argument("--scope-file", type=Path)
-    parser.add_argument("--ledger", type=Path, default=Path("temp/notebook-portability-authoring-ledger.json"))
+    parser.add_argument(
+        "--ledger",
+        type=Path,
+        default=Path("temp/notebook-portability-authoring-ledger.json"),
+    )
     args = parser.parse_args()
 
     if not args.execute:
@@ -208,10 +264,15 @@ def main() -> int:
         print("Portal steps (no documented API):")
         for number, step in enumerate(PORTAL_STEPS, 1):
             print(f"  {number}. {step}")
-        print(f"Cost bound: scope budget must be <= {MAX_BUDGET_USD} USD; poll cap {MAX_POLLS} x {POLL_SECONDS}s.")
+        print(
+            f"Cost bound: scope budget must be <= {MAX_BUDGET_USD} USD; poll cap {MAX_POLLS} x {POLL_SECONDS}s."
+        )
         return 0
     if args.scope_file is None:
-        print("--execute requires --scope-file (approved workspace, capacity, budget)", file=sys.stderr)
+        print(
+            "--execute requires --scope-file (approved workspace, capacity, budget)",
+            file=sys.stderr,
+        )
         return 2
     scope = load_scope(args.scope_file)
     return cleanup(scope, args.ledger) if args.cleanup else execute(scope, args.ledger)

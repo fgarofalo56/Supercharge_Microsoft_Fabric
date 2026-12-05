@@ -35,7 +35,13 @@ REQUIRED_ENV = (
     "FABRIC_DESTINATION_LAKEHOUSE_ID",
 )
 GUID = re.compile(r"^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
-SCOPE_KEYS = ("approved_by", "approval_ref", "workspace_id", "capacity_id", "budget_usd")
+SCOPE_KEYS = (
+    "approved_by",
+    "approval_ref",
+    "workspace_id",
+    "capacity_id",
+    "budget_usd",
+)
 
 
 def check_env(env: Mapping[str, str]) -> list[str]:
@@ -82,7 +88,10 @@ def check_scope(path: Path, env: Mapping[str, str]) -> list[str]:
         problems.append("scope approved_by / approval_ref must be non-empty")
     if not isinstance(scope["budget_usd"], (int, float)) or scope["budget_usd"] <= 0:
         problems.append("scope budget_usd must be a positive number")
-    for key, var in (("workspace_id", "FABRIC_WORKSPACE_ID"), ("capacity_id", "FABRIC_CAPACITY_ID")):
+    for key, var in (
+        ("workspace_id", "FABRIC_WORKSPACE_ID"),
+        ("capacity_id", "FABRIC_CAPACITY_ID"),
+    ):
         if not GUID.match(str(scope[key])):
             problems.append(f"scope {key} must be a GUID")
         elif env.get(var) and str(scope[key]).lower() != env[var].lower():
@@ -92,8 +101,12 @@ def check_scope(path: Path, env: Mapping[str, str]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
-    parser = argparse.ArgumentParser(description="Validate environment and approval scope.")
-    parser.add_argument("--scope-file", type=Path, default=None, help="approval scope JSON")
+    parser = argparse.ArgumentParser(
+        description="Validate environment and approval scope."
+    )
+    parser.add_argument(
+        "--scope-file", type=Path, default=None, help="approval scope JSON"
+    )
     args = parser.parse_args(argv)
     problems = check_env(os.environ)
     if args.scope_file is not None:
@@ -104,7 +117,11 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"  - {p}\n")
         sys.stderr.write("See the README prerequisites section for each variable.\n")
         return 2
-    print("preflight ok: environment" + (" and scope file" if args.scope_file else "") + " are complete")
+    print(
+        "preflight ok: environment"
+        + (" and scope file" if args.scope_file else "")
+        + " are complete"
+    )
     return 0
 
 
