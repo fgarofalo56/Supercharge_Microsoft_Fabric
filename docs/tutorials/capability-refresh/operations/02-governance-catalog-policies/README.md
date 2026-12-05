@@ -34,8 +34,8 @@ OneLake catalog Explore and Govern are GA (Govern rolls out by region). Fabric p
 | `ops-fabric-policy-external-data-sharing` | Fabric policy: Allow external data sharing (tenant scope) | Public preview | [Learn](https://learn.microsoft.com/fabric/governance/fabric-policies-external-data-sharing) |
 | `ops-fabric-policy-item-creation` | Fabric policy: Allow item creation (capacity scope) | Public preview | [Learn](https://learn.microsoft.com/fabric/governance/fabric-policies-item-creation) |
 | `ops-fabric-policy-workspace-settings` | Fabric policy: Allow workspace settings editing (tenant scope) | Public preview | [Learn](https://learn.microsoft.com/fabric/governance/fabric-policies-edit-workspace-settings) |
-| `ops-connection-authentication-allowlist` | Connection authentication allowlist | Stage conflict (preview per feature article, GA per What's New) | [Learn](https://aka.ms/fabric-authentication-allowlist) |
-| `ops-connection-tenant-allowlist` | Connection tenant allowlist (trusted Entra tenants for cloud connections) | Stage conflict (preview per feature article, GA per What's New) | [Learn](https://aka.ms/fabric-tenant-allowlist) |
+| `ops-connection-authentication-allowlist` | Connection authentication allowlist | Public preview (the feature article says preview; the What's New GA entry does not override it) | [Learn](https://aka.ms/fabric-authentication-allowlist) |
+| `ops-connection-tenant-allowlist` | Connection tenant allowlist (trusted Entra tenants for cloud connections) | Public preview (the feature article says preview; the What's New GA entry does not override it) | [Learn](https://aka.ms/fabric-tenant-allowlist) |
 | `ops-cloud-connection-admin-apis` | Cloud connection Admin APIs (inventory, orphaned connections) | Stage conflict (preview per feature article, GA per What's New) | [Learn](https://aka.ms/fabric-connection-admin-apis) |
 | `ops-onelake-catalog-explore-govern-secure-overview` | OneLake catalog: Explore, Govern and Secure experiences (Teams, Excel, Copilot Studio embedding) | GA | [Learn](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview) |
 | `ops-lineage-view` | Lineage view (workspace item graph and one-step upstream sources) | GA | [Learn](https://learn.microsoft.com/fabric/governance/lineage) |
@@ -363,7 +363,7 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 ### P-16. Connection authentication allowlist (`ops-connection-authentication-allowlist`)
 
-**Availability:** Stage conflict: preview per the feature article, GA per What's New; treat as preview, verified 2026-12-04 ([official article](https://aka.ms/fabric-authentication-allowlist)). **Execution:** not executed in Fabric. **Minimum role:** Fabric admin.
+**Availability:** Public preview per the feature article (the What's New GA entry does not override it), verified 2026-12-05 ([official article](https://aka.ms/fabric-authentication-allowlist)). **Execution:** not executed in Fabric. **Minimum role:** Fabric admin.
 
 **Documented restrictions:** Tenant admin; short link resolves to Learn article (follow before authoring)
 
@@ -371,7 +371,7 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 1. Admin portal > Data connection policies > Connection authentication allowlist: record the allowed authentication types.
 
-**Expected observations:** Stage conflict: the feature article labels this preview and What's New lists GA (Sep 2026); treat as preview until the tenant shows otherwise. A cloud connection using a disallowed auth type cannot be created or used. Tenant-wide.
+**Expected observations:** Public preview: the feature article labels this preview (What's New lists GA, Sep 2026; the specific article wins). A cloud connection using a disallowed auth type cannot be created or used. Tenant-wide.
 
 **Rollback:** Restore the recorded allowlist.
 
@@ -379,7 +379,7 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 ### P-17. Connection tenant allowlist (trusted Entra tenants for cloud connections) (`ops-connection-tenant-allowlist`)
 
-**Availability:** Stage conflict: preview per the feature article, GA per What's New; treat as preview, verified 2026-12-04 ([official article](https://aka.ms/fabric-tenant-allowlist)). **Execution:** not executed in Fabric. **Minimum role:** Fabric admin.
+**Availability:** Public preview per the feature article (the What's New GA entry does not override it), verified 2026-12-05 ([official article](https://aka.ms/fabric-tenant-allowlist)). **Execution:** not executed in Fabric. **Minimum role:** Fabric admin.
 
 **Documented restrictions:** Tenant admin
 

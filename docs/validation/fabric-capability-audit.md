@@ -189,7 +189,7 @@ Item 10 lane A re-read the most specific official Learn article for every confli
 | `dm-mirror-views-snowflake` | extended-capabilities-views "now generally available"; the extended-capabilities overview contradicts itself | ga |
 | `analytics-lakehouse-maintenance-activity` | tracker GA and activity article (silent) versus lakehouse-table-maintenance (2026-08-04) "(Preview)" | blocked / unconfirmed |
 | `analytics-spark-runtime-2-0` | Learn runtime-2-0 (2026-12-05) and tracker both say Spark 4.1 (matrix said 4.1.1); article says default, Sept tracker said opt-in | ga; version corrected to Spark 4.1 |
-| `analytics-spark-custom-live-pools` | runtime-2-0 "available in preview for Runtime 2.0 workloads" versus tracker Sept 2026 GA and an unbannered overview | public-preview |
+| `analytics-spark-custom-live-pools` | runtime-2-0 "available in preview for Runtime 2.0 workloads" versus tracker Sept 2026 GA and an unbannered overview | ga overall; preview for Runtime 2.0 workloads (operator decision 2026-12-05, per-scope, one row) |
 | `analytics-spark-delegated-live-pool-management` | tracker Preview versus custom-live-pools-configure (no separate delegation setting) | public-preview; do not instruct users to enable a delegation switch |
 | `analytics-spark-nee-json-acceleration` | native-execution-engine-overview now lists JSON among supported formats; no stage label | public-preview (tracker) |
 | `analytics-warehouse-dropped-warehouse-recovery` | tracker "Workspace Administrators" versus item-recovery (2026-11-18): Contributor and above recover, Admin permanently deletes | ga; role corrected, official_url moved to item-recovery |

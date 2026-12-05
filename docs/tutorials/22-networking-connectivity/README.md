@@ -809,7 +809,7 @@ az network express-route show \
 - [Networking Documentation](../../networking.md)
 - [Private Endpoints for Fabric](https://learn.microsoft.com/en-us/fabric/security/security-private-links-overview)
 - [Set up workspace-level private links](https://learn.microsoft.com/en-us/fabric/security/security-workspace-level-private-links-set-up)
-- [Workspace IP firewall rules (public preview)](https://learn.microsoft.com/en-us/fabric/security/security-workspace-level-firewall-overview)
+- [Workspace IP firewall rules (stage unconfirmed)](https://learn.microsoft.com/en-us/fabric/security/security-workspace-level-firewall-overview)
 - [Workspace outbound access protection](https://learn.microsoft.com/en-us/fabric/security/workspace-outbound-access-protection-overview)
 - [Capability refresh: Network isolation and keys](../capability-refresh/operations/04-network-isolation-and-keys/README.md)
 - [Workspace IP firewall feature page](../../features/workspace-ip-firewall.md)

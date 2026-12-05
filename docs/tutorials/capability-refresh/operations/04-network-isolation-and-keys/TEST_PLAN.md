@@ -40,7 +40,7 @@ Fabric portal, approved sandbox, lowest role that can perform each step. Tick ea
 - [ ] **P-02** `ops-workspace-private-link`: F SKU only (not P or trial). Outcome: ____ (observed / observed differently / not offered)
 - [ ] **P-03** `ops-workspace-inbound-access-protection`: The inbound rule has defaultAction Allow or Deny. Outcome: ____ (observed / observed differently / not offered)
 - [ ] **P-04** `ops-cross-tenant-workspace-private-link`: Cross-tenant connections over workspace-level private links need an approved private endpoint connection in the target tenant. Outcome: ____ (observed / observed differently / not offered)
-- [ ] **P-05** `ops-workspace-ip-firewall`: Preview. Outcome: ____ (observed / observed differently / not offered)
+- [ ] **P-05** `ops-workspace-ip-firewall`: Stage unconfirmed. Outcome: ____ (observed / observed differently / not offered)
 - [ ] **P-06** `ops-outbound-access-protection-core`: After it applies, outbound public connections from the workspace are blocked unless a data connection rule, gateway or managed private endpoint allows them. Outcome: ____ (observed / observed differently / not offered)
 - [ ] **P-07** `ops-oap-data-connection-rules`: With the default Deny, only listed endpoint patterns (wildcards allowed), workspaces and gateways are reachable. Outcome: ____ (observed / observed differently / not offered)
 - [ ] **P-08** `ops-oap-list-networking-policies-admin-api`: GA (Sep 2026). Outcome: ____ (observed / observed differently / not offered)

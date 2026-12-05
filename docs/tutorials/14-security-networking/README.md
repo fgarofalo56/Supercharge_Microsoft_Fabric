@@ -269,7 +269,7 @@ By the end of this tutorial, you will be able to:
 - [ ] Set up sensitivity labels with Microsoft Purview integration
 - [ ] Configure Private Endpoints and Private Link for secure connectivity
 - [ ] Configure workspace outbound access protection (managed private endpoints, data connection rules)
-- [ ] Configure network restrictions (tenant Private Link, workspace IP firewall rules in preview)
+- [ ] Configure network restrictions (tenant Private Link, workspace IP firewall rules, stage unconfirmed)
 - [ ] Establish Service Principal security with least-privilege access
 - [ ] Implement Conditional Access policies for Fabric
 - [ ] Configure encryption at rest and in transit
@@ -1369,7 +1369,7 @@ Documented controls, from broadest to narrowest:
 
 1. **Tenant Private Link plus Block Public Internet Access** (OneLake catalog > Govern > Configurations > Tenant settings; see Step 5.2). This blocks public access for the whole tenant rather than allow-listing IP ranges.
 2. **Microsoft Entra Conditional Access** with named locations restricts sign-in by network location (see Step 8).
-3. **Workspace IP firewall rules (public preview).** A workspace admin allows inbound connections only from listed **public** IP addresses ([overview](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-overview), [set up](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up)). Learn states: inbound only (outbound is not restricted), up to 256 rules per workspace, private ranges (10.x, 172.16-31.x, 192.168.x) are not supported, and public IPs of VMs on virtual networks with private endpoints cannot be used. The setup article uses the tenant setting *Configure workspace IP firewall rules (preview)*. Portal path: workspace settings > **Inbound networking**. The REST calls and a reviewed rule-set example are in [Workspace IP firewall](../../features/workspace-ip-firewall.md).
+3. **Workspace IP firewall rules (public preview).** A workspace admin allows inbound connections only from listed **public** IP addresses ([overview](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-overview), [set up](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up)). Learn states: inbound only (outbound is not restricted), up to 256 rules per workspace, private ranges (10.x, 172.16-31.x, 192.168.x) are not supported, and public IPs of VMs on virtual networks with private endpoints cannot be used. The setup article uses the tenant setting *Configure workspace IP firewall rules (stage unconfirmed)*. Portal path: workspace settings > **Inbound networking**. The REST calls and a reviewed rule-set example are in [Workspace IP firewall](../../features/workspace-ip-firewall.md).
 
 Because the corporate-VPN range `10.0.0.0/8` in the diagram above is a private range, it cannot be a workspace IP firewall rule; reach those workspaces through a private endpoint instead.
 
@@ -2134,7 +2134,7 @@ print(f"  Export Events: {summary['export_events']}")
 
 | PCI-DSS Requirement | Fabric Implementation | Tutorial Section |
 |---------------------|----------------------|------------------|
-| **1. Firewall Configuration** | Private Link, outbound access protection, workspace IP firewall (preview) | Step 5, Step 6 |
+| **1. Firewall Configuration** | Private Link, outbound access protection, workspace IP firewall (stage unconfirmed) | Step 5, Step 6 |
 | **2. Vendor Defaults** | Custom service principals, no default passwords | Step 7 |
 | **3. Protect Stored Data** | Encryption at rest (AES-256), CMK | Step 9 |
 | **4. Encrypt Transmission** | TLS 1.3 for all connections | Step 9 |
@@ -2201,7 +2201,7 @@ Before moving to the next tutorial, verify:
 - [ ] **Data Masking Active** - Dynamic masking applied to PII in Gold layer views
 - [ ] **Sensitivity Labels Applied** - All Fabric assets properly labeled
 - [ ] **Private Link Configured** - Private endpoints established for Fabric access
-- [ ] **Firewall Rules Active** - Block Public Internet Access and/or workspace IP firewall rules (preview) enforced
+- [ ] **Firewall Rules Active** - Block Public Internet Access and/or workspace IP firewall rules (stage unconfirmed) enforced
 - [ ] **Service Principals Secured** - Least-privilege access, secrets in Key Vault
 - [ ] **Conditional Access Policies** - MFA and device compliance enforced
 - [ ] **Encryption Verified** - TLS 1.3 in transit, AES-256 at rest confirmed
@@ -2296,7 +2296,7 @@ Congratulations! You have successfully implemented enterprise-grade security for
 - Applied Dynamic Data Masking for PII protection
 - Set up sensitivity labels with Microsoft Purview integration
 - Configured Private Link and workspace outbound access protection for secure connectivity
-- Established network restrictions (workspace IP firewall rules, preview)
+- Established network restrictions (workspace IP firewall rules, stage unconfirmed)
 - Secured service principals with least-privilege access
 - Implemented Conditional Access policies with MFA
 - Configured encryption at rest and in transit
@@ -2323,7 +2323,7 @@ Continue to **[Tutorial 15: Cost Management](../15-cost-optimization/README.md)*
 | Azure Private Link | [Private Link Overview](https://learn.microsoft.com/azure/private-link/private-link-overview) |
 | Fabric tenant private links | [Set up and use private links](https://learn.microsoft.com/fabric/security/security-private-links-use) |
 | Workspace outbound access protection | [Overview](https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview) |
-| Workspace IP firewall (preview) | [Overview](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-overview) |
+| Workspace IP firewall (stage unconfirmed) | [Overview](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-overview) |
 | Capability refresh walkthrough | [Network isolation and keys](../capability-refresh/operations/04-network-isolation-and-keys/README.md) |
 | Conditional Access | [CA Documentation](https://learn.microsoft.com/azure/active-directory/conditional-access/) |
 | Microsoft Purview | [Purview Documentation](https://learn.microsoft.com/purview/) |

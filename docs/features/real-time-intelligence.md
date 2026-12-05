@@ -1256,7 +1256,7 @@ The `eventData` fields must match the schema you defined for the event. Use synt
 
 ## 🔮 Anomaly Detection
 
-Anomaly Detection (Public preview; setting alerts from the detector is GA since August 2026, see [Anomaly detection](anomaly-detection-rti.md)) provides a no-code interface for detecting outliers and unusual patterns in streaming data. Previously, anomaly detection required writing KQL queries using `series_decompose_anomalies()` -- the new feature automates model selection and configuration.
+Anomaly Detection (Public preview; the release tracker lists setting alerts from the detector as GA since August 2026, but the alert action needs the preview detector and is treated as preview; see [Anomaly detection](anomaly-detection-rti.md)) provides a no-code interface for detecting outliers and unusual patterns in streaming data. Previously, anomaly detection required writing KQL queries using `series_decompose_anomalies()` -- the new feature automates model selection and configuration.
 
 ### No-Code Anomaly Detection Setup
 

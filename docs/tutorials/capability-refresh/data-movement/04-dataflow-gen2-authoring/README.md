@@ -20,7 +20,7 @@ Related use case: [Small Business Lending Analytics](../../../../use-cases/small
 
 | Row id | Capability | Availability (2026-12-04) | Official source |
 |---|---|---|---|
-| `dm-pipelines-mcp` | Data Factory MCP (Dataflow Gen2 authoring by AI assistants) | Public preview | [Learn](https://github.com/microsoft/fabric-data-factory-mcp) |
+| `dm-pipelines-mcp` | Data Factory MCP (Dataflow Gen2 authoring by AI assistants) | Public preview | [Learn](https://github.com/microsoft/DataFactory.MCP) |
 | `dm-dataflow-gen2-core` | Dataflow Gen2 (Power Query ETL, destinations, incremental refresh) | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-overview) |
 | `dm-dataflow-partitioned-compute` | Partitioned compute for Dataflow Gen2 | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-partitioned-compute) |
 | `dm-dataflow-new-destinations` | Dataflow Gen2 new destinations (Excel workbook, Snowflake) | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-data-destinations-excel-advanced) |
@@ -100,13 +100,13 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 ### P-01. Data Factory MCP tooling (preview) (`dm-pipelines-mcp`)
 
-**Availability:** Public preview, verified 2026-12-04 ([official article](https://github.com/microsoft/fabric-data-factory-mcp)). Label every result as preview. **Execution:** not executed in Fabric.
+**Availability:** Public preview, verified 2026-12-04 ([official article](https://github.com/microsoft/DataFactory.MCP)). Label every result as preview. **Execution:** not executed in Fabric.
 
 **Documented restrictions:** GitHub project; URL taken from tracker link text, not independently fetched
 
 **Steps:**
 
-1. Open the `microsoft/fabric-data-factory-mcp` GitHub project from the release tracker and read its README; connect it to an MCP-capable client against your sandbox workspace only after the scope is approved.
+1. Open the `microsoft/DataFactory.MCP` GitHub project from the release tracker and read its README; connect it to an MCP-capable client against your sandbox workspace only after the scope is approved.
 
 **Expected observations:** A client can list and inspect Data Factory items through the MCP server. The matrix records that the URL came from tracker link text and was not independently fetched, so verify the project and its supported operations before relying on it. No automation is added here.
 

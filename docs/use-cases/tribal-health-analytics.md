@@ -603,7 +603,7 @@ Hands-on walkthroughs: [Network isolation and keys](../tutorials/capability-refr
 | Workspace-level private link (inbound) | GA | F SKU only; tenant setting *Configure workspace-level inbound network rules*; re-register the `Microsoft.Fabric` resource provider; about 30 minutes to apply; one private link service per workspace using type `Microsoft.Fabric/privateLinkServicesForFabric` with sub-resource `workspace`; extensibility workloads are blocked; not available in GCC High |
 | Workspace inbound access protection (deny public access) | GA | Tenant setting required; set through the communication policy API |
 | Cross-tenant workspace private link | GA | `Microsoft.Fabric` resource provider registered in **both** tenants; the route for a partner tribe's tenant |
-| Workspace IP firewall rules and inbound trusted resource instances | **Public preview** | Tenant settings carry a preview label; keep a private-link or break-glass path; do not make it the only control |
+| Workspace IP firewall rules and inbound trusted resource instances | **Stage unconfirmed** | Current Learn text carries no stage label for the IP firewall (the inbound trusted resources setting is labelled preview); keep a private-link or break-glass path; do not make it the only control |
 | Eventhouse workspace private link | GA per matrix | Covers supported ingestion, querying and monitoring in a private-link workspace; the underlying article was not fetched when the matrix was built |
 | Conditional Access | GA | Configured in Microsoft Entra, not Fabric; target Power BI Service, Azure Data Explorer, Azure SQL Database, Azure Storage and Azure Cosmos DB with one common policy; continuous access evaluation session control is not supported |
 

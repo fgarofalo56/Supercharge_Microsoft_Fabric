@@ -140,7 +140,7 @@ Each section lists the availability label (as of 2026-12-04), the restrictions r
 
 - **Availability:** GA
 - **Official:** <https://learn.microsoft.com/fabric/data-engineering/custom-live-pools-overview>
-- **Restrictions on record:** GA per whats-new Sept 2026 ('Custom Live Pools (Generally Available)'); overview carries no stage banner. Notebook sessions only (interactive, scheduled, pipeline-triggered), Spark job definitions not supported; paid capacity only (no trial); starter pools not supported (needs a custom Spark pool); every pool needs a schedule; cannot be managed via environment public APIs or CI/CD; fall-back to on-demand (3-5 min) when all clusters busy
+- **Restrictions on record:** GA overall per the release tracker (Sept 2026); preview for Runtime 2.0 workloads only (source: https://learn.microsoft.com/fabric/data-engineering/runtime-2-0). The overview carries no stage banner. Notebook sessions only (interactive, scheduled, pipeline-triggered), Spark job definitions not supported; paid capacity only (no trial); starter pools not supported (needs a custom Spark pool); every pool needs a schedule; cannot be managed via environment public APIs or CI/CD; fall-back to on-demand (3-5 min) when all clusters busy
 - **Local simulation (not Fabric):** `custom-pool-peak`, `custom-pool-cost-bound`
 - **Fabric / portal verification:** Environment > Spark compute > custom live pool schedule with a Full-mode environment (notebook sessions only; Spark job definitions unsupported).
 - **Expected observation:** Session start with a hydrated pool is documented as about 5 seconds; record your measured value. Idle hydrated capacity is billed to the capacity, so schedule a short window.

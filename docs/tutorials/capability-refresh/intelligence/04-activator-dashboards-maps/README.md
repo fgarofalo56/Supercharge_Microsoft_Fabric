@@ -32,7 +32,7 @@ Use-case page: [Energy grid analytics](../../../../use-cases/energy-grid-analyti
 | `intel-maps-core-eventhouse-lakehouse-layers` | Fabric Maps: map item, lakehouse/eventhouse/ontology layers, data-driven styling, tilesets | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps) |
 | `intel-maps-external-feature-services-oap` | Fabric Maps: external feature services (preview), maps in Real-Time Dashboards (preview), workspace OAP for Maps (preview), Activator alerts from maps | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-activator-alerts) |
 | `intel-anomaly-detection-rti` | Anomaly detection in Real-Time Intelligence (no-code detector on Eventhouse tables) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection) |
-| `intel-anomaly-detection-set-alerts` | Set alerts from Anomaly Detector (Activator) | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection) |
+| `intel-anomaly-detection-set-alerts` | Set alerts from Anomaly Detector (Activator) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection) |
 | `intel-rti-copilot-kql-dashboards` | Copilot for Real-Time Intelligence: NL to KQL, dashboard generation and exploration | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/copilot-real-time-intelligence) |
 | `intel-eventstream-source-anomaly-events` | Eventstream Anomaly Detection events source | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-source-anomaly-events) |
 
@@ -241,7 +241,7 @@ Each section states the mode, what to do, what you should observe and how to ver
 
 - **Availability**: Public preview ([official article](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection))
 - **Mode**: Local simulation + portal
-- **Restrictions**: Billing started December 2025 per whats-new note; set alerts from Anomaly Detector is GA (Aug 2026) -- split below.
+- **Restrictions**: Billing started December 2025 per whats-new note; the tracker lists set alerts from Anomaly Detector as GA (Aug 2026), but it needs the preview detector, so the matrix treats it as Public preview (source: https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection).
 - **Feature page**: [anomaly-detection-rti.md](../../../../features/anomaly-detection-rti.md)
 - **Do**: Preview. Create an Anomaly Detector on the Eventhouse table for LoadPct per TransformerId. Billing for it started December 2025.
 - **Expect**: Local: the rolling z-score flags TX-02 at minute 50 and nothing before minute 30. Portal: the detector marks the overload window.
@@ -249,11 +249,11 @@ Each section states the mode, what to do, what you should observe and how to ver
 
 #### `intel-anomaly-detection-set-alerts`: Set alerts from Anomaly Detector (Activator)
 
-- **Availability**: GA ([official article](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection))
+- **Availability**: Public preview ([official article](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection))
 - **Mode**: Local simulation + portal
-- **Restrictions**: Detector itself is preview; alert action GA per whats-new -- verify wording in Item 2.
+- **Restrictions**: The tracker lists the alert action as GA (Aug 2026), but it runs only on the preview detector (article titled "(Preview)"), so it is treated as preview.
 - **Feature page**: [anomaly-detection-rti.md](../../../../features/anomaly-detection-rti.md)
-- **Do**: From the Anomaly Detector use Set alerts to send anomalies to Activator. The alert action is GA, the detector is preview.
+- **Do**: From the Anomaly Detector use Set alerts to send anomalies to Activator. Treat the alert action as preview, like the detector.
 - **Expect**: Local: anomaly events reconcile with alerts. Portal: an anomaly produces one Activator alert.
 - **Verify**: Local `PASS  anomaly events stream reconciles with alerts`.
 

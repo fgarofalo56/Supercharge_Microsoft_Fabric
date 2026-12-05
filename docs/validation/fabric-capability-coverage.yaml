@@ -3421,17 +3421,17 @@ capabilities:
 - id: analytics-spark-custom-live-pools
   title: Custom live pools (scheduled pre-warmed Spark clusters, notebook sessions)
   workload: Data Engineering
-  availability: public-preview
+  availability: ga
   verified_on: '2026-12-05'
   official_url: https://learn.microsoft.com/fabric/data-engineering/custom-live-pools-overview
   official_section: Why use custom live pools; Supported workloads; Capacity and licensing
-  restrictions: 'GA per whats-new Sept 2026 (''Custom Live Pools (Generally Available)''); overview carries no stage banner. Notebook sessions only (interactive, scheduled, pipeline-triggered), Spark job definitions not supported; paid capacity only (no trial); starter pools not supported (needs a custom Spark pool); every pool needs a schedule; cannot be managed via environment public APIs or CI/CD; fall-back to on-demand (3-5 min) when all clusters busy Stage conflict resolved to preview for Runtime 2.0: runtime-2-0 article (updated 2026-12-05) says ''Custom live pools (preview) ... available in preview for Runtime 2.0 workloads'', versus tracker Sept 2026 ''Custom Live Pools (Generally Available)'' and an overview (2026-08-28) with no banner. Label demos preview until the articles agree.'
+  restrictions: 'GA overall per release tracker Sept 2026 (''Custom Live Pools (Generally Available)''); the overview carries no stage banner. Preview for Runtime 2.0 workloads only (runtime-2-0 article updated 2026-12-05: ''available in preview for Runtime 2.0 workloads''). Notebook sessions only (interactive, scheduled, pipeline-triggered), Spark job definitions not supported; paid capacity only (no trial); starter pools not supported (needs a custom Spark pool); every pool needs a schedule; cannot be managed via environment public APIs or CI/CD; fall-back to on-demand (3-5 min) when all clusters busy.'
   source_pages: []
   published_urls: []
   gap: missing
   gap_detail: 0 matches 'Custom Live Pool' in docs/
   action: add
-  action_reason: 'capacity-conscious demo: measure session start with/without pool Item 10 recheck 2026-12-05: downgraded ga to public-preview on the explicit runtime-2-0 statement; GA claim remains in the tracker.'
+  action_reason: 'capacity-conscious demo: measure session start with/without pool. Operator decision 2026-12-05 (per-scope split kept in one row): GA overall (release tracker, Sep 2026), preview for Runtime 2.0 workloads (runtime-2-0 article). Label demos GA with a preview note when run on Runtime 2.0.'
   owner_item:
   - 2
   - 4

@@ -28,7 +28,7 @@ type: feature
 | Capability | Stage | Restrictions |
 |---|---|---|
 | No-code anomaly detector on Eventhouse tables | Public preview | Tenant setting "Detect anomalies in Real-Time Intelligence (Preview)"; billing started December 2025 |
-| Set alerts from Anomaly Detector (Activator) | **GA** (August 2026) | The detector the alert is based on is still preview |
+| Set alerts from Anomaly Detector (Activator) | **Public preview** | The release tracker lists the alert action as GA (August 2026), but it runs only on the Public preview anomaly detector and the anomaly-detection article is titled (Preview), so the matrix treats it as preview |
 | Anomaly Detection events as an Eventstream source | Public preview | See [Eventstream connectors](eventstream-connectors-and-processing.md) |
 
 Hands-on walkthrough: [Activator, dashboards and maps](../tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md) (created by the tutorial lanes). Commercial documentation does not establish GCC or FedRAMP availability.

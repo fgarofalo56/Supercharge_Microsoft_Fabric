@@ -38,12 +38,12 @@ Fabric offers three related admin controls that are easy to confuse:
 | Policy: Allow item creation (capacity scope) | **Public preview** | [Policy article](https://learn.microsoft.com/fabric/governance/fabric-policies-item-creation) | Capacity admin activates; default allow all item types |
 | Policy: Allow workspace settings editing (tenant scope) | **Public preview** | [Policy article](https://learn.microsoft.com/fabric/governance/fabric-policies-edit-workspace-settings) | Tenant admin activates |
 | Purview protection policies for Fabric | **Public preview** (the Purview portal page is "Protection policies (preview)"; the Fabric overview carries no banner) | [Protection policies in Fabric](https://learn.microsoft.com/fabric/governance/protection-policies-overview) | Needs Microsoft 365 E3/E5 label licensing; max 50 policies and 100 users or groups per policy; no guest users; no Git or deployment pipeline integration; up to 24 hours to take effect |
-| Connection authentication allowlist | **Public preview per the feature article; the What's New GA table lists GA in Sep 2026 (sources conflict, see discrepancy below)** | [Data connection policies (preview)](https://learn.microsoft.com/fabric/data-factory/data-connection-policies) | Tenant admin; applies to all cloud connections tenant-wide |
-| Connection tenant allowlist | **Public preview per the feature article; What's New lists GA Sep 2026 (conflict)** | same article | Max 100 tenant IDs; GUID entry only |
+| Connection authentication allowlist | **Public preview** (the What's New GA table lists GA in Sep 2026; the specific article wins, see note below) | [Data connection policies (preview)](https://learn.microsoft.com/fabric/data-factory/data-connection-policies) | Tenant admin; applies to all cloud connections tenant-wide |
+| Connection tenant allowlist | **Public preview** (What's New lists GA Sep 2026; the specific article wins) | same article | Max 100 tenant IDs; GUID entry only |
 | Cloud connection admin APIs | **Public preview per the Data source management article; What's New lists GA Sep 2026 (conflict)** | [Data source management](https://learn.microsoft.com/fabric/data-factory/data-source-management) | Fabric admin or service principal with `Tenant.Read.All` or `Tenant.ReadWrite.All` |
 
-!!! warning "Discrepancy with the capability matrix"
-    The matrix records the two allowlists and the cloud connection admin APIs as GA (Sep 2026 What's New). The full feature articles still say "preview". This page follows the articles and flags the conflict; treat these three as **not confirmed GA** until the articles are updated.
+!!! note "Availability"
+    The two allowlists are Public preview: the Data connection policies article (https://aka.ms/fabric-authentication-allowlist) says "This feature is in preview", which overrides the What's New GA entry (Sep 2026). The cloud connection admin APIs keep their own matrix row.
 
 **Verified 2026-12-04.** Commercial documentation does not establish GCC or FedRAMP availability, and Fabric policies exclude three capacity regions.
 

@@ -125,9 +125,9 @@ Tenant-side checklist. Every box is **unticked** at authoring time. Use the READ
 
 - [ ] **P-01** `dm-copyjob-full-and-watermark` (GA): Full copy and watermark incremental copy. Result: ______ (observed as expected / differently / not offered)
 - [ ] **P-02** `dm-copyjob-cdc-azure-sql-sqlserver` (GA): Log-based CDC from Azure SQL / SQL Server. Result: ______ (observed as expected / differently / not offered)
-- [ ] **P-03** `dm-copyjob-cdc-oracle` (GA): Log-based CDC from Oracle. Result: ______ (observed as expected / differently / not offered)
-- [ ] **P-04** `dm-copyjob-cdc-snowflake` (GA): Log-based CDC from Snowflake (third-party source). Result: ______ (observed as expected / differently / not offered)
-- [ ] **P-05** `dm-copyjob-cdc-bigquery` (GA): Log-based CDC from Google BigQuery (third-party source). Result: ______ (observed as expected / differently / not offered)
+- [ ] **P-03** `dm-copyjob-cdc-oracle` (Public preview): Log-based CDC from Oracle. Result: ______ (observed as expected / differently / not offered)
+- [ ] **P-04** `dm-copyjob-cdc-snowflake` (Public preview): Log-based CDC from Snowflake (third-party source). Result: ______ (observed as expected / differently / not offered)
+- [ ] **P-05** `dm-copyjob-cdc-bigquery` (Public preview): Log-based CDC from Google BigQuery (third-party source). Result: ______ (observed as expected / differently / not offered)
 - [ ] **P-06** `dm-copyjob-cdc-sap-datasphere` (GA): Log-based CDC from SAP Datasphere (third-party source). Result: ______ (observed as expected / differently / not offered)
 - [ ] **P-07** `dm-copyjob-scd2` (Public preview): SCD Type 2 write method (preview). Result: ______ (observed as expected / differently / not offered)
 - [ ] **P-08** `dm-copyjob-audit-columns` (GA): Audit columns. Result: ______ (observed as expected / differently / not offered)

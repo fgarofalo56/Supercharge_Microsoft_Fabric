@@ -44,7 +44,7 @@ The "Status" badge above is the page-authoring status, not product availability.
 !!! warning "Sovereign clouds"
     Commercial-cloud documentation does not establish availability in GCC, GCC High or other sovereign clouds. See [Fabric for US Government](fabric-us-government.md).
 
-> **Discrepancy noted (2026-12-04):** the capability matrix lists dropped warehouse recovery as "Workspace Administrators". The item recovery article says Contributor, Member and Admin can restore; only Admin can permanently delete. This page follows the official article.
+> **Resolved (2026-12-05):** Contributor and above (Contributor, Member and Admin) can restore a dropped warehouse; only a workspace Admin can permanently delete. Source: the [item recovery article](https://learn.microsoft.com/fabric/admin/item-recovery), which the capability matrix now follows.
 
 ## 🔐 Prerequisites and permissions
 
