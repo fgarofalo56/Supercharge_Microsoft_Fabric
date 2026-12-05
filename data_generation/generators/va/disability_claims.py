@@ -161,10 +161,14 @@ def build(output_dir: Path | None, seed: int, records: int) -> dict[str, pd.Data
             "priority_group": priority,
             "conditions_claimed": conditions.astype(int),
             "received_date": received.strftime("%Y-%m-%d"),
-            "completed_date": np.where(is_done, done_str, None),
+            "completed_date": np.where(is_done, done_str, np.array(None, dtype=object)),
             "days_to_complete": np.where(is_done, days, -1).astype(int),
-            "rating_decision": np.where(is_done, decision, None),
-            "combined_rating_band": np.where(is_done, band, None),
+            "rating_decision": np.where(
+                is_done, decision, np.array(None, dtype=object)
+            ),
+            "combined_rating_band": np.where(
+                is_done, band, np.array(None, dtype=object)
+            ),
         }
     )
     claims = claims.sort_values(["received_date", "claim_id"], kind="stable")

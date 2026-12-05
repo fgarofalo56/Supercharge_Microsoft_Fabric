@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -224,7 +224,9 @@ def build_noaa(n: int, seed: int, start: datetime, end: datetime) -> Frames:
         "bronze_noaa_weather": weather,
         "bronze_noaa_storm_events": storms,
         "bronze_noaa_stations": stations,
-        "bronze_noaa_climate": climate,
+        # named aggregation on a groupby column yields a DataFrame at runtime;
+        # pandas-stubs types the chained call as Series.
+        "bronze_noaa_climate": cast("pd.DataFrame", climate),
     }
 
 

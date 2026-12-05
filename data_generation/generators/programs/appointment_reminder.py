@@ -10,8 +10,8 @@ site/period (exact target rate) so the ranking does not depend on sampling noise
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
-from typing import Any
+from datetime import date, datetime, timedelta
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -179,7 +179,10 @@ class AppointmentReminderGenerator(BaseGenerator):
         rows: list[dict[str, Any]] = []
         for a in rem.itertuples(index=False):
             channel = "push" if self.rng.random() < 0.6 else "sms"
-            sent = a.scheduled_ts - timedelta(hours=int(self.rng.integers(24, 73)))
+            # itertuples over a datetime64 column yields pandas Timestamps (datetime subclass).
+            sent = cast("pd.Timestamp", a.scheduled_ts) - timedelta(
+                hours=int(self.rng.integers(24, 73))
+            )
             rows.append(self._app_row(a, channel, f"{channel}_sent", sent))
             if self.rng.random() < 0.94:
                 dt = sent + timedelta(seconds=int(self.rng.integers(1, 120)))
@@ -222,7 +225,9 @@ class AppointmentReminderGenerator(BaseGenerator):
                 "vendor_name": "Example Messaging Vendor",
                 "sent_ts": rem["scheduled_ts"].to_numpy() - pd.to_timedelta(lead, "h"),
                 "delivery_status": statuses,
-                "failure_reason": np.where(statuses == "failed", reasons, None),
+                "failure_reason": np.where(
+                    statuses == "failed", reasons, np.array(None, dtype=object)
+                ),
                 "latency_seconds": latency,
             }
         )
@@ -262,7 +267,8 @@ class AppointmentReminderGenerator(BaseGenerator):
         rows = []
         for s in self._sites.itertuples(index=False):
             if s.cohort == "pilot":
-                go = pd.Timestamp(s.go_live_date)
+                # pilot sites always carry a date (None only for non-pilot cohorts).
+                go = pd.Timestamp(cast("date", s.go_live_date))
                 status = "Training" if go > end else "Live"
                 if status == "Live" and (end - go).days > 21:
                     status = "Stabilizing"
@@ -285,7 +291,13 @@ class AppointmentReminderGenerator(BaseGenerator):
     # -- public API -------------------------------------------------------
     def generate_record(self) -> dict[str, Any]:
         """Return one appointment record (full cohort shape needs ``generate_all``)."""
-        return self._build_appointments(len(self._sites) * 2).iloc[0].to_dict()
+        return {
+            str(k): v
+            for k, v in self._build_appointments(len(self._sites) * 2)
+            .iloc[0]
+            .to_dict()
+            .items()
+        }
 
     def generate_all(self, n: int) -> dict[str, pd.DataFrame]:
         """Generate all tables; ``n`` is the number of appointments."""

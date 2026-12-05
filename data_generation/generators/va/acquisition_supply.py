@@ -142,7 +142,9 @@ def build(output_dir: Path | None, seed: int, records: int) -> dict[str, pd.Data
     status[cancelled] = "Cancelled"
     status[still_open] = "Open"
     delivered_str = np.where(
-        (status == "Delivered"), delivered.strftime("%Y-%m-%d"), None
+        (status == "Delivered"),
+        delivered.strftime("%Y-%m-%d"),
+        np.array(None, dtype=object),
     )
 
     qty_scale = np.array(_CAT_UNIT)[cat_idx]

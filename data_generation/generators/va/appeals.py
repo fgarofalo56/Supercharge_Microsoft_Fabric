@@ -63,7 +63,7 @@ def _state_weights() -> np.ndarray:
     for i, st in enumerate(_dims.STATES):
         if st in ("TX", "FL", "CA", "VA", "NC", "GA"):
             w[i] = 2.5
-    return w / w.sum()
+    return np.asarray(w / w.sum())
 
 
 def build(
