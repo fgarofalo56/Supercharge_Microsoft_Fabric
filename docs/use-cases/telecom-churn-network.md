@@ -575,6 +575,85 @@ Each extension reuses the existing streams, medallion notebooks, and conformed d
 
 ---
 
+## Fabric Capability Refresh (verified 2026-12-04)
+
+The churn, network-quality and revenue-assurance workstreams above share one F64 capacity with the carrier's subscriber-facing reporting. This section adds the 2026 Spark connectivity and capacity-administration capabilities that decide whether those workloads stay predictable at 3.5M subscribers and 8,000 cell sites. All guidance is **authored from Microsoft Learn and the [coverage matrix](../validation/fabric-capability-coverage.yaml) and was not executed in Fabric**. Statuses are per subfeature; check the linked article before a demo.
+
+### Group 1: Let network-operations and billing tools query the gold layer without a Spark session each
+
+**Business outcome.** The network operations center (NOC) console, a revenue-assurance reconciliation job and a customer-care lookup tool all need Spark SQL against `gold_network_kpis`, `gold_telecom_churn` and `gold_telecom_arpu`. Starting one Spark session per tool burns capacity and start-up time; high-concurrency sessions let many clients share compute with isolation between them.
+
+| Capability | Status | Prerequisites and limits |
+|---|---|---|
+| Livy API high-concurrency sessions | GA (September 2026) | Each high-concurrency session maps to an isolated Spark REPL; session acquisition is not idempotent; use a `sessionTag` to pack sessions |
+| JDBC and ODBC drivers, high-concurrency mode | GA for high-concurrency mode only | JDBC driver 1.1.0 or later and `hcEnabled=true`; no JDBC transactions; forward-only, read-only result sets; Java 11, 17 or 21 |
+| Microsoft ADO.NET driver | **Public preview** for the base driver (high-concurrency mode GA) | .NET 8 or later; Microsoft Entra ID authentication; Spark SQL through the Livy APIs |
+| Microsoft ODBC driver (base) | **Public preview** (high-concurrency mode GA) | Built on the Livy APIs; Entra ID authentication |
+
+**Prerequisites.** A Fabric F SKU capacity, workspace access for each calling identity (grant the least role that works; prefer a service principal or group per tool), and Entra ID authentication from the client. Label the ADO.NET and base ODBC demonstrations as preview. CPNI-governed subscriber attributes should be exposed to these tools only through the OneLake security roles described in [Governance and compliance](#governance-compliance) and the CPNI section above, not through broad workspace roles.
+
+**Runnable asset.** [Spark runtime, compute and performance walkthrough](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md) and the feature page [Spark compute and drivers](../features/spark-compute-and-drivers.md).
+
+**How to verify.** From two client processes, open sessions with the same `sessionTag` and confirm they land in one shared high-concurrency session with separate REPL state (a variable set in one is not visible in the other); then run an identical aggregate over `gold_network_kpis` through the JDBC driver and the Livy API and compare the row counts and totals. Negative check: a client identity with no workspace access must be refused rather than returning an empty set.
+
+**Coverage rows:** `analytics-spark-livy-api-high-concurrency`, `analytics-spark-drivers-jdbc-odbc-high-concurrency`, `analytics-spark-driver-adonet`, `analytics-spark-driver-odbc`.
+
+### Group 2: Keep a month-end billing surge from starving churn scoring and the NOC
+
+**Business outcome.** On the last days of the billing cycle, revenue-assurance reconciliation and CDR backfills spike. Without limits, churn model scoring and the NOC's interactive reports slow down or get rejected. Surge protection limits what any one workspace or the background workload can take, so the NOC and scoring stay responsive and the offender is contained rather than the whole capacity.
+
+**Prerequisites.** Fabric **F SKU** capacity (not F0, not P or trial); **capacity admin** rights. Surge protection is GA at both levels; the email notification options are **preview**.
+
+- **Workspace level.** Set a rolling 24-hour CU limit as a percentage of the capacity. A workspace that reaches it becomes **Blocked** indefinitely or for set hours and rejects interactive and background work. States are **Available** (default), **Mission critical** (exempt from surge rules, still subject to capacity throttling) and **Blocked**. Limits are soft (checked every five minutes), exclude autoscale compute, and are not applied to Dataflow Gen1, paginated reports, scorecards, graph model, new Activator items or Dataflow Gen2 editing.
+- **Capacity level.** Set a background rejection threshold and a recovery threshold against the 24-hour background percentage. At or above the threshold new background operations are rejected (status `RejectedSurgeProtection`) until it falls below the recovery threshold. In-progress jobs are not stopped, autoscale-billed operations are not blocked, and OneLake activity is unaffected.
+- **Visibility.** The Capacity Metrics app **Workspace Blocked Details** page (last 14 days, reached from the Health page) and the Compute page **System events** table show what was blocked and when.
+
+A sensible starting design for this use case: put the NOC and churn-scoring workspaces on **Mission critical**, cap the revenue-assurance and development workspaces, and set the capacity-level thresholds from the Compute page charts after a month of observation. Remember Mission critical does **not** protect against capacity throttling, so keep real headroom.
+
+**Runnable asset.** [Capacity, surge and cost walkthrough](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md), [Capacity surge and billing](../features/capacity-surge-and-billing.md) and the operations runbook [Capacity throttling response](../runbooks/capacity-throttling-response.md#47-surge-protection-states-block-and-unblock-verified-2026-12-04).
+
+**How to verify (on a non-production capacity).** Enable a low workspace limit on a sandbox workspace, run a bounded load until it blocks, confirm the Blocked Details page records it and a second workspace on the same capacity keeps working (the isolation proof), then **Unblock** with forgiveness and confirm new operations run. Role-negative: a user who is not a capacity admin cannot change the thresholds or unblock. Rollback: switch the toggles off or restore the recorded values.
+
+**Coverage rows:** `ops-surge-workspace-level`, `ops-surge-workspace-states-block-unblock`, `ops-surge-protection-capacity-level`, `ops-surge-notifications`, `ops-surge-metrics-app-workspace-blocked-details`.
+
+### Group 3: See, attribute and bound the cost of the capacity
+
+**Business outcome.** Finance wants the carrier's ~$20,000 per month Fabric spend allocated to churn, network quality and revenue assurance, and wants to know in advance what a promotion launch or a 5G rollout will do to it.
+
+| Capability | Status | What to know |
+|---|---|---|
+| Capacity Metrics app (default report) | GA | Capacity admin; 14-day compute view; no alerting; not supported on workspaces with workspace-level private links |
+| Capacity Metrics app preview report (Health, Compute, Workspace Detail, Storage) | **Public preview** | Shown beside the default report in app v3.0 |
+| On-demand Compute pages in the Metrics app | GA | Meaningful only when on-demand billing is enabled |
+| Chargeback app | GA | Capacity admin; refreshes daily; service principal operations show as "Power BI Service"; users masked when the Show user data setting is off |
+| Capacity alert templates | GA | Ready-made capacity-health alerts built on Real-Time hub capacity events |
+| Capacity management in OneLake catalog Govern | GA | Pause, resize, reassign, change settings; capacity or Fabric admin |
+| Autoscale / On-demand Billing for Spark | GA | Serverless Spark billed on its own meter up to a maximum-CU cap; surge limits exclude it; changing the maximum cancels running on-demand Spark jobs |
+| On-demand billing and F0 capacity | **Public preview** | Spend limits are rolling 24-hour soft caps; some quotas default to 0 CU-hours; unavailable on trial |
+| Fabric SKU estimator | **Public preview** | Public web tool; validate against Metrics app history |
+
+**Runnable asset.** Same [Capacity, surge and cost walkthrough](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md); planning guidance in [Capacity planning and cost optimization](../best-practices/capacity-planning-cost-optimization.md) and the [Cost spike investigation](../runbooks/cost-spike-investigation.md) runbook.
+
+**How to verify.** Install the Chargeback app and confirm that the three workstream workspaces appear with their own consumption the next day; compare one workstream's CU total with the Metrics app for the same day; build one capacity alert from a template and trigger it with a test threshold. Role-negative: a user without capacity admin cannot open the apps' tenant-wide views.
+
+**Coverage rows:** `ops-capacity-metrics-app`, `ops-chargeback-app`, `ops-sku-estimator`, `ops-autoscale-billing-spark`, `ops-on-demand-billing-f0`, `ops-capacity-management-govern`, `ops-capacity-metrics-preview-report`, `ops-capacity-metrics-on-demand-compute-pages`, `ops-capacity-alert-templates`.
+
+### Group 4: Fit the plan to licensing, regions and trials
+
+**Business outcome.** The sizing story at the top of this page depends on facts about SKUs and licensing that changed in 2026.
+
+- **SKUs and licenses.** F SKUs run F2 to F8192 (2 to 8192 CU). P SKUs are only for existing Enterprise Agreement customers and are being retired; EM and A SKUs do not support Fabric. **Free-licence viewers can read Power BI content only on F64 or larger (or P)**, which matters for the customer-care audience on this use case's F64; PPU does not provision Fabric capacity.
+- **Regions.** Some regions are Power BI only, and individual features are unavailable per region; Multi-Geo lets a capacity sit in another region. Check the carrier's region against the region-availability article before committing to a feature.
+- **Trial.** Trial capacity lasts 60 days at F4 or F64 equivalent, excludes Copilot, trusted workspace access, data agents and autoscale or on-demand billing, disables Private Link, and is not for production.
+
+**Runnable asset.** [Capacity, surge and cost walkthrough](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md) and [Administration, licensing and permissions](../features/administration-licensing-and-permissions.md).
+
+**How to verify.** Read-only: record the capacity SKU, the region and each audience's license against the rules above, and list any feature your design needs that the region or trial excludes.
+
+**Coverage rows:** `ops-capacity-skus-and-licenses`, `ops-fabric-region-availability`, `ops-fabric-trial`.
+
+---
+
 ## References
 
 | Source | URL |

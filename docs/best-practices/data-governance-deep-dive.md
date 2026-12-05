@@ -993,29 +993,38 @@ DIVIDE(
 
 ---
 
-## Default Domain Sensitivity Labels (GA 2026)
+## Default Domain Sensitivity Labels (Public Preview)
 
-Default Domain Sensitivity Labels (GA, February 2026) automatically apply sensitivity labels to new Fabric items based on the domain they belong to. This eliminates the risk of unclassified data items in production workspaces and ensures consistent data classification from creation.
+Corrected 2026-12-04. An earlier version of this section called the feature "GA, February 2026" and documented a PowerShell cmdlet pair (`Set-PowerBIDomainDefaultSensitivityLabel` / `Get-PowerBIDomainDefaultSensitivityLabel`), an "Override Allowed" setting and a label-inheritance table. None of those appear in [Domain-level default sensitivity labels](https://learn.microsoft.com/fabric/governance/domain-default-sensitivity-label), which still requires the tenant setting **Domain admins can set default sensitivity labels for their domains (preview)**, so the feature is **public preview**. The unsupported interface and rules were removed.
 
-### How Default Domain Labels Work
+Domain admins can set a default sensitivity label for their domain. Fabric applies it to items in the domain's workspaces in these cases:
 
-When a Fabric domain is configured with a default sensitivity label, every new item created within that domain automatically inherits the label. This includes lakehouses, warehouses, notebooks, semantic models, reports, and all other Fabric item types.
+- a new item is created and saved in the workspace;
+- an unlabeled existing item is updated and saved;
+- an already-labeled item is updated and saved, in which case the existing label is kept or overwritten by the rule in the table below.
+
+| Existing label on the item | Overwritten by the domain default? |
+|---|---|
+| Manually applied, any priority | No |
+| Automatically applied, lower priority | Yes |
+| Automatically applied, higher priority | No |
+| Default label from policy, lower priority | Yes |
+| Default label from policy, higher priority | No |
+
+**Prerequisites:** Fabric admin enables the tenant setting; Microsoft Purview Information Protection labels published to the people involved; a domain admin sets the label in the domain's settings in the admin portal. **Limitations:** deployment pipelines and Git integration are not supported, so labels set this way are not part of a CI/CD promotion; re-check labels after promoting items.
 
 ```mermaid
 flowchart LR
-    subgraph Domain["📋 Fabric Domain"]
-        DL["Default Label:<br/>Confidential"]
+    subgraph Domain["Fabric domain"]
+        DL["Default label:<br/>Confidential"]
     end
-
-    subgraph Items["🆕 New Items"]
+    subgraph Items["Items saved in the domain's workspaces"]
         LH["Lakehouse"]
         WH["Warehouse"]
         NB["Notebook"]
-        SM["Semantic Model"]
+        SM["Semantic model"]
     end
-
-    Domain -->|"Auto-apply"| Items
-
+    Domain -->|"on create or save of unlabeled item"| Items
     style Domain fill:#6C3483,stroke:#4A235A,color:#fff
 ```
 
@@ -1034,58 +1043,34 @@ flowchart LR
 | **DOT/FAA** | Confidential | Flight operations, security-sensitive |
 | **Shared Gold / BI** | Confidential | Cross-domain aggregations may contain sensitive data |
 
-### Configuration via Admin Portal
-
-```
-Fabric Admin Portal → Domains → [Select Domain]
-  → Governance Settings
-    → Default Sensitivity Label: [Select Label]
-    → Override Allowed: [Yes/No]
-    → Label Inheritance: [Downstream items inherit from source]
-```
-
-### Configuration via PowerShell
-
-```powershell
-# Set default sensitivity label for a Fabric domain
-# Requires: Microsoft.PowerBI.Admin module
-
-Connect-PowerBIServiceAccount
-
-# Get domain ID
-$domain = Get-PowerBIDomain -Name "Casino Gaming"
-
-# Set default label (label GUID from Microsoft Purview)
-Set-PowerBIDomainDefaultSensitivityLabel `
-    -DomainId $domain.Id `
-    -LabelId "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-
-# Verify configuration
-Get-PowerBIDomainDefaultSensitivityLabel -DomainId $domain.Id
-```
-
-### Label Inheritance Rules
-
-| Scenario | Behavior |
-|----------|----------|
-| New item in domain | Automatically gets domain default label |
-| Item moved to domain | Label updated to domain default (if less restrictive) |
-| Item moved out of domain | Label retained (never downgraded automatically) |
-| Child item from labeled parent | Inherits parent label (downstream inheritance) |
-| User manually sets higher label | Manual label takes precedence |
-| User tries to set lower label | Blocked unless user has override permission |
-
 ### Integration with OneLake Security
 
-Default domain labels work in conjunction with OneLake Security (Preview) to provide layered protection:
+Default domain labels classify items; they do not grant or deny data access. Pair them with [OneLake security](../features/onelake-security.md) data access roles (which enforce who can read what) and, where licensed, Purview protection policies (preview, below). Treat the label as the classification layer and the roles as the enforcement layer.
 
-1. **Domain label** ensures all items are classified from creation
-2. **OneLake Security roles** enforce access based on classification
-3. **Purview policies** can auto-apply additional protections based on label
+> 💡 **Tip**: For this POC, give the Tribal Healthcare domain a "Highly Confidential" default label. Because a manually applied label is never overwritten by the default, and an unlabeled item picks the default up on its next save, run a one-time labeling pass for existing items rather than assuming they are already labeled.
 
-> 💡 **Tip**: For this POC, configure the Tribal Healthcare domain with "Highly Confidential" default label and set Override Allowed to "No". This ensures PHI data can never be downgraded, satisfying HIPAA minimum necessary requirements.
+> ⚠️ **Warning**: Changing a domain's default label does not relabel existing items by itself; items change only when saved, and only per the overwrite table above.
 
-> ⚠️ **Warning**: Changing a domain's default label does NOT retroactively update existing items. Only new items receive the updated default. Run a bulk relabeling script for existing items when changing domain label policies.
+---
+
+## Fabric Governance Capabilities Added in the 2026 Refresh (verified 2026-12-04)
+
+Status below follows the matrix in [fabric-capability-coverage.yaml](../validation/fabric-capability-coverage.yaml), which cites the official article for each row. Hands-on steps: [Governance, catalog and policies](../tutorials/capability-refresh/operations/02-governance-catalog-policies/README.md); canonical page: [Fabric policies and connection governance](../features/fabric-policies-and-connection-governance.md).
+
+| Capability | Status | What to know before recommending it |
+|---|---|---|
+| Domains and subdomains (default domain, delegated settings) | GA | Fabric or domain admin; domain contributors still need workspace admin to assign a workspace. Use subdomains to mirror business units (for example Casino Gaming > Slots) |
+| Tags (admin-defined, applied to items, searchable in the OneLake catalog) | GA | Fabric admins define tags. These are **not** the Bicep resource tags used in `infra/`; they are a different concept |
+| Sensitivity labels, default and mandatory label policy | GA | Needs Purview licensing; default labeling is partial for non-Power BI items; mandatory labeling applies to Power BI only |
+| Purview protection policies (label-based access control) | Public preview | Purview portal labels the feature preview; needs a Microsoft 365 E3/E5 label licence and a label scoped to files and other data |
+| Fabric policies: policy sets, scopes, activation, audit | Public preview | Needs the Policies tenant setting; policy set is stored in a workspace on a Fabric capacity; not supported in capacity regions West Europe, North Europe, West US; one active policy per scope; changes take up to 15 minutes; Git can store but not activate |
+| Policy: Allow external data sharing (tenant scope) | Public preview | Tenant admin activates; default is Block all |
+| Policy: Allow item creation (capacity scope) | Public preview | Capacity admin activates; default is Allow all item types |
+| Policy: Allow workspace settings editing (tenant scope) | Public preview | Tenant admin activates |
+
+**Verify:** after activating a policy, confirm the intended denial with a role-negative check (a non-admin tries the blocked action and is refused) and review the audit entry; remember a 15-minute propagation delay. **Rollback:** deactivate the policy set; label changes are not undone by deactivation. None of these controls is a compliance certification; they are controls an auditor can inspect.
+
+Coverage rows: `ops-domain-default-sensitivity-label`, `ops-domains-subdomains`, `ops-tags`, `ops-sensitivity-labels-default-mandatory`, `ops-protection-policies`, `ops-fabric-policies-core`, `ops-fabric-policy-external-data-sharing`, `ops-fabric-policy-item-creation`, `ops-fabric-policy-workspace-settings`.
 
 ---
 
