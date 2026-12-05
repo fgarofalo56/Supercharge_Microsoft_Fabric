@@ -2,7 +2,7 @@
 
 # 🔎 Tutorial 40: Production RAG with Eventhouse Vector + Data Agents + Eval Harness {#tutorial-40-production-rag-with-eventhouse-vector--data-agents--eval-harness}
 
-> **Last Updated**: 2026-04-27 | **Version**: 1.0
+> **Last Updated**: 2026-12-04 | **Version**: 1.1
 > **Status**: ✅ Final | **Maintainer**: Documentation Team
 
 <div align="center" markdown>
@@ -11,7 +11,7 @@
 ![Category](https://img.shields.io/badge/Category-AI_RAG-purple?style=for-the-badge)
 ![Phase](https://img.shields.io/badge/Phase-14_Wave_2-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
@@ -72,6 +72,21 @@
 | ➡️ **Next** | [Tutorials Index](../index.md) |
 
 ---
+
+!!! warning "Currency note (reconciled 2026-12-04; not executed in Fabric)"
+    Reconciled against the Fabric capability audit (rows for Eventhouse vector search, AI Functions `ai.embed` and SQL database vector indexes). **The queries and code below were not executed in Fabric.** Stage labels come from the Learn pages cited on the [Eventhouse vector database](../../features/eventhouse-vector-database.md) and [RAG patterns](../../features/rag-patterns-deep-dive.md) feature pages.
+
+    | Capability | Stage | Note |
+    |---|---|---|
+    | Eventhouse as a vector store (`dynamic` vectors, `Vector16` encoding, `series_cosine_similarity()`) | GA (no preview banner) | Brute-force similarity with **no ANN index**, so latency grows with the number of chunks scanned; the "milliseconds on millions" language in this tutorial is a planning expectation, not a documented guarantee |
+    | `ai_embeddings` and `ai_chat_completion` KQL plugins | Public preview | Needs an Azure OpenAI deployment, the callout policy and a role such as Cognitive Services OpenAI User |
+    | AI Functions `ai.embed` (notebook) | Conflict: the AI Functions overview carries no stage banner, while the AI and Copilot release-status page lists AI functions as Preview | Not asserted as either here |
+    | Vector indexes in SQL database in Fabric | GA (September 2026) | An alternative vector store for transactional RAG; it applies to SQL database, **not** Eventhouse |
+    | Fabric data agent | Conflict: the data agent concepts article says GA, the release-status page lists it as Preview | See [Data Agents](../../features/data-agents.md) |
+
+    - **Corrected plugin name.** Earlier versions used `ai_embed_text(text, endpoint, deployment)`. The documented plugin is `ai_embeddings(text, connection_string)` with a connection string of the form `<ModelDeploymentUri>;<AuthenticationMethod>`. The queries below were updated.
+    - **Illustrative numbers.** The recall and latency figures (for example Recall@10 0.78 / 0.91 and the p50 latencies) and the "+3-7%" or "+12-18%" lifts are example values for the synthetic corpus, not measured results; produce your own with the eval harness.
+    - Current walkthroughs: [Data science and AI functions](../capability-refresh/intelligence/07-data-science-ai-functions/README.md) and [Data agents and the operations agent](../capability-refresh/intelligence/05-data-agents-operations-agent/README.md).
 
 ## 📖 Overview
 
@@ -207,7 +222,7 @@ flowchart LR
 | **Chunker** | Token-aware recursive splitter | Preserve sections + headings, ≤512 tokens |
 | **Embedder** | text-embedding-3-large / sentence-transformers / mock | Map chunks to vector space |
 | **Lakehouse** | OneLake Delta tables | Persist raw docs, chunks, eval sets, run logs |
-| **Eventhouse** | KQL DB with Vector16 column | Sub-second hybrid retrieval at scale |
+| **Eventhouse** | KQL DB with Vector16 column | Hybrid retrieval over brute-force vector scans (no ANN index) |
 | **Retriever** | KQL `series_cosine_similarity` + BM25 + RRF | Best-of-both-worlds candidate generation |
 | **Reranker** | Cross-encoder (BGE-Reranker-v2) | Re-score top-50 down to top-5 |
 | **Generator** | Azure OpenAI GPT-4o or AI Functions | Produce cited, grounded answers |
@@ -680,17 +695,13 @@ rag_chunks
 
 ## 🛠️ Step 7: Pure Vector Search (KQL)
 
-The fastest baseline retriever — runs in <50ms on millions of chunks once the hot cache is warm.
+The baseline retriever. It scans the filtered chunks with brute-force cosine similarity (Eventhouse has no ANN index), so latency depends on how many chunks the filters leave and on cache warmth; measure it on your data.
 
 ```kql
 let user_query = "What triggers a CTR for cash transactions";
-let query_vec = toscalar(
-    evaluate ai_embed_text(
-        user_query,
-        'https://your-aoai.openai.azure.com',
-        'text-embedding-3-large'
-    ) | project embedding
-);
+// ';impersonate' uses the caller's identity; never put an API key in a query.
+let model_endpoint = 'https://<your-aoai>.openai.azure.com/openai/deployments/text-embedding-3-large/embeddings?api-version=2024-10-21;impersonate';
+let query_vec = toscalar(evaluate ai_embeddings(user_query, model_endpoint));
 rag_chunks
 | where tenant_id == 'casino-prod'
   and sensitivity_label in ('public', 'internal')
@@ -740,13 +751,9 @@ RRF merges rankings without needing comparable scores. Formula: `RRF(d) = Σ 1 /
 
 ```kql
 let user_query = "what triggers a CTR for cash transactions";
-let query_vec = toscalar(
-    evaluate ai_embed_text(
-        user_query,
-        'https://your-aoai.openai.azure.com',
-        'text-embedding-3-large'
-    ) | project embedding
-);
+// ';impersonate' uses the caller's identity; never put an API key in a query.
+let model_endpoint = 'https://<your-aoai>.openai.azure.com/openai/deployments/text-embedding-3-large/embeddings?api-version=2024-10-21;impersonate';
+let query_vec = toscalar(evaluate ai_embeddings(user_query, model_endpoint));
 let k = 60;
 let top_n = 50;
 let vec_results = rag_chunks
@@ -777,6 +784,8 @@ vec_results
 | project chunk_id, chunk_text, document_title, section_path,
           rrf_score, vec_rank, kw_rank
 ```
+
+*Illustrative example values, not measured results. Run your own golden set (Step 13) to fill in this table.*
 
 | Strategy | Recall@10 (synthetic corpus) | Latency p50 |
 |----------|------------------------------|-------------|
@@ -1192,6 +1201,8 @@ Now expose the production RAG pipeline as a natural-language interface for compl
 
 > **📓 Doc Reference**: [`docs/features/data-agents.md`](../../features/data-agents.md)
 
+> **⚠️ Unverified in this reconciliation:** a data agent generates queries over the data sources you attach, guided by its instructions. This tutorial's instructions ask it to embed the question, call `rrf_retrieve`, and run a `rerank_chunks` UDF; Learn was not reachable to confirm that an agent can orchestrate an embedding call or a Python reranker, or the exact instruction length limit and the Teams publishing path. Treat Step 16 as a design sketch, and validate each capability against the [data agent documentation](https://learn.microsoft.com/fabric/data-science/concept-data-agent) before demoing. The data agent stage is itself contested (see the note at the top).
+
 ### 16.1 Create the Data Agent
 
 In the Fabric workspace: **+ New Item → Data Agent → `agent_compliance_kb`**. Add `kqldb_rag` as a data source.
@@ -1227,7 +1238,7 @@ Add 5-10 example question + KQL pairs in **Example queries**. Pull them from you
 
 ### 16.4 Publish to Teams
 
-Click **Publish → Microsoft Teams**. Compliance officers can now query the knowledge base directly in Teams chat. RLS, CLS, and Purview governance flow through automatically — see [Tutorial 14: Security & Networking](../14-security-networking/README.md).
+Click **Publish → Microsoft Teams**. Compliance officers can now query the knowledge base directly in Teams chat. Confirm which row-level, column-level and Purview controls apply to the agent's data source in your tenant — see [Tutorial 14: Security & Networking](../14-security-networking/README.md).
 
 ---
 
@@ -1417,7 +1428,8 @@ Continue your learning journey:
 
 - [Tutorial 04: Real-Time Analytics](../04-real-time-analytics/README.md) — Eventhouse fundamentals, KQL essentials
 - [Tutorial 19: Copilot & AI](../19-copilot-ai/README.md) — AI Functions, Copilot patterns
-- [Tutorial 39: Copilot Studio Agents](../39-mlops-end-to-end/README.md) — Multi-agent orchestration
+- [Tutorial 39: End-to-End MLOps](../39-mlops-end-to-end/README.md) — Registry, gates, endpoints, drift, retrain
+- [Capability refresh: Intelligence walkthroughs](../capability-refresh/intelligence/index.md) — Current Eventhouse, AI Functions and data agent guidance
 - [Tutorial 09: Advanced AI/ML](../09-advanced-ai-ml/README.md) — Model lifecycle, MLflow, registry
 
 **Extension Ideas:**
@@ -1435,7 +1447,7 @@ Continue your learning journey:
 | # | Symptom | Likely Cause | Fix |
 |---|---------|--------------|-----|
 | 1 | `Vector16` policy alter fails | RTI not enabled in tenant | Admin Portal → Tenant settings → enable Real-Time Intelligence and AI features |
-| 2 | `evaluate ai_embed_text` returns empty | Managed identity missing AOAI permission | Grant Workspace Identity `Cognitive Services OpenAI User` on the AOAI resource |
+| 2 | `evaluate ai_embeddings` returns empty or errors | Callout policy not allowing the endpoint, or caller missing AOAI permission | Allow the Azure OpenAI host in the Eventhouse callout policy and grant the calling identity `Cognitive Services OpenAI User` on the AOAI resource |
 | 3 | `embed_aoai` 429 rate limit | TPM/RPM quota exhausted | Use exponential backoff, increase deployment TPM, or batch (`input` accepts arrays of up to 16) |
 | 4 | Recall@5 below 0.80 on golden set | Chunks too large or missing title/section prefix | Re-chunk at 400-512 tokens; prepend `title > section_path` before embedding |
 | 5 | Hallucinated regulation citations | Closed-book prompt missing or temperature > 0 | Set `temperature=0` and reinforce closed-book in system prompt; reject answers with no extractable `[chunk_id]` |
@@ -1486,10 +1498,12 @@ Continue your learning journey:
 |----------|------|
 | Eventhouse vector search | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/vector-database) |
 | `series_cosine_similarity_fl()` | [learn.microsoft.com](https://learn.microsoft.com/en-us/kusto/query/series-cosine-similarity-fl) |
-| `ai_embed_text` plugin | [learn.microsoft.com](https://learn.microsoft.com/en-us/kusto/query/ai-embed-text-plugin) |
+| `ai_embeddings` plugin (preview) | [learn.microsoft.com](https://learn.microsoft.com/kusto/query/ai-embeddings-plugin?view=microsoft-fabric) |
+| Vector indexes in SQL database in Fabric (GA) | [learn.microsoft.com](https://learn.microsoft.com/fabric/database/sql/overview) |
+| Release status of AI and Copilot experiences | [learn.microsoft.com](https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state) |
 | Fabric Data Agents overview | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-agents/) |
 | Azure OpenAI embeddings | [learn.microsoft.com](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/models#embeddings) |
-| AI Functions in Fabric | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-science/ai-functions/) |
+| AI Functions in Fabric | [learn.microsoft.com](https://learn.microsoft.com/fabric/data-science/ai-functions/overview) |
 
 ### Standards & Benchmarks
 
@@ -1507,7 +1521,7 @@ Continue your learning journey:
 
 | Previous | Up | Next |
 |:---------|:--:|-----:|
-| [⬅️ 39-Copilot Studio Agents](../39-mlops-end-to-end/README.md) | [📖 Tutorials Index](../index.md) | [Cheat Sheet ➡️](../CHEAT_SHEET.md) |
+| [⬅️ 39-End-to-End MLOps](../39-mlops-end-to-end/README.md) | [📖 Tutorials Index](../index.md) | [Cheat Sheet ➡️](../CHEAT_SHEET.md) |
 
 ---
 
