@@ -638,6 +638,47 @@ Triggers:
 
 ---
 
+## 🆕 Activator Capability Refresh (verified 2026-12-04)
+
+This section adds current Activator behaviour to the patterns above. Sources: the Learn [Activator introduction](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction), [rules overview](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-rules-overview), [query frequency](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-query-frequency) and [Warehouse SQL query alerts](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/set-alerts-warehouse-sql-query). The runnable walkthrough is [Intelligence 04: Activator, dashboards and maps](../tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md); the feature page is [Data Activator](../features/data-activator.md). Nothing here was executed in Fabric.
+
+### Stateless versus stateful rules
+
+Learn describes stateless rules (each event evaluated alone, for example `value < 50`) and stateful rules that keep memory per object: `BECOMES`, `INCREASES`, `DECREASES`, `EXIT RANGE`, and absence of data (heartbeat). Prefer a stateful condition whenever the alert should fire on a transition rather than on every event that stays out of range. This is the first and cheapest alert-fatigue control: it replaces much of the manual cool-down tuning described in Alert Fatigue Prevention below. Use the heartbeat condition for silent-source detection (a sensor, feed or pipeline that stops reporting) instead of a scheduled freshness poll where the source is already streaming into Activator.
+
+| Alert intent | Prefer | Avoid |
+|--------------|--------|-------|
+| Threshold crossed | `BECOMES` above/below | Plain `>` on every event |
+| Value drifting up or down | `INCREASES` / `DECREASES` | Many fixed thresholds |
+| Reading left its normal band | `EXIT RANGE` | Two separate threshold rules |
+| Feed went silent | Heartbeat (absence of data) | A scheduled freshness query |
+
+Use the rule preview and impact estimate (how often the rule would have fired on historical data) before activating a rule, and record the estimate in the change ticket.
+
+### Actions: Fabric items, not only email
+
+Besides email, Teams (individual, group chat, channel) and Power Automate, an Activator rule can run a Fabric item: pipeline, notebook, Spark job definition, dataflow, User Data Function or copy job. Use these for closed-loop remediation (re-run a failed load, score a batch, refresh a dataset) and keep the human notification as a second action. The action to **publish a business event** is **preview**, separate from the Business Events feature itself (see [Business Events walkthrough](../tutorials/capability-refresh/intelligence/02-business-events/README.md)).
+
+Control for Fabric-item actions: the rule owner's identity and permissions determine what can run; review those permissions as part of rule approval, and require the action to be idempotent because a rule can re-activate.
+
+### Query data sources and capacity
+
+Query data sources (Power BI reports, KQL querysets, Real-Time Dashboards) run on a schedule that you set with **Run query every** on the Manage Source tab. Pick the frequency from three factors that Learn lists: how often the data changes, how quickly the rule must activate, and capacity consumed. Do not set the shortest interval by default.
+
+### Warehouse SQL query rules (preview)
+
+A rule can be created from a Warehouse SQL query (**Create rule** in the SQL query editor). The query must be a `SELECT`; an alert is raised when the query returns rows and nothing is raised when it returns none. The condition is fixed to **On each event**, so design the query to return rows only for breaches (for example, a reconciliation exception list), and keep it cheap because scheduled query rules consume capacity. The feature is **preview** in the coverage matrix; label demos accordingly.
+
+### Rule management (preview)
+
+The rule management hub, creating rules from a catalog or workspace view, and parameter passing to actions are grouped as preview enhancements in the coverage matrix. Treat them as conveniences: keep the source of truth for rule definitions in a Git-backed workspace and the runbook templates below, and re-check the UI wording before documenting steps for operators.
+
+### Anomaly detector alerts
+
+An anomaly detector on an Eventhouse table is itself **preview**; the alert action from the detector is recorded as GA in What's new but the anomaly article labels the whole feature preview, so describe it as preview. See [Anomaly Detection in RTI](../features/anomaly-detection-rti.md).
+
+---
+
 ## 🔇 Alert Fatigue Prevention
 
 Alert fatigue occurs when too many notifications desensitize the team, causing critical alerts to be missed. Follow these strategies to maintain alert effectiveness.
