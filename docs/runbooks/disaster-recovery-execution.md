@@ -264,6 +264,23 @@ For experience-specific recovery steps and limitations, see [Microsoft Fabric di
 
 ---
 
+## Warehouse-Level Recovery (healthy region, bad data or deleted item)
+
+Use this section when the region and capacity are fine but a Fabric Data Warehouse lost or corrupted data, or the item itself was deleted. It is not a regional failover; do not trigger Phase 1 to 4 for it. Background and limits are in [Disaster Recovery & BCDR](../best-practices/disaster-recovery-bcdr.md#fabric-data-warehouse-recovery-ga-verified-2026-12-04) and the [warehouse recovery feature page](../features/warehouse-recovery-clone-time-travel.md). Walkthrough: [analytics walkthrough 06](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md). Verified against Microsoft Learn on 2026-12-04; not executed in Fabric.
+
+| Element | Procedure |
+|---|---|
+| **Trigger** | Erroneous `DELETE`/`TRUNCATE` or a bad deployment on a warehouse table; a warehouse removed from the workspace; a compliance table failing reconciliation |
+| **Response (data damaged)** | 1. Stop writers (pause the pipelines and notebooks that load the warehouse). 2. Create a user-defined restore point now so the current state is recoverable. 3. For one or a few tables, query the prior state with `OPTION (FOR TIMESTAMP AS OF '<UTC timestamp>')` and create a clone `CREATE TABLE ... AS CLONE OF ... AT '<UTC timestamp>'` inside the same warehouse, then swap or reload from it. 4. If the damage is warehouse-wide, a workspace Admin restores in place to a system or user-defined restore point (system points are about 8 hours apart, so the worst-case loss is up to 8 hours unless you created user-defined points). |
+| **Response (item deleted)** | Open the workspace Recycle bin and Restore the warehouse. A Contributor, Member or Admin can restore; only an Admin can delete permanently. Requires the Item Recovery tenant setting (default on, 3 to 90 days). A REST `Recover Item` call returns `409 ItemDisplayNameAlreadyInUse` if the name was reused, so rename or remove the replacement first |
+| **Verification** | Row counts and key checksums on the compliance tables match the pre-incident baseline; a time travel query at the incident timestamp and a query at now differ only by the intended changes; downstream semantic models refresh and Direct Lake or SQL endpoint metadata is current |
+| **Rollback** | Restore in place overwrites the warehouse, so the rollback is the user-defined restore point taken in step 2: restore to it. Clones are zero-copy and can simply be dropped. Restore cannot target a new name or another workspace |
+| **Escalation** | Item not in the Recycle bin or past the Item Recovery window: tenant admin to confirm the setting and retention; restore failing or no restore point available: Microsoft support with the workspace and warehouse IDs and the timestamps |
+
+Limits to state in the incident ticket: clones and time travel work inside one warehouse and within the configured retention (1 to 120 days, default 30); snapshots are Import/DirectQuery only; the SQL analytics endpoint of a lakehouse does not support clone or restore points.
+
+---
+
 ## Escalation Path
 
 | Time Elapsed | Action | Contact |

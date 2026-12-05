@@ -558,7 +558,7 @@ Azure Synapse → Fabric is one of the **most common enterprise migrations** bec
 | Serverless SQL pool | Fabric SQL endpoint over Lakehouse | Often direct (T-SQL → Lakehouse SQL) |
 | Spark pool | Fabric Spark + notebooks | Notebook code mostly portable |
 | Synapse Pipelines | Fabric Data Pipelines | Activities mostly compatible |
-| Mapping Data Flows | Dataflow Gen2 | **Manual recreation** in Power Query |
+| Mapping Data Flows | Dataflow Gen2 (MDF transforms, GA) or built-in MDF migration experience (GA) | Assess first; unsupported transformations need redesign (see Migration Tooling below) |
 | ADLS Gen2 (linked) | OneLake shortcut | **No data movement needed** |
 | Synapse Studio notebooks | Fabric notebooks | Minor API tweaks (`mssparkutils` shim) |
 | Stream Analytics | Eventstream + Eventhouse | Re-author logic |
@@ -1361,53 +1361,58 @@ For development and testing of migration tooling without access to real source s
 
 ---
 
-## 🆕 FabCon 2026: Migration Tooling Enhancements
+## 🆕 Migration Tooling (verified 2026-12-04)
 
-### ADF & Synapse Pipelines Migration Assistant (Preview)
+An earlier revision of this section described a "Migrate to Fabric" button that converts and deploys ADF and Synapse pipelines in one step, a live-connectivity warehouse assistant that cuts migration time by 60-80 percent, and Fabric-hosted SSIS execution. The 60-80 percent figure has no published source and the one-step conversion is not how the documented flow works, so those passages were replaced with the documented interfaces below. Canonical references: [Dataflow Gen2 migration and upgrade](../features/dataflow-gen2-migration-and-upgrade.md) and the runnable [migration assessment walkthrough](../tutorials/capability-refresh/data-movement/05-migration-assessment/README.md). Nothing here was executed in Fabric.
 
-A new **"Migrate to Fabric"** button in Azure Data Factory and Azure Synapse Analytics workspaces automates pipeline migration:
+!!! info "Third-party references - publicly sourced, good-faith comparison"
+    This section names non-Microsoft platforms (for example Teradata) only as migration sources. Information comes from each vendor's and Microsoft's publicly available documentation and is offered for honest, good-faith comparison. It is a personal project written from a Microsoft Fabric perspective and does not claim authority over any third-party product. Verify against the vendor's current documentation.
 
-1. **Assessment**: Scans existing ADF/Synapse pipelines for Fabric compatibility
-2. **Conversion**: Automatically translates pipeline definitions to Fabric Data Factory format
-3. **Validation**: Runs compatibility checks for connectors, linked services, and activities
-4. **Deployment**: Creates equivalent Fabric pipelines in the target workspace
+### Azure Data Factory to Fabric: View in Fabric, assess, then upgrade (preview)
 
-**Supported Conversions:**
+The documented path is reversible and assessment-first (Learn: [upgrade ADF pipelines to Fabric Data Factory](https://learn.microsoft.com/fabric/data-factory/how-to-upgrade-your-azure-data-factory-pipelines-to-fabric-data-factory)):
 
-| Source Component | Fabric Equivalent |
-|-----------------|-------------------|
-| Copy Activities | Fabric Copy Activity |
-| Data Flows | Dataflow Gen2 |
-| Linked Services | Fabric Connections |
-| Triggers | Fabric Schedules |
-| Parameters | Fabric Pipeline Parameters |
-| Self-hosted IR | On-premises Data Gateway |
+1. **View in Fabric (Preview)** on the ADF authoring canvas surfaces the factory as an Azure Data Factory item in a Fabric workspace. Viewing consumes no capacity, and execution and billing stay in ADF. You need a Fabric license and a capacity.
+2. **Assess and Upgrade** opens a read-only readiness assessment for the whole estate with a downloadable report. Pipelines are categorised Ready (for example copy activities and basic orchestration) or Review (for example Synapse notebooks or Spark job definitions that must become Fabric-native assets).
+3. **Review connections** maps linked services to Fabric connections (many are created automatically), then **Start upgrade (Preview)** upgrades the selected pipelines into a folder prefixed with the factory name. Nothing is upgraded, switched or billed until you choose to.
 
-**Casino Migration**: Migrate existing ADF pipelines that ingest from on-prem gaming systems (Oracle, SQL Server) to Fabric without manual recreation. The assistant maps Oracle linked services to Fabric's Oracle connector and preserves parameterized table name patterns.
+Known limits to plan around: self-hosted IR, managed VNet IR and SSIS IR are not upgraded, tumbling-window and custom event triggers are not upgraded, long-tail connectors may need manual work, and schedule and storage-event triggers upgrade in a disabled state. Treat this as an assessed, staged migration, not an automatic one.
 
-### Live Connectivity in Migration Assistant (Preview)
+### Mapping Data Flows (MDF)
 
-For **Fabric Data Warehouse** migrations, the Migration Assistant now supports **live connectivity** to source systems — no DACPAC file upload required:
+The older guidance on this page said Mapping Data Flows must be recreated manually in Power Query. Two documented options now exist:
 
-- Connect directly to source SQL Server, Azure SQL, or Synapse Dedicated Pool
-- Auto-discover schemas, tables, views, and stored procedures
-- Generate DDL scripts optimized for Fabric Warehouse (T-SQL subset)
-- Migrate data in parallel with configurable batch sizes
-- Progress tracking and error reporting in the Monitoring Hub
+| Option | Status | What it does |
+|---|---|---|
+| MDF transforms in Dataflow Gen2 | GA | Runs Spark-based mapping-data-flow transformations inside Dataflow Gen2; MDF transform networking limitations apply; priced under Dataflow Gen2 |
+| Built-in MDF migration experience for ADF and Synapse pipelines | GA | Migrates eligible pipelines that contain mapping data flows; transformations that are unsupported need redesign, so run the assessment first |
 
-This eliminates the previous two-step process (export DACPAC → import to Fabric) and reduces migration time by 60-80% for large schemas.
+Dataflow Gen1 can be upgraded in place to Gen2 with the Upgrade Wizard (public preview), which retains IDs, names, schedules and connections.
+
+### AI-assisted Synapse migration with Skills for Fabric (preview)
+
+Microsoft publishes open-source Skills for Fabric (markdown `SKILL.md` instruction sets, MIT licensed, in the microsoft/skills-for-fabric repository) that teach AI coding tools such as GitHub Copilot CLI, VS Code, Claude Code and Cursor how to drive Fabric REST APIs and queries. The live overview is [Skills for Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/skills-for-fabric-overview). The documented Synapse migration use runs a read-only assessment step first and then offers lift-and-shift versus modernize. Skills are static knowledge and do not execute code themselves; the AI tool performs the actions, so review every generated change and keep the assessment read-only until you approve a scope.
+
+### Migration Assistant for Fabric Data Warehouse
+
+The Fabric Migration Assistant for Data Warehouse ([Learn](https://learn.microsoft.com/fabric/data-warehouse/migration-assistant)) copies metadata and data and converts the schema, with AI-assisted fixes for incompatibilities. It accepts a DACPAC upload, a zip of `.sql` or `.bteq` files, or a direct connection to the source. Documented sources are Azure Synapse dedicated SQL pool, SQL Server and other SQL Database Engine platforms, and **Teradata metadata, which is a preview source**. The flow is: migrate object schemas into a new warehouse, fix problems (primary objects before dependent ones), copy data with a Fabric Data Factory copy job, test and compare old and new, then reroute applications. Migrated metadata covers tables, views, functions, stored procedures and security objects such as roles, permissions and dynamic data masking. Measure your own migration duration; no published reduction figure exists.
+
+### Query performance after migration
+
+Result set caching (GA) is on by default for warehouses and lakehouse SQL analytics endpoints. It can be turned off with `ALTER DATABASE ... SET RESULT_SET_CACHING OFF` or per query with `OPTION (USE HINT('DISABLE_RESULT_SET_CACHE'))`. It applies only to tables of at least 100,000 rows and results of at most 10,000 rows, and is not used with row-level security, dynamic data masking, time travel or cross-database queries, so do not count on it when you benchmark migrated workloads. Walkthrough: [analytics walkthrough 07](../tutorials/capability-refresh/analytics/07-warehouse-performance-sql-endpoint/README.md).
+
+Coverage rows: `dm-dataflow-mdf-transforms`, `dm-dataflow-mdf-upgrade`, `dm-dataflow-gen1-upgrade-wizard`, `dm-adf-migration-assessment`, `dm-adf-factory-item-view-in-fabric`, `dm-synapse-ai-migration-skills`, `dm-warehouse-migration-assistant-teradata`, `analytics-warehouse-result-set-caching`.
 
 ### SSIS Package Activity in Fabric Data Factory (Preview)
 
-Run existing **SQL Server Integration Services (SSIS)** packages directly within Fabric Data Factory pipelines:
+Run existing **SQL Server Integration Services (SSIS)** packages directly within Fabric Data Factory pipelines. The activity is public preview and requires SSIS package hosting, so confirm the hosting model in the current documentation before committing a plan.
 
 - Execute `.dtsx` packages stored in Azure Files or SSISDB
 - Leverage existing SSIS investments during phased migration to Fabric
 - Configure via the **SSIS Package Activity** in the pipeline designer
-- Supports both Azure-SSIS Integration Runtime and Fabric-hosted execution
 - Pass pipeline parameters into SSIS package variables
 
-**Federal Use Case**: Many federal agencies have decades of SSIS-based ETL managing critical data flows (e.g., USDA crop reporting, SBA loan processing). This activity enables a gradual transition to Fabric without rewriting legacy packages, allowing agencies to modernize at their own pace while maintaining existing compliance certifications.
+**Federal Use Case**: Many federal agencies have decades of SSIS-based ETL managing critical data flows (for example USDA crop reporting and SBA loan processing). This activity supports a gradual transition without rewriting legacy packages, so agencies can modernize at their own pace; it does not by itself carry over any compliance certification.
 
 ---
 

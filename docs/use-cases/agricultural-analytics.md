@@ -547,6 +547,52 @@ Rural counties with higher SNAP participation rates may show lower SBA loan appr
 
 ---
 
+## Fabric capability refresh (verified 2026-12-04)
+
+This section adds the newly covered lakehouse and OneLake capabilities to the agricultural scenario, where USDA data arrives as files (CSV, Parquet, JSON) from public downloads and partner drops and is consumed as Delta tables. It is a proposed design on public or synthetic data: nothing here was executed in Fabric, and status labels come from Microsoft Learn and the release tracker as of 2026-12-04.
+
+!!! info "Third-party references - publicly sourced, good-faith comparison"
+    This section names non-Microsoft storage services (Amazon S3, Google Cloud Storage and S3-compatible stores) only as shortcut sources. That information is drawn from Microsoft's publicly available documentation and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric perspective and does not claim authority over any third-party product; verify against the vendor's current documentation.
+
+### 1. Land crop and survey files as Delta tables without writing a pipeline
+
+**Outcome.** NASS crop-production and survey files arrive weekly as CSV, Parquet or JSON. Analysts want a queryable table the day a file lands, not after a pipeline is built and scheduled.
+
+- **Shortcut transformations (GA)** convert CSV, Parquet and JSON files behind a table shortcut into Delta tables. Restrictions: lakehouse items only, polling every 2 minutes, identical schemas across the files, no `MERGE` or `DELETE` on the target table, and JSON is flattened up to 5 levels deep. Excel and AI-powered transformations are separate and in preview (see the lakehouse feature page).
+- **Load to Tables (GA)** is the visual one-off alternative for files already in the lakehouse: select a CSV or Parquet file or folder and load it into a Delta table without code. Use it for one-time loads such as a historical backfill, and shortcut transformations for continuously arriving files.
+
+**Prerequisites.** A lakehouse, write permission on it, and a consistent file schema per folder. **Walkthrough.** [Lakehouse schemas, shortcuts and maintenance](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md); canonical page [Lakehouse schemas, transformations and maintenance](../features/lakehouse-schemas-transformations-maintenance.md). **Verify.** Drop a second synthetic file into the folder and confirm the table row count grows by the file's row count within a few polling cycles; confirm a file with a changed schema is flagged rather than silently merged.
+
+Coverage rows: `analytics-lakehouse-table-shortcut-structured-transformations`, `analytics-lakehouse-load-to-tables`.
+
+### 2. Keep long-run table scans fast and files healthy
+
+**Outcome.** Twenty years of yield history and daily weather-linked observations must stay fast to filter by state, commodity and year.
+
+- **Liquid clustering (GA)** replaces partitioning and Z-Order with 1 to 4 clustering columns. Incremental clustering, `clusteringQuality()` and complex-type keys need Runtime 2.0. On Runtime 1.3 a clustering run rewrites the whole Z-Cube and causes write amplification, so avoid auto compaction there. It is incompatible with partitioning and Z-Order on the same table. The repository previously labelled this feature preview; Learn shows no stage banner.
+- **Delta write-path controls (GA)**: deletion vectors and adaptive target file size are on by default from Runtime 2.0 (adaptive size scales between 128 MB and 1 GB), and `OPTIMIZE` rewrites files with more than 5 percent of rows in deletion vectors. Deletion vectors need Delta reader 3 and writer 7, so older readers fail on those tables. Auto compaction, optimize write and fast optimize are the other knobs.
+
+Do not quote a speed-up factor from the configuration alone. The walkthrough measures before and after row counts and elapsed time on comparable runs.
+
+**Walkthrough.** [Lakehouse schemas, shortcuts and maintenance](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md); guidance in [Medallion architecture deep dive](../best-practices/medallion-architecture-deep-dive.md) and [Spark runtime migration](../best-practices/spark-runtime-migration.md). **Verify.** `clusteringQuality()` improves after incremental clustering on Runtime 2.0; a filter query on the clustering column reads fewer files than before.
+
+Coverage rows: `analytics-lakehouse-liquid-clustering`, `analytics-lakehouse-deletion-vectors-adaptive-file-size`.
+
+### 3. Share and reach data across clouds and tools without copying it
+
+**Outcome.** Weather, soil and satellite-derived layers live in other storage accounts and clouds. Shortcuts present them in the lakehouse in place, and the OneLake access paths let existing tools read the results.
+
+- **OneLake shortcuts (GA)** reference OneLake items (lakehouse, warehouse, SQL database, mirrored items, KQL database, semantic models), Amazon S3 and S3-compatible stores, ADLS Gen2, Blob, Dataverse, Google Cloud Storage, Iceberg tables, OneDrive and SharePoint, and on-premises sources through a gateway. Limits: 100,000 shortcuts per item, 100 unique connections per item, 10 shortcuts per path and 5 shortcut-to-shortcut hops. Shortcut caching (a workspace setting, 1 to 28 days) applies to GCS, S3, S3-compatible and gateway shortcuts and skips files over 1 GB. Direct Lake over SQL and delegated T-SQL use the item owner's identity, not the caller's, so review who owns the item. The earlier feature page described a roughly one-hour metadata cache and no data caching by default; the documented control is the workspace caching setting.
+- **OneLake access paths (GA).** The OneLake file explorer for Windows (validated on Windows 10 and 11) syncs placeholder files and edits back to OneLake, and ADLS Gen2 and Blob APIs and SDKs address the workspace as the container and the item as a folder, so existing tools work against the lakehouse.
+- **Storage tiers and lifecycle management (GA).** Hot, cool and cold tiers, with a 30-day minimum for cool and 90 days for cold (early deletion fees apply). One lifecycle policy per workspace with up to 10 rules, evaluated about daily and taking up to 24 hours to apply; block blobs only; a workspace admin creates it. Reads from cool and cold tiers consume more capacity (Learn's F64 example: a 1 TB read costs about 4 percent of daily capacity from cool and 12 percent from cold), so tier only data that is rarely read, such as archived survey vintages.
+- **Item-size reporting (GA).** A workspace storage report that separates visible, hidden system and soft-deleted data. Refreshing it scans the workspace and consumes capacity units, results are cached for 8 hours, and it needs a workspace admin, so schedule it rather than refreshing casually.
+
+**Prerequisites.** Source credentials stored in connections, a workspace admin for lifecycle and size reporting, and an agreed owner for any shortcut that Direct Lake will use. **Walkthrough.** [OneLake open formats and interop](../tutorials/capability-refresh/analytics/05-onelake-open-formats-interop/README.md); canonical pages [OneLake shortcuts](../features/onelake-shortcuts-s3-gcs-dataverse.md) and [OneLake storage tiers and reporting](../features/onelake-storage-tiers-and-reporting.md). **Verify.** A row added at the source is visible through the shortcut; the lifecycle rule moves a test blob only after its age threshold; the size report matches the workspace's expected volume.
+
+Coverage rows: `analytics-onelake-shortcuts-core`, `analytics-onelake-access-file-explorer-adls-apis`, `analytics-onelake-storage-tiers-lifecycle`, `analytics-onelake-item-size-reporting`.
+
+---
+
 ## Microsoft Published Resources
 
 | Resource | URL | Relevance |

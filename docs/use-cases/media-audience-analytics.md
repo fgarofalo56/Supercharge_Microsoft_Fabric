@@ -570,6 +570,77 @@ Release fixtures should cover duplicates, simultaneous household streams, pauses
 
 Assign operators and stop conditions for stale data, schema drift, exclusion spikes, lag, and privacy failures. Retain the last accepted report with visible freshness when publication fails. Version collector contracts, transformations, metric definitions, models, and evidence together, and exercise rollback without replaying data that must remain deleted. Documentation checks do not establish throughput, lawful processing, or production erasure completion. Those remain deployment acceptance activities requiring named owners, explicit evidence, and an agreed response when an acceptance condition fails.
 
+## Fabric capability refresh (verified 2026-12-04)
+
+This section adds the Power BI authoring, distribution and consumption capabilities to the media audience scenario. Content, programming and marketing teams consume the same audience and engagement models in different places (the web, Teams, Outlook, a phone, Excel), and the 2026 releases change how those reports are built and delivered. It describes a proposed design on synthetic audience data: nothing here was executed in Fabric, and status labels come from Microsoft Learn and the Power BI monthly update pages as of 2026-12-04. Preview items are labelled as preview. Walkthrough for the whole section: [Semantic models, Direct Lake and reports](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md).
+
+!!! info "Third-party references - publicly sourced, good-faith comparison"
+    This section names a non-Microsoft product (IBM Netezza) only as a driver example. That information is drawn from Microsoft's publicly available documentation and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric perspective and does not claim authority over any third-party product; verify against the vendor's current documentation.
+
+### 1. Build audience reports faster and more accessibly
+
+**Outcome.** Analysts build the subscriber, retention and content-performance pages with fewer clicks, a consistent look, and accessible defaults, so the executive deck and the programming dashboard share one visual language.
+
+- **Modern visual defaults and customizable theme formatting panes (GA).** Learn's monthly entries from March to July 2026 call this preview, and the August 2026 entry calls it GA, so the later entry wins. Tooltip sentence options, plot-area background and slicer colors are grouped under this parent.
+- **Visual style presets, list slicer modes, date picker defaults and high-contrast conditional icons (GA, November 2026).**
+- **Visual calculations, including small multiples, and custom totals (GA).** Custom totals "None and Average" were also GA in May 2026 after a March preview. Use visual calculations for running totals and per-title ranks without adding model measures.
+- **Input slicer (GA).** Filter or enter values on numeric columns, with conditional formatting, for what-if inputs such as a target churn rate.
+- **Card visual trend charts, Gantt updates and the table or matrix filter action button (public preview, November 2026).** Do not put preview visuals on an executive page that must be stable.
+- **Report ribbon on the web, on-object interaction updates and the design ribbon (mixed).** The design ribbon is GA; the other two are preview.
+- **Azure Maps visual updates (GA)** for markers, the formatting pane, reference layers, selections and the style picker, which help audience-by-region maps.
+- **DAX user-defined functions (GA from the June 2026 release).** Reusable measures such as a retention-cohort calculation can be defined once; the model needs compatibility level 1702 or higher, and recursion and overloading are not supported. Canonical page: [DAX user-defined functions](../features/dax-user-defined-functions.md).
+
+**Prerequisites.** Power BI Desktop at the matching monthly release. **Verify.** Open a sample report in the current Desktop release, switch the theme, and confirm presets, input slicer and visual calculations render; confirm preview visuals are labelled in the page notes.
+
+Coverage rows: `analytics-pbi-modern-visual-defaults-themes`, `analytics-pbi-visual-style-presets-slicers-accessibility`, `analytics-pbi-visual-calculations-custom-totals`, `analytics-pbi-input-slicer`, `analytics-pbi-report-authoring-preview-items`, `analytics-pbi-report-ribbon-on-object-web`, `analytics-pbi-azure-maps-visual-updates`, `analytics-pbi-dax-user-defined-functions`.
+
+### 2. Author with AI assistance, within governance
+
+**Outcome.** Report authors describe the page they want and review what an agent produces, instead of building every visual by hand.
+
+- **Agentic authoring (GA).** Agentic experiences, the Skills for Fabric report skill and custom visuals are GA, and they supersede the June "AI-powered report authoring agent skills" preview item. The report skill needs Skills for Fabric installed; skills are static instruction files that an AI coding tool follows, so review every change it proposes. Overview: [Skills for Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/skills-for-fabric-overview).
+- **Remote Power BI Authoring MCP server and Microsoft 365 Copilot in Power BI (public preview).** The authoring-side MCP server lets an agent edit a report; it acts with the caller's permissions. The consumption-side Fabric IQ MCP server and Fabric IQ in Microsoft 365 Copilot are covered with the AI capabilities in the fraud use case.
+- **Copilot within reports (GA).** Copilot summary and narrative, Explore, mobile Copilot, and the control for which semantic models Copilot may use ("Prepped for AI" was renamed "Approved for Copilot" in January 2026). Embedding the Copilot narrative visual in customer-facing apps is preview. **Standalone and app-scoped Copilot are deprecated and end by January 2027**, with Fabric IQ in Microsoft 365 Copilot as the replacement, so do not build new designs on them.
+
+**Prerequisites.** Skills for Fabric installed for the report skill, tenant Copilot settings, and a decision on which models are approved for Copilot. **Verify.** An agent-generated page is reviewed against the model (field names, measures), no confidential columns appear, and a user without model access sees nothing.
+
+Coverage rows: `analytics-pbi-agentic-authoring-skills`, `analytics-pbi-remote-authoring-mcp-m365-copilot`, `analytics-pbi-copilot-in-reports`.
+
+### 3. Distribute to the people who need it, where they already work
+
+**Outcome.** A programming executive reads the weekly audience summary in Teams, a regional sales lead in Outlook, a field team on a phone, and an analyst in Excel, without anyone exporting stale files.
+
+- **Org apps (GA).** A Fabric item with up to 25 audiences, CI/CD support and mobile; they coexist with workspace apps, can include Fabric Apps (preview) and notebooks, do not support single sign-on for custom visuals, and audiences exist only in new apps. The November 2026 updates (drag-and-drop navigation, multitasking, convert to audiences, embed in SharePoint) are GA, while the Apps page updates are "coming soon" and should not be promised.
+- **Paginated reports (GA), including in org apps.** Use them for fixed-layout deliverables such as ad-sales invoices and affiliate statements. Subscriptions are not supported inside org apps. Canonical page: [Paginated reports](../features/paginated-reports.md).
+- **Scorecards and metrics (GA).** Track audience goals with connected goals. Scorecards cannot be included in org apps, and **scorecard Hierarchies and the Heatmap view were retired on 2026-04-15**, so do not design around them. Canonical page: [Scorecards and metrics](../features/scorecards-metrics.md).
+- **Power BI in Microsoft 365 (mixed).** Teams tabs and SharePoint Online embedding of workspace apps are GA; live visual sharing in Outlook on the web is preview; Teams preview cards are "coming soon".
+- **OneDrive and SharePoint integration (GA)** to view, save and share PBIX files.
+- **Subscriptions in org apps (public preview)**, subscription email delivery changes, and an Export to Excel row limit that is "coming soon" (not shipped).
+- **Power BI mobile apps (GA)** with org app audiences, export to Excel, Copilot expansion and rotate view; the mobile page indicator is rolling out and flagged preview.
+- **OneLake data in Excel (public preview).** The OneLake catalog is embedded in Excel for Windows and the modern Get Data experience reads OneLake tables directly; neither Learn article carries a stage label, so treat it as preview.
+
+**Prerequisites.** Permissions on the semantic model for each audience (an org app audience does not grant data access by itself) and the tenant setting that allows the integration. **Verify.** A user in one audience sees only that audience's pages; a user outside the audience sees nothing; the Teams tab and mobile view open the same report.
+
+Coverage rows: `analytics-pbi-org-apps`, `analytics-pbi-org-apps-nov-2026`, `analytics-pbi-paginated-reports`, `analytics-pbi-scorecards-metrics`, `analytics-pbi-teams-sharepoint-outlook`, `analytics-pbi-onedrive-sharepoint-integration`, `analytics-pbi-subscriptions-export`, `analytics-pbi-mobile-apps`, `analytics-spark-excel-onelake-get-data`.
+
+### 4. Connect to more sources with fewer driver surprises
+
+**Outcome.** Audience data comes from several systems, and the connector layer is changing under the report.
+
+- **New Power Query experience toggle from Get Data (public preview).**
+- **Connectivity previews (public preview):** the new Get Data experience, the Outlook Mail connector and Data Privacy Firewall query patterns. All three are flagged "currently in preview".
+- **ODBC to ADBC driver transition (GA).** Supported connectors move from ODBC to ADBC drivers. The drivers are available to validate before they become the default, so test refreshes against a copy first. The built-in Netezza ODBC driver was deprecated in April 2026 and the IBM Netezza ODBC driver reached GA in March 2026; Netezza is a non-Microsoft product named here only as a driver example.
+
+**Verify.** A scheduled refresh of a copy of the model succeeds with the new driver, and row counts and a column checksum match the previous driver's output.
+
+Coverage rows: `analytics-pbi-power-query-new-experience`, `analytics-pbi-connectivity-previews`, `analytics-pbi-odbc-to-adbc-transition`.
+
+### 5. Maps in sovereign clouds (note only)
+
+Azure Maps support in Azure Government (GCC and GCC High) is GA per the Power BI monthly update. The commercial documentation does not establish a FedRAMP or other compliance posture for this repository, so treat it as an availability note, not a control. Coverage rows: `analytics-pbi-azure-maps-sovereign`.
+
+---
+
 ## References
 
 - [Microsoft Fabric Eventstream Documentation](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/overview)
