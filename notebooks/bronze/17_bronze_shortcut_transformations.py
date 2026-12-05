@@ -5,17 +5,28 @@
 # MAGIC **Notebook:** `17_bronze_shortcut_transformations`
 # MAGIC **Layer:** Bronze (Ingestion)
 # MAGIC **Source:** OneLake Shortcuts to ADLS Gen2 / S3 / GCS files (CSV, Parquet, JSON)
-# MAGIC **Target:** Auto-converted Delta tables in Lakehouse via Shortcut Transformations (GA March 2026)
+# MAGIC **Target:** Auto-converted Delta tables in Lakehouse via Shortcut Transformations (CSV, Parquet, JSON are GA per Microsoft Learn)
 # MAGIC
 # MAGIC ## Overview
-# MAGIC Shortcut Transformations (GA) automatically convert structured files into Delta Lake tables
+# MAGIC Shortcut Transformations automatically convert structured files into Delta Lake tables
 # MAGIC without requiring pipelines or notebooks. This notebook demonstrates the pattern comparison
 # MAGIC between traditional pipeline ingestion and the new shortcut transformation approach.
+# MAGIC
+# MAGIC ## Currency note (checked against Microsoft Learn 2026-12-04; not executed in Fabric)
+# MAGIC - **GA:** CSV, Parquet and JSON transformations. **Preview:** Excel (`.xlsx`) transformations, including schema
+# MAGIC   shortcuts (one Delta table per sheet, which need a schema-enabled lakehouse), and AI transformations for
+# MAGIC   `.txt` files. This notebook uses only the GA formats.
+# MAGIC - Limits (Learn): Lakehouse items only; files must share an identical schema; Fabric polls the shortcut every two
+# MAGIC   minutes; no `MERGE INTO` or `DELETE` on the target table; JSON is flattened up to five levels; Excel reads
+# MAGIC   lose leading zeros because schema inference is always on.
+# MAGIC - Learn: https://learn.microsoft.com/fabric/onelake/shortcuts/transformations and
+# MAGIC   https://learn.microsoft.com/fabric/onelake/shortcuts/transformations-ai
 
 # MAGIC ## Related Docs
 # MAGIC
 # MAGIC - `docs/best-practices/medallion-architecture-deep-dive.md`
 # MAGIC - `docs/features/onelake-shortcuts-s3-gcs-dataverse.md`
+# MAGIC - `docs/tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md`
 # MAGIC
 # COMMAND ----------
 
@@ -93,7 +104,7 @@ except Exception as e:
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Shortcut Transformation Pattern (NEW - GA March 2026)
+# MAGIC ## Shortcut Transformation Pattern (CSV, Parquet, JSON: GA)
 # MAGIC
 # MAGIC Fabric **automatically** converts structured files into Delta tables.
 # MAGIC No notebook, no pipeline, no code required for the base conversion.

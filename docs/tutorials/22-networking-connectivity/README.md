@@ -52,6 +52,17 @@ By the end of this tutorial, you will be able to:
 
 ## 🔒 Part 1: Private Endpoints
 
+> **Corrected 2026-12-04 against Microsoft Learn** ([Set up workspace-level private links](https://learn.microsoft.com/fabric/security/security-workspace-level-private-links-set-up), [Workspace-level private links overview](https://learn.microsoft.com/fabric/security/security-workspace-level-private-links-overview), [Tenant-level setup](https://learn.microsoft.com/fabric/security/security-private-links-use)). This part previously pointed a private endpoint at a Fabric workspace id with group id `onelake` and a `privatelink.dfs.fabric.microsoft.com` zone; that is not the documented pattern and has been replaced with the workspace-level pattern below. Nothing here was executed in Fabric.
+>
+> | | Tenant-level | Workspace-level (this part) |
+> |---|---|---|
+> | Private link service type | `Microsoft.PowerBI/privateLinkServicesForPowerBI` (Learn: use this type even though it is for Fabric) | `Microsoft.Fabric/privateLinkServicesForFabric` (ARM `apiVersion` `2024-06-01`, properties `tenantId` and `workspaceId`) |
+> | Target sub-resource | `Tenant` | `workspace` |
+> | Private DNS zones | `privatelink.analysis.windows.net`, `privatelink.pbidedicated.windows.net`, `privatelink.prod.powerquery.microsoft.com` | `privatelink.fabric.microsoft.com` |
+> | Prerequisites | Fabric admin enables **Azure Private Link** tenant setting (about 15 minutes) | Fabric admin enables **Configure workspace-level inbound network rules**; F SKU capacity; re-register the `Microsoft.Fabric` resource provider on first use |
+>
+> Workspace admins can then deny public access under **Workspace settings > Inbound networking** (Learn: can take up to 30 minutes). For the tenant-level steps see [Tutorial 14, Step 5.2](../14-security-networking/README.md). Walkthrough: [Network isolation and keys](../capability-refresh/operations/04-network-isolation-and-keys/README.md).
+
 ### Step 1.1: Architecture Overview
 
 ```
@@ -123,15 +134,15 @@ az network vnet subnet create \
 ### Step 1.3: Create Private DNS Zone
 
 ```bash
-# Create Private DNS Zone for OneLake
+# Create Private DNS Zone for workspace-level Fabric private links
 az network private-dns zone create \
     --resource-group $RESOURCE_GROUP \
-    --name "privatelink.dfs.fabric.microsoft.com"
+    --name "privatelink.fabric.microsoft.com"
 
 # Link DNS zone to VNet
 az network private-dns link vnet create \
     --resource-group $RESOURCE_GROUP \
-    --zone-name "privatelink.dfs.fabric.microsoft.com" \
+    --zone-name "privatelink.fabric.microsoft.com" \
     --name "link-fabric-vnet" \
     --virtual-network $VNET_NAME \
     --registration-enabled false
@@ -151,13 +162,13 @@ param vnetId string
 @description('Subnet name for Private Endpoint')
 param subnetName string = 'snet-private-endpoints'
 
-@description('Fabric Workspace ID')
-param fabricWorkspaceId string
+@description('Resource ID of the Microsoft.Fabric/privateLinkServicesForFabric resource created for the workspace')
+param fabricPrivateLinkServiceId string
 
 @description('Location')
 param location string = resourceGroup().location
 
-var privateDnsZoneName = 'privatelink.dfs.fabric.microsoft.com'
+var privateDnsZoneName = 'privatelink.fabric.microsoft.com'
 var subnetId = '${vnetId}/subnets/${subnetName}'
 
 // Private Endpoint
@@ -172,9 +183,9 @@ resource privateEndpoint 'Microsoft.Network/privateEndpoints@2023-06-01' = {
       {
         name: '${privateEndpointName}-connection'
         properties: {
-          privateLinkServiceId: fabricWorkspaceId
+          privateLinkServiceId: fabricPrivateLinkServiceId
           groupIds: [
-            'onelake'
+            'workspace'
           ]
         }
       }
@@ -189,7 +200,7 @@ resource privateDnsZoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneG
   properties: {
     privateDnsZoneConfigs: [
       {
-        name: 'onelake-dns'
+        name: 'fabric-workspace-dns'
         properties: {
           privateDnsZoneId: resourceId('Microsoft.Network/privateDnsZones', privateDnsZoneName)
         }
@@ -211,10 +222,12 @@ az network private-endpoint show \
     --resource-group $RESOURCE_GROUP \
     --query "provisioningState"
 
-# Verify DNS resolution (from within VNet)
-nslookup onelake.dfs.fabric.microsoft.com
+# Verify DNS resolution (from within VNet), per Learn for workspace-level private links:
+# {workspaceid} is the workspace object ID without dashes, {xy} its first two characters,
+# and the "z" is a literal.
+nslookup {workspaceid}.z{xy}.w.api.fabric.microsoft.com
 
-# Expected: Should resolve to private IP (10.100.1.x)
+# Expected: Should resolve to a private IP in the private endpoint subnet (10.100.1.x in this example)
 ```
 
 ---
@@ -795,6 +808,11 @@ az network express-route show \
 
 - [Networking Documentation](../../networking.md)
 - [Private Endpoints for Fabric](https://learn.microsoft.com/en-us/fabric/security/security-private-links-overview)
+- [Set up workspace-level private links](https://learn.microsoft.com/en-us/fabric/security/security-workspace-level-private-links-set-up)
+- [Workspace IP firewall rules (public preview)](https://learn.microsoft.com/en-us/fabric/security/security-workspace-level-firewall-overview)
+- [Workspace outbound access protection](https://learn.microsoft.com/en-us/fabric/security/workspace-outbound-access-protection-overview)
+- [Capability refresh: Network isolation and keys](../capability-refresh/operations/04-network-isolation-and-keys/README.md)
+- [Workspace IP firewall feature page](../../features/workspace-ip-firewall.md)
 - [ExpressRoute Documentation](https://learn.microsoft.com/en-us/azure/expressroute/)
 
 ---
