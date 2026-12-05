@@ -68,8 +68,8 @@ Final counts at the 2026-12-05 cutoff: **457 rows** (455 at Item 1 freeze plus 2
 | Availability | Rows |
 |---|---|
 | deprecated | 4 |
-| ga | 247 |
-| public-preview | 192 |
+| ga | 248 |
+| public-preview | 191 |
 | retired | 2 |
 | roadmap | 2 |
 | unconfirmed | 10 |
@@ -163,8 +163,8 @@ Item 10 lane A re-read the most specific official Learn article for every confli
 
 | Availability | Before | After | Action | Before | After |
 |---|---|---|---|---|---|
-| ga | 255 | 247 | add | 278 | 277 |
-| public-preview | 186 | 192 | update | 148 | 146 |
+| ga | 255 | 248 | add | 278 | 277 |
+| public-preview | 186 | 191 | update | 148 | 146 |
 | unconfirmed | 7 | 10 | blocked | 7 | 10 |
 | deprecated | 4 | 4 | retain | 20 | 22 |
 | retired | 1 | 2 | roadmap | 2 | 2 |

@@ -108,7 +108,7 @@ uv run python -c "import yaml,collections as C;r=yaml.safe_load(open('docs/valid
 | `Industry` | 9 |
 | `Apps` | 3 |
 
-> **Counts note.** The script's totals differ by one row between `ga` (248) and `public-preview` (191) from the hand-maintained `metadata.counts` block in the YAML (`ga: 247`, `public-preview: 192`). The row-level data wins; the metadata block is one row out of date. This page does not edit the matrix; the discrepancy is listed under [known gaps](#8-known-gaps-and-not-re-verified).
+> **Counts note.** Script totals (`ga` 248, `public-preview` 191) match the `metadata.counts` block in the YAML. The block was one row behind after lane 10E moved Custom Live Pools to GA; the orchestrator corrected it before close.
 
 ### Blocked and unconfirmed rows
 
@@ -282,7 +282,6 @@ The 404s on the new pages are expected drift, not errors. The live site already 
 - **Published Pages URLs:** the 96 URLs in the matrix were HTTP-status checked only during Item 1; their page content was not compared.
 - **Dated snapshot left as history:** `docs/microsoft-fabric-features-april-2026.md` is an April 2026 snapshot kept as history; it still says IP firewall is GA, which the matrix now records as unconfirmed.
 - **Local gate configuration is not in a clean clone:** `.claude/hooks/config.ps1` is gitignored, so its Python 3.11 typecheck and extended test wiring exist only on the authoring machine. CI carries the equivalent steps in `.github/workflows/run-tests.yml`, which have not yet run.
-- **Matrix metadata drift:** `metadata.counts` says `ga: 247`, `public-preview: 192`; the rows count 248 and 191. Item 10A owns the matrix; reconcile at the next recheck.
 - **Pre-existing test collection quirk:** `tests/test_maintenance_contract.py` needs `PYTHONPATH=.` to collect. Not caused by this PRP.
 - **Pre-existing nondeterminism:** the NOAA weather and storm generators are nondeterministic on the base commit as well; the Item 9 byte-identical check excluded them.
 - **Stale local `main` ref:** local `main` (`25b3c1c`) predates the `docs/use-case-depth` merge; use `79a8767` as the PRP baseline.

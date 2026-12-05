@@ -598,8 +598,8 @@ metadata:
     rows: 457
     by_availability:
       deprecated: 4
-      ga: 247
-      public-preview: 192
+      ga: 248
+      public-preview: 191
       retired: 2
       roadmap: 2
       unconfirmed: 10
