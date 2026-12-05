@@ -1,6 +1,6 @@
 # Fabric Capability Audit: Source, Repository and Site Comparison
 
-**Item 1 deliverable** for PRP `fabric-capability-refresh` | **Cutoff / verified on:** `2026-12-04` | **Repo baseline:** `main@afefc48` | **Matrix:** [fabric-capability-coverage.yaml](fabric-capability-coverage.yaml) | **Ownership:** [fabric-capability-ownership.md](fabric-capability-ownership.md)
+**Item 1 deliverable** for PRP `fabric-capability-refresh` | **Cutoff / verified on:** `2026-12-05` (Item 1 froze `2026-12-04`; reconciled by Item 10) | **Repo baseline:** `main@afefc48` | **Matrix:** [fabric-capability-coverage.yaml](fabric-capability-coverage.yaml) | **Ownership:** [fabric-capability-ownership.md](fabric-capability-ownership.md)
 
 > **Nothing in this audit was executed in Fabric.** Every matrix row is `not-executed-in-fabric`. A page's `Status-Complete` badge describes neither product availability nor execution evidence. No commit, push, deployment, tenant change or cloud call was made.
 
@@ -8,7 +8,7 @@
 
 Four research lanes (Data Factory and databases; lakehouse, Spark, warehouse and Power BI; RTI, AI and IQ; governance, operations and lifecycle) read Microsoft Learn through the Learn MCP tools, the release tracker (What's new in Microsoft Fabric) and the repository, then wrote rows to a shared schema. The assembler normalised the four files, merged cross-lane duplicates, applied the availability/action rules and validated the result (unique ids, enums, official domains, every `source_pages` and existing-path `walkthrough`/`use_case` resolves, `execution_evidence` constant). Specific official articles win over the release tracker; unresolved conflicts are `blocked` with availability `unconfirmed`, never guessed. Commercial documentation does not establish GCC or FedRAMP availability; no row claims it.
 
-The matrix holds **455 rows** from 473 lane rows: 17 dropped by 17 merges and 1 excluded.
+The matrix holds **457 rows**: 473 lane rows less 17 dropped by 17 merges and 1 excluded gave 455 at Item 1, and Item 10 added 2.
 
 ## Source universe
 
@@ -61,42 +61,54 @@ Totals: 15 enumerated, 2 enumerated with a stated qualifier, 20 partial, 1 not e
 
 ## Counts
 
+Final counts at the 2026-12-05 cutoff: **457 rows** (455 at Item 1 freeze plus 2 added by Item 10; see the reconciliation section below for before/after).
+
 **Availability**
 
 | Availability | Rows |
 |---|---|
 | deprecated | 4 |
-| ga | 255 |
-| public-preview | 186 |
-| retired | 1 |
+| ga | 247 |
+| public-preview | 192 |
+| retired | 2 |
 | roadmap | 2 |
-| unconfirmed | 7 |
+| unconfirmed | 10 |
 
 **Action**
 
 | Action | Rows |
 |---|---|
-| add | 278 |
-| blocked | 7 |
-| retain | 20 |
+| add | 277 |
+| blocked | 10 |
+| retain | 22 |
 | roadmap | 2 |
-| update | 148 |
+| update | 146 |
 
-**Gap**
+**Gap (Item 1 baseline meaning; see authoring disposition for the final state)**
 
 | Gap | Rows |
 |---|---|
 | incomplete | 117 |
-| incorrect | 19 |
+| incorrect | 18 |
 | missing | 270 |
-| none | 24 |
-| stale-status | 25 |
+| none | 26 |
+| stale-status | 26 |
+
+**Authoring disposition (final, after Items 2-8)**
+
+| Disposition | Rows |
+|---|---|
+| authored-demo-bundle | 437 |
+| authored-feature-page | 4 |
+| blocked-no-demo | 10 |
+| no-demo-by-design | 4 |
+| roadmap-isolated | 2 |
 
 **Workload**
 
 | Workload | Rows |
 |---|---|
-| Admin | 38 |
+| Admin | 39 |
 | Apps | 3 |
 | Data Engineering | 46 |
 | Data Factory | 61 |
@@ -108,7 +120,7 @@ Totals: 15 enumerated, 2 enumerated with a stated qualifier, 20 partial, 1 not e
 | Mirroring | 24 |
 | OneLake | 31 |
 | Platform/DevOps | 23 |
-| Power BI | 39 |
+| Power BI | 40 |
 | RTI | 65 |
 | Security | 27 |
 
@@ -117,31 +129,91 @@ Totals: 15 enumerated, 2 enumerated with a stated qualifier, 20 partial, 1 not e
 | Bundle | Owner | Groups | Rows with a demo group |
 |---|---|---|---|
 | data-movement | Item 3 | 8 | 102 |
-| analytics | Item 4 | 8 | 120 |
-| intelligence | Item 5 | 8 | 113 |
-| operations | Item 6 | 8 | 105 |
+| analytics | Item 4 | 8 | 119 |
+| intelligence | Item 5 | 8 | 112 |
+| operations | Item 6 | 8 | 104 |
 
-15 rows have no new demo (blocked, roadmap, deprecated, existing canonical tutorial, or nothing to demonstrate); each states why in `action_reason`.
+20 rows have no demo (blocked, roadmap, deprecated, retired, existing canonical tutorial, or nothing to demonstrate); each states why in `action_reason`.
 
 ## Blocked and conflicting rows
 
-All have availability `unconfirmed` (the lane's provisional stage is quoted in `action_reason`) and no demo group.
+10 rows. All have availability `unconfirmed` (the provisional stage is quoted in `action_reason`) and no demo group; Item 10 added `analytics-lakehouse-maintenance-activity`, `intel-ds-ai-functions-notebooks` and `ops-workspace-ip-firewall` on 2026-12-05.
 
-| Row | Title | Evidence |
+| Row | Title | Evidence (truncated; full text in `action_reason`) |
 |---|---|---|
-| `dm-copyjob-custom-capture-names` | Copy job: SQL CDC custom capture instance names | Orchestrator override: two official articles contradict each other: the cdc-copy-job limitations say custom capture names are unsupported, while the Azure SQL CDC tutorial and the release tracker say they are supported. No guessing: blocked until one article is corrected. Lane evidence: Resolved in gap-fill: two of three sources agree. whats-new Sept 2026 "SQL CDC custom capture names (Generally Available)" and the c |
-| `analytics-warehouse-scalar-udfs` | Scalar user-defined functions in Warehouse and SQL analytics endpoint (Expression Block an | STILL CONFLICTED after full fetches. whats-new (preview table) says: 'Scalar user-defined functions (UDFs) are now supported as a preview feature'. Learn develop-scalar-functions, how-to-inline-udf and T-SQL CREATE FUNCTION (view=fabric) carry NO preview banner or stage word for native scalar UDFs, and CREATE FUNCTION states only 'External UDFs are a preview feature in Fabric Data Warehouse', which implies native UDF |
-| `ops-workspace-cmk-eventhouse-and-byok` | CMK for Eventhouse and CMK in BYOK-capacity workspaces | Official conflict. What's New GA table says 'September 2026 \| Eventhouse customer-managed keys (Generally Available)' (links eventhouse-encryption), but the full article https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse-encryption is still titled 'Data Encryption in Fabric Eventhouse (Preview)'. Neither is clearly newer; the BYOK-capacity half was not re-fetched. No new demo: stage unconfirmed (see |
-| `ops-terraform-provider` | Terraform provider for Microsoft Fabric (fabric_workspace, role assignments) | Still blocked after full fetches. Sources: (1) https://learn.microsoft.com/fabric/release-plan/shared-experiences (search excerpt) lists 'Fabric Terraform Provider ... Shipped (Q3 2024) ... Release Type: Public preview'; (2) https://learn.microsoft.com/fabric/cicd/tutorial-end-to-end-automation presents the provider as a supported way to provision workspaces/capacities/connections/Git links/RBAC with no stage banner; |
-| `ops-fabric-admin-apis` | Fabric Admin APIs (umbrella; per-API stages vary) | Still blocked. What's New 'Features currently in preview' (wn index line 102, December 2023 entry) lists 'Fabric Admin APIs ... The initial set of Fabric Admin APIs is tailored to simplify the discovery of workspaces, Fabric items, and user access details' with no GA graduation entry; yet admin API subsets are GA elsewhere (Cloud connection Admin APIs GA Sep 2026, networking communication policies Admin API GA Sep 20 |
-| `ops-extensibility-toolkit` | Fabric Extensibility Toolkit (custom workloads; evolution of Workload Development Kit) | Still blocked after full fetches. Sources: (1) extensibility-toolkit-overview (full fetch) carries no stage banner and calls the toolkit 'the modern evolution of the Workload Development Kit'; (2) https://learn.microsoft.com/fabric/admin/service-admin-portal-additional-workloads headings show 'Workspace admins can add and remove additional workloads (preview)' while the capacity-level setting has no label; (3) publis |
+| `dm-copyjob-custom-capture-names` | Copy job: SQL CDC custom capture instance names | still blocked. cdc-copy-job (re-fetched) still states 'Custom capture instances aren't supported; only the default capture instance is supported', while the tracker (Sept 2026 'SQL CDC custom capture names (Generally Available)') and the Azure SQL CDC tutorial say supported. Unblock only when the cdc-copy-job limitation is corrected. |
+| `analytics-lakehouse-maintenance-activity` | Lakehouse maintenance pipeline activity (OPTIMIZE / VACUUM) | blocked. Sources conflict: tracker Sept 2026 'Lakehouse maintenance activity (Generally Available)' and the activity article (updated 2026-04-10, no banner) versus data-engineering/lakehouse-table-maintenance (updated 2026-08-04) which still says 'Lakehouse Maintenance activity (Preview)' in several places. No demo until one source is corrected. |
+| `analytics-warehouse-scalar-udfs` | Scalar user-defined functions in Warehouse and SQL analytics endpoint (Expression Block ... | STILL CONFLICTED after full fetches. whats-new (preview table) says: 'Scalar user-defined functions (UDFs) are now supported as a preview feature'. Learn develop-scalar-functions, how-to-inline-udf and T-SQL CREATE FUNCTION (view=fabric) carry NO preview banner or stage word for native scalar UDFs, and CREATE FUNCTION states only 'External UDFs are a preview feature in Fabric Data Warehouse', which implies native ... |
+| `intel-ds-ai-functions-notebooks` | AI Functions in notebooks (pandas/PySpark): classify, extract, summarize, translate, ... | Blocked 2026-12-05: the AI Functions overview (updated 2026-09-19) carries no stage banner and no GA statement, and the tracker has no GA row for text AI functions (only multimodal, Preview), while copilot-ai-feature-state lists 'Data agent, AI functions, AI services' as Preview. No stage evidence either way; authored notebook content must not be labelled GA. Previous action_reason: Update per gap (none): ... |
+| `ops-workspace-ip-firewall` | Workspace IP firewall rules and inbound trusted resource instances | Blocked 2026-12-05: security-workspace-level-firewall-set-up (updated 2026-02-12), security-workspace-enable-inbound-access-protection and the tenant settings index describe workspace IP firewall rules with no preview or GA label and say the tenant setting is enabled by default, while the earlier matrix reading took '(preview)' from a single tenant-setting label that no longer appears; the tracker has no entry. ... |
+| `ops-workspace-cmk-eventhouse-and-byok` | CMK for Eventhouse and CMK in BYOK-capacity workspaces | still blocked: eventhouse-encryption (re-fetched) is titled 'Data Encryption in Fabric Eventhouse (Preview)'; tracker Sept 2026 says 'Eventhouse customer-managed keys (Generally Available)'. BYOK-capacity half not re-fetched. |
+| `ops-terraform-provider` | Terraform provider for Microsoft Fabric (fabric_workspace, role assignments) | Still blocked after full fetches. Sources: (1) https://learn.microsoft.com/fabric/release-plan/shared-experiences (search excerpt) lists 'Fabric Terraform Provider ... Shipped (Q3 2024) ... Release Type: Public preview'; (2) https://learn.microsoft.com/fabric/cicd/tutorial-end-to-end-automation presents the provider as a supported way to provision workspaces/capacities/connections/Git links/RBAC with no stage ... |
+| `ops-fabric-admin-apis` | Fabric Admin APIs (umbrella; per-API stages vary) | scope check: the tracker preview entry covers the initial admin APIs for discovery of workspaces, items and user access; the GA subsets (cloud connection admin APIs, networking communication policies admin API) are separate rows. rest/api/fabric/admin/items re-fetched (HTTP 200) with no stage label, so no new evidence; remains blocked. |
+| `ops-extensibility-toolkit` | Fabric Extensibility Toolkit (custom workloads; evolution of Workload Development Kit) | Still blocked after full fetches. Sources: (1) extensibility-toolkit-overview (full fetch) carries no stage banner and calls the toolkit 'the modern evolution of the Workload Development Kit'; (2) https://learn.microsoft.com/fabric/admin/service-admin-portal-additional-workloads headings show 'Workspace admins can add and remove additional workloads (preview)' while the capacity-level setting has no label; (3) ... |
 | `ops-external-data-sharing` | External data sharing (cross-tenant in-place OneLake share) | Official conflict: the overview and enable articles (full fetch) carry no stage banner, but the tenant settings index describes 'Users can accept external data shares' with 'the security limitations of this preview feature'. Needs a dated GA entry or the setting text to be updated. No new demo: stage unconfirmed (see action_reason); no runnable demo until the conflict is resolved. |
 
-Conflicts that were **resolved** (specific article wins), kept as rows: Delta column mapping in the SQL analytics endpoint (public preview), materialized lake views core (GA; PySpark authoring and optimal refresh for updates/deletes stay preview), data agent core (GA, integrations split), Business Events (Eventstream publisher and consumer GA, Activator publisher preview), Maps core item (GA), domain default sensitivity labels (preview, the repo's GA claim is wrong), workspace-level surge protection (GA, email to contacts preview).
+Conflicts that were **resolved** (specific article wins), kept as rows: Delta column mapping in the SQL analytics endpoint (public preview), materialized lake views core (GA; PySpark authoring and optimal refresh for updates/deletes stay preview), data agent core (GA, integrations split; re-confirmed by Item 10), Business Events (Eventstream publisher and consumer GA, Activator publisher preview), Maps core item (GA), domain default sensitivity labels (preview, the repo's GA claim is wrong), workspace-level surge protection (GA, email to contacts preview). The Item 10 resolutions are listed in the next section.
+
+
+## Item 10 final reconciliation (2026-12-05)
+
+Item 10 lane A re-read the most specific official Learn article for every conflict queued by the Item 2, 7 and 8 lanes and by the release-tracker cross-check (lane 10C), then edited the matrix in place (targeted line edits, no regeneration, no reordering). `metadata.cutoff` moved from 2026-12-04 to 2026-12-05 because every row whose stage was re-read carries `verified_on: 2026-12-05`; all other rows keep their 2026-12-04 date. Rule applied throughout: the specific article's explicit stage statement wins over the tracker or an umbrella table; where no specific article states a stage, the row is blocked, not guessed.
+
+**Before and after.** Item 1 freeze (455 rows) versus final (457 rows):
+
+| Availability | Before | After | Action | Before | After |
+|---|---|---|---|---|---|
+| ga | 255 | 247 | add | 278 | 277 |
+| public-preview | 186 | 192 | update | 148 | 146 |
+| unconfirmed | 7 | 10 | blocked | 7 | 10 |
+| deprecated | 4 | 4 | retain | 20 | 22 |
+| retired | 1 | 2 | roadmap | 2 | 2 |
+| roadmap | 2 | 2 | | | |
+
+**Conflict resolutions**
+
+| Row | Sources compared | Resolution |
+|---|---|---|
+| `intel-data-agent-core` | concept-data-agent (2026-05-11: "generally available feature") and tracker GA entries versus copilot-ai-feature-state (2026-07-12, umbrella row "Data agent, AI functions, AI services" = Preview) | ga; the specific article and tracker agree; subfeatures stay preview where the tracker says so |
+| `intel-ds-ai-functions-notebooks` | AI Functions overview (2026-09-19, no banner, no GA statement; no tracker GA row) versus copilot-ai-feature-state (Preview) | blocked / unconfirmed: no source states GA |
+| `intel-eventstream-source-mqtt` | add-source-mqtt (no banner) and tracker Aug 2026 GA versus the sources index "MQTT (preview)" | ga; the index label is stale |
+| `intel-eventhouse-security-opp-cmk-private-link` | Eventhouse OAP GA and workspace Private Link GA (tracker Sept 2026) versus eventhouse-encryption "(Preview)" | row narrowed to OAP and Private Link (ga); CMK stays in the blocked `ops-workspace-cmk-eventhouse-and-byok` |
+| `ops-workspace-cmk-eventhouse-and-byok` | eventhouse-encryption titled "(Preview)" versus tracker "Eventhouse customer-managed keys (Generally Available)" | stays blocked; BYOK-capacity half not re-fetched |
+| `intel-anomaly-detection-set-alerts` | tracker "Set alerts from Anomaly Detector (Generally Available)" versus the anomaly-detection article titled "(Preview)" behind a preview tenant switch | public-preview: the alert action cannot run without the preview detector |
+| `dm-copyjob-cdc-oracle` | cdc-copy-job-oracle titled "(Preview)" versus tracker "Oracle CDC initial-load improvements (GA)" (a performance item) | public-preview |
+| `dm-copyjob-cdc-snowflake` | cdc-copy-job-snowflake titled "(Preview)" versus tracker GA | public-preview (article preferred) |
+| `dm-copyjob-cdc-bigquery` | dedicated article cdc-copy-job-bigquery titled "(Preview)"; the earlier GA reading was inferred from a table | public-preview; official_url replaced with the dedicated article |
+| `dm-copyjob-scd2` | cdc-copy-job "SCD Type 2 (Preview)" versus tracker Sept 2026 GA | public-preview, both sources cited |
+| `dm-copyjob-custom-capture-names` | cdc-copy-job limitation "only the default capture instance is supported" (re-confirmed) versus tracker GA and the Azure SQL tutorial | stays blocked until the limitation text is corrected |
+| `dm-mirror-sharepoint-list` | specific article (2026-08-27) has no preview wording; mirroring overview link text still "(preview)" | ga |
+| `dm-mirror-views-snowflake` | extended-capabilities-views "now generally available"; the extended-capabilities overview contradicts itself | ga |
+| `analytics-lakehouse-maintenance-activity` | tracker GA and activity article (silent) versus lakehouse-table-maintenance (2026-08-04) "(Preview)" | blocked / unconfirmed |
+| `analytics-spark-runtime-2-0` | Learn runtime-2-0 (2026-12-05) and tracker both say Spark 4.1 (matrix said 4.1.1); article says default, Sept tracker said opt-in | ga; version corrected to Spark 4.1 |
+| `analytics-spark-custom-live-pools` | runtime-2-0 "available in preview for Runtime 2.0 workloads" versus tracker Sept 2026 GA and an unbannered overview | ga overall; preview for Runtime 2.0 workloads (operator decision 2026-12-05, per-scope, one row) |
+| `analytics-spark-delegated-live-pool-management` | tracker Preview versus custom-live-pools-configure (no separate delegation setting) | public-preview; do not instruct users to enable a delegation switch |
+| `analytics-spark-nee-json-acceleration` | native-execution-engine-overview now lists JSON among supported formats; no stage label | public-preview (tracker) |
+| `analytics-warehouse-dropped-warehouse-recovery` | tracker "Workspace Administrators" versus item-recovery (2026-11-18): Contributor and above recover, Admin permanently deletes | ga; role corrected, official_url moved to item-recovery |
+| `intel-eventhouse-update-policies-accelerated-shortcuts` | tracker lists both Preview and GA rows | two scopes: referencing accelerated external tables is GA, using one as the trigger source is preview (`analytics-lakehouse-update-policies-accelerated-shortcuts`) |
+| `ops-connection-authentication-allowlist`, `ops-connection-tenant-allowlist` | short links resolve to "Data connection policies (preview)" ("This feature is in preview") versus matrix GA | public-preview |
+| `ops-cloud-connection-admin-apis` | tracker GA (Sept 2026) | ga; kept separate from the blocked umbrella `ops-fabric-admin-apis` (workspace/item/user discovery APIs, tracker preview) |
+| `ops-workspace-ip-firewall` | no stage label in the set-up, inbound-protection or tenant-settings articles; tracker silent; earlier "(preview)" label gone | blocked / unconfirmed |
+| `ops-file-level-git-commit` | granular-compare: "File-level commit is currently in preview"; tracker Preview | public-preview confirmed |
+| `intel-business-events-publish-notebook-udf` | notebookutils-business-events documents `notebookutils.businessEvents.publish(...)` (no stage banner) | ga; the earlier "no official API" statement was wrong |
+| `analytics-pbi-copilot-retirement` | Learn Transition from standalone Power BI Copilot: retired January 15, 2027; monthly update says "end of January 2027" | date set to 2027-01-15 |
+
+**Rows added** (457 total): `ops-capacity-overage` (GA; email notifications preview; 25% default threshold, billed at 3 times the pay-as-you-go rate) and `analytics-pbi-scorecard-hierarchies-heatmap-retired` (retired 2026-04-15).
+
+**Renames and URL repairs.** `dm-synapse-ai-migration-skills` official_url (404) is now `https://learn.microsoft.com/fabric/fundamentals/skills-for-fabric-overview`; `dm-pipelines-mcp` now points at the repository linked from the release tracker, `https://github.com/microsoft/DataFactory.MCP` (the earlier `fabric-data-factory-mcp` URL returned 404); `dm-copyjob-cdc-bigquery` and `analytics-warehouse-dropped-warehouse-recovery` moved to their specific articles; the AI Auto-Description row now notes the Learn name "AI Auto-Summary".
+
+**Authoring disposition.** Every row now carries `authoring_disposition` (see `metadata.authoring_disposition_enum`). `gap` and `action` keep their Item 1 baseline meaning; the final state is the disposition. `execution_evidence` is `not-executed-in-fabric` on every row: no cloud tests were approved or run.
+
+**Official URL liveness (2026-12-05).** 338 of 338 unique official URLs returned HTTP 200 (curl -L, paced). The first sweep produced transient `000` connection failures for part of the list; every one was retried individually and returned 200. The microsoft.com capacity-estimator URL returns 403 to a bare curl (bot filtering, even for the site root) and 200 with a browser User-Agent. The only 404s were the stale Data Factory MCP repository URL, now replaced, and the 404 skills-for-fabric-overview URL, now fixed; both replacements and the three other changed URLs were spot-checked.
+
+**Not re-verified by Item 10** (so their `verified_on` stays 2026-12-04): all rows not named above, whose stage was read by the Item 1 lanes; the Terraform provider, Extensibility Toolkit, scalar UDF and external data sharing conflicts were not re-read; the BYOK-capacity half of Eventhouse CMK; the Snowflake mirroring "1000-table cap" (not found in the 2026-12-05 article text). Roadmap (roadmap.fabric.microsoft.com) is a JavaScript shell and was not used as evidence. The published GitHub Pages URLs were not re-fetched.
 
 ## Gap-fill pass
 
-A second pass over all four lanes used full article fetches (not search excerpts) to resolve the 21 `unconfirmed` rows, close open section enumeration and upgrade low-confidence rows. The first assembly held 370 rows; this one holds 455. Comparison below is against that first assembly (`baseline-matrix.yaml`, a copy of the committed first matrix).
+A second pass over all four lanes used full article fetches (not search excerpts) to resolve the 21 `unconfirmed` rows, close open section enumeration and upgrade low-confidence rows. The first assembly held 370 rows; this one held 455 (Item 10 later added 2). Comparison below is against that first assembly (`baseline-matrix.yaml`, a copy of the committed first matrix).
 
 | Lane (id prefix) | Rows added | Rows corrected (stage, action, gap, title or URL changed) | Rows no longer present | Which |
 |---|---|---|---|---|
@@ -175,7 +247,7 @@ Evidence rule: the feature article's own stage banner (fetched in full) wins; th
 | `ops-catalog-search-rest-api` | public-preview / retain | Observed evidence docs/features/onelake-catalog.md:48; lane note: Resolved by full fetch of https://learn.microsoft.com/rest/api/fabric/core/catalog/search: 'Catalog search is currently in Preview' |
 | `ops-protection-policies` | public-preview / update | Resolved by full fetch of protection-policies-overview and protection-policies-create plus Purview search excerpts: portal page and Purview article are explicitly '(preview)'; Fabric overview is silent. Residual: no Fabric-side ba |
 
-### Still blocked (7)
+### Still blocked after the Item 1 gap-fill (7; superseded by the Blocked section above)
 
 | Row | State | Why it stays blocked |
 |---|---|---|
@@ -226,7 +298,7 @@ Rows with gap `incorrect` or `stale-status` whose `gap_detail` cites repo `path:
 
 **analytics/spark-runtime-compute-performance**
 
-- `analytics-spark-runtime-2-0` (incorrect): docs/best-practices/spark-runtime-migration.md:24,28,39 describe Runtime 2.0 as Preview on Spark 4.0 and say test in non-production; matrix page :45 says 'Runtime 2.0 (GA)' (internal contradiction); official: GA, Spark 4.1.1
+- `analytics-spark-runtime-2-0` (incorrect): docs/best-practices/spark-runtime-migration.md:24,28,39 describe Runtime 2.0 as Preview on Spark 4.0 and say test in non-production; matrix page :45 says 'Runtime 2.0 (GA)' (internal contradiction); official: GA, Spark 4.1 (matrix corrected from 4.1.1 by Item 10)
 
 **dm/copy-job-incremental-cdc**
 
@@ -264,7 +336,7 @@ Rows with gap `incorrect` or `stale-status` whose `gap_detail` cites repo `path:
 
 **intel/business-events**
 
-- `intel-business-events-publish-notebook-udf` (incorrect): docs/features/real-time-intelligence.md:1194-1216 uses mssparkutils.notification.publishBusinessEvent -- API not found in official docs; replace with documented publisher procedure.
+- `intel-business-events-publish-notebook-udf` (stale-status, Item 10): docs/features/real-time-intelligence.md:1194-1216 used mssparkutils.notification.publishBusinessEvent (no such API); the documented call is notebookutils.businessEvents.publish(...) (Learn notebookutils-business-events)
 - `intel-business-events-publish-eventstream` (stale-status): docs/features/real-time-intelligence.md:1153-1155 labels Business Events (Preview, 2026) and shows an unsupported notebook API call mssparkutils.notification.publishBusinessEvent (docs/features/real-time-intelligence.md:1194-1216). Official: Business Events GA (Sept 2026) and Eventstream publish/con
 - `intel-business-events-core-and-eventhouse-retention` (stale-status): docs/features/real-time-intelligence.md:1153 says Preview; official GA since Sept 2026 and a default Eventhouse retains every event (business-events-eventhouse).
 
@@ -386,6 +458,34 @@ The main checkout carries branch `docs/use-case-depth` (HEAD `251389d`, not merg
 | `docs/use-cases/weather-climate-analytics.md` | modified in the unmerged docs/use-case-depth working tree | 1 |
 
 Item 7 and Item 8 must inspect these files' current content and preserve existing intent; the ownership map repeats the flag per path.
+
+## Monthly recheck procedure
+
+Run on the first working week of each month, or when a monthly summary names a feature in the matrix. Nothing here deploys, publishes or touches a tenant.
+
+1. **Read the sources, newest first.**
+   - Release tracker: <https://learn.microsoft.com/fabric/fundamentals/whats-new> (Preview table, GA table; the tracker names the month of each change).
+   - Power BI monthly updates: <https://learn.microsoft.com/power-bi/fundamentals/desktop-latest-update> (current month) and <https://learn.microsoft.com/power-bi/fundamentals/desktop-latest-update-archive> (earlier months, deprecations table).
+   - AI and Copilot release status: <https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state>.
+   - Roadmap: <https://roadmap.fabric.microsoft.com/> for future items only; it renders by JavaScript and never proves availability. Reconcile shipped items against the feature article.
+2. **Re-read the specific article** for every new tracker item and every blocked row (the stage banner, "Known limitations", last-updated date). Specific article beats tracker; an umbrella table such as copilot-ai-feature-state never beats a specific article. If no source states a stage, set availability `unconfirmed` and action `blocked` with the conflicting or absent sources named.
+3. **Edit the matrix with targeted line edits** in `docs/validation/fabric-capability-coverage.yaml` (do not regenerate or reorder). For each re-read row set `verified_on` to the recheck date, update `availability`, `restrictions`, `official_url` and an appended `action_reason`; new capabilities get a full row (all keys, `execution_evidence: not-executed-in-fabric`, a `demo_group` only when a bundle exists). Then set `metadata.cutoff` and `metadata.verified_on` to the recheck date and refresh `metadata.counts` and the counts in this audit.
+4. **Check every official URL** (expect HTTP 200; `000` means the request failed, retry before editing):
+
+   ```bash
+   python -c "import yaml;[print(u) for u in sorted({r['official_url'] for r in yaml.safe_load(open('docs/validation/fabric-capability-coverage.yaml',encoding='utf-8'))['capabilities']})]" > temp/urls.txt
+   while read -r u; do echo "$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 30 "$u") $u"; sleep 1; done < temp/urls.txt | grep -v '^200 '
+   ```
+
+5. **Run the coverage and demo contracts** (matrix schema, path and anchor resolution, demo bundles; no network):
+
+   ```bash
+   uv run pytest tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --noconftest -q
+   python -c "import yaml;yaml.safe_load(open('docs/validation/fabric-capability-coverage.yaml',encoding='utf-8'))"
+   ```
+
+6. **Propagate corrections** to pages that contradict the matrix (feature, tutorial and use-case pages are owned by their own items; list them rather than editing from the matrix task), then update `docs/features/whats-new.md` with the month's highlights and the source links used.
+7. Record what was and was not rechecked in `metadata` and in the "Item 10 final reconciliation" section's "Not re-verified" paragraph. Cloud tests, deployment and publication each need separate approval; until then `execution_evidence` stays `not-executed-in-fabric`.
 
 ## Pointers
 

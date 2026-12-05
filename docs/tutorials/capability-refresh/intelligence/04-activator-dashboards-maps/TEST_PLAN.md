@@ -72,7 +72,7 @@ Tick each item only after you observed it. Record the date, tenant (not the tena
 - [ ] `intel-maps-core-eventhouse-lakehouse-layers` (GA): Local: 5 points and 1 polygon, only TX-05 outside the territory. Portal: the layers render and TX-05 is outside. Verify: Local `PASS  point-in-polygon: only TX-05 is outside the territory`.
 - [ ] `intel-maps-external-feature-services-oap` (Public preview): Portal: the layer renders or is blocked by OAP as configured. Activator alerts work only on Eventhouse layers. Verify: Record whether the layer rendered; leave OAP unchanged.
 - [ ] `intel-anomaly-detection-rti` (Public preview): Local: the rolling z-score flags TX-02 at minute 50 and nothing before minute 30. Portal: the detector marks the overload window. Verify: Local `PASS  z-score detector flags TX-02 at minute 50`.
-- [ ] `intel-anomaly-detection-set-alerts` (GA): Local: anomaly events reconcile with alerts. Portal: an anomaly produces one Activator alert. Verify: Local `PASS  anomaly events stream reconciles with alerts`.
+- [ ] `intel-anomaly-detection-set-alerts` (Public preview): Local: anomaly events reconcile with alerts. Portal: an anomaly produces one Activator alert. Verify: Local `PASS  anomaly events stream reconciles with alerts`.
 - [ ] `intel-rti-copilot-kql-dashboards` (GA): Portal: Copilot returns KQL you can run and edit. Verify: The generated KQL returns TX-02 as the highest load (95); check it yourself.
 - [ ] `intel-eventstream-source-anomaly-events` (Public preview): Local: anomaly events form a stream with one record per detection. Portal: events arrive in Data preview. Verify: Local `PASS  anomaly events stream reconciles with alerts`.
 

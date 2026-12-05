@@ -28,7 +28,7 @@ Use-case page: [Retail demand forecasting](../../../../use-cases/retail-demand-f
 | `intel-ds-automl-low-code` | AutoML (flaml) and low-code AutoML interface | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/automated-machine-learning-fabric) |
 | `intel-ds-ml-model-endpoints` | ML model endpoints (real-time scoring, auto sleep, 5 active versions) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-science/model-endpoints) |
 | `intel-ds-ml-endpoint-dataflow-gen2` | Call ML model endpoints from Dataflow Gen2 | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-machine-learning-model-endpoints) |
-| `intel-ds-ai-functions-notebooks` | AI Functions in notebooks (pandas/PySpark): classify, extract, summarize, translate, embed, similarity, generate_response | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/ai-functions/overview) |
+| `intel-ds-ai-functions-notebooks` | AI Functions in notebooks (pandas/PySpark): classify, extract, summarize, translate, embed, similarity, generate_response | **Unconfirmed** | [Learn](https://learn.microsoft.com/fabric/data-science/ai-functions/overview) |
 | `intel-ds-ai-functions-multimodal` | AI Functions multimodal input (images, PDFs, files; aifunc.load, infer_schema) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-science/ai-functions/multimodal-overview) |
 | `intel-ds-semantic-link` | Semantic link (SemPy): semantic models in notebooks, measures, relationships | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/semantic-link-overview) |
 | `intel-ds-synapseml` | SynapseML in Fabric Spark runtimes (OpenAI, anomaly detection, text analytics) | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/synapse-overview) |
@@ -162,9 +162,12 @@ Each section states the mode, what to do, what you should observe and how to ver
 
 #### `intel-ds-ai-functions-notebooks`: AI Functions in notebooks (pandas/PySpark): classify, extract, summarize, translate, embed, similarity, generate_response
 
-- **Availability**: **GA** ([official article](https://learn.microsoft.com/fabric/data-science/ai-functions/overview))
+- **Availability**: **Unconfirmed** ([official article](https://learn.microsoft.com/fabric/data-science/ai-functions/overview))
+
+> **Availability:** Stage unconfirmed. The AI Functions overview (updated 2026-09-19) carries no stage banner, the release tracker has no GA row for text AI functions, and the Copilot and AI feature-state table lists AI functions as Preview (source: https://learn.microsoft.com/fabric/data-science/ai-functions/overview). Do not present this as GA.
+
 - **Mode**: Local simulation plus portal
-- **Restrictions**: Runtime 2.0/Spark 4.1 needs temporary nest_asyncio workaround for pandas; built-in endpoint, cross-geo AI setting. CONFLICT noted 2026-12-04: AI Functions overview (full fetch) has no stage banner and defaults to gpt-5-mini, but copilot-ai-feature-state lists "Data agent, AI functions, AI services" as Preview. Kept GA on the specific article plus whats-new; Item 2 should re-check before badging
+- **Restrictions**: Runtime 2.0/Spark 4.1 needs temporary nest_asyncio workaround for pandas; built-in endpoint, cross-geo AI setting. CONFLICT noted 2026-12-04: AI Functions overview (full fetch) has no stage banner and defaults to gpt-5-mini, but copilot-ai-feature-state lists "Data agent, AI functions, AI services" as Preview. Resolved 2026-12-05: no source states a stage, so the stage is unconfirmed.
 - **Do**: Run the local deterministic stub of classify, extract, similarity and embed. In the notebook, set the flag in `notebook_source.py` and run the AI function cell on at most the approved number of rows.
 - **Expect**: Locally: labels come from the allowed set, extracted records have the expected keys, similarity stays in 0-1 and embeddings have the fixed dimension with unit length. In the notebook: the same schema checks hold; never assert exact text.
 - **Verify**: run `local_validation.py` (Step A2) and see the PASS lines for: simulated: output schema and bounded metrics; then record the portal observation in your run notes.

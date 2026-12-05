@@ -592,7 +592,7 @@ Choose one orchestrator per workflow: pipelines for low-code, activity-based flo
 
 ### Tooling note: Data Factory MCP (public preview)
 
-The Fabric release notes list a Data Factory MCP in preview, for AI assistants authoring Dataflow Gen2. **Verify it before use.** The repository link taken from the release tracker, `microsoft/fabric-data-factory-mcp`, returned HTTP 404 on 2026-12-04, so this guide gives no install steps and no supported-operations list. Check the current release notes for the project's location and run it only against a sandbox workspace after approval. Related: [Fabric MCP](../features/fabric-mcp.md) and the [Dataflow Gen2 walkthrough](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md).
+The Fabric release notes list a Data Factory MCP in preview, for AI assistants authoring Dataflow Gen2. The project repository is <https://github.com/microsoft/DataFactory.MCP>; this guide gives no install steps and no supported-operations list, so follow that repository for setup and run it only against a sandbox workspace after approval. Related: [Fabric MCP](../features/fabric-mcp.md) and the [Dataflow Gen2 walkthrough](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md).
 
 ---
 

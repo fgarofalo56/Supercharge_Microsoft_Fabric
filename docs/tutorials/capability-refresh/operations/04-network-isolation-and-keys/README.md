@@ -6,7 +6,7 @@
 !!! warning "Not executed in Fabric (as of 2026-12-04)"
     Nothing on this page has been run against a Fabric tenant. The local steps run a **simulation** in plain Python; the portal steps and the cloud smoke test are **manual** and unverified until someone with an approved sandbox executes them and records the result.
 
-> **Bundle:** [Operations](../index.md) | **Rows covered:** 22 (6 public preview) | **Verified against official docs:** 2026-12-04 | **Execution evidence:** not-executed-in-fabric
+> **Bundle:** [Operations](../index.md) | **Rows covered:** 22 (5 public preview, 1 unconfirmed) | **Verified against official docs:** 2026-12-04 | **Execution evidence:** not-executed-in-fabric
 
 ---
 
@@ -26,7 +26,7 @@ Tenant and workspace private links, outbound access protection (core), data conn
 | `ops-workspace-private-link` | Workspace-level private links (inbound; private link service per workspace) | GA | [Learn](https://learn.microsoft.com/fabric/security/security-workspace-level-private-links-overview) |
 | `ops-workspace-inbound-access-protection` | Workspace inbound access protection / communication policy API (deny public access) | GA | [Learn](https://learn.microsoft.com/fabric/security/security-workspace-enable-inbound-access-protection) |
 | `ops-cross-tenant-workspace-private-link` | Cross-tenant connections using workspace-level private links | GA | [Learn](https://learn.microsoft.com/fabric/security/security-cross-tenant-communication) |
-| `ops-workspace-ip-firewall` | Workspace IP firewall rules and inbound trusted resource instances | Public preview | [Learn](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up) |
+| `ops-workspace-ip-firewall` | Workspace IP firewall rules and inbound trusted resource instances | Unconfirmed | [Learn](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up) |
 | `ops-outbound-access-protection-core` | Workspace outbound access protection (block outbound public access; Git toggle) | GA | [Learn](https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview) |
 | `ops-oap-data-connection-rules` | OAP data connection rules (connectors, gateways, Git access) | GA | [Learn](https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-allow-list-connector) |
 | `ops-oap-list-networking-policies-admin-api` | Admin API: List Networking Communication Policies | GA | [Learn](https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview#tenant-admin-api-for-workspace-network-policies) |
@@ -184,16 +184,16 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 ### P-05. Workspace IP firewall rules and inbound trusted resource instances (`ops-workspace-ip-firewall`)
 
-**Availability:** Public preview, verified 2026-12-04 ([official article](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up)). **Execution:** not executed in Fabric. **Minimum role:** Workspace admin.
+**Availability:** Unconfirmed (no stage label found in current Learn text), verified 2026-12-05 ([official article](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up)). **Execution:** not executed in Fabric. **Minimum role:** Workspace admin.
 
-**Documented restrictions:** Tenant setting 'Configure workspace IP firewall rules (preview)'; 'Allow inbound trusted resources (preview)' preview
+**Documented restrictions:** Stage unconfirmed: the workspace firewall setup article (updated 2026-02-12), the inbound access protection article and the tenant settings index describe workspace IP firewall rules with no preview or GA label, and the release tracker has no entry; the earlier '(preview)' reading came from a tenant-setting label that no longer appears. 'Allow inbound trusted resources' is labelled preview.
 
 **Steps:** (Fabric portal in a browser unless a command is shown)
 
-1. Preview. Needs the tenant setting 'Configure workspace-level IP firewall rules'. Read: GET `.../networking/communicationpolicy/inbound/firewall`.
+1. Stage unconfirmed. Needs the tenant setting 'Configure workspace-level IP firewall rules'. Read: GET `.../networking/communicationpolicy/inbound/firewall`.
 2. Only with approved scope: add one rule `<rule-name>` for `<office-cidr>` (documented range or CIDR form) and keep public access rule Deny only if your own address is included.
 
-**Expected observations:** Preview. Requests from an address inside a rule are admitted; outside it they are refused when the inbound rule is Deny. You can lock yourself out: always include your own egress address.
+**Expected observations:** Stage unconfirmed. Requests from an address inside a rule are admitted; outside it they are refused when the inbound rule is Deny. You can lock yourself out: always include your own egress address.
 
 **Rollback:** Remove the rule you added (PUT the saved prior rule list), restore the public access rule from the rollback file.
 

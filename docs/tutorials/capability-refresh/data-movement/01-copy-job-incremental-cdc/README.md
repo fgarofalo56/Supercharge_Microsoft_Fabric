@@ -22,9 +22,9 @@ Related use case: [Retail Demand Forecasting](../../../../use-cases/retail-deman
 |---|---|---|---|
 | `dm-copyjob-full-and-watermark` | Copy job: full copy and watermark-based incremental copy | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) |
 | `dm-copyjob-cdc-azure-sql-sqlserver` | Copy job CDC: Azure SQL DB, Azure SQL MI, on-premises SQL Server sources | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
-| `dm-copyjob-cdc-oracle` | Copy job CDC from Oracle (initial-load improvements GA) | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle) |
-| `dm-copyjob-cdc-snowflake` | Copy job read-only CDC from Snowflake | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake) |
-| `dm-copyjob-cdc-bigquery` | Copy job CDC from Google BigQuery | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
+| `dm-copyjob-cdc-oracle` | Copy job CDC from Oracle (initial-load improvements GA) | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle) |
+| `dm-copyjob-cdc-snowflake` | Copy job read-only CDC from Snowflake | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake) |
+| `dm-copyjob-cdc-bigquery` | Copy job CDC from Google BigQuery | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
 | `dm-copyjob-cdc-sap-datasphere` | Copy job CDC from SAP via SAP Datasphere Outbound | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/copy-job-tutorial-sap-datasphere) |
 | `dm-copyjob-scd2` | Copy job SCD Type 2 write method | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
 | `dm-copyjob-audit-columns` | Copy job audit columns | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/audit-columns-copy-job) |
@@ -36,6 +36,8 @@ Related use case: [Retail Demand Forecasting](../../../../use-cases/retail-deman
 | `dm-copyjob-lakehouse-upsert` | Lakehouse connector upsert (Copy job and copy activity) | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/connector-lakehouse-copy-activity) |
 | `dm-copyjob-connectors-multifolder-sharepoint-pg` | Copy job connectors: multi-folder, SharePoint folders, Azure Database for PostgreSQL | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/copy-job-connectors) |
 | `dm-copyjob-operations-schedules-gateway-cicd` | Copy job operations: multiple schedules, event trigger via activity, gateway hosting, Git/CI-CD, Variable library | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) |
+
+> **Availability:** Oracle, Snowflake and BigQuery Copy job CDC connectors are documented as Preview (sources: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle, .../cdc-copy-job-snowflake, .../cdc-copy-job-bigquery); the release tracker lists Copy job CDC GA for Azure SQL sources and Snowflake read-only CDC in September 2026, and the specific articles win. SCD Type 2 is Public preview; custom capture instance names are unconfirmed (the Learn articles contradict each other).
 
 Preview rows must be labelled preview in any result you record. Nothing here is advertised as runnable in your tenant until you have confirmed it there.
 
@@ -133,7 +135,7 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 ### P-03. Log-based CDC from Oracle (`dm-copyjob-cdc-oracle`)
 
-**Availability:** GA, verified 2026-12-04 ([official article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle)). **Execution:** not executed in Fabric.
+**Availability:** Public preview, verified 2026-12-05 ([official article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle)). Label every result as preview. **Execution:** not executed in Fabric.
 
 **Documented restrictions:** SCD Type 2 not supported for Oracle CDC
 
@@ -148,7 +150,7 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 ### P-04. Log-based CDC from Snowflake (third-party source) (`dm-copyjob-cdc-snowflake`)
 
-**Availability:** GA, verified 2026-12-04 ([official article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake)). **Execution:** not executed in Fabric.
+**Availability:** Public preview, verified 2026-12-05 ([official article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake)). Label every result as preview. **Execution:** not executed in Fabric.
 
 **Documented restrictions:** Third-party vendor: keep good-faith notice on any repo page
 
@@ -162,7 +164,7 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 ### P-05. Log-based CDC from Google BigQuery (third-party source) (`dm-copyjob-cdc-bigquery`)
 
-**Availability:** GA, verified 2026-12-04 ([official article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job)). **Execution:** not executed in Fabric.
+**Availability:** Public preview, verified 2026-12-05 ([official article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-bigquery)). Label every result as preview. **Execution:** not executed in Fabric.
 
 **Documented restrictions:** No dedicated article observed; status inferred from absence of preview label in cdc-copy-job table
 

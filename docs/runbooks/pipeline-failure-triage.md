@@ -573,7 +573,7 @@ flowchart TD
 | [Incremental Refresh & CDC](../best-practices/incremental-refresh-cdc.md#fabric-copy-job-cdc-semantics-verified-2026-12-04) | Watermark vs change tracking vs log-based CDC, retention, reset |
 | [Pipelines orchestration walkthrough](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md) | Retry, run conditions, Approval, interval schedule (authored, not executed in Fabric) |
 | [Operations agent](../features/operations-agent.md) | Agent-assisted health pointers (observability investigation is public preview) |
-| Data Factory MCP (public preview) | Authoring tool for assistants, not an incident tool. Its repository link returned 404 on 2026-12-04; verify it before any use ([tooling note](../best-practices/03-pipelines-data-movement.md#tooling-note-data-factory-mcp-public-preview)) |
+| Data Factory MCP (public preview) | Authoring tool for assistants, not an incident tool. Repository: <https://github.com/microsoft/DataFactory.MCP>; verify it before any use ([tooling note](../best-practices/03-pipelines-data-movement.md#tooling-note-data-factory-mcp-public-preview)) |
 | [Alerting & Data Activator](../best-practices/alerting-data-activator.md) | Wiring alerts that page this runbook |
 | [Monitoring & Observability](../best-practices/monitoring-observability.md) | KQL dashboards, FabricPipelineRuns schema |
 | [Medallion Architecture Deep Dive](../best-practices/medallion-architecture-deep-dive.md) | Schema-evolution policy by layer |

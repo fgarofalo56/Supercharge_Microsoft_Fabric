@@ -76,7 +76,7 @@ REST: [`GET /v1/admin/tenantsettings`](https://learn.microsoft.com/en-us/rest/ap
 | Control | When to use |
 |---|---|
 | Tenant-level Private Link | "All Fabric is private — internet traffic to Fabric blocked." |
-| Workspace IP firewall (**public preview**) | Allow-list inbound to one workspace from known CIDRs. Keep a private-link or break-glass path; see [Network security](../network-security.md). |
+| Workspace IP firewall (**stage unconfirmed**) | Allow-list inbound to one workspace from known CIDRs. Keep a private-link or break-glass path; see [Network security](../network-security.md). |
 | Workspace-level Private Link (GA, F SKU) | One workspace reachable only through your virtual network; not available in GCC High. |
 | Managed VNet + managed private endpoints | Outbound from Spark/Data Engineering to firewalled sources. F SKU + trial only. |
 | **Outbound Access Protection (OAP)** | Default-deny outbound from the workspace; only allow approved MPEs / Data Connection Rules. |
@@ -204,7 +204,7 @@ Walkthroughs: [OneLake data security](../../tutorials/capability-refresh/operati
 | SQL endpoint user identity vs delegated mode | GA | In user identity mode SQL `GRANT/REVOKE` is ignored; in delegated mode shortcuts to RLS/CLS sources are blocked |
 | Authorized third-party engines | **Public preview** | An unregistered engine is refused for RLS/CLS tables; a registered one is enforced |
 | Trusted workspace access | GA, F SKU | A workspace with a resource instance rule reads the firewalled account; one without is refused |
-| Workspace IP firewall | **Public preview** | Allowed address succeeds, other address is refused |
+| Workspace IP firewall | **Stage unconfirmed** | Allowed address succeeds, other address is refused |
 
 Coverage rows: `ops-onelake-security-data-access-roles`, `ops-onelake-security-rls-cls`, `ops-onelake-security-sql-endpoint-modes`, `ops-onelake-security-authorized-third-party-engines`, `ops-trusted-workspace-access`. These are controls, not a compliance certification.
 

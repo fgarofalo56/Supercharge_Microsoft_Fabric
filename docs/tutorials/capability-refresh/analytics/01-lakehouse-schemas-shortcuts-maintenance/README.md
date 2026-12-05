@@ -150,9 +150,9 @@ Each section lists the availability label (as of 2026-12-04), the restrictions r
 
 **Lakehouse maintenance pipeline activity (OPTIMIZE / VACUUM)**
 
-- **Availability:** GA
+- **Availability:** Unconfirmed
 - **Official:** <https://learn.microsoft.com/fabric/data-factory/lakehouse-maintenance-activity>
-- **Restrictions on record:** GA per whats-new Sept 2026. Known issues in the article: does not support lakehouses with schemas enabled yet; does not support workspaces with Private Link enabled; runs synchronously. DOC CONFLICT: data-engineering/lakehouse-table-maintenance still calls it 'Lakehouse Maintenance activity (Preview)' in three places
+- **Restrictions on record:** Stage unconfirmed (2026-12-05): the release tracker (Sept 2026) says GA and the activity article has no banner, but data-engineering/lakehouse-table-maintenance still says "Lakehouse Maintenance activity (Preview)" (source: https://learn.microsoft.com/fabric/data-factory/lakehouse-maintenance-activity). Known issues in the article: does not support lakehouses with schemas enabled yet; does not support workspaces with Private Link enabled; runs synchronously. DOC CONFLICT: data-engineering/lakehouse-table-maintenance still calls it 'Lakehouse Maintenance activity (Preview)' in three places
 - **Local simulation (not Fabric):** `maintenance-compaction` (file-count model only)
 - **Fabric / portal verification:** In a pipeline add the Lakehouse maintenance activity against the non-schema lakehouse `<maintenance-lakehouse-name>` (OPTIMIZE then VACUUM).
 - **Expected observation:** Activity succeeds synchronously and the row count is unchanged. The article lists unsupported cases (schema-enabled lakehouses, Private Link); a conflicting data-engineering article exists, so record the version you tested.

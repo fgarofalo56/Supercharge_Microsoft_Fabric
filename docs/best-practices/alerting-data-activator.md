@@ -675,7 +675,7 @@ The rule management hub, creating rules from a catalog or workspace view, and pa
 
 ### Anomaly detector alerts
 
-An anomaly detector on an Eventhouse table is itself **preview**; the alert action from the detector is recorded as GA in What's new but the anomaly article labels the whole feature preview, so describe it as preview. See [Anomaly Detection in RTI](../features/anomaly-detection-rti.md).
+An anomaly detector on an Eventhouse table is itself **preview**; the alert action from the detector is listed as GA by the release tracker, but it needs the preview detector and the anomaly article labels the whole feature preview, so the matrix records it as Public preview. See [Anomaly Detection in RTI](../features/anomaly-detection-rti.md).
 
 ---
 

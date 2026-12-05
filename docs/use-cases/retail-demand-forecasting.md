@@ -678,9 +678,9 @@ If you select both CDC-enabled and non-CDC tables in one Copy job, **all** table
 
 | Source | Mechanism | Status (2026-12-04) | Caveats |
 |---|---|---|---|
-| Oracle | Log-based CDC through LogMiner | GA per the matrix; the Learn tutorial title still reads "(Preview)" | SCD Type 2 is not supported for Oracle CDC. Needs ARCHIVELOG mode, supplemental logging and a dedicated least-privilege user. |
-| Snowflake | Read-only CDC from table change tracking | GA in the release notes; the Learn tutorial title says "(Preview)" | Conflict recorded, not resolved. Follow the preview label when planning. Third-party product. |
-| Google BigQuery | CDC from change history | Public preview per the dedicated tutorial title; the matrix inferred GA from a missing label | The tutorial title prevails over the inference. Third-party product. |
+| Oracle | Log-based CDC through LogMiner | Public preview (the Learn tutorial title reads "(Preview)"; the release tracker lists initial-load improvements as GA, and the specific article wins) | SCD Type 2 is not supported for Oracle CDC. Needs ARCHIVELOG mode, supplemental logging and a dedicated least-privilege user. |
+| Snowflake | Read-only CDC from table change tracking | Public preview (the Learn tutorial title says "(Preview)"; the release notes list read-only Snowflake CDC as GA, and the specific article wins) | Follow the preview label when planning. Third-party product. |
+| Google BigQuery | CDC from change history | Public preview per the dedicated tutorial title; the matrix follows the title | The tutorial title prevails over the inference. Third-party product. |
 | SAP via SAP Datasphere Outbound | Replication flow (Group Delta = None, Parquet, load type Initial and Delta) | GA | Needs SAP Datasphere Premium Outbound licensing, which is outside Fabric. Sources: ADLS Gen2, S3, GCS. |
 | SQL Server, Azure SQL DB, Azure SQL MI custom capture instance names | Choose the capture instance under Advanced settings, Read settings | **Unconfirmed**: sources conflict | The CDC article's known-limitations list says only the default capture instance is supported; the Azure SQL tutorial note and the release notes say custom names are supported. No runnable steps until Microsoft corrects one article. |
 
