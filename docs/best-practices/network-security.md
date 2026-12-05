@@ -486,87 +486,52 @@ create_managed_private_endpoint(
 
 ### Overview
 
-Fabric IP Firewall rules restrict access to the Fabric portal, APIs, and SQL endpoints based on client IP address. GA in March 2026, IP Firewall operates at both the tenant and workspace levels.
+Corrected 2026-12-04. An earlier version of this section said the IP firewall was GA since March 2026, operated at tenant and workspace levels, and showed Python that called `PATCH /v1/admin/tenantsettings` with a `firewallRules` payload and `POST /v1/workspaces/{id}/firewallRules`. Those endpoints and payloads are not in the Fabric REST API reference or the Learn articles and were removed.
 
-### Tenant-Level IP Firewall
+What Microsoft Learn documents is a **workspace IP firewall** (see [Set up workspace IP firewall rules](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up)) that restricts inbound access to one workspace from approved public IP addresses. The capability matrix records it as **public preview**: the tenant setting is labelled *Configure workspace IP firewall rules (preview)* and *Allow inbound trusted resources (preview)*. There is **no tenant-level IP allow-list** in Fabric; tenant-wide network control is **tenant-level Private Link plus Block Public Internet Access** (below) and Microsoft Entra Conditional Access (location conditions).
 
-```python
-# Configure tenant-level IP firewall via Admin API
-def set_tenant_firewall(allowed_ranges: list):
-    """Set tenant-level IP firewall rules."""
-    credential = DefaultAzureCredential()
-    token = credential.get_token("https://api.fabric.microsoft.com/.default")
+### Choosing the inbound control
 
-    url = "https://api.fabric.microsoft.com/v1/admin/tenantsettings"
+| Need | Control | Status | Notes |
+|---|---|---|---|
+| Whole tenant reachable only from your virtual networks | Tenant-level Private Link and **Block Public Internet Access** | GA | Two tenant settings (Azure Private Links, Block Public Internet Access) under OneLake catalog > Govern > Configurations > Tenant settings; takes about 10-20 minutes to apply; some scenarios are unsupported and are blocked when public access is blocked; tenant migration is blocked while Private Link is on |
+| One sensitive workspace reachable only from your virtual networks | Workspace-level Private Link, plus workspace inbound access protection (deny public access) | GA | F SKUs only; tenant setting *Configure workspace-level inbound network rules*; re-register the `Microsoft.Fabric` resource provider; about 30 minutes to apply; one private link service per workspace; not available in GCC High; the Capacity Metrics app is not supported on workspaces with workspace-level private links |
+| One workspace reachable only from approved public IPs | Workspace IP firewall rules | **Public preview** | Workspace admin; workspace on a Fabric or trial capacity; configured in Workspace settings > Inbound networking, or with the REST API |
+| Partner tenants reach a workspace privately | Cross-tenant connections using workspace-level private links | GA | `Microsoft.Fabric` resource provider registered in both tenants |
+| Spark or other workloads reach private data sources | Managed private endpoints | GA (Eventstream managed private endpoints are preview) | See the next sections |
 
-    # Tenant firewall configuration
-    payload = {
-        "tenantSettings": {
-            "firewallRules": {
-                "enabled": True,
-                "allowedIpRanges": allowed_ranges,
-                "blockPublicAccess": False  # Set True to block all except allowed
-            }
-        }
-    }
+**Tenant-level Private Link resource.** Create the Azure private link service with type `Microsoft.PowerBI/privateLinkServicesForPowerBI` (use that type even though it is created for Fabric) and connect private endpoints to it with target sub-resource `Tenant`.
 
-    response = requests.patch(
-        url,
-        json=payload,
-        headers={
-            "Authorization": f"Bearer {token.token}",
-            "Content-Type": "application/json"
-        }
-    )
-    response.raise_for_status()
+**Workspace-level Private Link resource.** Create the private link service with type `Microsoft.Fabric/privateLinkServicesForFabric`, scoped to the workspace, and connect private endpoints with target sub-resource `workspace`. The workspace GUID is the value after `group=` in the workspace URL. Workspace private links secure supported ingestion, querying, monitoring and Eventhouse reuse; extensibility workloads are blocked under workspace private link.
 
-# Example: Allow corporate office and VPN ranges
-set_tenant_firewall([
-    {"name": "Corporate HQ", "startIpAddress": "203.0.113.0", "endIpAddress": "203.0.113.255"},
-    {"name": "VPN Gateway", "startIpAddress": "198.51.100.1", "endIpAddress": "198.51.100.1"},
-    {"name": "DR Office", "startIpAddress": "192.0.2.0", "endIpAddress": "192.0.2.255"},
-])
-```
-
-### Workspace-Level IP Firewall
+**Workspace IP firewall (preview), documented REST calls.** All use `https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/networking/...` with a Microsoft Entra token for the Fabric API:
 
 ```python
-# Configure workspace-level IP firewall
-def set_workspace_firewall(workspace_id: str, rules: list):
-    """Set workspace-level IP firewall rules."""
-    credential = DefaultAzureCredential()
-    token = credential.get_token("https://api.fabric.microsoft.com/.default")
+# Documented shape (not executed in Fabric). Placeholders only; use real rule names and
+# addresses for your site and do not apply to a production workspace without approval.
+import requests
+from azure.identity import DefaultAzureCredential
 
-    url = (
-        f"https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}"
-        f"/firewallRules"
-    )
+BASE = "https://api.fabric.microsoft.com/v1/workspaces/<workspace-id>/networking"
+token = DefaultAzureCredential().get_token("https://api.fabric.microsoft.com/.default").token
+headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
-    for rule in rules:
-        response = requests.post(
-            url,
-            json=rule,
-            headers={
-                "Authorization": f"Bearer {token.token}",
-                "Content-Type": "application/json"
-            }
-        )
-        response.raise_for_status()
+# Read current IP rules
+requests.get(f"{BASE}/communicationpolicy/inbound/firewall", headers=headers, timeout=30).raise_for_status()
 
-# Example: Restrict analytics workspace to analyst VPN
-set_workspace_firewall("analytics-workspace-id", [
-    {
-        "name": "AnalystVPN",
-        "startIpAddress": "10.100.0.1",
-        "endIpAddress": "10.100.0.254",
-    },
-    {
-        "name": "CIRunner",
-        "startIpAddress": "20.42.0.0",
-        "endIpAddress": "20.42.0.255",
-    },
-])
+# Set IP rules (replaces the rule list)
+body = {"rules": [{"displayName": "analyst-vpn", "value": "<ip-or-cidr>"}]}
+requests.put(f"{BASE}/communicationpolicy/inbound/firewall", json=body, headers=headers, timeout=30).raise_for_status()
+
+# Deny public access by default for the workspace (the policy API)
+policy = {"inbound": {"publicAccessRules": {"defaultAction": "Deny"}}}
+requests.put(f"{BASE}/communicationPolicy", json=policy, headers=headers, timeout=30).raise_for_status()
 ```
+
+**Verify:** from an allowed address, open the workspace and read an item; from a disallowed address the same request is refused. Perform the denial check as a role-negative test before relying on the rule. **Roll back:** set the workspace connection setting back to allow public access (or `defaultAction` to `Allow`) and remove the rules. A misconfigured firewall can lock out the people who must fix it, so keep one approved address or a workspace-level private link available to the workspace admins first.
+
+Walkthrough: [Network isolation and keys](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md); feature page: [Network isolation, OAP and keys](../features/network-isolation-oap-and-keys.md). Coverage rows: `ops-tenant-private-link`, `ops-workspace-private-link`, `ops-workspace-inbound-access-protection`, `ops-cross-tenant-workspace-private-link`, `ops-workspace-ip-firewall`, `ops-managed-private-endpoints`, `ops-managed-private-endpoints-eventstream`, `ops-conditional-access`.
+
 
 ### IP Firewall Rules Matrix
 
@@ -794,41 +759,19 @@ flowchart TB
 
 ### Casino IP Firewall Rules
 
+Illustrative workspace IP firewall (public preview) rules in the documented `rules` body shape (`displayName`, `value` as a single IP or CIDR). All addresses are documentation placeholders from private or reserved ranges; the regulator and FinCEN rows are examples of the kind of entry a security team would obtain from the agency, not published ranges. The earlier `startIpAddress`/`endIpAddress` shape is not part of the documented API.
+
 ```python
-# Casino-specific IP firewall configuration
-CASINO_FIREWALL_RULES = [
-    {
-        "name": "CasinoHQ-BackOffice",
-        "startIpAddress": "10.50.0.1",
-        "endIpAddress": "10.50.0.254",
-        "description": "Casino back office network"
-    },
-    {
-        "name": "GamingCommission-NV",
-        "startIpAddress": "192.168.50.1",
-        "endIpAddress": "192.168.50.10",
-        "description": "Nevada Gaming Commission audit access"
-    },
-    {
-        "name": "GamingCommission-NJ",
-        "startIpAddress": "192.168.51.1",
-        "endIpAddress": "192.168.51.10",
-        "description": "NJ DGE audit access"
-    },
-    {
-        "name": "FinCEN-Reporting",
-        "startIpAddress": "170.72.0.0",
-        "endIpAddress": "170.72.255.255",
-        "description": "FinCEN BSA E-Filing"
-    },
-    {
-        "name": "CICD-Pipeline",
-        "startIpAddress": "20.42.0.1",
-        "endIpAddress": "20.42.0.100",
-        "description": "GitHub Actions runners"
-    },
-]
+CASINO_FIREWALL_RULES = {
+    "rules": [
+        {"displayName": "CasinoHQ-BackOffice", "value": "10.50.0.0/24"},
+        {"displayName": "GamingCommission-NV-example", "value": "192.0.2.0/28"},
+        {"displayName": "GamingCommission-NJ-example", "value": "198.51.100.0/28"},
+        {"displayName": "CICD-runner-example", "value": "203.0.113.0/25"},
+    ]
+}
 ```
+
 
 ---
 
@@ -1008,7 +951,8 @@ def check_my_ip():
 # Add the IP to firewall rules if legitimate
 current_ip = check_my_ip()
 print(f"Current IP: {current_ip}")
-# Then add to workspace firewall rules
+# Then add it through Workspace settings > Inbound networking, or the documented
+# PUT .../networking/communicationpolicy/inbound/firewall call (workspace IP firewall is preview)
 ```
 
 #### Issue 4: Managed Private Endpoint Pending Approval
@@ -1085,10 +1029,10 @@ az network firewall rule-collection-group list \
 
 | Limitation | Details | Workaround |
 |-----------|---------|------------|
-| **No Private Link for Fabric portal** | Fabric portal (app.fabric.microsoft.com) is always accessed via public internet | Use Conditional Access + IP Firewall to restrict access |
-| **Managed VNet not for Power BI** | Power BI datasets/reports do not use Managed VNet | Use tenant-level IP Firewall + Conditional Access |
+| **Private Link scope and exceptions** | Tenant-level Private Link with Block Public Internet Access routes the portal, OneLake and SQL endpoints privately, but some scenarios are unsupported and blocked (for example Eventhouse direct-ingestion destinations, Activator destinations, email subscriptions, Warehouse visual query, some mirroring types) | Check the [security feature availability matrix](https://learn.microsoft.com/fabric/security/security-feature-availability) per item type before enabling |
+| **Managed VNet not for Power BI** | Power BI datasets/reports do not use Managed VNet | Use tenant-level Private Link + Conditional Access, or the workspace IP firewall (preview) |
 | **Eventhouse networking** | Eventhouse does not support Managed VNet | Use tenant-level controls; encrypt data in transit |
-| **IP Firewall latency** | IP changes (VPN reconnect) can take minutes to propagate | Use IP ranges instead of individual IPs |
+| **IP Firewall is preview** | Workspace IP firewall is public preview; changes can take minutes to propagate and VPN reconnects change the source address | Use CIDR ranges, keep a break-glass path (private link or approved address), do not make it the only control for regulated data |
 | **Managed PE approval** | Each PE requires manual approval on the target resource | Automate approval via Azure Policy or scripting |
 | **SHIR single-VNet** | SHIR can only be in one VNet at a time | Deploy multiple SHIR nodes in different VNets if needed |
 | **Cross-region Private Endpoints** | Private Endpoints must be in the same region as the VNet | Deploy PEs in each region's VNet |
@@ -1103,7 +1047,7 @@ az network firewall rule-collection-group list \
 - [Fabric network security overview](https://learn.microsoft.com/fabric/security/security-overview)
 - [Private endpoints for Fabric](https://learn.microsoft.com/fabric/security/security-private-links-overview)
 - [Managed VNet for Fabric](https://learn.microsoft.com/fabric/security/security-managed-vnets-fabric-overview)
-- [IP Firewall for Fabric](https://learn.microsoft.com/fabric/security/security-ip-firewall)
+- [Workspace IP firewall rules (preview)](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up)
 - [Self-Hosted Integration Runtime](https://learn.microsoft.com/azure/data-factory/create-self-hosted-integration-runtime)
 - [Azure Private Link](https://learn.microsoft.com/azure/private-link/private-link-overview)
 - [Azure Private DNS zones](https://learn.microsoft.com/azure/dns/private-dns-overview)

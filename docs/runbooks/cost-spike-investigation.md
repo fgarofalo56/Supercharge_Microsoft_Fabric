@@ -142,6 +142,26 @@ print(f"Executor memory: {spark.conf.get('spark.executor.memory')}")
 print(f"Max executors: {spark.conf.get('spark.dynamicAllocation.maxExecutors', 'N/A')}")
 ```
 
+### Phase 2b — Attribute Cost and Check Billing Controls (verified 2026-12-04)
+
+Sources: [Chargeback app](https://learn.microsoft.com/fabric/enterprise/chargeback-app), [Autoscale Billing for Spark](https://learn.microsoft.com/fabric/data-engineering/autoscale-billing-for-spark-overview), [On-demand billing](https://learn.microsoft.com/fabric/enterprise/on-demand-billing), [Enable capacity overage](https://learn.microsoft.com/fabric/enterprise/enable-capacity-overage). Not executed in Fabric. Requires capacity admin. Canonical page: [Capacity surge and billing](../features/capacity-surge-and-billing.md); walkthrough: [Capacity, surge and cost](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md).
+
+**Step 8a. Attribute by workspace, item, user and domain with the Chargeback app (GA).** Install it from AppSource as a capacity admin. Data refreshes **daily**, not in real time, so use the Capacity Metrics app for the first hours of an incident. Operations by service principals and unattributed work show as "Power BI Service", and user names appear as "Masked user" when the tenant setting *Show user data in the Fabric Capacity Metrics app and reports* is off; note that limitation in the incident record rather than treating the masked rows as an anomaly.
+
+**Step 8b. Separate the three billing paths before concluding a workload is "over budget".**
+
+| Path | What it is | Check |
+|---|---|---|
+| Capacity CU consumption | Smoothed use against the provisioned SKU | Capacity Metrics app Utilization and Compute pages |
+| **Capacity overage** (GA; on by default for new F SKU capacities) | Eligible excess use billed up to a rolling 24-hour threshold the capacity admin set, at 3 times the pay-as-you-go rate; no standing charge | OneLake catalog > Govern > Capacities > Settings > Capacity overage (or Admin portal > Capacity settings); confirm the threshold and remember charges can exceed it because evaluation is periodic and in-flight operations continue |
+| **On-demand Billing for Spark** (GA; formerly Autoscale Billing for Spark) | Serverless Spark billed on the *Autoscale for Spark Capacity Usage CU* meter up to a maximum-CU cap; Spark jobs no longer use capacity CUs | Capacity settings > On-demand Billing for Fabric Spark; check the maximum CU and the meter in Azure Cost Management. Changing or disabling the maximum cancels running on-demand Spark jobs |
+| **On-demand billing for Fabric / F0** (public preview) | Per-category spend limits (rolling 24 hours, evaluated every five minutes, not a hard cap) | Only relevant if the preview was enabled; some quotas default to 0 CU-hours |
+
+**Step 8c. Decide whether the spike is cost, not capacity.** If Spark moved to on-demand billing, the capacity can look idle while the Azure bill rises. If overage is enabled, throttling may be postponed while cost accrues. Record which path produced the charge.
+
+Coverage rows: `ops-chargeback-app`, `ops-autoscale-billing-spark`, `ops-on-demand-billing-f0`.
+
+
 ### Phase 3 — Classify Spike Pattern
 
 **Step 9.** Determine whether this is a **burst** or **sustained** spike using the [Burst vs Sustained Analysis](#burst-vs-sustained-analysis) section.
@@ -178,11 +198,13 @@ az monitor metrics alert update \
 
 ## Verification
 
-Confirm the unexplained CU increase has stopped or has an approved workload explanation. Compare utilization and cost projections with the updated baseline, verify that no capacity throttling or rejected work remains, and confirm any changed refresh or pipeline schedules complete successfully.
+Confirm the unexplained CU increase has stopped or has an approved workload explanation. Compare utilization and cost projections with the updated baseline, verify that no capacity throttling or rejected work remains, and confirm any changed refresh or pipeline schedules complete successfully. If billing controls changed, confirm the overage threshold and the On-demand Spark maximum CU match the approved values, and that the next day's Chargeback app refresh attributes the cost as expected.
 
 ## Rollback
 
 Do not delete or rewrite data to reverse a cost spike. If the response included a temporary capacity scale-up, return to the prior SKU only after utilization is stable and the platform owner confirms that the capacity can support the current workload. If an optimization or schedule change causes failures or stale data, revert that specific change through the normal change-control process, restore the required workload schedule, and reassess the capacity before closing the incident.
+
+If you changed a billing control, record the prior value first and restore it through change control: lowering the overage threshold below overage already used, or disabling overage, can resume throttling immediately and does not refund charges, and changing the On-demand Spark maximum cancels running on-demand Spark jobs, so roll back outside job windows.
 
 For capacity resizing and high-compute response options, see Microsoft's [capacity optimization guidance](https://learn.microsoft.com/fabric/enterprise/optimize-capacity#manage-high-compute-usage).
 
@@ -228,6 +250,8 @@ system_capacity_metrics
 | 8 | Move dev/test workspaces to separate (smaller) capacity | Mixed prod/dev on one capacity | Isolates non-prod CU |
 | 9 | Replace full-reload pipelines with **incremental / CDC** | Pipelines doing full table copies | 70–95% pipeline CU reduction |
 | 10 | Use **Lakehouse SQL endpoint** for light queries instead of Spark | Simple SELECT queries | 5–10x less CU per query |
+| 11 | Set **workspace-level surge protection** limits on development workspaces; mark production compliance workspaces **Mission critical** | Mixed prod/dev on one capacity | Caps one workspace's rolling 24-hour CU share (soft limit; excludes autoscale compute) |
+| 12 | Review the **capacity overage** threshold and the **On-demand Billing for Spark** maximum CU | Predictable peaks, Spark-heavy capacities | Bounds variable cost; overage is billed at 3x pay-as-you-go |
 
 ---
 

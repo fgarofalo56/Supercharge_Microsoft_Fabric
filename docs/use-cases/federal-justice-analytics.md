@@ -725,6 +725,71 @@ DIVIDE(
 
 ---
 
+## Fabric Capability Refresh (verified 2026-12-04)
+
+This section maps the 2026 Fabric security, resilience and government-cloud capabilities onto the justice-analytics story above. Everything here is **authored guidance that was not executed in Fabric**, grounded in the Microsoft Learn articles named in each group and in the [capability coverage matrix](../validation/fabric-capability-coverage.yaml). The data in this use case is public, so these controls demonstrate patterns you would apply to genuinely sensitive justice records; they are controls and caveats, not a certification or an authorization to hold regulated data.
+
+### Group 1: One rulebook for who may see which cases, rows and columns
+
+**Business outcome.** A sentencing analyst, a research partner and a program auditor all query the same `gold_doj_sentencing_analytics` table, but the analyst sees district-level rows only for the districts assigned to them, the research partner sees de-identified columns, and the auditor sees everything. Defining that once, where the data lives, keeps Spark notebooks, the SQL analytics endpoint and the Direct Lake model consistent instead of re-implementing it in three places.
+
+**What to use (status).**
+
+| Control | Status | Notes that change the design |
+|---|---|---|
+| OneLake security data access roles (Read or ReadWrite scoped to tables, folders, schemas) | GA | Created by workspace Admin or Member; roles apply to Viewer and read-only users, while Admin, Member and Contributor are not restricted by them; a lakehouse supports Read and ReadWrite, mirrored databases and catalogs Read |
+| Row-level and column-level security inside a role | GA | Only on Delta Parquet or virtualised Iceberg tables; roles combine as a union (SQL endpoint CLS intersects); a `SELECT *` over a table with hidden columns errors on the SQL endpoint and semantic model, so publish views or explicit column lists |
+| SQL analytics endpoint security modes | GA | User identity mode enforces OneLake roles and ignores SQL `GRANT/REVOKE`; delegated mode uses SQL-native security and blocks shortcuts whose source has OneLake RLS/CLS; the item owner cannot be a service principal |
+| Authorized third-party engines | **Public preview** | The engine must register as an authorized engine; unauthorized engines are blocked from RLS/CLS tables. Label any demo of this as preview |
+
+**Prerequisites.** A Fabric workspace on the use case's F64 capacity; a schema-enabled lakehouse (non-schema lakehouses cannot preview RLS/CLS-secured tables); Entra security groups for the three personas (analyst, partner, auditor) rather than named users; workspace Admin or Member to author roles. Tenant settings and license needs are covered in [Administration, licensing and permissions](../features/administration-licensing-and-permissions.md).
+
+**Runnable asset.** [OneLake data security walkthrough](../tutorials/capability-refresh/operations/03-onelake-data-security/README.md) (with its [test plan](../tutorials/capability-refresh/operations/03-onelake-data-security/TEST_PLAN.md)) and the canonical [OneLake security](../features/onelake-security.md) page. For the layered model see [OneLake security in context](../best-practices/security/onelake-defense-in-depth.md).
+
+**How to verify (including the role-negative check).**
+
+1. As a persona in the analyst role, count rows in `gold_doj_sentencing_analytics` from a notebook and from the SQL analytics endpoint; both must return only the assigned districts.
+2. As the partner persona, confirm the hidden columns are absent in Spark and that `SELECT *` on the SQL endpoint fails rather than silently dropping them.
+3. **Negative:** as a user in no data access role who holds only Viewer, confirm the table returns nothing through OneLake, then confirm a workspace Contributor test account is **not** restricted (so nobody mistakes roles for a control over elevated workspace roles).
+4. Switch the endpoint to delegated mode on a copy and confirm that a shortcut to an RLS-protected source is refused, which proves the mode choice matters.
+
+**Coverage rows:** `ops-onelake-security-data-access-roles`, `ops-onelake-security-rls-cls`, `ops-onelake-security-sql-endpoint-modes`, `ops-onelake-security-authorized-third-party-engines`.
+
+### Group 2: Surviving a regional outage for case-trend reporting
+
+**Business outcome.** The annual crime-trend and sentencing reports are statutory-style deliverables that should be recoverable if the home region has a disaster. OneLake geo-replication through the capacity disaster-recovery setting gives a replicated copy of lakehouse data, with a clear cost and a clear limit on how fast the setting can be changed.
+
+**Prerequisites and caveats.**
+
+- It is a **capacity setting**: turn on the disaster recovery switch on the capacity settings page, where the region has a supported Azure pair. After you change it you must wait **30 days** before changing it again, and replication can take a while to begin; check the **OneLake Geo-replication** column for each workspace.
+- It consumes extra storage and transactions billed as **BCDR Storage** and **BCDR Operations**; watch them in the Capacity Metrics app.
+- Power BI BCDR is always supported regardless of the switch. KQL databases and querysets that sit outside OneLake need their own approach, and in regions without a Fabric-supported pair the capacity itself may be unusable even though the data is replicated.
+
+**Runnable asset.** [Resilience and government clouds walkthrough](../tutorials/capability-refresh/operations/08-resilience-and-government-clouds/README.md), [Disaster recovery and BCDR](../best-practices/disaster-recovery-bcdr.md) and [Disaster recovery execution](../runbooks/disaster-recovery-execution.md).
+
+**How to verify.** Read-only first: record the capacity's disaster-recovery setting and each workspace's geo-replication status. Do not toggle the setting as a test; the 30-day lock makes a trial change costly. Confirm the BCDR meters appear in the Metrics app after the next billing window.
+
+**Coverage rows:** `ops-onelake-dr-geo-replication`.
+
+### Group 3: Choosing the right cloud for justice data
+
+**Business outcome.** The same medallion design can be hosted in commercial Fabric (including for GCC organizations) or in Fabric for GCC High, but the item list, controls and compliance posture are not the same, and the choice is made by the data's regulatory category rather than by convenience.
+
+**What Microsoft Learn states (as of the 2026-11-30 GCC High article).**
+
+- **GCC High** is available only in US Gov Virginia and US Gov Texas, requires an eligibility intake, has no free licenses or trials (a Power BI Pro license is required to create items, plus a Fabric capacity for other workloads), and uses its own sign-in and API endpoints. Lakehouse, SQL analytics endpoint, notebooks, Spark job definitions, environments, pipelines, Dataflow Gen2, copy jobs, warehouses, SQL database, mirrored Azure SQL Database, Real-Time Intelligence items, deployment pipelines and variable libraries are listed. **Not supported:** customer-managed keys, outbound access protection, workspace identity, workspace monitoring, workspace-level private link, user data functions, Fabric IQ items and most mirroring sources; shortcuts are limited to Azure Blob Storage and ADLS Gen2, and tenant-level private link is supported. Microsoft states that FedRAMP High authorization for GCC High is **under assessment**.
+- **Commercial Fabric for GCC customers** keeps Power BI in GCC and runs Fabric workloads in the commercial cloud under a signed amendment. Learn describes the commercial Fabric service as FedRAMP High authorized but states that **GCC commitments (data residency, personnel screening) do not apply**, that Microsoft does not represent it meets GCC, GCC High or DoD requirements, that data can leave the GCC environment, and that you must decide whether use complies with your obligations. CJIS, DFARS and CMMC are not covered there.
+
+**Design consequence for this use case.** The public datasets here can run in commercial Fabric. Records subject to CJIS or similar requirements belong in GCC High, where the controls this page recommends elsewhere (customer-managed keys, workspace identity, outbound access protection) are **not available**, so compensating controls and an explicit risk acceptance are needed. Commercial documentation does not establish that any 2026 feature is available in GCC or FedRAMP boundaries; verify each capability against the GCC High article before promising it.
+
+**Runnable asset.** [Resilience and government clouds walkthrough](../tutorials/capability-refresh/operations/08-resilience-and-government-clouds/README.md) and [Microsoft Fabric for US Government](../features/fabric-us-government.md).
+
+**How to verify.** Treat this as a read-only assessment: list the items and controls your design needs and tick each against the current GCC High table, then record the gaps and the approving official's decision. No tenant action is required.
+
+**Coverage rows:** `ops-fabric-gcc-high-restrictions`, `ops-fabric-gcc-commercial`.
+
+---
+
 ## Published References
 
 ### Primary Data Sources
