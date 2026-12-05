@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [fabric-capability-refresh](active/fabric-capability-refresh.md) | P1 | 9/10 (90%) | todo 1, merged 9 | opus / sonnet | none |
+| [fabric-capability-refresh](active/fabric-capability-refresh.md) | P1 | 10/10 (100%) | merged 10 | opus / sonnet | none |
 
 ## Backlog
 
