@@ -146,7 +146,7 @@ flowchart LR
 | Serverless SQL pool | Fabric SQL endpoint over Lakehouse | Often direct (T-SQL → Lakehouse SQL) |
 | Spark pool | Fabric Spark + notebooks | Notebook code mostly portable |
 | Synapse Pipelines | Fabric Data Pipelines | Activities mostly compatible (some renamed) |
-| Mapping Data Flows | Fabric Dataflow Gen2 | Manual recreation in Power Query |
+| Mapping Data Flows | Fabric Dataflow Gen2 (MDF transforms, GA) | Assess, then use the built-in upgrade for eligible pipelines; redesign unsupported transformations (see Step 6) |
 | ADLS Gen2 (linked) | OneLake shortcut | **No data movement needed** |
 | Synapse Studio notebooks | Fabric notebooks | Minor API tweaks (`mssparkutils` shim) |
 | Spark Job Definitions | Fabric Spark Job Definitions | Direct port |
@@ -356,7 +356,23 @@ Use the [official Synapse pipeline migration experience (preview)](https://learn
 4. Keep triggers disabled while testing outputs, retries, failure paths, and replay behavior.
 5. Enable approved triggers only after reconciliation and cutover sign-off.
 
-Mapping Data Flows require separate assessment; the [mapping-data-flow upgrade documentation](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-mapping-data-flows-transforms-upgrade) describes the preview migration option and its limitations. Unsupported transformations require redesign.
+#### Mapping Data Flows: MDF transforms and the built-in upgrade (GA)
+
+> **Capability refresh note (2026-12-04).** Mapping data flow (MDF) transforms in Dataflow Gen2 and the built-in Mapping Data Flow migration experience are **generally available** (Fabric release notes, Nov 2026; both Learn articles open with a GA statement). Verified on 2026-12-04 against [Mapping data flow transforms in Dataflow Gen2](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-mapping-data-flows-transforms) and [Upgrade ADF pipelines with Mapping Data Flows to Fabric](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-mapping-data-flows-transforms-upgrade). **Not executed in Fabric.**
+
+What Learn documents:
+
+- The built-in upgrade converts supported Mapping Data Flows to **MDF transforms in Dataflow Gen2** and upgrades the referenced pipelines to Fabric pipelines together. The upgrade article walks through the **Azure Data Factory** path (View in Fabric, **Assess and upgrade**, review connections, start the upgrade); the transforms article says Azure Data Factory and Synapse Mapping Data Flows can be migrated. Source-specific Synapse screens are not described separately, so verify them in your workspace.
+- The assessment is read-only. Pipelines marked **Review** need remediation before upgrading, and only eligible pipelines should be selected. Source pipelines and data flows stay unchanged; upgraded items land in a folder prefixed with the source factory name.
+- The entry screens still carry **(Preview)** labels (for example *View in Fabric (Preview)* and *Start upgrade (Preview)*), and the Synapse pipeline article's related-content link still labels the MDF article "(preview)". That is a labelling lag against the GA statements: an **unresolved documentation conflict**, so treat the screen labels as authoritative for what you see and record them.
+- **Limitations of MDF transforms:** flowlets, the Data Flow Library and user-defined functions are not supported; MDF transforms run only through the pipeline **Dataflow activity** (only **Save** is available in Dataflow Gen2, not run); managed virtual network private endpoints are not supported at GA; **on-premises and VNet data gateways are not supported**; execution is Spark-based and not every Mapping Data Flow capability exists. Dataflow Gen2 pricing applies ([pricing](https://learn.microsoft.com/fabric/data-factory/pricing-dataflows-gen2)). Unsupported transformations still require redesign.
+- Validate before cutover: row counts, schema and null handling, upsert and delete behavior, parameters, idempotent reruns, and runtime (do not assume identical duration).
+
+Walkthrough with a local classification simulation: [Capability refresh 05: migration assessment](../capability-refresh/data-movement/05-migration-assessment/README.md).
+
+#### Optional: AI-assisted migration skills (public preview)
+
+[Skills for Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/skills-for-fabric-overview) are reusable instruction files for AI coding tools (GitHub Copilot CLI, VS Code, Claude Code, Cursor); the [discover page](https://learn.microsoft.com/fabric/fundamentals/skills-for-fabric-discover) lists a **Migration** area covering Azure Databricks, Azure Synapse Analytics, Azure HDInsight and Synapse pipelines. The Fabric release notes describe *AI-assisted Synapse to Fabric migration skills (Preview)* as moving Synapse Spark pools, lake databases, notebooks, Spark job definitions and Data Factory pipelines from the command line by using REST APIs, with lift-and-shift and migrate-and-modernize paths and a **read-only assessment step**. Skills are static knowledge, so an AI agent decides what to call: keep this tutorial's manual, reviewed steps as the controlled path, run the read-only assessment first, use a nonproduction target, and review every generated change. This repository has not run them (**not executed in Fabric**), and the skill names and commands are not reproduced here because they live in the [microsoft/skills-for-fabric](https://github.com/microsoft/skills-for-fabric) repository and can change.
 
 Pipeline parameters do not automatically become variable library entries. Evaluate shared environment configuration separately, and test parameter behavior in each migrated pipeline.
 
@@ -464,7 +480,7 @@ az synapse sql pool delete --workspace-name $SYN_WS --name $POOL --yes
 - [ ] Three-tier validation green for 7+ consecutive days
 - [ ] OneLake shortcuts to ADLS Gen2 working at performance parity
 - [ ] All Synapse Spark notebooks ported and producing identical output
-- [ ] All Synapse Pipelines converted; Mapping Data Flows recreated in Dataflow Gen2
+- [ ] All Synapse Pipelines converted; Mapping Data Flows assessed and upgraded to MDF transforms in Dataflow Gen2 (eligible ones) or redesigned (unsupported ones)
 - [ ] Power BI semantic models repointed to Fabric (Direct Lake)
 - [ ] Apps, APIs, integrations cut over
 - [ ] F-SKU sized correctly (CU usage in steady-state band, see [SLO/SLI doc](../../best-practices/operations/slo-sli-fabric.md))
@@ -500,7 +516,7 @@ If your assessment ran against a real Synapse workspace, the read-only queries l
 | Row counts mismatch by ~1% | Different default `NULL` handling | Inspect type conversions; CDC catch-up may be in flight |
 | Spark notebook fails on `mssparkutils` import | Synapse-specific module path | Replace with `from notebookutils import mssparkutils` |
 | OneLake shortcut shows 0 rows | Permissions on ADLS Gen2 | Grant Storage Blob Data Reader to Workspace Identity |
-| Pipeline activity "not supported" | Mapping Data Flow | Recreate as Dataflow Gen2 in Power Query |
+| Pipeline activity "not supported" | Mapping Data Flow | Run the read-only assessment and use the built-in MDF upgrade (MDF transforms in Dataflow Gen2); redesign transformations the assessment marks unsupported |
 | Aggregation off by 0.01% | float vs decimal precision | Cast aggregation column to decimal explicitly |
 | F-SKU throttles after migration | Workload concurrency higher than Synapse | Scale F-SKU; use [capacity-throttling runbook](../../runbooks/capacity-throttling-response.md) |
 | Power BI Direct Lake fails to refresh | Schema drift in Warehouse | Refresh metadata; see workspace monitoring |
@@ -527,6 +543,10 @@ If your assessment ran against a real Synapse workspace, the read-only queries l
 - [Fabric Warehouse T-SQL surface area](https://learn.microsoft.com/fabric/data-warehouse/data-warehousing)
 - [OneLake shortcuts](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts)
 - [Fabric Pipelines vs Synapse Pipelines](https://learn.microsoft.com/fabric/data-factory/)
+- [Mapping data flow transforms in Dataflow Gen2 (GA)](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-mapping-data-flows-transforms)
+- [Upgrade ADF pipelines with Mapping Data Flows to Fabric (GA)](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-mapping-data-flows-transforms-upgrade)
+- [Skills for Microsoft Fabric (AI-assisted migration, preview)](https://learn.microsoft.com/fabric/fundamentals/skills-for-fabric-overview)
+- [Capability refresh 05: migration assessment](../capability-refresh/data-movement/05-migration-assessment/README.md)
 
 ### Related Tutorials & Docs
 - [Tutorial 24 — Snowflake → Fabric](../24-snowflake-to-fabric/README.md) (existing)

@@ -74,7 +74,10 @@ By the end of this tutorial, you will be able to:
 
 ## 🔄 Database Mirroring Overview
 
-Database Mirroring provides **near real-time replication** of data into Fabric OneLake using Change Data Capture (CDC) technology.
+Database Mirroring provides **near real-time replication** of data into Fabric OneLake. The change-capture mechanism depends on the source: SQL Server 2016 to 2022 uses SQL Server Change Data Capture (CDC), while other sources (for example Azure SQL Database, Cosmos DB and Snowflake) use their own mechanisms and **must not** have CDC enabled by hand. See the source table below.
+
+!!! info "Capability refresh note (2026-12-04)"
+    This tutorial was reconciled with the dated capability audit. Corrections applied below: Azure SQL Database mirroring does not use CDC (a database with CDC enabled cannot be mirrored), the table limit is 1,000 tables for the SQL sources, Snowflake mirroring is a polling replicator with reseeds, and Cosmos DB mirroring needs continuous backup. All statements are from Microsoft Learn (links in the final section) and are **not executed in Fabric**; confirm each in your own tenant. For the full, per-source capability walkthroughs see [Capability refresh 02: mirroring database sources](../capability-refresh/data-movement/02-mirroring-database-sources/README.md) and [03: mirroring catalogs and open mirroring](../capability-refresh/data-movement/03-mirroring-catalog-and-open/README.md), and the [Mirroring feature page](../../features/mirroring.md).
 
 ![Fabric Database Mirroring Architecture](https://learn.microsoft.com/en-us/fabric/database/mirrored-database/media/overview/mirroring-flow.png)
 
@@ -89,8 +92,8 @@ flowchart LR
         CDB[(Cosmos DB)]
     end
 
-    subgraph CDC["Change Data Capture"]
-        CDC1[CDC Engine]
+    subgraph CDC["Mirroring replicator (source-specific change capture)"]
+        CDC1[Replicator]
     end
 
     subgraph Fabric["Microsoft Fabric"]
@@ -121,12 +124,15 @@ flowchart LR
 
 ### 🎰 Supported Data Sources
 
-| Source | Version Requirements | CDC Method |
-|--------|---------------------|------------|
-| **SQL Server** | 2016+ | Native CDC |
-| **Azure SQL Database** | All versions | Native CDC |
-| **Azure Cosmos DB** | All versions | Change Feed |
-| **Snowflake** | All editions | Streams |
+| Source | Version / Requirement | Change-capture method (per Learn) | Status |
+|--------|---------------------|------------|--------|
+| **SQL Server 2016-2022** | Windows Standard/Enterprise/Developer; Linux 2017 CU18+, 2019, 2022 | SQL Server CDC (sysadmin needed to set it up) | GA |
+| **SQL Server 2025** | On-premises only, needs Azure Arc; not Azure VM or Linux; CDC must not be enabled on the source database | Fabric mirroring change feed | GA |
+| **Azure SQL Database** | Writable primary database; not mirrorable with CDC, Azure Synapse Link for SQL or an existing mirror in another workspace | Not CDC (the cited articles do not name the mechanism) | GA |
+| **Azure Cosmos DB** | API for NoSQL only; 7-day or 30-day continuous backup required; not in sovereign clouds | Managed by the mirroring replicator (continuous backup prerequisite) | GA |
+| **Snowflake** | Managed and Iceberg tables, plus views and materialized views (12-hourly sync) | Polling replicator with exponential back-off when idle; DDL changes, stop/start and long capacity pauses trigger a full-table **reseed** | GA |
+
+Both SQL sources are limited to **1,000 mirrored tables** (with *Mirror all data*, the first 1,000 alphabetically by schema then table). Snowflake is documented with the same 1,000-table limit. Other mirroring sources exist (for example BigQuery, Oracle, PostgreSQL, SQL Managed Instance, SAP Datasphere, open mirroring); Azure Database for MySQL and Dremio are labelled preview on the Learn overview, and SharePoint List is labelled **preview on the Learn overview** while the Item 2 tracker records it GA (release notes list it as generally available): treat that as an **unresolved documentation conflict** and verify before use. Snowflake security-role mirroring is public preview; Snowflake views and materialized views mirroring (extended capabilities) is GA.
 
 ---
 
@@ -148,14 +154,16 @@ Before starting this tutorial, ensure you have:
 
 ### Requirements
 
-- SQL Server 2016+ or Azure SQL Database
-- CDC (Change Data Capture) enabled on source
-- Network access from Fabric to source database
-- `db_owner` or `sysadmin` role on source database
+- SQL Server 2016-2022 (CDC-based) or Azure SQL Database
+- **SQL Server only:** CDC (Change Data Capture) enabled on the source. **Azure SQL Database:** do **not** enable CDC; a database with CDC enabled cannot be mirrored
+- Network access from Fabric to the source database (a data gateway when the source is not publicly reachable)
+- Permission `ALTER ANY EXTERNAL MIRROR` for the connecting principal (included in `CONTROL` and `db_owner`), plus `SELECT`
+- **SQL Server 2016-2022 CDC setup:** membership in the `sysadmin` server role, and `db_owner` on the database, is required to enable and maintain CDC; once CDC exists, mirroring only needs `CONNECT`/`SELECT`
+- For SQL Server, the database must be the **primary** database of an availability group if one is used
 
-### 1.1 Enable CDC on Source Database
+### 1.1 Enable CDC on Source Database (SQL Server 2016-2022 only)
 
-> ⚠️ **Warning:** Enabling CDC requires `db_owner` privileges and may impact database performance slightly. Test in non-production environments first.
+> ⚠️ **Warning:** Skip steps 1.1 and 1.2 for Azure SQL Database: it cannot be mirrored while CDC is enabled. Enabling CDC on SQL Server needs `sysadmin` (Microsoft's tutorial adds the mirroring login to `sysadmin` temporarily) and can add transaction-log and performance overhead. Test in non-production environments first. Long-running transactions hold log truncation until mirroring catches up, so monitor the source log.
 
 Connect to your source SQL Server database and enable CDC:
 
@@ -171,7 +179,7 @@ WHERE name = DB_NAME();
 GO
 ```
 
-### 1.2 Enable CDC on Tables
+### 1.2 Enable CDC on Tables (SQL Server 2016-2022 only)
 
 Enable CDC on each table you want to mirror:
 
@@ -226,7 +234,7 @@ GO
 | **Server** | `your-server.database.windows.net` | `your-server.domain.com` |
 | **Database** | `CasinoOperational` | `CasinoOperational` |
 | **Authentication** | Microsoft Entra ID or SQL Auth | SQL Auth |
-| **Gateway** | Not required | On-Premises Data Gateway |
+| **Gateway** | Not required when publicly reachable; otherwise a VNet or on-premises data gateway | On-premises or VNet data gateway when the instance is not publicly reachable |
 
 1. Enter connection details
 2. Click **Test connection** to verify connectivity
@@ -236,7 +244,7 @@ GO
    - `gaming.cage_operations`
 4. Click **Mirror database**
 
-> ⚠️ **Warning:** For on-premises SQL Server, you must install and configure an On-Premises Data Gateway. Ensure the gateway service account has network access to both the SQL Server and the internet.
+> ⚠️ **Warning:** When SQL Server is not publicly accessible, set up an on-premises data gateway or a virtual network data gateway whose network can reach the SQL Server instance (see [Tutorial 23](../23-shir-data-gateways/README.md)). Mirroring across Microsoft Entra tenants is not supported for Azure SQL Database.
 
 ### 1.5 Monitor Initial Sync
 
@@ -253,9 +261,10 @@ GO
 
 ### Requirements
 
-- Snowflake account (any edition)
-- `ACCOUNTADMIN` or appropriate privileges
+- Snowflake account
+- A Snowflake user with `CREATE STREAM`, `SELECT` on tables, and `SHOW`/`DESCRIBE` tables privileges (the permission list in the Learn Snowflake article); `ACCOUNTADMIN` is not documented as required
 - Network connectivity to Snowflake
+- Authentication: username and password, Microsoft Entra ID SSO, or key pair are supported per Learn; the connection block below uses username/password only as an example
 
 ### 2.1 Create Mirrored Database
 
@@ -269,7 +278,7 @@ Account: your-account.snowflakecomputing.com
 Warehouse: COMPUTE_WH
 Database: CASINO_DW
 Schema: ANALYTICS
-Authentication: User/Password or OAuth
+Authentication: User/Password, Entra ID SSO or key pair
 ```
 
 | Setting | Description | Example |
@@ -295,7 +304,7 @@ Choose tables to mirror from your Snowflake data warehouse:
 2. Click **Start mirroring**
 3. Monitor initial sync progress
 
-> 💡 **Tip:** Based on Snowflake's publicly available documentation, Snowflake mirroring uses Snowflake Streams under the hood. Ensure your Snowflake account has sufficient storage for stream metadata, and verify current behavior against Snowflake's official docs.
+> 💡 **Tip:** Per Microsoft Learn, the Snowflake replicator **polls** for changes (backing off for up to an hour when a table is idle), and a **reseed** (full reload of a table) is triggered by DDL changes, by stopping and restarting mirroring, and by an extended capacity pause. Reseeds can cost significant Snowflake compute, so schedule schema changes (for example `dbt run`) outside mirroring windows. Learn's permission list still names `CREATE STREAM`; this tutorial does not claim how Snowflake objects are used internally, so verify current behavior in Snowflake's official documentation. Views and materialized views sync every 12 hours; external, transient, temporary and dynamic tables are not supported. Snowflake CDC through a **Copy job** is a separate feature (GA per the release notes, though the title of [Tutorial 24](../24-snowflake-to-fabric/README.md) may still show Preview).
 
 ---
 
@@ -303,9 +312,10 @@ Choose tables to mirror from your Snowflake data warehouse:
 
 ### Requirements
 
-- Azure Cosmos DB account (Core/SQL API)
-- Change feed enabled (default)
+- Azure Cosmos DB account for NoSQL (the only API supported; not available in Azure Government or Azure China)
+- **7-day or 30-day continuous backup** enabled on the account (a documented prerequisite; 7-day is free of charge and recommended when enabling it only for mirroring)
 - Network connectivity from Fabric
+- Workspace admin or member role to enable mirroring
 
 ### 3.1 Create Mirrored Database
 
@@ -325,15 +335,17 @@ Containers:
 
 ### 3.3 Cosmos DB Considerations
 
-> ⚠️ **Important:** Cosmos DB mirroring has specific data transformation behaviors:
+> ⚠️ **Important:** Cosmos DB mirroring has specific data transformation behaviors (from the Learn limitations article):
 
 | Source Structure | Destination Behavior |
 |-----------------|---------------------|
-| **Nested documents** | Flattened to columns |
-| **Arrays** | Expanded to separate rows |
-| **Polymorphic schemas** | Union of all properties |
+| **Nested JSON objects** | Represented as **JSON strings** in the SQL tables; expand selectively with `OPENJSON`, `CROSS APPLY`/`OUTER APPLY` (or `ToJson` in Power Query) |
+| **Property type changes across items** | Upcast where possible; data that does not fit becomes a null type (for example an array changed to a string) |
+| **New / missing properties** | New properties add columns automatically; missing properties are null |
 
-Example transformation:
+Expansion of arrays into separate rows is **not documented** in the Learn articles above, so do not assume it. Verify how arrays land in your own mirrored tables.
+
+Illustrative (not documented output) transformation, showing nested objects as JSON strings:
 
 ```json
 // Source document in Cosmos DB
@@ -346,12 +358,10 @@ Example transformation:
   "events": ["login", "play", "win"]
 }
 
-// Mirrored table structure
-| id      | player_id | player_name | events  |
-|---------|-----------|-------------|---------|
-| evt-001 | P123      | John Doe    | login   |
-| evt-001 | P123      | John Doe    | play    |
-| evt-001 | P123      | John Doe    | win     |
+// Mirrored table structure (nested object kept as a JSON string; verify array handling in your tenant)
+| id      | player                                  | events                      |
+|---------|-----------------------------------------|-----------------------------|
+| evt-001 | {"id":"P123","name":"John Doe"}         | (verify array representation) |
 ```
 
 ---
@@ -470,7 +480,7 @@ df_enriched.filter(
 | **Throughput** | Rows synchronized/second | Varies | Sudden drop |
 | **Error Rate** | Failed operations | 0% | > 1% |
 | **Storage Used** | OneLake storage size | Monitor growth | 80% capacity |
-| **CDC Capture Jobs** | Active capture processes | All running | Any stopped |
+| **CDC Capture Jobs** | Active capture processes (SQL Server 2016-2022 sources only) | All running | Any stopped |
 
 ### 5.3 Handle Replication Issues
 
@@ -489,7 +499,7 @@ flowchart TD
 
 **Troubleshooting steps:**
 
-1. **Check source database load** - High OLTP activity can delay CDC processing
+1. **Check source database load** - High OLTP activity can delay change processing (CDC processing on SQL Server 2016-2022)
 2. **Verify network connectivity** - Test latency between source and Fabric
 3. **Review table sizes** - Large tables may need partitioning
 4. **Check Fabric capacity** - Ensure sufficient CUs available
@@ -720,14 +730,14 @@ df_joined.show(5)
 
 1. **Check source database status**
    ```sql
-   -- Verify CDC jobs are running
+   -- SQL Server 2016-2022 only: verify CDC jobs are running
    EXEC sys.sp_cdc_help_jobs;
    ```
 
 2. **Review error logs in Fabric**
    - Navigate to mirrored database > Monitor > Errors
 
-3. **Verify CDC is still enabled**
+3. **Verify CDC is still enabled** (SQL Server 2016-2022 only; on Azure SQL Database CDC must stay disabled)
    ```sql
    SELECT is_cdc_enabled FROM sys.databases WHERE name = DB_NAME();
    ```
@@ -783,12 +793,12 @@ Continue to **[Tutorial 09: Advanced AI/ML](../09-advanced-ai-ml/README.md)** to
 
 ## 📚 Additional Resources
 
-- [Database Mirroring Overview](https://learn.microsoft.com/fabric/database/mirrored-database/)
-- [Azure SQL Database Mirroring](https://learn.microsoft.com/fabric/database/mirrored-database/azure-sql-database)
-- [SQL Server Mirroring](https://learn.microsoft.com/fabric/database/mirrored-database/sql-server)
-- [Snowflake Mirroring](https://learn.microsoft.com/fabric/database/mirrored-database/snowflake)
-- [Cosmos DB Mirroring](https://learn.microsoft.com/fabric/database/mirrored-database/cosmos-db)
-- [Mirroring Troubleshooting Guide](https://learn.microsoft.com/fabric/database/mirrored-database/troubleshooting)
+- [Mirroring overview](https://learn.microsoft.com/fabric/mirroring/overview)
+- [Azure SQL Database Mirroring](https://learn.microsoft.com/fabric/mirroring/azure-sql-database) and [limitations](https://learn.microsoft.com/fabric/mirroring/azure-sql-database-limitations)
+- [SQL Server Mirroring](https://learn.microsoft.com/fabric/mirroring/sql-server) and [limitations](https://learn.microsoft.com/fabric/mirroring/sql-server-limitations)
+- [Snowflake Mirroring](https://learn.microsoft.com/fabric/mirroring/snowflake) and [limitations](https://learn.microsoft.com/fabric/mirroring/snowflake-limitations)
+- [Cosmos DB Mirroring](https://learn.microsoft.com/fabric/mirroring/azure-cosmos-db) and [limitations](https://learn.microsoft.com/fabric/mirroring/azure-cosmos-db-limitations)
+- [Mirroring feature page](../../features/mirroring.md) and [capability refresh walkthroughs](../capability-refresh/data-movement/index.md)
 
 ---
 
