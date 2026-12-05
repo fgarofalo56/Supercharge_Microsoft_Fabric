@@ -433,6 +433,34 @@ nav:
         - VNet Data Gateway: features/vnet-data-gateway.md
         - Gateway PowerShell Automation: features/gateway-powershell-automation.md
         - Workspace IP Firewall: features/workspace-ip-firewall.md
+      - Capability Refresh (2026-12):
+        - Administration, Licensing & Permissions: features/administration-licensing-and-permissions.md
+        - AI Functions & SynapseML: features/ai-functions-and-synapseml.md
+        - Capacity Surge & Billing: features/capacity-surge-and-billing.md
+        - Cosmos DB in Fabric: features/cosmos-db-in-fabric.md
+        - Data Factory Pipeline Orchestration: features/data-factory-pipeline-orchestration.md
+        - Dataflow Gen2 Migration & Upgrade: features/dataflow-gen2-migration-and-upgrade.md
+        - Eventhouse Ingestion & Security: features/eventhouse-ingestion-and-security.md
+        - Eventstream Connectors & Processing: features/eventstream-connectors-and-processing.md
+        - External Data Sharing: features/external-data-sharing.md
+        - Fabric Apps (Rayfin SDK): features/fabric-apps.md
+        - Fabric Policies & Connection Governance: features/fabric-policies-and-connection-governance.md
+        - HorizonDB (PostgreSQL): features/horizondb.md
+        - Industry Solutions: features/industry-solutions.md
+        - Lakehouse Schemas, Transformations & Maintenance: features/lakehouse-schemas-transformations-maintenance.md
+        - Mirrored Catalogs & Extended Mirroring: features/mirrored-catalogs-and-extended-capabilities.md
+        - Network Isolation, OAP & Keys: features/network-isolation-oap-and-keys.md
+        - Notebook Agentic Tooling: features/notebook-agentic-tooling.md
+        - OneLake Storage Tiers & Reporting: features/onelake-storage-tiers-and-reporting.md
+        - Operations Agent: features/operations-agent.md
+        - Roadmap Watch List: features/roadmap-watchlist.md
+        - Semantic Model Views & Descriptions: features/semantic-model-views-and-descriptions.md
+        - Spark Compute & Drivers: features/spark-compute-and-drivers.md
+        - SQL Analytics Endpoint Sync: features/sql-analytics-endpoint-sync.md
+        - Tenant Settings Reference: features/tenant-settings-reference.md
+        - Warehouse Performance Features: features/warehouse-performance-features.md
+        - Warehouse Recovery, Clone & Time Travel: features/warehouse-recovery-clone-time-travel.md
+        - Warehouse T-SQL Enhancements: features/warehouse-t-sql-enhancements.md
     - Tutorials:
       - Overview: tutorials/index.md
       - Cheat Sheet: tutorials/CHEAT_SHEET.md
@@ -517,6 +545,111 @@ nav:
       - Federal Agency Tracks: poc-agenda/federal-agency-tracks.md
       - Demo Runbook: poc-agenda/DEMO_RUNBOOK.md
       - Diagram Guide: poc-agenda/DIAGRAM_GUIDE.md
+      - Capability Refresh Bundles (2026-12):
+        - Analytics:
+          - Overview: tutorials/capability-refresh/analytics/index.md
+          - "01 — Lakehouse Schemas & Maintenance":
+            - Walkthrough: tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/TEST_PLAN.md
+          - "02 — Spark Runtime & Compute":
+            - Walkthrough: tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/TEST_PLAN.md
+          - "03 — Notebook Portability & Authoring":
+            - Walkthrough: tutorials/capability-refresh/analytics/03-notebook-portability-authoring/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/03-notebook-portability-authoring/TEST_PLAN.md
+          - "04 — Materialized Lake Views":
+            - Walkthrough: tutorials/capability-refresh/analytics/04-materialized-lake-views/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/04-materialized-lake-views/TEST_PLAN.md
+          - "05 — OneLake Open Formats":
+            - Walkthrough: tutorials/capability-refresh/analytics/05-onelake-open-formats-interop/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/05-onelake-open-formats-interop/TEST_PLAN.md
+          - "06 — Warehouse Development & Recovery":
+            - Walkthrough: tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/06-warehouse-development-recovery/TEST_PLAN.md
+          - "07 — Warehouse Performance & SQL Endpoint":
+            - Walkthrough: tutorials/capability-refresh/analytics/07-warehouse-performance-sql-endpoint/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/07-warehouse-performance-sql-endpoint/TEST_PLAN.md
+          - "08 — Semantic Models & Direct Lake":
+            - Walkthrough: tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/TEST_PLAN.md
+        - Data Movement:
+          - Overview: tutorials/capability-refresh/data-movement/index.md
+          - "01 — Copy Job & CDC":
+            - Walkthrough: tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md
+            - Test Plan: tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/TEST_PLAN.md
+          - "02 — Mirroring: Database Sources":
+            - Walkthrough: tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md
+            - Test Plan: tutorials/capability-refresh/data-movement/02-mirroring-database-sources/TEST_PLAN.md
+          - "03 — Mirroring: Catalogs & Open":
+            - Walkthrough: tutorials/capability-refresh/data-movement/03-mirroring-catalog-and-open/README.md
+            - Test Plan: tutorials/capability-refresh/data-movement/03-mirroring-catalog-and-open/TEST_PLAN.md
+          - "04 — Dataflow Gen2 Authoring":
+            - Walkthrough: tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md
+            - Test Plan: tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/TEST_PLAN.md
+          - "05 — Migration Assessment":
+            - Walkthrough: tutorials/capability-refresh/data-movement/05-migration-assessment/README.md
+            - Test Plan: tutorials/capability-refresh/data-movement/05-migration-assessment/TEST_PLAN.md
+          - "06 — Pipelines, Orchestration & Gateways":
+            - Walkthrough: tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md
+            - Test Plan: tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/TEST_PLAN.md
+          - "07 — Operational Databases & Hub":
+            - Walkthrough: tutorials/capability-refresh/data-movement/07-operational-databases-hub/README.md
+            - Test Plan: tutorials/capability-refresh/data-movement/07-operational-databases-hub/TEST_PLAN.md
+          - "08 — Apps & Write-back":
+            - Walkthrough: tutorials/capability-refresh/data-movement/08-apps-writeback/README.md
+            - Test Plan: tutorials/capability-refresh/data-movement/08-apps-writeback/TEST_PLAN.md
+        - Intelligence:
+          - Overview: tutorials/capability-refresh/intelligence/index.md
+          - "01 — Eventstream Sources & Processing":
+            - Walkthrough: tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md
+            - Test Plan: tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/TEST_PLAN.md
+          - "02 — Business Events":
+            - Walkthrough: tutorials/capability-refresh/intelligence/02-business-events/README.md
+            - Test Plan: tutorials/capability-refresh/intelligence/02-business-events/TEST_PLAN.md
+          - "03 — Eventhouse Operations & Security":
+            - Walkthrough: tutorials/capability-refresh/intelligence/03-eventhouse-operations-security/README.md
+            - Test Plan: tutorials/capability-refresh/intelligence/03-eventhouse-operations-security/TEST_PLAN.md
+          - "04 — Activator, Dashboards & Maps":
+            - Walkthrough: tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md
+            - Test Plan: tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/TEST_PLAN.md
+          - "05 — Data Agents & Operations Agents":
+            - Walkthrough: tutorials/capability-refresh/intelligence/05-data-agents-operations-agent/README.md
+            - Test Plan: tutorials/capability-refresh/intelligence/05-data-agents-operations-agent/TEST_PLAN.md
+          - "06 — IQ, Ontology, Graph & Planning":
+            - Walkthrough: tutorials/capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md
+            - Test Plan: tutorials/capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/TEST_PLAN.md
+          - "07 — Data Science & AI Functions":
+            - Walkthrough: tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md
+            - Test Plan: tutorials/capability-refresh/intelligence/07-data-science-ai-functions/TEST_PLAN.md
+          - "08 — Copilot, MCP & Industry":
+            - Walkthrough: tutorials/capability-refresh/intelligence/08-copilot-mcp-industry/README.md
+            - Test Plan: tutorials/capability-refresh/intelligence/08-copilot-mcp-industry/TEST_PLAN.md
+        - Operations:
+          - Overview: tutorials/capability-refresh/operations/index.md
+          - "01 — Capacity, Surge & Cost":
+            - Walkthrough: tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md
+            - Test Plan: tutorials/capability-refresh/operations/01-capacity-surge-cost/TEST_PLAN.md
+          - "02 — Governance, Catalog & Policies":
+            - Walkthrough: tutorials/capability-refresh/operations/02-governance-catalog-policies/README.md
+            - Test Plan: tutorials/capability-refresh/operations/02-governance-catalog-policies/TEST_PLAN.md
+          - "03 — OneLake Data Security":
+            - Walkthrough: tutorials/capability-refresh/operations/03-onelake-data-security/README.md
+            - Test Plan: tutorials/capability-refresh/operations/03-onelake-data-security/TEST_PLAN.md
+          - "04 — Network Isolation & Keys":
+            - Walkthrough: tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md
+            - Test Plan: tutorials/capability-refresh/operations/04-network-isolation-and-keys/TEST_PLAN.md
+          - "05 — Monitoring & Audit":
+            - Walkthrough: tutorials/capability-refresh/operations/05-monitoring-and-audit/README.md
+            - Test Plan: tutorials/capability-refresh/operations/05-monitoring-and-audit/TEST_PLAN.md
+          - "06 — DevOps Lifecycle":
+            - Walkthrough: tutorials/capability-refresh/operations/06-devops-lifecycle/README.md
+            - Test Plan: tutorials/capability-refresh/operations/06-devops-lifecycle/TEST_PLAN.md
+          - "07 — Extensibility & UDF":
+            - Walkthrough: tutorials/capability-refresh/operations/07-extensibility-and-udf/README.md
+            - Test Plan: tutorials/capability-refresh/operations/07-extensibility-and-udf/TEST_PLAN.md
+          - "08 — Resilience & Government Clouds":
+            - Walkthrough: tutorials/capability-refresh/operations/08-resilience-and-government-clouds/README.md
+            - Test Plan: tutorials/capability-refresh/operations/08-resilience-and-government-clouds/TEST_PLAN.md
       - Instructor Guide: poc-agenda/instructor-guide/README.md
     - Notebook Guides:
       - Cross-Reference Index: notebooks/README.md
@@ -680,6 +813,9 @@ nav:
       - Deployment Tests: validation/deployment_tests/README.md
       - Phase 14 Regression Report: validation/phase14_regression_report.md
       - Phase 14/15 Reconciliation: validation/phase14-15-reconciliation.md
+      - Fabric Capability Audit: validation/fabric-capability-audit.md
+      - Fabric Capability Ownership: validation/fabric-capability-ownership.md
+      - Capability Refresh Results: validation/fabric-capability-refresh-results.md
       - Historical Handoff (2026-09-15): validation/RESUME-2026-09-15.md
       - E2E Documentation Tests: tests/e2e/README.md
     - Toolchain:
