@@ -253,6 +253,21 @@ If a configuration, schema, or code change causes a new failure, stop repeated r
 
 ---
 
+### Materialized Lake View and SQL Endpoint Refresh Activities (public preview)
+
+Two pipeline activities refresh derived layers after upstream loads. Both are public preview in the release tracker (the Learn activity articles carry no stage banner, so the sources do not contradict each other). Canonical pages: [Materialized lake views](../features/materialized-lake-views.md) and [SQL analytics endpoint sync](../features/sql-analytics-endpoint-sync.md). Walkthroughs: [MLV walkthrough 04](../tutorials/capability-refresh/analytics/04-materialized-lake-views/README.md) and [SQL endpoint walkthrough 07](../tutorials/capability-refresh/analytics/07-warehouse-performance-sql-endpoint/README.md). Not executed in Fabric.
+
+| Element | Procedure |
+|---|---|
+| **Trigger** | The Refresh Materialized Lake View activity fails or its views are stale; the Refresh SQL analytics endpoint activity fails, or a SQL query or Direct Lake model does not see rows or columns that exist in the lakehouse Delta table |
+| **Response (MLV)** | 1. Open the activity run and the lakehouse Materialized lake views lineage to find the view that failed and its upstream dependencies. 2. Check that every source has Delta change data feed enabled if the view relied on incremental refresh; sources without it, or non-Delta sources, always refresh fully. 3. Remember the activity refreshes all views in the lakehouse (no single-view selection) and does not support service principal or workspace identity authentication, so a pipeline run as one of those identities fails by design: run it with a user connection. 4. For one view, use `REFRESH MATERIALIZED LAKE VIEW ... FULL` or the preview `notebookutils.lakehouse.refreshMlv` utility (Spark 4.1 only) for a development rerun |
+| **Response (SQL endpoint)** | 1. Confirm the lakehouse write finished; place the refresh activity once at the end of the load, not per table. 2. If the failure is intermittent, a concurrent writer holding a lock is the documented cause: retry after the writer completes (bounded retries). 3. Confirm the pipeline identity may call the Refresh SQL analytics endpoint metadata API. 4. If the endpoint uses the new metadata sync, a multi-part Delta checkpoint can block updates: see the sync page before upgrading |
+| **Verification** | The activity shows Succeeded; a row count or `MAX(load_timestamp)` read through the SQL analytics endpoint matches the lakehouse table; the dependent MLV or semantic model shows the expected data; Monitor hub run history shows no new failures |
+| **Rollback** | An MLV refresh is rerunnable; the recovery is to correct the source and rerun, and there is no documented manual rollback of a refresh. The endpoint refresh only updates metadata, so there is nothing to roll back; if the new metadata sync upgrade caused the issue, revert through the sync page's guidance rather than editing tables |
+| **Escalation** | Repeated failures after retries or any auth error: data engineering owner, then the capacity or workspace admin; platform defects: Microsoft support with run IDs. Because both activities are preview, record the preview status in the ticket |
+
+---
+
 ## Escalation Path
 
 | Time Elapsed | Action | Contact |

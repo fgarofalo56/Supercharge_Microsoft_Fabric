@@ -38,13 +38,13 @@ timeline
         2024-03 : GA release
         2025-01 : Default for new workspaces
         2025-09 : Maintenance mode
-    section Runtime 1.3 (GA)
-        2025-06 : GA release
-        2026-01 : Default for new workspaces
-        2026-06 : Expected maintenance
-    section Runtime 2.0 (GA)
-        2026-03 : GA release
-        2026-06 : Default for new workspaces
+    section Runtime 1.3 (Spark 3.5)
+        2026-09-30 : End of support announced (EOSA)
+        2026-10-01 : Long Term Support begins (6 months)
+        2027-03 : LTS ends
+    section Runtime 2.0 (GA, Spark 4.1)
+        GA and default for new workspaces : date not restated here
+        2028-08-31 : End of support
 ```
 
 ---
@@ -55,15 +55,18 @@ timeline
 
 | Component | Runtime 1.1 | Runtime 1.2 | Runtime 1.3 | Runtime 2.0 |
 |-----------|:-----------:|:-----------:|:-----------:|:-----------:|
-| **Apache Spark** | 3.4.1 | 3.5.0 | 3.5.1 | 4.0.0 |
-| **Delta Lake** | 2.4.0 | 3.1.0 | 3.2.0 | 4.0.0 |
-| **Python** | 3.10 | 3.11 | 3.11 | 3.12 |
-| **Java** | 11 | 11 | 17 | 17 |
-| **Scala** | 2.12.17 | 2.12.18 | 2.12.18 | 2.13.12 |
-| **R** | 4.2 | 4.3 | 4.3 | 4.4 |
-| **Pandas** | 1.5.3 | 2.1.4 | 2.2.1 | 2.2.2 |
-| **NumPy** | 1.24.3 | 1.26.4 | 1.26.4 | 2.0.1 |
+| **Apache Spark** | 3.4.1 | 3.5.0 | 3.5 | **4.1** |
+| **Delta Lake** | 2.4.0 | 3.1.0 | 3.2 | **4.2** |
+| **Python** | 3.10 | 3.11 | 3.11 | **3.13** |
+| **Java** | 11 | 11 | 11 | **21** |
+| **Scala** | 2.12.17 | 2.12.18 | 2.12 | 2.13 |
+| **R** | 4.2 | 4.3 | 4.3 | **4.5.2** |
+| **Operating system** | n/a | n/a | Mariner 2.0 (Azure Linux 2.0) | Azure Linux 3.0 (Mariner 3.0) |
+| **Pandas** | 1.5.3 | 2.1.4 | 2.2.1 | check the runtime release notes |
+| **NumPy** | 1.24.3 | 1.26.4 | 1.26.4 | check the runtime release notes |
 | **mssparkutils** | 1.0 | 1.1 | 1.2 | 2.0 |
+
+> **Reconciled 2026-12-04 against Microsoft Learn** ([Runtime 2.0](https://learn.microsoft.com/fabric/data-engineering/runtime-2-0), [runtime lifecycle](https://learn.microsoft.com/fabric/data-engineering/lifecycle)). Runtime 2.0 is **GA** and the default for new workspaces and environment items, on Apache Spark 4.1 (the release tracker records patch level 4.1.1; Learn lists 4.1), Delta Lake 4.2, Java 21, Scala 2.13, Python 3.13 and R 4.5.2. Earlier revisions of this page and of [Spark Runtime Migration](spark-runtime-migration.md) listed Spark 4.0, Delta 4.0, Java 17 and Python 3.11 or 3.12, and the two pages disagreed on whether Runtime 2.0 was preview or GA; both now follow Learn. The Pandas and NumPy rows for Runtime 2.0 and the 1.1 and 1.2 columns come from earlier revisions and were not re-verified; check the release notes before relying on them. Runtime 1.3 (Spark 3.5) reached end of support announced on September 30, 2026 and enters Long Term Support on October 1, 2026 for six months, through March 2027; Runtime 2.0 end of support is August 31, 2028. Delta Lake 4.x specific features are experimental and work only in Spark experiences (notebooks, Spark job definitions), so do not enable them on tables that other Fabric workloads must read.
 
 ### Breaking Change Severity Legend
 
@@ -89,7 +92,9 @@ timeline
 | f-string parsing improvements | 🟢 | Existing f-strings work | None |
 | Faster CPython (10-60%) | 🟢 | Performance improvement | None |
 
-### Python 3.11 → 3.12 (Runtime 1.3 → 2.0)
+### Python 3.11 → 3.13 (Runtime 1.3 → 2.0)
+
+Runtime 2.0 ships Python 3.13, so the removals introduced in Python 3.12 below apply, and so do the Python 3.13 removals of further legacy standard-library modules. Scan notebooks against the Python 3.13 release notes as well.
 
 | Change | Severity | Impact | Migration |
 |--------|:--------:|--------|-----------|
