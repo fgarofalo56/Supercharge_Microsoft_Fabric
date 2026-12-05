@@ -24,19 +24,23 @@
 infra/              - Bicep IaC modules and deployments
 docs/               - Architecture, deployment, best practices, feature docs
   best-practices/   - Error handling, alerting, performance, governance, CI/CD, CMK, OAP, capacity, BCDR, testing, RBAC, network, medallion, migration, observability, multi-tenant, sharing, CDC
-  features/         - 55 feature docs: Fabric IQ, RTI, Copilot, Data Mesh, DTB, Data Agents, OneLake Security, Mirroring, Direct Lake, SQL DB, GraphQL, Semantic Link, Catalog, AutoML, Translytical, MCP, Monitoring, Copy Job, Iceberg, dbt, MLV, Vector DB
-tutorials/          - 58 step-by-step tutorials (00-57)
-poc-agenda/         - 3-day workshop materials
-data_generation/    - 17 Python data generators (casino, federal, streaming, analytics)
+  features/         - 94 feature pages at 2026-12-05 (incl. index, whats-new): Fabric IQ, RTI, Copilot, Data Mesh, DTB, Data Agents, OneLake Security, Mirroring, Direct Lake, SQL DB, GraphQL, Semantic Link, Catalog, AutoML, Translytical, MCP, Monitoring, Copy Job, Iceberg, dbt, MLV, Vector DB
+  tutorials/        - 58 numbered tutorials (00-57) plus capability-refresh/ (4 bundles, 32 groups)
+  poc-agenda/       - 3-day workshop materials
+  validation/       - Capability coverage matrix, audit, ownership map, phase reports
+data_generation/    - 73 generator modules at 2026-12-05 (casino, federal, streaming, analytics, industry verticals, VA)
   open_data/        - Real federal dataset download scripts (USDA, SBA, NOAA, EPA, DOI, DOJ)
-notebooks/          - 58+ Fabric-importable notebooks (medallion + streaming + federal + AI)
-  bronze/           - 18 Bronze ingestion notebooks (casino + 6 federal agencies + shortcuts)
-  silver/           - 17 Silver transformation notebooks
-  gold/             - 19 Gold KPI/analytics notebooks (+ digital twin, AI functions)
+notebooks/          - 211 Fabric-importable notebook sources (.py) at 2026-12-05 (medallion + streaming + federal + AI)
+  bronze/           - 60 Bronze ingestion notebooks
+  silver/           - 59 Silver transformation notebooks
+  gold/             - 65 Gold KPI/analytics notebooks (+ digital twin, AI functions)
   docs/use-cases/   - Applied analytics use cases with published references
 scripts/            - Deployment scripts (fabric-cicd)
-validation/         - 431 unit tests + 9 Great Expectations suites
+  demos/fabric-capability-refresh/ - 32 local-validation demo groups (analytics, data-movement, intelligence, operations)
+validation/         - 1,327 collected unit tests (`validation/unit_tests`) + 40 Great Expectations suite files at 2026-12-05
 ```
+
+Counts above were taken on 2026-12-05 (`ls`/`find`, `pytest --collect-only`); they drift, so recount before quoting them elsewhere.
 
 ## Coding Conventions
 
@@ -102,14 +106,18 @@ validation/         - 431 unit tests + 9 Great Expectations suites
 # Validate Bicep
 az bicep build --file infra/main.bicep
 
-# Run all 431 unit tests
+# Run all unit tests (1,327 collected at 2026-12-05)
 pytest validation/unit_tests/ -v
 
-# Run by category
+# Run by category (collected counts at 2026-12-05)
 pytest validation/unit_tests/test_generators.py -v      # Casino (30 tests)
-pytest validation/unit_tests/federal/ -v                 # Federal (54 tests)
-pytest validation/unit_tests/streaming/ -v               # Streaming (20 tests)
+pytest validation/unit_tests/federal/ -v                 # Federal (125 tests)
+pytest validation/unit_tests/streaming/ -v               # Streaming (45 tests)
 pytest validation/unit_tests/analytics/ -v               # Analytics (30 tests)
+
+# Capability-refresh contracts (top-level tests/ is not in pytest testpaths; name files explicitly)
+uv run pytest tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --noconftest -q
+uv run pytest tests/test_documentation_contracts.py tests/test_maintenance_contract.py --noconftest -q
 
 # Run data quality tests
 great_expectations checkpoint run bronze_checkpoint
@@ -237,6 +245,25 @@ Phase 11 is a pure audit remediation — no new features, only correctness fixes
 | Utilities | Added `bronze_utils.py` shared helper |
 | Test suite | Restored full suite to 431 passing tests |
 | Documentation | Fixed broken tutorial nav links, Tutorial 19/36 false terminals, Tutorial 15 progress tracker, clone URL typos |
+
+## Capability refresh (2026-12-05)
+
+PRP `fabric-capability-refresh` (`PRPs/active/fabric-capability-refresh.md`) audited this repo against the Fabric release tracker and Power BI monthly updates, with a cutoff of 2026-12-05.
+
+**Delivered (authoring, local):**
+
+- **Coverage matrix:** `docs/validation/fabric-capability-coverage.yaml` has 455 rows (255 GA, 186 public preview, 7 unconfirmed, 4 deprecated, 2 roadmap, 1 retired), each with an official URL, status, owner and walkthrough. Companion pages: `fabric-capability-audit.md` and `fabric-capability-ownership.md` in `docs/validation/`.
+- **Demo bundles:** 4 bundles (analytics, data-movement, intelligence, operations) with 32 groups. Walkthroughs are in `docs/tutorials/capability-refresh/<bundle>/<NN-group>/`; runnable local validation is in `scripts/demos/fabric-capability-refresh/<bundle>/`. Every group has a local simulation, a portal checklist and a dry-run-by-default cloud smoke script.
+- **Contract tests:** `tests/test_fabric_capability_coverage.py` (matrix schema, completeness, destinations) and `tests/test_fabric_capability_demos.py` (bundle structure, not-executed labels, zero-cloud defaults, unsafe-side-effect checks). Both run explicitly in CI.
+- **CI:** mypy is now blocking (124 pre-existing errors fixed, no ignores), and ruff covers the new demos and tests.
+- **Corrected claims:** Database Hub is GA (database agents preview), Copy job CDC is GA, Business Events publisher and consumer are tracked separately (Activator publisher preview), and workspace-level surge protection is GA. See `docs/features/whats-new.md`.
+
+**Honest limits:**
+
+- **Not executed in Fabric.** Local simulation is not Fabric execution. No cloud smoke test ran, and no tenant setting, permission or resource was changed.
+- **Not published.** The GitHub Pages site still shows the pre-refresh content until a separately approved deploy.
+- **Local only until pushed.** The work sits on `feat/fabric-capability-refresh`; CI has not run on it.
+- Where the release tracker and the matrix disagree (for example Copy job SCD Type 2), `docs/features/whats-new.md` flags the conflict instead of guessing; confirm on Microsoft Learn.
 
 ## Task tracking
 
