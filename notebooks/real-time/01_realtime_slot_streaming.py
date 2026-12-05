@@ -1,6 +1,3 @@
-import os
-from datetime import datetime
-
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # Real-Time Slot Machine Streaming
@@ -13,14 +10,40 @@ from datetime import datetime
 # MAGIC - Jackpot alerts
 # MAGIC - Machine health monitoring
 # MAGIC - Live player engagement tracking
+# MAGIC
+# MAGIC > **Status and validation (reconciled 2026-12-04; lane candidate, no single matrix row).**
+# MAGIC > **Not executed in Fabric.** The live demo cell uses Spark's built-in `rate` source with synthetic events,
+# MAGIC > and streaming writes are off by default (`ENABLE_STREAMING_WRITES = False`).
+# MAGIC >
+# MAGIC > **Native Fabric alternatives (matrix rows, verified 2026-12-04).** This notebook hand-builds windowed
+# MAGIC > aggregates in Spark. For ingestion and low-latency analytics Fabric offers managed options:
+# MAGIC > - **Eventstream** sources (Azure Event Hubs, Kafka, custom endpoint, sample sources) with no-code or SQL
+# MAGIC >   operators and Lakehouse/Eventhouse/Activator destinations (rows `intel-eventstream-sources-azure-messaging`,
+# MAGIC >   `intel-eventstream-source-custom-endpoint`, `intel-eventstream-processing-no-code-operators`,
+# MAGIC >   `intel-eventstream-destinations-core`, all GA). Preview items: the Spark Notebook destination
+# MAGIC >   (`intel-eventstream-destination-spark-notebook`) and workspace-identity auth for Event Hubs.
+# MAGIC >   Walkthrough: `docs/tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md`.
+# MAGIC > - **Eventhouse / KQL** for sub-second queries over the same events (`intel-eventhouse-kql-database-core`, GA);
+# MAGIC >   see `notebooks/real-time/02_kql_casino_floor.kql`.
+# MAGIC > - **Business events** for jackpot-style alerts: notebooks can publish with
+# MAGIC >   `notebookutils.businessEvents.publish(...)` per
+# MAGIC >   [the NotebookUtils business events article](https://learn.microsoft.com/fabric/data-engineering/notebookutils/notebookutils-business-events)
+# MAGIC >   (check that article for the exact signature before use; row `intel-business-events-publish-notebook-udf`).
+# MAGIC >   Walkthrough: `docs/tutorials/capability-refresh/intelligence/02-business-events/README.md`.
 # MAGIC ## Related Docs
 # MAGIC
 # MAGIC - `docs/features/real-time-intelligence.md`
+# MAGIC - `docs/features/eventstream-connectors-and-processing.md`
+# MAGIC - `docs/tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md`
+# MAGIC - `docs/tutorials/capability-refresh/intelligence/02-business-events/README.md`
 # MAGIC
 # COMMAND ----------
 # MAGIC %md
 # MAGIC ## Configuration
 # COMMAND ----------
+import os
+from datetime import datetime
+
 from pyspark.sql.functions import (
     col,
     concat,
@@ -48,6 +71,8 @@ from pyspark.sql.types import (
 )
 
 # Streaming parameters
+# Set CHECKPOINT_PATH_BASE to a full OneLake path (abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<lakehouse>.Lakehouse/Files/checkpoints);
+# the default below is the repo's placeholder convention, not a resolvable URI.
 checkpoint_location = os.environ.get('CHECKPOINT_PATH_BASE', 'abfss://Files/checkpoints') + '/slot_streaming'
 trigger_interval = "10 seconds"
 
@@ -107,16 +132,17 @@ print(json.dumps(generate_sample_event(), indent=2, default=str))
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Option 1: Read from Autoloader (Landing Files)
+# MAGIC ## Option 1: Read from landing files (Spark file source)
 # MAGIC
-# MAGIC For scenarios where data lands as files
+# MAGIC For scenarios where data lands as files. The earlier revision used the Databricks Auto Loader
+# MAGIC (`cloudFiles`) format, which is not a Fabric Spark feature; this uses the standard Spark Structured
+# MAGIC Streaming JSON file source instead (not executed in Fabric).
 
 # COMMAND ----------
 
-# # Autoloader streaming from landing zone
+# # Structured Streaming file source over the landing zone
 # df_stream = spark.readStream \
-#     .format("cloudFiles") \
-#     .option("cloudFiles.format", "json") \
+#     .format("json") \
 #     .schema(event_schema) \
 #     .load("Files/landing/streaming/slot_events/")
 
@@ -125,7 +151,12 @@ print(json.dumps(generate_sample_event(), indent=2, default=str))
 # MAGIC %md
 # MAGIC ## Option 2: Read from Event Hub
 # MAGIC
-# MAGIC For production streaming scenarios
+# MAGIC For production streaming scenarios.
+# MAGIC
+# MAGIC **Caveat:** the `eventhubs` format below is not a built-in Spark source; it needs the Azure Event Hubs
+# MAGIC Spark connector library attached to the session, and this notebook neither installs nor verifies it in
+# MAGIC Fabric. Prefer routing Event Hubs data through an **Eventstream** into a Lakehouse or Eventhouse
+# MAGIC (see the status note above) rather than maintaining this reader. Also needs `from pyspark.sql.functions import from_json`.
 
 # COMMAND ----------
 

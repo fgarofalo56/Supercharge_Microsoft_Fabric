@@ -10,12 +10,25 @@
 # MAGIC - Gradient Boosted Trees classifier
 # MAGIC - MLflow experiment tracking
 # MAGIC - Feature importance analysis
+# MAGIC
+# MAGIC > **Status and validation (reconciled 2026-12-04, matrix row `intel-ds-mlflow-experiments`).**
+# MAGIC > MLflow experiment tracking in Fabric notebooks is **generally available**
+# MAGIC > ([Track experiments with MLflow](https://learn.microsoft.com/fabric/data-science/machine-learning-experiment)).
+# MAGIC > **Not executed in Fabric.** In Fabric an experiment is a named workspace item created by
+# MAGIC > `mlflow.set_experiment("<name>")` (or by autologging); this notebook uses a plain name, not the
+# MAGIC > Databricks-style `/Shared/...` workspace path that earlier revisions used. Fabric runtimes ship
+# MAGIC > MLflow, so no tracking URI or credentials are configured here.
+# MAGIC > This notebook logs explicitly (`log_param`, `log_metric`, `spark.log_model`); `mlflow.autolog()` is the
+# MAGIC > documented alternative for supported libraries.
+# MAGIC > Next steps: registry and batch scoring in `notebooks/ml/04_mlops_model_registry.py`;
+# MAGIC > low-code and flaml AutoML in `notebooks/ml/03_ml_automl_weather_forecasting.py`.
 
 # MAGIC ## Related Docs
 # MAGIC
 # MAGIC - `docs/best-practices/mlops-fabric-production.md`
 # MAGIC - `docs/features/onelake-catalog.md`
 # MAGIC - `docs/features/automl-model-endpoints.md`
+# MAGIC - `docs/tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md`
 # MAGIC
 # COMMAND ----------
 
@@ -211,8 +224,8 @@ test_df.groupBy("churned").count().show()
 
 # COMMAND ----------
 
-# Set experiment
-mlflow.set_experiment("/Shared/player_churn_prediction")
+# Set experiment (a plain name creates/selects a Fabric experiment item in the current workspace)
+mlflow.set_experiment("player_churn_prediction")
 
 # COMMAND ----------
 
@@ -373,7 +386,10 @@ print(f"Version: {model_details.version}")
 
 # COMMAND ----------
 
-# Transition to Production (optional)
+# Stage transitions: UNVERIFIED for the Fabric model registry. The Fabric ML model article
+# (https://learn.microsoft.com/fabric/data-science/machine-learning-model) documents versioned
+# models; this audit could not confirm MLflow "stages" (None/Staging/Production) there, so
+# reference an explicit model version instead. Left commented out; do not rely on it.
 # client.transition_model_version_stage(
 #     name=model_name,
 #     version=model_details.version,

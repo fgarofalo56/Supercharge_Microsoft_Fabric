@@ -8,18 +8,32 @@
 # MAGIC **Target:** MLflow registered models for weather & demand forecasting
 # MAGIC
 # MAGIC ## Overview
-# MAGIC This notebook demonstrates Microsoft Fabric AutoML (GA) capabilities using FLAML
+# MAGIC This notebook demonstrates Microsoft Fabric AutoML capabilities using FLAML
 # MAGIC for two complementary forecasting tasks:
 # MAGIC
 # MAGIC 1. **NOAA Weather Forecasting** — predict temperature from historical observations
 # MAGIC    with lag features, rolling averages, and seasonal decomposition.
 # MAGIC 2. **Casino Slot Demand Prediction** — predict daily games played by joining
 # MAGIC    weather data with slot performance, capturing weather-driven demand shifts.
+# MAGIC
+# MAGIC > **Status and validation (reconciled 2026-12-04, matrix row `intel-ds-automl-low-code`).**
+# MAGIC > The AutoML in Fabric article ([Learn](https://learn.microsoft.com/fabric/data-science/automated-machine-learning-fabric))
+# MAGIC > shows **no preview banner and no explicit GA statement**, so GA is recorded as lower-confidence, not
+# MAGIC > confirmed. The article describes `flaml.AutoML` for classification, regression and time-series
+# MAGIC > forecasting, MLflow autologging, and Spark-parallel trials. **Not executed in Fabric.**
+# MAGIC >
+# MAGIC > This notebook runs single-node `flaml.AutoML` regression on lag features (a tabular framing of the
+# MAGIC > forecast, not FLAML's `ts_forecast` task) and logs explicitly with MLflow. Where the source Gold tables
+# MAGIC > are missing it falls back to **synthetic** data, so outputs then say nothing about real weather or demand.
+# MAGIC > The Fabric low-code AutoML interface is a portal workflow and is not used here; see the walkthrough.
+# MAGIC > `best_loss` is FLAML's best validation loss for the chosen metric (RMSE), so the logged
+# MAGIC > `best_train_rmse` metric name is historical; compare it with the `test_*` metrics logged at registration.
 
 # MAGIC ## Related Docs
 # MAGIC
 # MAGIC - `docs/best-practices/mlops-fabric-production.md`
 # MAGIC - `docs/features/automl-model-endpoints.md`
+# MAGIC - `docs/tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md`
 # MAGIC
 # COMMAND ----------
 
@@ -91,7 +105,7 @@ batch_id = (
     _get_arg("batch_id", datetime.now().strftime("%Y%m%d_%H%M%S"))
 )
 
-EXPERIMENT_NAME = "/Shared/automl_weather_demand_forecast"
+EXPERIMENT_NAME = "automl_weather_demand_forecast"  # plain name = Fabric experiment item
 TARGET_COLUMN_WEATHER = "avg_temperature_f"
 TARGET_COLUMN_DEMAND = "total_games_played"
 TIME_COLUMN = "observation_date"

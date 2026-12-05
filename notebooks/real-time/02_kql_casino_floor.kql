@@ -3,6 +3,29 @@
 // ============================================================
 // These queries are designed for Microsoft Fabric Eventhouse/KQL Database
 // Use with Real-Time Dashboards for live casino floor monitoring
+//
+// Status and validation (reconciled 2026-12-04; lane candidate, no single matrix row):
+// NOT EXECUTED against an Eventhouse. Table names (SlotTelemetry, TableGames,
+// FinancialTransactions, SecurityEvents) and their columns are this repo's own
+// convention and must exist in your KQL database before these queries run.
+// Corrected in this pass: the executive summary (a tabular `extend` is not valid
+// KQL), the attention filter (bag_has_key does not apply to arrays; use
+// set_has_element), and the historical baseline join in SECTION 6.
+//
+// Related Docs:
+//   - docs/features/real-time-intelligence.md
+//   - docs/features/eventstream-connectors-and-processing.md
+//   - docs/tutorials/capability-refresh/intelligence/03-eventhouse-operations-security/README.md
+//   - docs/tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md
+//
+// Native options that complement these hand-written queries (matrix rows, 2026-12-04):
+//   - Eventhouse / KQL database core: GA (intel-eventhouse-kql-database-core)
+//   - Real-Time Dashboards: GA (intel-realtime-dashboard-core)
+//   - Activator rules for alerting: GA (intel-activator-core-rules-objects)
+//   - Anomaly detection in Real-Time Intelligence: PUBLIC PREVIEW (intel-anomaly-detection-rti);
+//     SECTION 6 below is a hand-rolled baseline comparison, not that feature.
+//   - Copilot for KQL queryset and dashboards: listed GA on the Copilot feature-state page
+//     (intel-rti-copilot-kql-dashboards); needs the Copilot tenant settings.
 
 // ============================================================
 // SECTION 1: SLOT MACHINE MONITORING
@@ -88,7 +111,7 @@ SlotTelemetry
     LastError = max(event_timestamp),
     ErrorTypes = make_set(event_type)
     by machine_id, zone_id
-| where ErrorCount >= 2 or bag_has_key(set_union(ErrorTypes, dynamic([])), "TILT")
+| where ErrorCount >= 2 or set_has_element(ErrorTypes, "TILT")
 | order by ErrorCount desc
 
 // ============================================================
@@ -274,9 +297,11 @@ let SecurityMetrics = SecurityEvents
 | summarize
     SecurityEvents = count(),
     CriticalIncidents = countif(severity_level == "CRITICAL");
+// Each let-block returns one row; join them on a constant key to combine into one row.
 SlotMetrics
-| extend TableMetrics
-| extend SecurityMetrics
+| extend JoinKey = 1
+| join kind=inner (TableMetrics | extend JoinKey = 1) on JoinKey
+| join kind=inner (SecurityMetrics | extend JoinKey = 1) on JoinKey
 | project
     Timestamp = now(),
     SlotNetWin = SlotCoinIn - SlotCoinOut,
@@ -328,15 +353,17 @@ SlotTelemetry
     AvgCoinIn = avg(coin_in)
     by machine_id, zone_id
 | join kind=leftouter (
+    // Per-machine baseline: hourly totals over the prior 7 days, then averaged per machine
     SlotTelemetry
     | where event_timestamp between (ago(7d) .. ago(1h))
     | summarize
-        HistoricalAvgEvents = avg(EventCount),
-        HistoricalAvgCoinIn = avg(CoinIn)
-        by machine_id
+        HourlyEvents = count(),
+        HourlyCoinIn = sum(coin_in)
+        by machine_id, bin(event_timestamp, 1h)
     | summarize
-        HistoricalAvgEvents = avg(HistoricalAvgEvents),
-        HistoricalAvgCoinIn = avg(HistoricalAvgCoinIn)
+        HistoricalAvgEvents = avg(HourlyEvents),
+        HistoricalAvgCoinIn = avg(HourlyCoinIn)
+        by machine_id
 ) on machine_id
 | extend
     EventDeviation = (EventCount - HistoricalAvgEvents) / HistoricalAvgEvents * 100,
