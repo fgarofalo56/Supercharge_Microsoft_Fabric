@@ -4,13 +4,22 @@
 
 <div align="center" markdown>
 
-**Detect Structuring, Money Laundering, and Procurement Fraud with Graph in Fabric**
+**Detect Structuring, Money Laundering, and Procurement Fraud with KQL Graph Semantics in Eventhouse**
 
 ![Difficulty](https://img.shields.io/badge/Difficulty-Advanced-red?style=for-the-badge)
 ![Duration](https://img.shields.io/badge/Duration-90_min-blue?style=for-the-badge)
-![Updated](https://img.shields.io/badge/Updated-April_2026-green?style=for-the-badge)
+![Updated](https://img.shields.io/badge/Updated-December_2026-green?style=for-the-badge)
 
 </div>
+
+---
+
+!!! warning "Two different graph technologies (reconciled 2026-12-04; not executed in Fabric)"
+    This tutorial uses **KQL graph semantics** (`make-graph` and `graph-match`) over tables in an **Eventhouse**. That is a query-time projection and is a different technique from the **Graph in Microsoft Fabric item**.
+
+    The Fabric Graph item is a separate item that models a labeled property graph over OneLake data and is queried with **GQL** (ISO/IEC 39075). Learn's Fabric IQ overview lists Graph as **preview**, so this repo labels it **preview** (the Graph articles themselves carry no stage banner, and NL2GQL through a data agent is labeled preview). It is **not** built on Eventhouse and it does not use KQL. Earlier versions of this tutorial described Graph in Fabric as GA and Eventhouse-based; that was incorrect.
+
+    For the Fabric Graph item and GQL see [Graph in Fabric](../../features/graph-in-fabric.md) and the [IQ, ontology, graph, plan and twin walkthrough](../capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md). Nothing below was run in Fabric as part of this reconciliation.
 
 ---
 
@@ -30,9 +39,9 @@
 
 By the end of this tutorial you will be able to:
 
-1. Create a **graph model** inside an Eventhouse KQL database
+1. Model **node and edge tables** inside an Eventhouse KQL database
 2. Define **entity types** — patrons, transactions, machines, employees, vendors
-3. Write **KQL graph traversal queries** using the `graph-match` operator
+3. Write **KQL graph traversal queries** with the `make-graph` and `graph-match` operators
 4. Detect **structuring patterns** ($8K–$9.9K transactions avoiding the $10K CTR threshold)
 5. Identify **circular transaction paths** indicative of money laundering
 6. Visualize **fraud networks** in Real-Time Dashboards
@@ -54,7 +63,7 @@ flowchart LR
     subgraph Eventhouse["Eventhouse (KQL Database)"]
         N[Node Tables]
         E[Edge Tables]
-        G["graph-match Queries"]
+        G["make-graph / graph-match Queries"]
     end
 
     subgraph Output["Detection & Reporting"]
@@ -72,7 +81,7 @@ flowchart LR
     style Output fill:#e8f5e9,stroke:#388e3c
 ```
 
-**How it works:** Raw medallion data is modeled as nodes (entities) and edges (relationships) in Eventhouse. KQL `graph-match` queries traverse these relationships to surface fraud patterns that are invisible in flat tabular analysis.
+**How it works:** Raw medallion data is modeled as nodes (entities) and edges (relationships) in Eventhouse tables. KQL `make-graph` projects an edge table into an in-memory graph at query time and `graph-match` traverses it to surface fraud patterns that are hard to see in flat tabular analysis. Graph projections are not persisted; each query rebuilds them. See [`make-graph`](https://learn.microsoft.com/kusto/query/make-graph-operator) and [`graph-match`](https://learn.microsoft.com/kusto/query/graph-match-operator).
 
 ---
 
@@ -252,46 +261,42 @@ P001,M301,2026-04-18T07:00:00Z,2026-04-18T10:00:00Z,60000
 
 ## 🔍 Step 3: Basic Graph Queries
 
+The pattern is: pick an edge table, project it into a graph with `make-graph <source> --> <target> with_node_id=<name>`, then traverse with `graph-match`. Node identifiers are available as the named property. Join to the node tables afterwards for display names.
+
 ### 3.1 — All transactions by a patron
 
 ```kql
 CashedOut
-| graph-match (patron)-[co]->(txn)
-    with Patrons as patron on PatronId,
-         Transactions as txn on TransactionId,
-         CashedOut as co on PatronId == patron.PatronId and TransactionId == txn.TransactionId
-| where patron.FullName == "Bob Chen"
-| project patron.FullName, txn.TransactionId, txn.Amount, txn.Timestamp
-| order by txn.Timestamp asc
+| join kind=inner Transactions on TransactionId
+| join kind=inner Patrons on PatronId
+| where FullName == "Bob Chen"
+| project FullName, TransactionId, Amount, Timestamp
+| order by Timestamp asc
 ```
 
 ### 3.2 — Find patrons who used the same machine
 
 ```kql
 PlayedAt
+| make-graph PatronId --> MachineId with_node_id=NodeId
 | graph-match (p1)-[e1]->(m)<-[e2]-(p2)
-    with Patrons as p1 on PatronId,
-         Patrons as p2 on PatronId,
-         Machines as m on MachineId,
-         PlayedAt as e1 on PatronId == p1.PatronId and MachineId == m.MachineId,
-         PlayedAt as e2 on PatronId == p2.PatronId and MachineId == m.MachineId
-| where p1.PatronId != p2.PatronId
-| project Machine = m.MachineId, Patron1 = p1.FullName, Patron2 = p2.FullName
+    where p1.NodeId < p2.NodeId
+    project Machine = m.NodeId, Patron1 = p1.NodeId, Patron2 = p2.NodeId
 | distinct Machine, Patron1, Patron2
 ```
+
+With the sample data only one patron played each machine, so this returns no rows until you ingest a second `PlayedAt` row for the same machine. That is expected.
 
 ### 3.3 — Employee–patron connections (who approved whose transactions)
 
 ```kql
-CashedOut
-| join kind=inner ApprovedBy on TransactionId
-| graph-match (p)-[co]->(txn)<-[ap]-(emp)
-    with Patrons as p on PatronId,
-         Transactions as txn on TransactionId,
-         Employees as emp on EmployeeId,
-         CashedOut as co on PatronId == p.PatronId and TransactionId == txn.TransactionId,
-         ApprovedBy as ap on TransactionId == txn.TransactionId and EmployeeId == emp.EmployeeId
-| summarize TxnCount = count(), TotalAmount = sum(txn.Amount) by p.FullName, emp.FullName
+ApprovedBy
+| join kind=inner CashedOut on TransactionId
+| join kind=inner Transactions on TransactionId
+| join kind=inner Employees on EmployeeId
+| join kind=inner Patrons on PatronId
+| summarize TxnCount = count(), TotalAmount = sum(Amount)
+    by Employee = FullName, Patron = FullName1
 | order by TxnCount desc
 ```
 
@@ -345,22 +350,21 @@ Detect closed loops where funds cycle back to the originator.
 
 ```kql
 TransferredTo
-| graph-match (a)-[t1]->(b)-[t2]->(c)-[t3]->(a)
-    with Patrons as a on PatronId == FromPatronId,
-         Patrons as b on PatronId == FromPatronId,
-         Patrons as c on PatronId == FromPatronId,
-         TransferredTo as t1 on FromPatronId == a.PatronId and ToPatronId == b.PatronId,
-         TransferredTo as t2 on FromPatronId == b.PatronId and ToPatronId == c.PatronId,
-         TransferredTo as t3 on FromPatronId == c.PatronId and ToPatronId == a.PatronId
-| project
-    Loop = strcat(a.FullName, " → ", b.FullName, " → ", c.FullName, " → ", a.FullName),
-    TotalMoved = t1.Amount + t2.Amount + t3.Amount,
-    Leakage = t1.Amount - t3.Amount,
-    StartTime = t1.Timestamp,
-    EndTime = t3.Timestamp
+| make-graph FromPatronId --> ToPatronId with_node_id=PatronId
+| graph-match (a)-[t1]->(b)-[t2]->(c)-[t3]->(d)
+    where a.PatronId == d.PatronId
+        and a.PatronId < b.PatronId and a.PatronId < c.PatronId
+    project
+        Loop = strcat(a.PatronId, " → ", b.PatronId, " → ", c.PatronId, " → ", d.PatronId),
+        TotalMoved = t1.Amount + t2.Amount + t3.Amount,
+        Leakage = t1.Amount - t3.Amount,
+        StartTime = t1.Timestamp,
+        EndTime = t3.Timestamp
 ```
 
-> 🔴 **Expected Result:** Bob Chen → Diana Okafor → Evan Walsh → Bob Chen — $14,300 moved, $500 leakage.
+The closing node is matched as a separate variable `d` constrained to equal `a`; the `a.PatronId < ...` filter keeps one rotation of the loop instead of three. Confirm the cycle options on the [`graph-match` page](https://learn.microsoft.com/kusto/query/graph-match-operator) if you change the pattern.
+
+> 🔴 **Expected Result:** P002 → P004 → P005 → P002 (Bob Chen → Diana Okafor → Evan Walsh → Bob Chen) — $14,300 moved, $500 leakage.
 
 ### 4.3 — Cashier Collusion Detection
 
@@ -417,9 +421,9 @@ CashedOut
 
 **Visual type:** Time chart — each patron as a separate series.
 
-### 5.3 — Add a Network Graph Tile
+### 5.3 — Add a Network Graph Tile (optional)
 
-Use the **Force-directed graph** visual (available in Real-Time Dashboards):
+Real-Time Dashboards offer a graph-style visual for edge lists; confirm the exact visual name and its settings in your tenant, because it was not verified against Learn for this reconciliation. Use this query to produce the edge list:
 
 ```kql
 // Build an edge list for the graph visual
@@ -436,11 +440,10 @@ CashedOut
 | summarize Weight = sum(Weight) by Source, Target
 ```
 
-**Configuration:**
+**Configuration (names may differ by UI version):**
 - Source column → `Source`
 - Target column → `Target`
 - Weight column → `Weight`
-- Layout → Force-directed
 
 ### 5.4 — Add a Geographic Cluster Tile (optional)
 
@@ -469,12 +472,12 @@ If machine location data includes lat/long, use the **Map** visual to show geogr
 
 4. Click **Save and Start**
 
-### 6.2 — KQL Continuous Query (alternative)
+### 6.2 — Stored function (alternative)
 
-For programmatic alerting, create a materialized view that flags suspicious activity:
+For programmatic checks, save the detection as a stored function and call it from a scheduled consumer. A materialized view cannot be used here because the detection joins two tables and materialized views take a single source table.
 
 ```kql
-.create materialized-view StructuringAlerts on table CashedOut {
+.create-or-alter function StructuringCandidates() {
     CashedOut
     | join kind=inner Transactions on TransactionId
     | where Amount >= 8000 and Amount < 10000
@@ -487,7 +490,7 @@ For programmatic alerting, create a materialized view that flags suspicious acti
 }
 ```
 
-Query the view on a schedule to feed downstream case management systems.
+Query it with `StructuringCandidates()` to feed downstream case management systems.
 
 > ✅ **Checkpoint:** Trigger a test alert by re-ingesting a structuring-range transaction for Bob Chen and confirming the reflex fires.
 
@@ -529,22 +532,27 @@ Graph analytics applies equally well to federal government fraud scenarios. Belo
 
 ### Shell Company Detection
 
-Find vendor clusters that share registered agents, addresses, or phone numbers — a classic indicator of shell company networks:
+Find vendor clusters that share registered agents, addresses, or phone numbers — a classic indicator of shell company networks. The first query counts repeated links per vendor pair; the second projects the high-confidence links into a graph so you can walk multi-hop clusters.
 
 ```kql
 VendorLinkedTo
 | where Confidence >= 0.8
-| graph-match (v1)-[link]->(v2)
-    with Vendors as v1 on VendorId == VendorId1,
-         Vendors as v2 on VendorId == VendorId2,
-         VendorLinkedTo as link on VendorId1 == v1.VendorId and VendorId2 == v2.VendorId
-| summarize
-    Links = count(),
-    LinkTypes = make_set(link.LinkType)
-    by v1.VendorName, v2.VendorName
+| join kind=inner (Vendors | project VendorId1 = VendorId, Vendor1 = VendorName) on VendorId1
+| join kind=inner (Vendors | project VendorId2 = VendorId, Vendor2 = VendorName) on VendorId2
+| summarize Links = count(), LinkTypes = make_set(LinkType) by Vendor1, Vendor2
 | where Links >= 2
-| project Vendor1 = v1_VendorName, Vendor2 = v2_VendorName, Links, LinkTypes
 | order by Links desc
+```
+
+```kql
+// Two-hop vendor clusters (vendor A linked to B linked to C)
+VendorLinkedTo
+| where Confidence >= 0.8
+| make-graph VendorId1 --> VendorId2 with_node_id=VendorId
+| graph-match (v1)-[l1]->(v2)-[l2]->(v3)
+    where v1.VendorId != v3.VendorId
+    project Vendor1 = v1.VendorId, Vendor2 = v2.VendorId, Vendor3 = v3.VendorId,
+            LinkTypes = pack_array(l1.LinkType, l2.LinkType)
 ```
 
 ### Cross-Agency Vendor Overlap
@@ -572,7 +580,7 @@ AwardedTo
 
 | # | Task | Status |
 |---|------|--------|
-| 1 | Graph node and edge tables created (8 tables) | ☐ |
+| 1 | Node and edge tables created (8 tables) | ☐ |
 | 2 | Sample data loaded — 6 patrons, 8 transactions, edges | ☐ |
 | 3 | Basic graph traversal queries return expected results | ☐ |
 | 4 | Structuring detection query flags Bob Chen (5 txns, Critical) | ☐ |
@@ -601,8 +609,8 @@ To remove the tutorial resources when finished:
 .drop table Employees
 .drop table Transactions
 
-// Drop materialized view
-.drop materialized-view StructuringAlerts
+// Drop stored function
+.drop function StructuringCandidates
 ```
 
 Delete the `Fraud Network Monitor` dashboard from your workspace manually.
@@ -622,8 +630,10 @@ Delete the `Fraud Network Monitor` dashboard from your workspace manually.
 
 ## 📚 References
 
-- [Graph in Microsoft Fabric — Overview](https://learn.microsoft.com/fabric/real-time-intelligence/graph-overview) — GA March 2026 (FabCon Atlanta)
+- [Graph in Microsoft Fabric — Overview](https://learn.microsoft.com/fabric/graph/overview) — separate OneLake item queried with GQL; treated as **preview** here (Fabric IQ overview lists it as preview)
+- [Graph in Fabric (this repo)](../../features/graph-in-fabric.md) and [Capability refresh: IQ, ontology, graph, plan and twin](../capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md)
 - [KQL graph-match operator](https://learn.microsoft.com/kusto/query/graph-match-operator) — Pattern matching syntax
+- [KQL make-graph operator](https://learn.microsoft.com/kusto/query/make-graph-operator) — Build a graph from an edge table
 - [Real-Time Dashboards](https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-real-time-create) — Visualization setup
 - [Data Activator](https://learn.microsoft.com/fabric/data-activator/data-activator-introduction) — Alerting and reflexes
 - [NIGC MICS — Currency Transaction Reporting](https://www.nigc.gov/) — Compliance thresholds

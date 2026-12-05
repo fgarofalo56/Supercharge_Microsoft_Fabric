@@ -2,7 +2,7 @@
 
 # 🚀 Tutorial 39: End-to-End MLOps — Train → Register → Deploy → Monitor → Retrain {#tutorial-39-end-to-end-mlops--train--register--deploy--monitor--retrain}
 
-> **Last Updated**: 2026-04-27 | **Version**: 1.0
+> **Last Updated**: 2026-12-04 | **Version**: 1.1
 > **Status**: ✅ Final | **Maintainer**: Documentation Team
 
 <div align="center" markdown>
@@ -11,7 +11,7 @@
 ![Category](https://img.shields.io/badge/Category-MLOps-purple?style=for-the-badge)
 ![Duration](https://img.shields.io/badge/Time-2--3_hours-blue?style=for-the-badge)
 ![Phase](https://img.shields.io/badge/Phase-14_Wave_2-green?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
@@ -44,9 +44,18 @@
 | Navigation | |
 |---|---|
 | ⬅️ **Previous** | [38-DOJ Justice Analytics](../38-doj-justice/README.md) |
-| ➡️ **Next** | Tutorial 40 — RAG Production (planned) |
+| ➡️ **Next** | [Tutorial 40 — RAG Production](../40-rag-production/README.md) |
 
 ---
+
+!!! warning "Currency note (reconciled 2026-12-04; not executed in Fabric)"
+    Reconciled against the Fabric capability audit. **Nothing below was run in Fabric in that pass.** Read these before relying on the steps:
+
+    - **ML model endpoints are public preview** ([Learn](https://learn.microsoft.com/fabric/data-science/model-endpoints)): supported flavors are Keras, LightGBM, scikit-learn and XGBoost; tensor-based and schema-less models are not supported; the tenant switch is "ML models can serve real-time predictions" (preview); endpoints bill 5 CU-seconds per endpoint version per node per second while active and sleep automatically when idle. See the [feature page](../../features/automl-model-endpoints.md).
+    - **Steps 12 and 13 were rewritten.** The earlier REST payload (instance type, `minInstances`, `maxInstances`, `trafficSplit`) and the sample response with a fixed `latency_ms` and p50/p95/p99 values were not taken from a documented interface and were removed. Activate the endpoint from the model item in the portal, and record your own measurements.
+    - **Registry stages are unconfirmed.** Steps 9, 11, 14 and 17 use `transition_model_version_stage` and `models:/{name}/Production`. MLflow itself deprecated registry stages, and this reconciliation could not confirm stage transitions on the Fabric registry (Learn was not reachable in the editing session). If your workspace rejects stage calls, pin the approved **version number** and record it in `ml_promotion_audit`, as Tutorial 09 now does. The best-practice page and the registry notebook still use stage language and are owned by other work items.
+    - **Step 16 was corrected.** Writes to your own Delta tables do not automatically appear in workspace monitoring, and Azure Monitor does not query the workspace monitoring Eventhouse; alerting is now described with Activator.
+    - Newer data science capabilities: [Data science and AI functions walkthrough](../capability-refresh/intelligence/07-data-science-ai-functions/README.md), [Activator, dashboards and maps](../capability-refresh/intelligence/04-activator-dashboards-maps/README.md).
 
 ## 📖 What You'll Build
 
@@ -83,8 +92,8 @@ By the end of this tutorial, you will be able to:
 - [ ] Author and run all five validation gates (performance, holdout stability, fairness, latency, calibration) and interpret pass/fail
 - [ ] Promote a model through `None → Staging → Production` using stage transitions (never UI clicks for prod)
 - [ ] Set up a Fabric Pipeline that runs holdout-based champion/challenger evaluation on a schedule
-- [ ] Deploy a registered model as an ML Model Endpoint (Preview) via the Fabric REST API and smoke-test it under 200ms p99
-- [ ] Wire a batch inference Fabric Pipeline that loads `models:/{name}/Production` and writes scores to Gold
+- [ ] Deploy a registered model as an ML model endpoint (Preview) and smoke-test it against your own latency target
+- [ ] Wire a batch inference Fabric Pipeline that loads the promoted model (see the stage note above) and writes scores to Gold
 - [ ] Run [`05_drift_detection.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/ml/05_drift_detection.py) to populate `lh_gold.ml_drift_metrics` and `lh_gold.ml_retrain_triggers`
 - [ ] Wire drift alerts to an Azure Monitor Action Group and trigger a Logic App on threshold breach
 - [ ] Close the loop: drift alert → retrain pipeline → re-validate → re-promote → audit log entry
@@ -101,14 +110,14 @@ Before starting this tutorial, ensure you have:
 - [ ] Completed [Tutorial 09: Advanced AI/ML](../09-advanced-ai-ml/README.md) — MLflow basics
 - [ ] Fabric workspace on **F64+ capacity** (F2 will run training but cannot host an ML Model Endpoint at production traffic)
 - [ ] **ML Model items** enabled in the workspace (Workspace Settings → Data Science → ML Model)
-- [ ] **ML Model Endpoint (Preview)** enabled in the tenant (Admin Portal → Tenant Settings → Data Science)
+- [ ] **ML model endpoints (Preview)** enabled in the tenant (Admin Portal → Tenant Settings → the "ML models can serve real-time predictions" switch)
 - [ ] GitHub repository for CI/CD (this repo is fine — fork or clone)
 - [ ] **Service Principal** with Workspace Contributor role on the Fabric workspace, plus a stored secret in GitHub Actions secrets named `AZURE_CREDENTIALS`
 - [ ] Azure CLI ≥ 2.60, `pytest` ≥ 8.0, and Python 3.11 available locally for validation gates
 
 > ⚠️ **Capacity gotcha**
 >
-> ML Model Endpoints currently require an F-SKU capacity in **Active** state. A paused capacity will return `503` on every endpoint request even though the deployment shows `Succeeded`. Verify capacity state before debugging endpoint timeouts.
+> Endpoints run on Fabric capacity, so a paused or throttled capacity will stop them from serving. Verify capacity state before debugging endpoint timeouts. The exact error code a paused capacity returns is not documented here.
 
 ---
 
@@ -522,80 +531,51 @@ LIMIT 5;
 
 ## 🛠️ Step 12: Deploy as ML Model Endpoint (Preview)
 
-Online endpoints expose the model as a low-latency REST API. Deploy via the Fabric REST API so the deployment is reproducible (and Git-trackable):
+Online endpoints expose a registered model for real-time scoring. This is a **public preview** feature; behavior, limits and pricing can change.
 
-```bash
-TOKEN=$(az account get-access-token --resource https://api.fabric.microsoft.com/ \
-        --query accessToken -o tsv)
+**Before you start (checks you can do locally):**
 
-curl -X POST \
-  "https://api.fabric.microsoft.com/v1/workspaces/${FABRIC_WORKSPACE_ID}/mlmodels/${MODEL_ID}/endpoints" \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "slot-revenue-prod",
-    "modelVersion": "2",
-    "instanceType": "Standard_DS3_v2",
-    "minInstances": 2,
-    "maxInstances": 10,
-    "trafficSplit": { "2": 100 }
-  }'
-```
+- The model flavor is one of Keras, LightGBM, scikit-learn or XGBoost, and it was logged **with a signature** (schema-less models are not supported). The Random Forest used in this tutorial is a scikit-learn model, so it qualifies if you logged the signature.
+- The tenant switch "ML models can serve real-time predictions" is on.
+- Budget: an active endpoint version bills 5 CU-seconds per node per second; activate it, test it, then deactivate it or let it sleep.
 
-The deployment takes 5–10 minutes. Poll for status:
+**Activate (portal):**
 
-```bash
-curl -s "https://api.fabric.microsoft.com/v1/workspaces/${FABRIC_WORKSPACE_ID}/mlmodels/${MODEL_ID}/endpoints/slot-revenue-prod" \
-  -H "Authorization: Bearer ${TOKEN}" | jq '.status'
-```
+1. Open the registered model item in the workspace.
+2. Open the model version you promoted and activate its endpoint (the item's endpoint settings).
+3. Wait for the endpoint to report an active state.
 
-> ✅ **Verification**: `status` transitions `Provisioning → Updating → Succeeded`. The response payload includes a `scoringUri` you'll use in Step 13.
+Automating activation through the Fabric REST API is possible only if the current REST reference documents it; no request body is given here because none was verified. Check the [Fabric REST API reference](https://learn.microsoft.com/rest/api/fabric/articles/) and the [model endpoints article](https://learn.microsoft.com/fabric/data-science/model-endpoints) before scripting it.
 
-> ⚠️ **Gotcha**: `minInstances: 1` is allowed but breaks high availability — a single-instance restart causes 30+ seconds of 503s. Always run with `minInstances: 2` in production.
+> ✅ **Verification**: The endpoint shows an active state in the portal for the version you chose.
+
+> ⚠️ **Gotcha**: Endpoints sleep automatically when idle, so the first request after a quiet period can be slower than later ones. Plan the smoke test to measure cold and warm calls separately.
 
 ---
 
 ## 🛠️ Step 13: Smoke-Test the Endpoint
 
-```bash
-SCORING_URI=<paste from Step 12 response>
+Use the endpoint's test experience in the portal, or the client method documented in the [model endpoints article](https://learn.microsoft.com/fabric/data-science/model-endpoints), with one synthetic row that matches the model signature:
 
-curl -X POST "${SCORING_URI}" \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "input_data": {
-      "columns": ["day_of_week", "is_holiday", "promo_active", "lag_7_revenue", "lag_30_revenue"],
-      "data": [[5, 0, 1, 412900.0, 405200.0]]
-    }
-  }'
-```
+| Feature | Example synthetic value |
+|---------|-------------------------|
+| `day_of_week` | 5 |
+| `is_holiday` | 0 |
+| `promo_active` | 1 |
+| `lag_7_revenue` | 412900.0 |
+| `lag_30_revenue` | 405200.0 |
 
-```text
-Expected response:
-{
-  "predictions": [428173.42],
-  "model_name": "casino-slot-revenue-forecast-challenger",
-  "model_version": "2",
-  "latency_ms": 47
-}
-```
+The response should contain one numeric prediction. Do **not** assert an exact value: it depends on the model version you trained. Assert the shape (one numeric value) and that the call succeeds.
 
-Run a load test with 1,000 sequential calls and confirm p99 latency:
+Run a small load test if you need latency evidence:
 
 ```bash
 python validation/ml/load_test_endpoint.py --uri "${SCORING_URI}" --n 1000 --concurrency 8
 ```
 
-```text
-Expected output:
-  p50:  31 ms
-  p95:  82 ms
-  p99: 137 ms      ← passes 200ms SLO
-  errors: 0
-```
+Record the p50, p95 and p99 your run reports and compare them with **your own** latency objective. The numbers from an earlier draft of this tutorial were illustrative, not measured, and have been removed. Check that script's options before use; it was not run for this reconciliation.
 
-> ✅ **Verification**: Endpoint returns `200` on every request, p99 < 200ms, and the response includes the `model_version` you deployed.
+> ✅ **Verification**: Every request succeeds, and the measured p99 meets the objective you set for this workload.
 
 > 💡 **Tip**: Capture the load-test results as evidence for the Production Readiness Checklist (Step 20).
 
@@ -678,42 +658,43 @@ On failure:      Email distribution list mlops-oncall@yourorg.com
 
 ## 🛠️ Step 16: Wire Drift Alerts to an Action Group
 
-Drift values landing in a Delta table do nothing on their own. Wire them to an **Azure Monitor Action Group** so they page someone.
+Drift values landing in a Delta table do nothing on their own. Wire them to an alert so they notify someone. In Fabric that means an **Activator** rule; an Azure Monitor Action Group can still be the downstream target of an Activator or Power Automate action if your operations team uses one.
 
-### 16.1 Stream metrics to Workspace Monitoring
+### 16.1 Make the drift metrics alertable
 
-Enable workspace monitoring on `lh_gold` (Workspace settings → Monitoring → Enable). Drift writes from `05_drift_detection.py` automatically appear in the `WorkspaceMonitoring` log table.
+Alerts on Real-Time Intelligence data are **Activator** rules (see [Data Activator](../../features/data-activator.md)). Activator monitors sources such as Eventhouse queries, Real-Time Hub streams and Power BI visuals, so the drift metrics have to land in one of them. A straightforward option is to also write each drift row to an Eventhouse table named `ml_drift_metrics` (for example from the drift notebook, an Eventstream custom endpoint or a pipeline copy). Workspace monitoring collects Fabric item diagnostics; it does not mirror arbitrary Delta table writes, so an earlier statement that the drift writes "automatically appear" there was removed.
 
 ### 16.2 Create the alert rule
 
+On the Eventhouse `ml_drift_metrics` table, run this KQL in a queryset or dashboard tile and select **Set alert**:
+
 ```kql
-// Azure Monitor scheduled query alert
-WorkspaceMonitoring
-| where TableName == "ml_drift_metrics"
+ml_drift_metrics
 | where ModelName == "casino-slot-revenue-forecast-challenger"
 | where MetricName in ("psi_overall", "performance_rmse_delta_pct")
 | where Window == "7d"
-| summarize MaxPSI = max(MetricValue) by ModelName, bin(TimeGenerated, 1h)
+| where Timestamp > ago(1h)
+| summarize MaxPSI = max(MetricValue) by ModelName
 | where MaxPSI > 0.20
 ```
 
-Action Group `ag-mlops-drift`:
+Activator rule actions (names vary by UI version):
 
 | Action | Target |
 |--------|--------|
-| Email | `mlops-oncall@yourorg.com` |
-| Teams webhook | `#mlops-alerts` channel |
-| Logic App | `la-retrain-slot-revenue` (Step 17) |
+| Email | your on-call distribution list (placeholder in demos) |
+| Teams message | `#mlops-alerts` channel |
+| Run a Fabric item or call a flow | the retrain pipeline (Step 17), or a Power Automate flow |
 
 See [`docs/best-practices/operations/observability-stack.md`](../../best-practices/operations/observability-stack.md) for the canonical Action Group wiring pattern.
 
-> ✅ **Verification**: Manually inject a row with `MetricValue=0.30` into `lh_gold.ml_drift_metrics`. Within 5 minutes the alert fires, an email arrives, and the Logic App run history shows a triggered run.
+> ✅ **Verification**: Manually inject a row with `MetricValue=0.30` into the Eventhouse `ml_drift_metrics` table. When the rule's evaluation interval elapses the alert fires and the configured action runs; the delay depends on how you configured the rule.
 
 ---
 
 ## 🛠️ Step 17: Retrain via Logic App
 
-The Logic App's job is simple: when triggered by the Action Group, call the Fabric REST API to start the training pipeline.
+The retrain trigger can be an Activator action that runs the pipeline directly, or, as shown here, a Logic App that calls the Fabric REST API (`Run on-demand item job`) to start the training pipeline. Treat the Logic App JSON as an illustrative sketch that was not deployed.
 
 ```json
 {
@@ -761,8 +742,8 @@ You now have a fully closed loop. Run an end-to-end smoke test:
 | Step | Action | Expected |
 |------|--------|----------|
 | 1 | Inject synthetic drift: `INSERT INTO lh_gold.ml_drift_metrics ... MetricValue=0.30` | Row written |
-| 2 | Wait 5 min for KQL alert window | Action Group fires |
-| 3 | Check Logic App run history | One successful run |
+| 2 | Wait for the alert rule's evaluation interval | The Activator rule fires |
+| 3 | Check the action target (Logic App run history, if you used one) | One successful run |
 | 4 | Check Fabric pipeline `pl_retrain_slot_revenue` | One running instance |
 | 5 | Wait ~5 min for retrain | New challenger version registered |
 | 6 | Check `lh_gold.ml_promotion_audit` | New row, `to_stage='Staging'`, `rationale` mentions drift |
@@ -861,10 +842,8 @@ WHERE rationale LIKE '%drift%' ORDER BY event_time DESC LIMIT 5;
 This tutorial leaves several resources running. To avoid F64 capacity charges:
 
 ```bash
-# 1. Pause the endpoint (keeps definition, frees compute)
-curl -X PATCH "https://api.fabric.microsoft.com/v1/workspaces/${WS}/mlmodels/${MODEL}/endpoints/slot-revenue-prod" \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -d '{"minInstances": 0, "maxInstances": 0}'
+# 1. Deactivate the model endpoint version in the portal (model item -> endpoint settings),
+#    or let it sleep when idle. No REST call is given because none was verified.
 
 # 2. Disable schedules
 # Pipelines → pl_champion_challenger_eval → Schedule → Off
@@ -891,7 +870,7 @@ spark.sql("VACUUM lh_gold.slot_revenue_forecasts RETAIN 168 HOURS")
 | 1 | `401 Unauthorized` on REST API | SP token expired or wrong scope | Re-run `az account get-access-token --resource https://api.fabric.microsoft.com/`; SP needs Workspace Contributor + ML Model RW |
 | 2 | Capacity throttle: `429 Too Many Requests` during training | Concurrent jobs exceed CU budget | Stagger pipeline schedules; increase capacity or use SJD with reserved pool |
 | 3 | MLflow UI returns `404 Experiment not found` | Experiment created in a different workspace | Use absolute path `/Shared/{name}` (leading slash); workspace-relative paths break across workspaces |
-| 4 | Endpoint smoke test times out (>30s) | Capacity paused, or `minInstances=0` | `az fabric capacity show` → confirm `state=Active`; PATCH endpoint with `minInstances ≥ 2` |
+| 4 | Endpoint smoke test is slow or times out | Capacity paused or throttled, or the endpoint is waking from idle sleep | `az fabric capacity show` → confirm `state=Active`; retry after the endpoint reports active |
 | 5 | `transition_model_version_stage` returns `Permission denied` | SP lacks ML Model Write role | Workspace → Manage access → assign SP as Contributor *and* model-level RW |
 | 6 | Drift notebook returns `NaN` PSI | Current window < 30 samples | Backfill `slot_revenue_forecasts` with at least 30 days, or shorten reference window temporarily |
 | 7 | Logic App fires but pipeline never starts | Wrong `pipelineId` parameter, or SP not added to pipeline owner | Confirm GUIDs in Logic App parameters; add SP to pipeline `Manage permissions` |
@@ -909,7 +888,7 @@ spark.sql("VACUUM lh_gold.slot_revenue_forecasts RETAIN 168 HOURS")
 | 4 | [Tutorial 01](../01-bronze-layer/README.md), [Tutorial 02](../02-silver-layer/README.md), [Tutorial 03](../03-gold-layer/README.md) |
 | 5–11 | [`notebooks/ml/04_mlops_model_registry.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/ml/04_mlops_model_registry.py) |
 | 8 | [`docs/best-practices/mlops-fabric-production.md`](../../best-practices/mlops-fabric-production.md) § Validation Gates |
-| 12–13 | Fabric REST API (ML Model Endpoints — Preview) |
+| 12–13 | ML model endpoints (Preview): [Learn](https://learn.microsoft.com/fabric/data-science/model-endpoints) |
 | 14 | [`notebooks/ml/01_ml_player_churn_prediction.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/ml/01_ml_player_churn_prediction.py) (batch scoring pattern) |
 | 15 | [`notebooks/ml/05_drift_detection.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/ml/05_drift_detection.py) |
 | 15 | [`docs/best-practices/model-monitoring-drift-detection.md`](../../best-practices/model-monitoring-drift-detection.md) |
@@ -928,7 +907,7 @@ spark.sql("VACUUM lh_gold.slot_revenue_forecasts RETAIN 168 HOURS")
 
 3. **Gate before promote, always.** Five gates run in CI on every PR touching `notebooks/ml/**`. A model that bypasses gates because "it's just a hotfix" will eventually be the model that breaks production.
 
-4. **`minInstances ≥ 2` for online endpoints.** Single-instance endpoints have a 30-second restart hole. HA is not optional in production.
+4. **Treat endpoints as preview.** ML model endpoints are public preview with automatic sleep and a node cap. Do not rely on them for workloads that need an SLA until they are GA; keep batch scoring (Step 14) as the fallback path.
 
 5. **Champion/challenger evaluation is continuous, not one-shot.** A challenger that wins one day might lose seven of the next ten. Require N consecutive wins (we use 7) before promotion.
 
@@ -956,7 +935,7 @@ Congratulations — you have shipped a production-grade ML model on Microsoft Fa
 - Authored and executed all five validation gates in CI
 - Promoted a model through `None → Staging → Production` using stage transitions, with a defensible audit trail
 - Built a Fabric Pipeline for continuous champion/challenger evaluation
-- Deployed the Production model as an ML Model Endpoint with HA (`minInstances=2`) and load-tested it under p99 200ms
+- Activated the promoted model as an ML model endpoint (preview) and measured its latency against your own objective
 - Wired a batch inference pipeline writing to `lh_gold.slot_revenue_forecasts`
 - Scheduled drift detection writing to `lh_gold.ml_drift_metrics` and `lh_gold.ml_retrain_triggers`
 - Wired drift alerts through Azure Monitor → Action Group → Logic App → Fabric Pipeline
@@ -979,7 +958,7 @@ Congratulations — you have shipped a production-grade ML model on Microsoft Fa
 
 ## 🚀 Next Steps
 
-**Next Tutorial:** Tutorial 40 — RAG Production (planned). Take what you learned here and apply it to retrieval-augmented generation: vector store on Eventhouse, prompt versioning in MLflow, drift on retrieval quality, and the same gate-promote-monitor loop for LLM-backed apps.
+**Next Tutorial:** [Tutorial 40 — RAG Production](../40-rag-production/README.md). Take what you learned here and apply it to retrieval-augmented generation: vector store on Eventhouse, prompt versioning in MLflow, drift on retrieval quality, and the same gate-promote-monitor loop for LLM-backed apps.
 
 **Related Wave 2 docs (data management — see `docs/best-practices/operations/`):**
 
@@ -1004,10 +983,10 @@ Congratulations — you have shipped a production-grade ML model on Microsoft Fa
 |----------|------|
 | MLOps anchor doc | [`docs/best-practices/mlops-fabric-production.md`](../../best-practices/mlops-fabric-production.md) |
 | Drift detection anchor doc | [`docs/best-practices/model-monitoring-drift-detection.md`](../../best-practices/model-monitoring-drift-detection.md) |
+| ML model endpoints (Preview, current) | [Microsoft Learn — Serve real-time predictions with ML model endpoints](https://learn.microsoft.com/fabric/data-science/model-endpoints) |
 | Registry notebook | [`notebooks/ml/04_mlops_model_registry.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/ml/04_mlops_model_registry.py) |
 | Drift notebook | [`notebooks/ml/05_drift_detection.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/ml/05_drift_detection.py) |
 | Fabric MLflow docs | [Microsoft Learn — MLflow in Fabric](https://learn.microsoft.com/en-us/fabric/data-science/mlflow-autologging) |
-| ML Model Endpoints (Preview) | [Microsoft Learn — ML Model Endpoints](https://learn.microsoft.com/en-us/fabric/data-science/model-endpoints-overview) |
 | fabric-cicd | [`docs/best-practices/fabric-cicd-deployment.md`](../../best-practices/fabric-cicd-deployment.md) |
 
 ---
@@ -1016,7 +995,7 @@ Congratulations — you have shipped a production-grade ML model on Microsoft Fa
 
 | Previous | Up | Next |
 |:---------|:--:|-----:|
-| [⬅️ 38-DOJ Justice Analytics](../38-doj-justice/README.md) | [📖 Tutorials Index](../index.md) | Tutorial 40 — RAG Production (planned) ➡️ |
+| [⬅️ 38-DOJ Justice Analytics](../38-doj-justice/README.md) | [📖 Tutorials Index](../index.md) | [Tutorial 40 — RAG Production ➡️](../40-rag-production/README.md) |
 
 ---
 
