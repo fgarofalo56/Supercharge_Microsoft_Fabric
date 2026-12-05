@@ -116,7 +116,9 @@ def _walkthrough_dirs(doc_root: Path, bundle: str) -> dict[str, Path]:
     return found
 
 
-def discover_groups(code_root: Path = CODE_ROOT, doc_root: Path = DOC_ROOT) -> list[Group]:
+def discover_groups(
+    code_root: Path = CODE_ROOT, doc_root: Path = DOC_ROOT
+) -> list[Group]:
     """Discover code groups (and their walkthrough dir when one exists)."""
     groups: list[Group] = []
     for bundle in BUNDLES:
@@ -130,7 +132,9 @@ def discover_groups(code_root: Path = CODE_ROOT, doc_root: Path = DOC_ROOT) -> l
     return groups
 
 
-def structure_problems(code_root: Path = CODE_ROOT, doc_root: Path = DOC_ROOT) -> list[str]:
+def structure_problems(
+    code_root: Path = CODE_ROOT, doc_root: Path = DOC_ROOT
+) -> list[str]:
     """Return one problem per structural contract violation (empty list means conforming)."""
     problems: list[str] = []
     for bundle in BUNDLES:
@@ -144,7 +148,9 @@ def structure_problems(code_root: Path = CODE_ROOT, doc_root: Path = DOC_ROOT) -
             problems.append(f"{bundle}: missing walkthrough index.md")
         code_names = {g.name for g in groups}
         for orphan in sorted(set(_walkthrough_dirs(doc_root, bundle)) - code_names):
-            problems.append(f"{bundle}/{orphan}: walkthrough has no matching code group")
+            problems.append(
+                f"{bundle}/{orphan}: walkthrough has no matching code group"
+            )
         numbers = sorted(
             int(p.name[:2])
             for p in (doc_root / bundle).glob("[0-9][0-9]-*")
@@ -157,7 +163,9 @@ def structure_problems(code_root: Path = CODE_ROOT, doc_root: Path = DOC_ROOT) -
                 if not (group.code_dir / script).is_file():
                     problems.append(f"{group.id}: missing {script}")
             if group.doc_dir is None:
-                problems.append(f"{group.id}: no walkthrough directory <NN>-{group.name}")
+                problems.append(
+                    f"{group.id}: no walkthrough directory <NN>-{group.name}"
+                )
                 continue
             for page in ("README.md", "TEST_PLAN.md"):
                 if not (group.doc_dir / page).is_file():
@@ -185,16 +193,30 @@ def page_problems(group: Group) -> list[str]:
             continue
         text = path.read_text(encoding="utf-8")
         heads = _headings(text)
-        problems += [f"{group.id}: {page} lacks a heading containing {h!r}" for h in required if h not in heads]
+        problems += [
+            f"{group.id}: {page} lacks a heading containing {h!r}"
+            for h in required
+            if h not in heads
+        ]
         lines = text.lower().splitlines()
-        first = next((i for i, line in enumerate(lines, 1) if NOT_EXECUTED_LABEL in line), None)
+        first = next(
+            (i for i, line in enumerate(lines, 1) if NOT_EXECUTED_LABEL in line), None
+        )
         if first is None:
-            problems.append(f"{group.id}: {page} lacks a visible 'not executed in Fabric' label")
+            problems.append(
+                f"{group.id}: {page} lacks a visible 'not executed in Fabric' label"
+            )
         elif first > LABEL_MAX_LINE:
-            problems.append(f"{group.id}: {page} 'not executed in Fabric' label first appears at line {first} (> {LABEL_MAX_LINE})")
+            problems.append(
+                f"{group.id}: {page} 'not executed in Fabric' label first appears at line {first} (> {LABEL_MAX_LINE})"
+            )
         if page == "README.md":
             body = text.lower()
-            problems += [f"{group.id}: README.md never covers {t!r}" for t in README_BODY_TOPICS if t not in body]
+            problems += [
+                f"{group.id}: README.md never covers {t!r}"
+                for t in README_BODY_TOPICS
+                if t not in body
+            ]
     return problems
 
 
@@ -214,7 +236,9 @@ _NAME_MATCH_CALLS = {"startswith", "endswith", "match", "search", "fullmatch"}
 _WILDCARD_CALLS = {"fnmatch", "fnmatchcase", "glob", "iglob", "rglob"}
 _EXACT_ID_SOURCES = ("created_item_ids", "ledger", "created_id")
 _DELETE_OPT_INS = ("confirm-delete", "confirm_delete", "--cleanup")
-_POLL_BOUND = re.compile(r"max|attempt|timeout|deadline|retries|budget|limit|remaining", re.IGNORECASE)
+_POLL_BOUND = re.compile(
+    r"max|attempt|timeout|deadline|retries|budget|limit|remaining", re.IGNORECASE
+)
 _SECRET_VALUE_PATTERNS = (
     re.compile(r"Bearer\s+[A-Za-z0-9._~+/-]{20,}"),
     re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\."),
@@ -224,7 +248,10 @@ _SECRET_VALUE_PATTERNS = (
     re.compile(r"[?&]sig=[A-Za-z0-9%+/=]{20,}"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}"),
 )
-_SECRET_NAME = re.compile(r"(secret|password|passwd|api_?key|access_?key|account_?key|sas_?token|bearer)", re.IGNORECASE)
+_SECRET_NAME = re.compile(
+    r"(secret|password|passwd|api_?key|access_?key|account_?key|sas_?token|bearer)",
+    re.IGNORECASE,
+)
 _TMP_PATH = re.compile(r"^/tmp(/|$)")
 
 
@@ -240,7 +267,11 @@ def _delete_nodes(tree: ast.AST) -> list[ast.AST]:
     A ``"DELETE"`` inside a list/tuple/set/comparison is a data value (for example a SQL
     verb in synthetic audit rows), not an HTTP method, and is ignored.
     """
-    parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    parents = {
+        child: parent
+        for parent in ast.walk(tree)
+        for child in ast.iter_child_nodes(parent)
+    }
     found: list[ast.AST] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and node.value == "DELETE":
@@ -273,31 +304,47 @@ def static_problems(source: str, label: str) -> list[str]:
     # dbutils: any use as a name, attribute base or import (docstrings/comments are ignored).
     for node in ast.walk(tree):
         if isinstance(node, ast.Name) and node.id == "dbutils":
-            problems.append(f"{label}:{node.lineno}: uses dbutils (use notebookutils/mssparkutils)")
+            problems.append(
+                f"{label}:{node.lineno}: uses dbutils (use notebookutils/mssparkutils)"
+            )
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
-            names = [a.name for a in node.names] + ([node.module] if isinstance(node, ast.ImportFrom) and node.module else [])
+            names = [a.name for a in node.names] + (
+                [node.module]
+                if isinstance(node, ast.ImportFrom) and node.module
+                else []
+            )
             if any("dbutils" in n for n in names):
                 problems.append(f"{label}:{node.lineno}: imports dbutils")
 
     # local /tmp checkpoints
     for const in _strings(tree):
         if _TMP_PATH.match(str(const.value)):
-            problems.append(f"{label}:{const.lineno}: local /tmp path {const.value[:40]!r} (use a OneLake path)")
+            problems.append(
+                f"{label}:{const.lineno}: local /tmp path {const.value[:40]!r} (use a OneLake path)"
+            )
 
     # unbounded polling
     for node in ast.walk(tree):
-        if isinstance(node, ast.While) and isinstance(node.test, ast.Constant) and node.test.value is True:
+        if (
+            isinstance(node, ast.While)
+            and isinstance(node.test, ast.Constant)
+            and node.test.value is True
+        ):
             idents = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)} | {
                 n.attr for n in ast.walk(node) if isinstance(n, ast.Attribute)
             }
             if not any(_POLL_BOUND.search(i) for i in idents):
-                problems.append(f"{label}:{node.lineno}: 'while True' loop without a max-attempts/timeout bound")
+                problems.append(
+                    f"{label}:{node.lineno}: 'while True' loop without a max-attempts/timeout bound"
+                )
 
     # hard-coded secrets
     for const in _strings(tree):
         for pattern in _SECRET_VALUE_PATTERNS:
             if pattern.search(str(const.value)):
-                problems.append(f"{label}:{const.lineno}: hard-coded credential-shaped string")
+                problems.append(
+                    f"{label}:{const.lineno}: hard-coded credential-shaped string"
+                )
                 break
     for node in ast.walk(tree):
         targets: list[ast.expr] = []
@@ -309,12 +356,29 @@ def static_problems(source: str, label: str) -> list[str]:
         if not (isinstance(value, ast.Constant) and isinstance(value.value, str)):
             continue
         text = value.value
-        if len(text) < 12 or " " in text or "<" in text or text.startswith(("http://", "https://", "/")):
+        if (
+            len(text) < 12
+            or " " in text
+            or "<" in text
+            or text.startswith(("http://", "https://", "/"))
+        ):
             continue
         for target in targets:
-            ident = target.id if isinstance(target, ast.Name) else target.attr if isinstance(target, ast.Attribute) else ""
-            if ident and _SECRET_NAME.search(ident) and not ident.upper().endswith(("_ENV", "_VAR")):
-                problems.append(f"{label}:{node.lineno}: '{ident}' assigned a literal that looks like a secret")
+            ident = (
+                target.id
+                if isinstance(target, ast.Name)
+                else target.attr
+                if isinstance(target, ast.Attribute)
+                else ""
+            )
+            if (
+                ident
+                and _SECRET_NAME.search(ident)
+                and not ident.upper().endswith(("_ENV", "_VAR"))
+            ):
+                problems.append(
+                    f"{label}:{node.lineno}: '{ident}' assigned a literal that looks like a secret"
+                )
 
     # deletes: exact-id gating, explicit opt-in, no wildcard / name-match selection
     deletes = _delete_nodes(tree)
@@ -327,16 +391,33 @@ def static_problems(source: str, label: str) -> list[str]:
         # smoke tests (an id the script created in this run, re-read and display-name checked before deletion).
         lifecycle = "created_id" in source and "displayName" in source
         if not lifecycle and not any(token in source for token in _DELETE_OPT_INS):
-            problems.append(f"{label}: issues DELETE without an explicit opt-in (--confirm-delete or --cleanup)")
+            problems.append(
+                f"{label}: issues DELETE without an explicit opt-in (--confirm-delete or --cleanup)"
+            )
         for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith("/v1/") and "*" in node.value:
-                problems.append(f"{label}:{node.lineno}: wildcard in API path {node.value[:50]!r} in a file that deletes")
+            if (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and node.value.startswith("/v1/")
+                and "*" in node.value
+            ):
+                problems.append(
+                    f"{label}:{node.lineno}: wildcard in API path {node.value[:50]!r} in a file that deletes"
+                )
             if isinstance(node, ast.Call) and _call_name(node) in _WILDCARD_CALLS:
-                problems.append(f"{label}:{node.lineno}: wildcard selection ({_call_name(node)}) in a file that deletes")
+                problems.append(
+                    f"{label}:{node.lineno}: wildcard selection ({_call_name(node)}) in a file that deletes"
+                )
             if isinstance(node, (ast.If, ast.IfExp)):
-                selector = [c for c in ast.walk(node.test) if isinstance(c, ast.Call) and _call_name(c) in _NAME_MATCH_CALLS]
+                selector = [
+                    c
+                    for c in ast.walk(node.test)
+                    if isinstance(c, ast.Call) and _call_name(c) in _NAME_MATCH_CALLS
+                ]
                 body = node.body if isinstance(node.body, list) else [node.body]
-                if selector and any(d in ast.walk(stmt) for stmt in body for d in deletes):
+                if selector and any(
+                    d in ast.walk(stmt) for stmt in body for d in deletes
+                ):
                     problems.append(
                         f"{label}:{node.lineno}: delete selected by a name/pattern match ({_call_name(selector[0])}); use an exact recorded id"
                     )
@@ -345,7 +426,11 @@ def static_problems(source: str, label: str) -> list[str]:
 
 def demo_python_files(group: Group) -> list[Path]:
     """All demo code files for a group (sample_inputs data is excluded)."""
-    return sorted(p for p in group.code_dir.rglob("*.py") if "sample_inputs" not in p.relative_to(group.code_dir).parts)
+    return sorted(
+        p
+        for p in group.code_dir.rglob("*.py")
+        if "sample_inputs" not in p.relative_to(group.code_dir).parts
+    )
 
 
 # --------------------------------------------------------------------------- script runner
@@ -353,7 +438,16 @@ def demo_python_files(group: Group) -> list[Path]:
 
 def clean_env(extra: Mapping[str, str] | None = None) -> dict[str, str]:
     """Environment with no cloud/demo configuration, plus ``extra``."""
-    drop = ("FABRIC_", "DEMO_", "AZURE_", "AWS_", "GOOGLE_", "DATABRICKS_", "SNOWFLAKE_", "PURVIEW_")
+    drop = (
+        "FABRIC_",
+        "DEMO_",
+        "AZURE_",
+        "AWS_",
+        "GOOGLE_",
+        "DATABRICKS_",
+        "SNOWFLAKE_",
+        "PURVIEW_",
+    )
     env = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
@@ -361,7 +455,9 @@ def clean_env(extra: Mapping[str, str] | None = None) -> dict[str, str]:
     return env
 
 
-def run_blocked(script: Path, args: list[str], cwd: Path, env: Mapping[str, str]) -> subprocess.CompletedProcess[str]:
+def run_blocked(
+    script: Path, args: list[str], cwd: Path, env: Mapping[str, str]
+) -> subprocess.CompletedProcess[str]:
     """Run ``script`` with sockets blocked; a blocked call is reported in stderr."""
     return subprocess.run(
         [sys.executable, "-c", WRAPPER, str(script), *args],
@@ -377,12 +473,18 @@ def run_blocked(script: Path, args: list[str], cwd: Path, env: Mapping[str, str]
 def assert_no_network(proc: subprocess.CompletedProcess[str], what: str) -> None:
     """Fail with a clear message when the socket guard fired."""
     if VIOLATION_MARKER in proc.stderr or VIOLATION_MARKER in proc.stdout:
-        pytest.fail(f"{what} attempted a network/cloud call (blocked by the test guard).\n{proc.stderr[-800:]}")
+        pytest.fail(
+            f"{what} attempted a network/cloud call (blocked by the test guard).\n{proc.stderr[-800:]}"
+        )
 
 
 def tree_bytes(root: Path) -> dict[str, bytes]:
     """Relative path -> file bytes for every file under ``root``."""
-    return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+    return {
+        p.relative_to(root).as_posix(): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
 
 
 # --------------------------------------------------------------------------- parametrization
@@ -392,7 +494,9 @@ GROUP_PARAMS = [pytest.param(g, id=g.id) for g in GROUPS]
 PREVIEW_GROUPS = _load_preview_groups()
 
 
-def generate_twice(group: Group, base: Path) -> tuple[Path, Path, subprocess.CompletedProcess[str]]:
+def generate_twice(
+    group: Group, base: Path
+) -> tuple[Path, Path, subprocess.CompletedProcess[str]]:
     """Run the generator twice into two fresh directories."""
     script = group.code_dir / "generate_sample_inputs.py"
     env = clean_env({"FABRIC_POC_HASH_SALT": DUMMY_SALT})
@@ -438,7 +542,9 @@ def test_preview_groups_are_labelled(group: Group) -> None:
 
 def test_every_matrix_preview_group_exists() -> None:
     names = {g.name for g in GROUPS}
-    assert names >= PREVIEW_GROUPS, f"matrix preview groups with no demo group: {sorted(PREVIEW_GROUPS - names)}"
+    assert names >= PREVIEW_GROUPS, (
+        f"matrix preview groups with no demo group: {sorted(PREVIEW_GROUPS - names)}"
+    )
 
 
 # --------------------------------------------------------------------------- tests: behaviour
@@ -447,7 +553,9 @@ def test_every_matrix_preview_group_exists() -> None:
 @pytest.mark.parametrize("group", GROUP_PARAMS)
 def test_sample_inputs_deterministic_and_validate(group: Group, tmp_path: Path) -> None:
     out_a, out_b, proc = generate_twice(group, tmp_path)
-    assert proc.returncode == 0, f"{group.id}: generator exited {proc.returncode}\n{proc.stderr[-800:]}"
+    assert proc.returncode == 0, (
+        f"{group.id}: generator exited {proc.returncode}\n{proc.stderr[-800:]}"
+    )
     first, second = tree_bytes(out_a), tree_bytes(out_b)
     assert first, f"{group.id}: generator produced no files"
     assert any(first.values()), f"{group.id}: generator produced only empty files"
@@ -456,7 +564,9 @@ def test_sample_inputs_deterministic_and_validate(group: Group, tmp_path: Path) 
         f"(differing files: {sorted(k for k in first.keys() | second.keys() if first.get(k) != second.get(k))[:5]})"
     )
     env = clean_env({"FABRIC_POC_HASH_SALT": DUMMY_SALT})
-    validation = run_blocked(group.code_dir / "local_validation.py", ["--inputs", str(out_a)], tmp_path, env)
+    validation = run_blocked(
+        group.code_dir / "local_validation.py", ["--inputs", str(out_a)], tmp_path, env
+    )
     assert_no_network(validation, f"{group.id} local_validation.py")
     assert validation.returncode == 0, (
         f"{group.id}: local_validation.py exited {validation.returncode}\n{validation.stdout[-500:]}\n{validation.stderr[-800:]}"
@@ -467,21 +577,29 @@ def test_sample_inputs_deterministic_and_validate(group: Group, tmp_path: Path) 
 def test_preflight_fails_without_configuration(group: Group, tmp_path: Path) -> None:
     proc = run_blocked(group.code_dir / "preflight.py", [], tmp_path, clean_env())
     assert_no_network(proc, f"{group.id} preflight.py")
-    assert proc.returncode != 0, f"{group.id}: preflight.py exited 0 with no configuration/scope"
+    assert proc.returncode != 0, (
+        f"{group.id}: preflight.py exited 0 with no configuration/scope"
+    )
 
 
 @pytest.mark.parametrize("group", GROUP_PARAMS)
 def test_cloud_smoke_dry_run_default(group: Group, tmp_path: Path) -> None:
     proc = run_blocked(group.code_dir / "cloud_smoke.py", [], tmp_path, clean_env())
     assert_no_network(proc, f"{group.id} cloud_smoke.py")
-    assert proc.returncode == 0, f"{group.id}: cloud_smoke.py with no args exited {proc.returncode}\n{proc.stderr[-800:]}"
+    assert proc.returncode == 0, (
+        f"{group.id}: cloud_smoke.py with no args exited {proc.returncode}\n{proc.stderr[-800:]}"
+    )
 
 
 @pytest.mark.parametrize("group", GROUP_PARAMS)
 def test_cloud_smoke_execute_requires_scope(group: Group, tmp_path: Path) -> None:
-    proc = run_blocked(group.code_dir / "cloud_smoke.py", ["--execute"], tmp_path, clean_env())
+    proc = run_blocked(
+        group.code_dir / "cloud_smoke.py", ["--execute"], tmp_path, clean_env()
+    )
     assert_no_network(proc, f"{group.id} cloud_smoke.py --execute")
-    assert proc.returncode != 0, f"{group.id}: cloud_smoke.py --execute without a scope file exited 0"
+    assert proc.returncode != 0, (
+        f"{group.id}: cloud_smoke.py --execute without a scope file exited 0"
+    )
 
 
 # --------------------------------------------------------------------------- tests: static
@@ -491,7 +609,9 @@ def test_cloud_smoke_execute_requires_scope(group: Group, tmp_path: Path) -> Non
 def test_demo_code_has_no_unsafe_side_effects(group: Group) -> None:
     problems: list[str] = []
     for path in demo_python_files(group):
-        problems += static_problems(path.read_text(encoding="utf-8"), f"{group.id}/{path.name}")
+        problems += static_problems(
+            path.read_text(encoding="utf-8"), f"{group.id}/{path.name}"
+        )
     assert not problems, "\n".join(problems)
 
 
@@ -529,7 +649,9 @@ def test_negative_missing_test_plan_is_caught(tmp_path: Path) -> None:
     assert any("walkthrough missing TEST_PLAN.md" in p for p in problems)
 
 
-def test_negative_missing_script_orphan_doc_and_empty_bundle_are_caught(tmp_path: Path) -> None:
+def test_negative_missing_script_orphan_doc_and_empty_bundle_are_caught(
+    tmp_path: Path,
+) -> None:
     code, docs = _make_fake_tree(tmp_path, with_test_plan=True)
     (code / "analytics" / "demo-group" / "preflight.py").unlink()
     (docs / "operations" / "02-orphan").mkdir()
@@ -538,7 +660,10 @@ def test_negative_missing_script_orphan_doc_and_empty_bundle_are_caught(tmp_path
     (code / "intelligence" / "demo-group").rmdir()
     problems = structure_problems(code, docs)
     assert any("analytics/demo-group: missing preflight.py" in p for p in problems)
-    assert any("operations/orphan: walkthrough has no matching code group" in p for p in problems)
+    assert any(
+        "operations/orphan: walkthrough has no matching code group" in p
+        for p in problems
+    )
     assert any("intelligence: bundle has no demo groups" in p for p in problems)
 
 
@@ -568,13 +693,18 @@ def test_negative_wrapper_passes_clean_script(tmp_path: Path) -> None:
 
 def test_negative_missing_not_executed_label_is_caught(tmp_path: Path) -> None:
     code, docs = _make_fake_tree(tmp_path, with_test_plan=True)
-    group = Group("data-movement", "demo-group", code / "data-movement" / "demo-group", docs / "data-movement" / "01-demo-group")
+    group = Group(
+        "data-movement",
+        "demo-group",
+        code / "data-movement" / "demo-group",
+        docs / "data-movement" / "01-demo-group",
+    )
     problems = page_problems(group)
     assert any("not executed in Fabric" in p for p in problems)
     assert any("lacks a heading containing 'prerequisites'" in p for p in problems)
 
 
-WILDCARD_DELETE = '''
+WILDCARD_DELETE = """
 import fnmatch
 import requests
 
@@ -582,16 +712,16 @@ def cleanup(items, token):
     for item in items:
         if fnmatch.fnmatch(item["displayName"], "demo-*"):
             requests.delete("https://api.fabric.microsoft.com/v1/items/" + item["id"])
-'''
+"""
 
-NAME_MATCH_DELETE = '''
+NAME_MATCH_DELETE = """
 def cleanup(items, call):
     for item in items:
         if item["displayName"].startswith("demo"):
             call("DELETE", "/v1/items/" + item["id"])
-'''
+"""
 
-UNBOUNDED_POLL = '''
+UNBOUNDED_POLL = """
 import time
 
 def wait(get):
@@ -599,9 +729,9 @@ def wait(get):
         if get() == "Completed":
             return
         time.sleep(5)
-'''
+"""
 
-BOUNDED_POLL = '''
+BOUNDED_POLL = """
 import time
 
 MAX_POLLS = 3
@@ -613,9 +743,9 @@ def wait(get):
         if get() == "Completed" or attempt >= MAX_POLLS:
             return
         time.sleep(5)
-'''
+"""
 
-GATED_DELETE = '''
+GATED_DELETE = """
 def cleanup(scope, confirm_delete, call):
     created = set(scope["created_item_ids"])
     if not confirm_delete:
@@ -623,7 +753,7 @@ def cleanup(scope, confirm_delete, call):
     for item in scope["resources"]["ids"]:
         if item in created:
             call("DELETE", "/v1/items/" + item)
-'''
+"""
 
 
 @pytest.mark.parametrize(
@@ -635,8 +765,14 @@ def cleanup(scope, confirm_delete, call):
         pytest.param(UNBOUNDED_POLL, "while True", id="unbounded-poll"),
         pytest.param("x = dbutils.fs.ls('/')\n", "dbutils", id="dbutils"),
         pytest.param("CKPT = '/tmp/checkpoints/x'\n", "/tmp", id="tmp-checkpoint"),
-        pytest.param("API_KEY = 'abcd1234efgh5678ijkl'\n", "secret", id="secret-assignment"),
-        pytest.param("H = 'Bearer abcdefghijklmnopqrstuvwxyz0123'\n", "credential-shaped", id="bearer-literal"),
+        pytest.param(
+            "API_KEY = 'abcd1234efgh5678ijkl'\n", "secret", id="secret-assignment"
+        ),
+        pytest.param(
+            "H = 'Bearer abcdefghijklmnopqrstuvwxyz0123'\n",
+            "credential-shaped",
+            id="bearer-literal",
+        ),
     ],
 )
 def test_negative_static_checker_catches(source: str, needle: str) -> None:
@@ -644,6 +780,13 @@ def test_negative_static_checker_catches(source: str, needle: str) -> None:
     assert any(needle in p for p in problems), problems
 
 
-@pytest.mark.parametrize("source", [BOUNDED_POLL, GATED_DELETE, "TOKEN_SCOPE = 'https://api.fabric.microsoft.com/.default'\n"])
+@pytest.mark.parametrize(
+    "source",
+    [
+        BOUNDED_POLL,
+        GATED_DELETE,
+        "TOKEN_SCOPE = 'https://api.fabric.microsoft.com/.default'\n",
+    ],
+)
 def test_negative_static_checker_allows_safe_code(source: str) -> None:
     assert static_problems(source, "fake") == []
