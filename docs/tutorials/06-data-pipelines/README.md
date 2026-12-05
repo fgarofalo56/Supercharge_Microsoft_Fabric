@@ -425,10 +425,13 @@ For each notebook activity:
 1. Click on the activity
 2. Go to **Settings** tab
 3. Expand **Advanced**
-4. Configure retry:
-   - **Retry count:** 3
-   - **Retry interval (seconds):** 30
-   - **Exponential backoff:** Yes (if available)
+4. Configure retry (as documented in [Activity retries](https://learn.microsoft.com/fabric/data-factory/activity-retries), verified 2026-12-04):
+   - **Enable retries:** checked (on the activity's **General** tab)
+   - **Retry:** 3 (the documented range is 1 to 1000; the default is 1)
+   - **Retry interval type:** **Fixed** (default, waits the same number of seconds between attempts) or **Increasing Delay** (exponential back-off with a random wait from a range that grows up to a configurable maximum; use it for longer outages)
+   - **Retry interval (sec):** 30 (the documented default for the Fixed type)
+
+> **Capability refresh note (2026-12-04):** Retry interval types are GA per the Learn article above. **Retry conditions (preview)**, which limit retries to specific error criteria, are a separate preview setting described in the same article; do not make a production design depend on it. Retries handle transient activity failures only: they are not the same thing as capacity surge protection. Not executed in Fabric: the portal labels above come from the documentation, so record what your tenant shows.
 
 ### 5.2 Error Logging
 
@@ -527,6 +530,8 @@ flowchart TB
 Connect activities with appropriate conditions:
 - **On Success** (green): Continue to next layer
 - **On Failure** (red): Execute alert and stop
+
+> **Capability refresh note (2026-12-04):** Activity dependency conditions (above) order activities inside one pipeline. Pipeline **run conditions** are a different, newer setting that decide when a whole pipeline may start (wait for upstream pipeline runs, for files to land in OneLake or ADLS, or for covered time windows). They are **public preview** per [Pipeline run conditions](https://learn.microsoft.com/fabric/data-factory/pipeline-run-conditions) and complement, rather than replace, schedules and event triggers. The Fabric Data Factory MCP server is a Microsoft GitHub project ([microsoft/fabric-data-factory-mcp](https://github.com/microsoft/fabric-data-factory-mcp)) tracked as public preview; its repository page was not independently fetched for this review, so verify it before relying on it. Walkthrough: [Capability refresh 06: pipelines, Airflow, dbt, gateways and connection governance](../capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md).
 
 ---
 
@@ -926,6 +931,10 @@ Continue to **[Tutorial 07: Governance & Purview](../07-governance-purview/READM
 | Pipeline Activities | [Activity Overview](https://learn.microsoft.com/fabric/data-factory/activity-overview) |
 | Orchestration Patterns | [Pipeline Runs](https://learn.microsoft.com/fabric/data-factory/pipeline-runs) |
 | Monitoring | [Monitor Hub](https://learn.microsoft.com/fabric/admin/monitoring-hub) |
+| Activity retries (Fixed / Increasing Delay) | [Activity retries](https://learn.microsoft.com/fabric/data-factory/activity-retries) |
+| Pipeline run conditions (preview) | [Run conditions](https://learn.microsoft.com/fabric/data-factory/pipeline-run-conditions) |
+| Capability refresh walkthrough | [Pipelines, Airflow, dbt, gateways](../capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md) |
+| Approval activity feature page (preview) | [Pipeline approval activity](../../features/pipeline-approval-activity.md) |
 
 ---
 

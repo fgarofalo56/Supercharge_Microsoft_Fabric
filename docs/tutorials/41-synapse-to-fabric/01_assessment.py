@@ -156,7 +156,10 @@ UNSUPPORTED_FEATURE_RULES: dict[str, str] = {
     "hierarchyid": "Not supported -- convert to materialized path string.",
     "sql_variant": "Not supported -- convert to varchar(max) + type column.",
     "xml": "Not supported in Warehouse -- convert to varchar(max) + JSON.",
-    "MAPPING_DATA_FLOW": "Recreate in Dataflow Gen2 (Power Query). Budget 4-8h each.",
+    "MAPPING_DATA_FLOW": (
+        "Run the read-only migration assessment; upgrade eligible flows to MDF transforms in "
+        "Dataflow Gen2 (GA), redesign unsupported transformations. 4-8h each is a planning heuristic."
+    ),
 }
 
 
