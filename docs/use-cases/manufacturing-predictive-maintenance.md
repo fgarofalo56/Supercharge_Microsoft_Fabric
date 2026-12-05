@@ -575,6 +575,113 @@ sensors_df = gen.generate(num_records=10000)
 
 ---
 
+
+---
+
+## Fabric capability refresh (verified 2026-12-04)
+
+This section ties the plant scenario above to the Fabric capabilities that were added or corrected in the 2026-12-04 capability refresh. It is grouped by business outcome. Each group gives the outcome, the prerequisites and preview status, the runnable walkthrough, and how to verify. Everything here is **authored but not executed in Fabric**: the walkthroughs contain a local simulation on synthetic data and portal steps with expected observations taken from Microsoft Learn. A passing local check is not evidence that a capability works in your tenant. Preview features are labelled preview and should not be put in front of an operations team as production commitments. The evidence behind each status is in the [audit](../validation/fabric-capability-audit.md).
+
+### Outcome 1: Keep the maintenance system of record in a managed operational database
+
+**Business outcome.** The maintenance planner's work orders, equipment registry and technician notes live in a transactional store that analytics can read without a nightly extract. Planners find "the last time this spindle sounded like this" by similarity search over past maintenance notes, and the plant reviews its whole database estate, including query performance, in one place.
+
+- **SQL database in Fabric (GA)** for the work-order and equipment tables. The Migration Assistant validates a DACPAC before you provision, which is the safe first step when moving an existing CMMS schema. Vector indexes and vector search in SQL database are GA, so note-similarity search can stay beside the transactional rows. Change event streaming (publishes CloudEvents to Eventstream or Event Hubs) and data virtualization of OneLake files through T-SQL are **public preview**, as are the max vCores setting, SQL database skills and workspace-level private links.
+- **Cosmos DB in Fabric (GA)** for schemaless equipment-event documents. Know the limits before you choose it: no customer-managed keys, no Private Link, no stored procedures, triggers or UDFs, a container cap, autoscale only, and it is not available in every region (the walkthrough lists the excluded regions).
+- **Fabric HorizonDB (public preview)** for a managed PostgreSQL operational store. In the current preview only the Entra user who created the database can connect, there is no superuser, and region availability must be confirmed in the portal. Mirroring to OneLake, `pg_fabric_fdw` federation (read-only foreign tables) and Copy job loading are preview too.
+- **HorizonDB AI extensions (public preview): an operational PostgreSQL plus AI retrieval scenario.** Keep maintenance procedures and past repair notes as chunks with their source version, embedding model, creation time and access group next to the application data, and retrieve a small candidate set by vector or text search before applying relational authorization filters. The preview can include `vector`, `pg_diskann`, `pg_textsearch` and `azure_ai`; check `pg_extension` for what is actually installed, because an extension being present does not guarantee a model endpoint, region, quota or billing option. Use synthetic, non-sensitive notes in a dedicated test workspace, and treat vector similarity as relevance, not authorization.
+- **Database Hub (GA)** gives one view over the estate with a free license and no capacity, but requires Reader on the subscriptions and resource provider registration. Query performance telemetry through the ADX-compatible endpoint is GA for Microsoft SQL engines only (Azure SQL Database needs Performance Monitoring enabled; elastic pools, managed instances and Fabric SQL database lack the Performance page). Database agents are **preview** and PostgreSQL support is described as coming soon.
+
+**Walkthrough:** [Capability refresh 07: operational databases](../tutorials/capability-refresh/data-movement/07-operational-databases-hub/README.md). Feature pages: [SQL database](../features/fabric-sql-database.md), [Cosmos DB in Fabric](../features/cosmos-db-in-fabric.md), [HorizonDB](../features/horizondb.md), [Database Hub](../features/database-hub.md).
+
+**Verify.** Locally, the walkthrough's Part A checks the planted nearest neighbour among 40 note embeddings, de-duplicates 29 change events to 24, and flags the slow queries in a 70-row statistics file. In Fabric, verify by schema and permission, not by exact text: the vector index exists on the table, a similarity query returns the expected equipment ids, a change-event consumer receives events, and the estate view lists the expected engines.
+
+**Coverage rows:** `dm-migration-assistant-sql-database`, `dm-sqldb-core`, `dm-sqldb-vector-indexes`, `dm-sqldb-change-event-streaming`, `dm-sqldb-data-virtualization`, `dm-sqldb-max-vcores-skills-privatelinks`, `dm-cosmosdb-in-fabric`, `dm-horizondb-core`, `dm-horizondb-mirroring-federation-copyjob`, `dm-database-hub`, `dm-database-hub-agents`, `dm-database-hub-telemetry-adx`, `dm-horizondb-ai-extensions`.
+
+### Outcome 2: Stream plant telemetry in from any OT source and shape it in flight
+
+**Business outcome.** Line controllers, historians and gateways publish telemetry that is routed, filtered and enriched on its way to the analytics store, so a vibration spike reaches the maintenance team in seconds rather than at the next batch.
+
+- **Sources.** Azure Event Hubs, IoT Hub, Service Bus and Event Grid, Kafka-compatible and cloud streams, the custom endpoint, database change data capture, Azure IoT Operations, MQTT (with TLS, mTLS and custom CA; GA in What's new, though the sources index still shows an older preview label), Cribl, Solace and SAP Datasphere are GA. **Preview:** Oracle CDC, workspace identity for Event Hubs, HTTP connector pagination, the custom connector, Azure Data Explorer as a source, and Fabric capacity operation events. Per-connector networking differs, so confirm each source's page before a plant demo, and note that an eventstream containing a Cribl source cannot use Git integration or deployment pipelines.
+- **Processing.** No-code operators and the SQL operator are GA. Reference-data enrichment (join a stream to an equipment-master reference), multiple-schema inferencing, DeltaFlow (analytics-ready CDC output into Eventhouse) and large-message support are **preview**.
+- **Destinations and operations.** Eventhouse, lakehouse, Activator and custom endpoints are GA; the Spark notebook destination is **preview**. Streaming connector virtual network and on-premises support is GA; workspace Private Link and monitoring for Eventstream are **preview**. Real-Time Hub lists streams and Fabric and Azure events (GA).
+- The sample-data sources (bicycles, taxi, stock, buses and others) are the no-producer way to rehearse the demo.
+
+**Walkthrough:** [Capability refresh 01: Eventstream sources, processing and destinations](../tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md). Feature pages: [Eventstream connectors and processing](../features/eventstream-connectors-and-processing.md), [Real-Time Hub](../features/real-time-hub.md), [DeltaFlow](../features/deltaflow-eventstreams.md).
+
+**Verify.** Event counts at the destination match the source after de-duplication, the event schema inferred for each source is the expected one, and an enrichment join yields the equipment name for known ids and a defined null or reject path for unknown ids.
+
+**Coverage rows:** `intel-eventstream-sources-azure-messaging`, `intel-eventstream-sources-kafka-cloud-streams`, `intel-eventstream-source-mqtt`, `intel-eventstream-source-custom-endpoint`, `intel-eventstream-source-database-cdc`, `intel-eventstream-source-oracle-cdc`, `intel-eventstream-source-fabric-capacity-events`, `intel-eventstream-source-workspace-identity-eventhubs`, `intel-eventstream-source-http-pagination`, `intel-eventstream-custom-connector`, `intel-eventstream-processing-no-code-operators`, `intel-eventstream-processing-sql-operator`, `intel-eventstream-processing-reference-data`, `intel-eventstream-processing-multi-schema-inference`, `intel-eventstream-processing-deltaflow`, `intel-eventstream-processing-large-messages`, `intel-eventstream-destinations-core`, `intel-eventstream-destination-spark-notebook`, `intel-eventstream-activator-rules-in-eventstream`, `intel-eventstream-private-network-connectors`, `intel-eventstream-workspace-private-link-monitoring`, `intel-rth-hub-streams-and-fabric-events`, `intel-eventstream-source-azure-data-explorer`, `intel-eventstream-source-cribl`, `intel-eventstream-source-solace`, `intel-eventstream-source-sap-datasphere`, `intel-eventstream-source-azure-iot-operations`, `intel-eventstream-source-sample-and-weather`, `intel-eventstream-source-capacity-operation-events`.
+
+### Outcome 3: Publish a business event when a machine crosses a limit
+
+**Business outcome.** "Bearing temperature limit exceeded" is a named, schema-checked event that scheduling, spares and quality systems all subscribe to, instead of each system polling the telemetry table.
+
+- Business Events are defined in an Event Schema Set; the default Eventhouse retention applies, and the schema registry is GA. You can publish from an Eventstream destination or from a notebook or User Data Function, and consume through Real-Time Hub in an Eventstream. Publishing from an **Activator rule** is **preview**.
+- In a Python 3.12 or PySpark notebook, publish with `notebookutils.businessEvents.publish(eventSchemaSetWorkspace, eventSchemaSet, eventTypeName, eventData, dataVersion="v1")`; it returns `True` and raises an exception when publishing fails. Publishing across regions is supported, but the consumer must be in the same region as the Event Schema Set and workspace private links can interfere. See the [notebookutils business events reference](https://learn.microsoft.com/fabric/data-engineering/notebookutils/notebookutils-business-events).
+- The anomaly-detection events source for Eventstream is **preview**, because the Real-Time Intelligence anomaly detector is preview. The remote operations agent MCP server is **preview**.
+
+**Walkthrough:** [Capability refresh 02: Business Events](../tutorials/capability-refresh/intelligence/02-business-events/README.md); anomaly source: [Capability refresh 04: Activator, dashboards and maps](../tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md); MCP server: [Capability refresh 08: Copilot, MCP and industry](../tutorials/capability-refresh/intelligence/08-copilot-mcp-industry/README.md). Feature pages: [Anomaly detection in RTI](../features/anomaly-detection-rti.md), [Operations agent](../features/operations-agent.md).
+
+**Verify.** The published event validates against the schema, a consumer receives it exactly as many times as it was published (design consumers to be idempotent), and a payload that breaks the schema is rejected rather than silently accepted.
+
+**Coverage rows:** `intel-eventstream-schema-registry`, `intel-business-events-publish-eventstream`, `intel-business-events-consume-eventstream`, `intel-business-events-core-and-eventhouse-retention`, `intel-business-events-publish-notebook-udf`, `intel-business-events-publish-activator`, `intel-eventstream-source-anomaly-events`, `intel-mcp-operations-agent-server`.
+
+### Outcome 4: Operate and secure the telemetry Eventhouse
+
+**Business outcome.** The Eventhouse that holds sensor history is monitored, governed and searchable, including a "find similar failures" capability over embedded maintenance text.
+
+- **GA:** KQL database core (tables, functions, materialized views, update policies, retention), update policies over accelerated shortcuts (also listed as preview in What's new, so label cautiously), the entity diagram, the Eventhouse endpoint for lakehouse and warehouse (read-only; status not explicit in the excerpt, verify before demo), and outbound access protection and workspace Private Link. **Customer-managed keys for Eventhouse are preview per their own article** even where the matrix groups them with the GA security row; see [Customer-managed keys](../best-practices/customer-managed-keys.md).
+- **Preview:** continuous ingestion from Azure Storage, Azure Monitor ingestion (assessment only), and the OpenAI plugins.
+- **Vector search (GA).** Store embeddings in a `Vector16`-encoded column and rank with `series_cosine_similarity()`; Eventhouse vector search has **no approximate-nearest-neighbour index**, so it is an exact scan and cost grows with table size. Generate embeddings with the KQL plugin `ai_embeddings(text, connectionString)`, which requires an Azure OpenAI deployment, a callout policy and a managed identity, or with `slm_embeddings_fl()` (Python plugin plus small-language-model artifacts in a lakehouse).
+
+**Walkthrough:** [Capability refresh 03: Eventhouse operations and security](../tutorials/capability-refresh/intelligence/03-eventhouse-operations-security/README.md). Feature pages: [Eventhouse ingestion and security](../features/eventhouse-ingestion-and-security.md), [Eventhouse vector database](../features/eventhouse-vector-database.md).
+
+**Verify.** The planted most-similar note ranks first; the callout policy lists only the approved endpoint; an update policy produces the expected derived rows from a backfilled source.
+
+**Coverage rows:** `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-kql-database-core`, `intel-eventhouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-continuous-ingestion-azure-storage`, `intel-eventhouse-azure-monitor-ingestion`, `intel-eventhouse-entity-diagram`, `intel-eventhouse-security-opp-cmk-private-link`, `intel-eventhouse-endpoint-lakehouse-warehouse`, `intel-eventhouse-vector-search`, `intel-eventhouse-openai-plugins`.
+
+### Outcome 5: Make historian analytics cheaper and faster
+
+**Business outcome.** Nightly roll-ups of years of sensor data finish inside the maintenance window and dashboards stay responsive.
+
+- **Lakehouse maintenance.** The maintenance pipeline activity (OPTIMIZE and VACUUM) is GA but does not yet support schema-enabled lakehouses. V-Order and Optimize Write are off by default for workspaces created after April 2025 on Runtime 1.3, so set them deliberately.
+- **Spark.** Runtime 2.0 (Spark 4.1, Delta 4.2, Python 3.13) is GA and the default for new workspaces; environments and Spark job definitions are GA; resource profiles and Maven (`pom.xml`) libraries are **preview**.
+- **Warehouse.** Result set caching, distributed bitmap filters, usage-based estimations and custom SQL pools with the classifier are GA; data clustering and Monitor for Fabric Data Warehouse (Query Insights) are **preview**.
+
+**Walkthroughs:** [Analytics 01](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md), [Analytics 02](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md), [Analytics 07](../tutorials/capability-refresh/analytics/07-warehouse-performance-sql-endpoint/README.md). Feature pages: [Spark environments](../features/spark-environments-job-definitions.md), [Warehouse performance](../features/warehouse-performance-features.md).
+
+**Verify.** Compare file counts and query durations before and after a maintenance run on a copy, and confirm warehouse repeat queries are served from cache by checking query insights rather than by timing alone.
+
+**Coverage rows:** `analytics-lakehouse-maintenance-activity`, `analytics-lakehouse-delta-table-optimization-vorder`, `analytics-spark-runtime-2-0`, `analytics-spark-resource-profiles`, `analytics-spark-environments`, `analytics-spark-environment-maven-libraries`, `analytics-spark-job-definitions`, `analytics-warehouse-data-clustering`, `analytics-warehouse-result-set-caching`, `analytics-warehouse-distributed-bitmap-filters`, `analytics-warehouse-usage-based-estimations`, `analytics-warehouse-sql-pool-classifier`, `analytics-warehouse-monitor-query-insights`.
+
+### Outcome 6: Prepare features and enrich maintenance text with AI
+
+**Business outcome.** Reliability engineers shape sensor features visually and classify free-text technician notes without building a model service.
+
+- **Data Wrangler (GA)** generates reusable pandas or Spark code from visual steps; custom code operations support pandas only.
+- **Foundry Tools in Fabric (preview)** exposes prebuilt Azure OpenAI and Text Analytics models, billed on the Copilot and AI meter. Check the cross-geo AI tenant setting before sending any note text.
+
+**Walkthrough:** [Capability refresh 07: data science and AI functions](../tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md). Feature page: [AI Functions and SynapseML](../features/ai-functions-and-synapseml.md).
+
+**Verify.** AI checks verify grounding, permissions and schema (the response cites the input note, the caller had access, the output columns match the contract), not exact answer strings. Use synthetic notes with no employee names or other personal data.
+
+**Coverage rows:** `intel-ds-data-wrangler`, `intel-ds-foundry-tools-prebuilt-ai`.
+
+### Outcome 7: Promote predictive-maintenance assets safely from development to production
+
+**Business outcome.** A change to a failure-prediction pipeline is reviewed in Git, tested in a branch workspace and promoted with the same configuration shape in every stage.
+
+- **GA:** Git integration, branch workspaces and selective branching, deployment pipelines, variable libraries, fabric-cicd, Fabric CLI, the public REST APIs, user data functions, and the Workload Hub.
+- **Preview:** Git and deployment support for preview item types (ML experiments and models among them), branch workspace admin profiles, the Create Workspace Relation API, file-level Git commit, deployment plans, warehouse pre- and post-deployment scripts, a UDF as a deployment-plan action, and workspace-level workload assignment.
+- **Unconfirmed, blocked from demos:** the Terraform provider (open source, outside the Microsoft Fabric support policy; sources conflict on its stage), the umbrella Fabric Admin APIs (per-API stages vary) and the Extensibility Toolkit (the overview carries no stage banner; blocked under tenant or workspace Private Link). The Extensibility Toolkit item CRUD notification API and scheduler are **roadmap** ("currently under development") and not runnable.
+
+**Walkthroughs:** [Operations 06: DevOps lifecycle](../tutorials/capability-refresh/operations/06-devops-lifecycle/README.md), [Operations 07: extensibility and UDF](../tutorials/capability-refresh/operations/07-extensibility-and-udf/README.md). Feature pages: [Git integration](../features/git-integration.md), [Deployment pipelines](../features/deployment-pipelines.md), [Variable libraries](../features/variable-libraries.md), [Fabric extensibility toolkit](../features/fabric-extensibility-toolkit.md), [Roadmap watch list](../features/roadmap-watchlist.md). For model-release guidance see [MLOps for Fabric production](../best-practices/mlops-fabric-production.md).
+
+**Verify.** A deployment produces identical item sets and different variable values per stage, a rollback re-pins the previous version, and the preview and roadmap items are absent from any promised production scope.
+
+**Coverage rows:** `ops-git-integration-core`, `ops-git-supported-items-preview`, `ops-branch-workspaces`, `ops-branch-workspace-admin-profile`, `ops-create-workspace-relation-api`, `ops-file-level-git-commit`, `ops-deployment-pipelines`, `ops-deployment-plans`, `ops-deployment-pipelines-warehouse-scripts`, `ops-variable-libraries`, `ops-fabric-cicd`, `ops-fabric-cli`, `ops-fabric-rest-apis`, `ops-udf-deployment-plan-action`, `ops-workload-hub`, `ops-user-data-functions-core`, `ops-workload-hub-workspace-assignment`, `ops-terraform-provider`, `ops-fabric-admin-apis`, `ops-extensibility-toolkit`, `ops-extensibility-crud-scheduler`.
+
 ## References
 
 - [Digital Twin Builder](../features/digital-twin-builder.md)

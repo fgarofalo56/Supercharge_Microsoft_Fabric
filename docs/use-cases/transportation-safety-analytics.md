@@ -558,6 +558,29 @@ Chronic airline delays at hub airports may correlate with reduced business trave
 
 ---
 
+
+---
+
+## Fabric capability refresh (verified 2026-12-04)
+
+This section adds the Fabric capabilities from the 2026-12-04 capability refresh that apply to crash analytics. It is **authored but not executed in Fabric**: the walkthrough pairs a local simulation on synthetic data with portal steps whose expected observations come from Microsoft Learn. Preview features are labelled preview. Crash data can contain personal details, so examples use synthetic records only.
+
+### Outcome: Let safety analysts correct and annotate crash records, and let the public see a safe view
+
+**Business outcome.** A State DOT safety analyst reviews a flagged crash cluster, corrects a mislocated record or records a review disposition from inside the report, and a separate public-facing view shows only aggregated, de-identified results. Writes are audited and the source of truth stays governed.
+
+- **Translytical task flows (GA)** let a report action call a User Data Function that writes back to a Fabric data store. The Cosmos DB variant article still says public preview, so label that variant preview. Give the function the minimum permissions and validate every input in the function, never only in the report.
+- **Scheduled user data functions (preview)** run a function on a schedule, which suits a nightly reconciliation of analyst corrections against the crash fact table.
+- **Fabric Apps (public preview)** with the Rayfin SDK provide a backend for a small review application: functions, connectors and file storage (lakehouse reads go through the SQL endpoint; warehouse and SQL database support read and write). It needs the Fabric Apps tenant setting and a capacity or Pro workspace, and Fabric single sign-on applies only after deployment. **Anonymous data access** (preview) needs a tenant setting plus data-model roles, so use it only for the aggregated public view and review the roles before enabling it. Do not expose person-level crash fields anonymously.
+
+**Walkthrough:** [Capability refresh 08: apps and write-back](../tutorials/capability-refresh/data-movement/08-apps-writeback/README.md). Feature pages: [Fabric Apps](../features/fabric-apps.md), [Translytical task flows](../features/translytical-task-flows.md), [User data functions](../features/user-data-functions.md).
+
+**Prerequisites summary.** Capacity or Pro workspace; Fabric Apps and anonymous-access tenant settings enabled by an admin; User Data Function owner permissions (owner-only edit, with a short publish cooldown); a region where user data functions are available.
+
+**Verify.** A write-back changes exactly the intended row and nothing else, an unauthorized user is refused, the scheduled function's run history shows the expected outcome, and an anonymous caller can read the aggregate view but receives a denial for person-level tables. Check schema and permissions, not exact messages.
+
+**Coverage rows:** `dm-apps-rayfin-backend`, `dm-apps-functions-connectors-storage`, `dm-apps-anonymous-access`, `dm-translytical-task-flows`, `dm-udf-scheduled`.
+
 ## Microsoft Published Resources
 
 | Resource | URL | Relevance |

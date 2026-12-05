@@ -630,6 +630,72 @@ Each extension reuses the existing streams, medallion notebooks, and conformed d
 
 ---
 
+
+---
+
+## Fabric capability refresh (verified 2026-12-04)
+
+This section maps the grid analytics scenario above to the Fabric capabilities added or corrected in the 2026-12-04 capability refresh, grouped by business outcome. Everything is **authored but not executed in Fabric**: each walkthrough pairs a local simulation on synthetic data with portal steps whose expected observations come from Microsoft Learn. Preview features are labelled preview and are not production commitments. Evidence for each status is in the [coverage audit](../validation/fabric-capability-audit.md).
+
+### Outcome 1: Reach substation and SCADA data that sits behind the utility firewall
+
+**Business outcome.** Meter-data, outage-management and asset-register systems that live on-premises or in a private network feed the grid lakehouse on a schedule, without opening inbound firewall ports.
+
+- **On-premises data gateway (GA)** for SCADA-adjacent databases and file shares; Oracle mirroring needs gateway version 3000.282.5 or later. The manual update option and **soft delete** (a deleted gateway is retained for 30 days by default) are **preview**.
+- **Virtual network data gateway (GA)** for cloud sources in a private network. It needs a P, F (F8 or larger recommended) or A4+ SKU, is not supported in GCC L2 (GCC L4 and L5 are supported), and has an OAuth2 token refresh limitation. Autoscaling and the modern evaluation engine are **preview**.
+- **Connections:** recency properties and the SharePoint site picker are **preview**; REST APIs for connections and gateways are **preview** and are the route to automate gateway inventory.
+
+**Walkthrough:** [Capability refresh 06: pipelines, orchestration and gateways](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md). Feature pages: [VNet data gateway](../features/vnet-data-gateway.md), [Gateway PowerShell automation](../features/gateway-powershell-automation.md).
+
+**Verify.** The gateway shows online in the Manage connections and gateways page, a connection test succeeds with the intended credential, and a pipeline run against the source returns the expected row count. Review who is in the gateway and connection role lists as an access control.
+
+**Coverage rows:** `dm-connections-recency-sharepoint-picker`, `dm-opdg`, `dm-opdg-update-softdelete`, `dm-vnet-gateway`, `dm-vnet-gateway-autoscale-modern-engine`, `dm-connections-gateways-rest-apis`.
+
+### Outcome 2: Run the nightly load-forecast and loss-calculation Spark jobs faster and cheaper
+
+**Business outcome.** Interval-meter aggregation, load forecasting and loss calculations finish inside the planning window with fewer capacity units.
+
+- **Native execution engine (GA)** (Velox/Gluten, `spark.native.enabled`) on Runtime 1.3 and 2.0 for Parquet and Delta, including Python and Scala UDFs and complex types. Unsupported operators fall back to the JVM, and the Spark Advisor shows fallback alerts, so measure the fallback rate rather than assuming a speed-up.
+- **Preview:** runtime release channels (the early access channel does not use the Starter Pool and needs `spark.fabric.pools.skipStarterPools=true`), Efficient Scaledown (needs the native engine and shuffle to Azure Blob), and the JobInsight diagnostics library.
+- **GA:** capacity-level job concurrency and queue monitoring, notebook and pipeline high concurrency (shared Spark sessions), and Quick versus Full environment library publish modes (Quick publishes in about 5 seconds, installs at notebook session start, and applies to notebooks only, not Spark job definitions).
+
+**Walkthrough:** [Analytics 02: Spark runtime, compute and performance](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md). Feature pages: [Spark compute and drivers](../features/spark-compute-and-drivers.md), [Spark environments and job definitions](../features/spark-environments-job-definitions.md).
+
+**Verify.** Run the same job with the native engine on and off against the same synthetic interval data and compare row counts first (they must match exactly), then duration and capacity usage. Confirm any fallback operators in the Advisor output.
+
+**Coverage rows:** `analytics-spark-release-channels`, `analytics-spark-native-execution-engine`, `analytics-spark-nee-udfs-complex-types`, `analytics-spark-efficient-scaledown`, `analytics-spark-jobinsight-library`, `analytics-spark-job-monitoring-concurrency`, `analytics-spark-notebook-high-concurrency`, `analytics-spark-environment-library-publish-modes`.
+
+### Outcome 3: Share grid data with partners and other engines without copying it
+
+**Business outcome.** A regional transmission partner or a regulator's analytics tool reads curated grid tables in place.
+
+- **Delegated OneLake shortcuts (preview)** authenticate with an organizational account, service principal or workspace identity, including across tenants. Same-tenant OneLake shortcuts are passthrough by default.
+- **Table format virtualization (GA):** Delta to Iceberg and Iceberg to Delta. Output is Iceberg V2, Parquet only, with fewer than 5,000 commits and 5 seconds to 2 minutes of latency, and Delta-to-Iceberg access needs the auto-conversion setting. The **Iceberg REST catalog endpoint and Delta table APIs** are listed as GA, though the GA label for the catalog APIs is not stated in the article, so describe it with care. The **table read API** is **preview** and enforces OneLake security.
+
+**Walkthroughs:** [Analytics 01](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md), [Analytics 05: OneLake open formats and interop](../tutorials/capability-refresh/analytics/05-onelake-open-formats-interop/README.md). Feature pages: [OneLake Iceberg interop](../features/onelake-iceberg-interop.md), [OneLake security](../features/onelake-security.md).
+
+**Verify.** The partner identity reads exactly the tables its role allows (and gets a denial on others), and a converted Iceberg table returns the same row count as the Delta source.
+
+**Coverage rows:** `analytics-lakehouse-delegated-onelake-shortcuts`, `analytics-onelake-iceberg-delta-virtualization`, `analytics-onelake-table-apis-iceberg-rest`, `analytics-onelake-table-read-api`.
+
+### Outcome 4: Alert the control room on grid conditions and act automatically
+
+**Business outcome.** The operations desk sees live feeder load, voltage excursions and outages on dashboards and maps, and is alerted only when a condition changes.
+
+- **Activator (GA):** eventstream-based objects, properties and rules with email and Teams; stateful conditions (`BECOMES`, `INCREASES`, `DECREASES`, `EXIT RANGE`, heartbeat); actions that run pipelines, notebooks, Spark jobs, dataflows, user data functions and copy jobs; and query-based alerts on Power BI reports and Real-Time Dashboards. Publishing a business event as an action is **preview**.
+- **Preview:** rules on Warehouse SQL queries, and the rule management hub, catalog and parameter passing. Both are covered, with capacity-cost caveats, in [Alerting and Data Activator](../best-practices/alerting-data-activator.md).
+- **Real-Time Dashboards (GA):** tiles, parameters, live refresh and KPI and richer visuals; time series and the AI custom visual builder, and an ontology as dashboard source, are **preview**.
+- **Maps (GA):** lakehouse, eventhouse and ontology layers with data-driven styling. External feature services, maps in Real-Time Dashboards and some related items are **preview**; Activator alerts apply only to eventhouse layers.
+- **Anomaly detection** on Eventhouse tables is **preview**; setting alerts from the detector is listed GA while the article labels the whole feature preview. **Copilot for Real-Time Intelligence** (natural language to KQL, dashboard generation) is GA and needs the Copilot tenant settings; cross-geo AI processing applies outside the US and EU.
+
+**Walkthrough:** [Capability refresh 04: Activator, dashboards and maps](../tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md). Feature pages: [Data Activator](../features/data-activator.md), [Maps in Fabric](../features/maps-in-fabric.md), [Anomaly detection in RTI](../features/anomaly-detection-rti.md).
+
+**Verify.** A rule previewed against history reports an expected firing count, a stateful rule fires once per transition rather than per event, and the Copilot-generated KQL returns the same rows as the hand-written query on the same data. Verify grounding, permissions and schema, not exact answer text.
+
+**Coverage rows:** `intel-activator-core-rules-objects`, `intel-activator-stateful-conditions`, `intel-activator-fabric-item-actions`, `intel-activator-query-visibility-and-sources`, `intel-activator-warehouse-sql-query-rules`, `intel-activator-rule-management-catalog-parameters`, `intel-realtime-dashboard-core`, `intel-realtime-dashboard-visuals-kpi-timeseries`, `intel-realtime-dashboard-ontology-source`, `intel-maps-core-eventhouse-lakehouse-layers`, `intel-maps-external-feature-services-oap`, `intel-anomaly-detection-rti`, `intel-anomaly-detection-set-alerts`, `intel-rti-copilot-kql-dashboards`.
+
+> Responsible-use note: these are operational monitoring controls on synthetic data. They do not replace utility control-room procedures or any regulatory assurance process.
+
 ## References
 
 - [IEEE 1366 - Electric Power Distribution Reliability Indices](https://standards.ieee.org/standard/1366-2012.html)
