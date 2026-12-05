@@ -17,11 +17,29 @@
 # MAGIC | Connector | azure-cosmos-spark_3-4_2-12 v4.x |
 # MAGIC | Sink | `lh_bronze.bronze_cdc_cosmos_db` |
 # MAGIC | Trigger | Continuous micro-batch (5s) |
+# MAGIC
+# MAGIC > **Status and validation (reconciled 2026-12-04; lane candidate, rows below).**
+# MAGIC > **Not executed in Fabric.** The Spark connector pattern (`cosmos.oltp.changeFeed`, connector coordinates and
+# MAGIC > `spark.cosmos.*` options) is from the Azure Cosmos DB Spark connector, not a Fabric-specific API; confirm the
+# MAGIC > connector version against its own documentation and attach it to your Fabric environment before running.
+# MAGIC > Native options (matrix rows, verified 2026-12-04):
+# MAGIC > - **Mirroring for Azure Cosmos DB** (`dm-mirror-cosmos-db`, GA): NoSQL API only and **not available in
+# MAGIC >   sovereign clouds**
+# MAGIC >   ([Mirroring Azure Cosmos DB](https://learn.microsoft.com/fabric/mirroring/azure-cosmos-db)).
+# MAGIC >   Walkthrough: `docs/tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md`.
+# MAGIC > - **Eventstream Cosmos DB CDC source** (`intel-eventstream-source-database-cdc`, GA per the sources index; re-check the
+# MAGIC >   per-connector page). Walkthrough: `docs/tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md`.
+# MAGIC > - **Cosmos DB in Fabric** (`dm-cosmosdb-in-fabric`) is a separate item with its own limits (no CMK, no Private Link,
+# MAGIC >   no stored procedures/triggers/UDFs, 25 containers); its overview shows no preview label but no explicit GA
+# MAGIC >   statement either. See `docs/features/cosmos-db-in-fabric.md`.
 
 # MAGIC ## Related Docs
 # MAGIC
 # MAGIC - `docs/features/real-time-intelligence.md`
 # MAGIC - `docs/features/copy-job-cdc.md`
+# MAGIC - `docs/features/mirroring.md`
+# MAGIC - `docs/features/cosmos-db-in-fabric.md`
+# MAGIC - `docs/tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md`
 # MAGIC
 # COMMAND ----------
 # MAGIC %md
@@ -84,7 +102,7 @@ CHECKPOINT_DIR = f"{CHECKPOINT_STORAGE}/cdc_cosmos_db"
 
 # NOTE: Fabric Mirroring for Cosmos DB (NoSQL) is generally available.
 #       The Mirroring approach is preferred for full fidelity without
-#       managing Spark connector versions. See Section 9 for setup details.
+#       managing Spark connector versions. See Section 7 for setup details.
 
 # COMMAND ----------
 # MAGIC %md
@@ -368,15 +386,19 @@ for q_name, q in [("PlayerActivity", player_query), ("SlotEvents", slot_query)]:
 # MAGIC
 # MAGIC Microsoft Fabric Database Mirroring supports Azure Cosmos DB for NoSQL
 # MAGIC as a generally available source. It replicates the change feed automatically
-# MAGIC and lands data in a managed Lakehouse as Delta tables, without requiring
-# MAGIC this notebook or Spark connector management.
+# MAGIC and lands data as Delta tables in a **mirrored database item** (not a Lakehouse),
+# MAGIC without requiring this notebook or Spark connector management. NoSQL API only; not
+# MAGIC available in sovereign clouds.
 # MAGIC
 # MAGIC **Setup steps (Fabric portal):**
 # MAGIC 1. **+ New** → **Mirrored Azure Cosmos DB**
-# MAGIC 2. Enter AccountEndpoint and AccountKey (or use a linked service)
+# MAGIC 2. Supply the connection and authentication described in the Cosmos DB mirroring article
+# MAGIC    (store any key in Key Vault, never in notebook source)
 # MAGIC 3. Select database `CasinoDB` and containers `PlayerActivity`, `SlotEvents`
-# MAGIC 4. Fabric creates `lh_mirrored_casinodb.PlayerActivity` etc. automatically
-# MAGIC 5. The Delta tables are directly queryable with Direct Lake from Power BI
+# MAGIC 4. The mirrored database item is created for you; query it through its SQL analytics
+# MAGIC    endpoint, or add a OneLake shortcut into a Lakehouse to read it from Spark
+# MAGIC 5. Downstream BI connectivity (for example Direct Lake) is not asserted here; follow the
+# MAGIC    Direct Lake documentation and confirm it for mirrored tables
 # MAGIC
 # MAGIC NOTE: Mirroring handles schema evolution, partition management, and
 # MAGIC       checkpointing automatically. Use this notebook only when custom

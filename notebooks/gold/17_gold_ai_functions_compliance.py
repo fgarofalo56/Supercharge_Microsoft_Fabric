@@ -8,12 +8,32 @@
 # MAGIC **Target:** `gold_compliance_ai_analysis`
 # MAGIC
 # MAGIC ## Overview
-# MAGIC This notebook uses T-SQL AI functions (Preview) available through the Fabric Warehouse SQL
-# MAGIC endpoint to perform **sentiment analysis**, **text classification**, **entity extraction**,
-# MAGIC and **language detection** on compliance narratives and federal report text.
+# MAGIC This notebook uses the **T-SQL AI functions (public preview)** of Fabric Data Warehouse and
+# MAGIC the SQL analytics endpoint to perform **sentiment analysis**, **text classification**,
+# MAGIC **entity extraction** and **translation** on synthetic compliance narratives and federal
+# MAGIC report text.
 # MAGIC
-# MAGIC AI functions run inside the Warehouse engine and are billed against the Fabric AI meter.
-# MAGIC They do not require external model deployments or Azure OpenAI configuration.
+# MAGIC The functions call a Fabric-hosted model from inside the Warehouse engine and are billed
+# MAGIC against the Copilot and AI capacity meter. They need no separate model deployment, but they
+# MAGIC do need the tenant switch for Copilot and Azure OpenAI features, a paid F2+ (or P) capacity
+# MAGIC and a supported region (cross-geo processing may need enabling).
+# MAGIC
+# MAGIC > **Status and validation (reconciled 2026-12-04, matrix row `analytics-warehouse-ai-functions`).**
+# MAGIC > Warehouse AI functions are **public preview** per
+# MAGIC > [Use AI functions in Fabric Data Warehouse](https://learn.microsoft.com/fabric/data-warehouse/ai-functions).
+# MAGIC > **Not executed in Fabric.** The SQL below was aligned to the documented function names
+# MAGIC > (`AI_ANALYZE_SENTIMENT`, `AI_CLASSIFY`, `AI_EXTRACT`, `AI_TRANSLATE`); earlier revisions used
+# MAGIC > `ai.sentiment()`, `ai.detect_language()` and a confidence argument that are **not documented**
+# MAGIC > and were removed. Validate schema, label sets and counts, never exact generated text. Commercial-cloud
+# MAGIC > documentation does not establish availability in GCC, GCC High or FedRAMP boundaries.
+# MAGIC
+# MAGIC ### Notebook AI functions (alternative, row `intel-ds-ai-functions-notebooks`)
+# MAGIC The notebook flavour (`df["col"].ai.<function>()` in pandas, or the PySpark equivalent; e.g. `ai.classify`, `ai.extract`, `ai.translate`) is a
+# MAGIC separate feature family: see [AI Functions overview](https://learn.microsoft.com/fabric/data-science/ai-functions/overview).
+# MAGIC - **Status conflict (unresolved):** that article carries no stage banner, but the Copilot and AI feature-state
+# MAGIC   page lists AI functions as Preview. Treat it as **preview-labelled until Microsoft reconciles the two**.
+# MAGIC - **Runtime 2.0 (Spark 4.1):** pandas AI functions need the temporary `nest_asyncio` workaround described on Learn.
+# MAGIC - Runnable, budget-capped example: `scripts/demos/fabric-capability-refresh/intelligence/data-science-ai-functions/notebook_source.py`.
 # MAGIC
 # MAGIC ## Output Tables:
 # MAGIC - **gold_compliance_ai_analysis** - Enriched compliance filings with sentiment, category, entities, and risk score
@@ -21,11 +41,10 @@
 # MAGIC ## AI Functions Used:
 # MAGIC | Function | Purpose |
 # MAGIC |----------|---------|
-# MAGIC | `ai.sentiment()` | Classify narrative urgency/sentiment |
-# MAGIC | `ai.classify()` | Categorize filing type from free text |
-# MAGIC | `ai.extract()` | Pull structured entities from unstructured reports |
-# MAGIC | `ai.detect_language()` | Identify language of multilingual correspondence |
-# MAGIC | `ai.translate()` | Translate non-English text to English |
+# MAGIC | `AI_ANALYZE_SENTIMENT(text)` | Label narrative sentiment: `positive`, `negative`, `mixed` or `neutral` |
+# MAGIC | `AI_CLASSIFY(text, label1, label2, ...)` | Categorize filing type from free text |
+# MAGIC | `AI_EXTRACT(text, name1, name2, ...)` | Pull structured entities (JSON) from unstructured reports |
+# MAGIC | `AI_TRANSLATE(text, lang_code)` | Translate text to English (`en`); no language-detection function is documented |
 
 # MAGIC ## Related Docs
 # MAGIC
@@ -33,6 +52,9 @@
 # MAGIC - `docs/best-practices/data-modeling-star-schema.md`
 # MAGIC - `docs/best-practices/sql-audit-logs-compliance.md`
 # MAGIC - `docs/features/ai-copilot-configuration.md`
+# MAGIC - `docs/features/warehouse-ai-functions.md`
+# MAGIC - `docs/features/ai-functions-and-synapseml.md`
+# MAGIC - `docs/tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md`
 # MAGIC
 # COMMAND ----------
 
@@ -91,8 +113,11 @@ batch_id = (
 )
 
 # Warehouse SQL endpoint connection
-# AI functions require execution through the Warehouse SQL analytics endpoint.
+# The T-SQL AI_* functions run in Fabric Data Warehouse / the SQL analytics endpoint, not in Spark.
 # The JDBC URL is configured at the workspace level; retrieve via Fabric APIs or widget.
+# NOTE: the JDBC + service-principal read pattern below is retained from the original notebook and
+# was not re-verified or executed in Fabric; confirm the supported Spark-to-Warehouse connector
+# and authentication for your tenant before relying on it.
 WAREHOUSE_JDBC_URL = (
     _get_arg("warehouse_jdbc_url", "jdbc:sqlserver://<your-warehouse>.datawarehouse.fabric.microsoft.com:1433")
 )
@@ -105,6 +130,9 @@ SOURCE_DOI_CORRESPONDENCE = "lh_silver.silver_doi_earthquakes"
 
 # Target table (Gold)
 TARGET_AI_ANALYSIS = "lh_gold.gold_compliance_ai_analysis"
+
+# Safety cap: AI functions bill capacity per call. Keep small until you have approval for volume.
+MAX_ROWS = int(_get_arg("max_rows", "500"))
 
 print(f"Processing batch: {batch_id}")
 print(f"Warehouse endpoint: {WAREHOUSE_JDBC_URL[:60]}...")
@@ -121,7 +149,7 @@ print(f"Target: {TARGET_AI_ANALYSIS}")
 # MAGIC ---
 # MAGIC ## SECTION 1: Sentiment Analysis on Compliance Narratives
 # MAGIC
-# MAGIC Use `ai.sentiment()` to analyze the urgency and tone of CTR/SAR narrative fields.
+# MAGIC Use `AI_ANALYZE_SENTIMENT()` to analyze the urgency and tone of CTR/SAR narrative fields.
 # MAGIC Compliance officers write free-text narratives describing suspicious activity; sentiment
 # MAGIC scoring helps prioritize review queues by surfacing high-urgency filings first.
 
@@ -135,24 +163,33 @@ df_filings = spark.table(SOURCE_COMPLIANCE_FILINGS) \
 filing_count = df_filings.count()
 print(f"Compliance filings with narratives: {filing_count:,}")
 
-# Execute sentiment analysis via Warehouse SQL endpoint
-# ai.sentiment() returns a value from -1.0 (very negative) to 1.0 (very positive)
-# For compliance narratives, negative sentiment often correlates with higher risk.
-sentiment_sql = """
+# Execute sentiment analysis via Warehouse SQL endpoint.
+# AI_ANALYZE_SENTIMENT returns a label: positive | negative | mixed | neutral (not a numeric score).
+# Default error mode returns NULL for rows the model cannot process; NULLs map to UNSCORED below.
+# Call the function once per row (subquery) because each call is a billed model request.
+sentiment_sql = f"""
     SELECT
         filing_id,
         filing_type,
         narrative_text,
-        ai.sentiment(narrative_text) AS sentiment_score,
-        CASE
-            WHEN ai.sentiment(narrative_text) < -0.5 THEN 'HIGH_URGENCY'
-            WHEN ai.sentiment(narrative_text) < -0.1 THEN 'MEDIUM_URGENCY'
-            WHEN ai.sentiment(narrative_text) < 0.2  THEN 'STANDARD'
-            ELSE 'LOW_URGENCY'
+        sentiment_label,
+        CASE sentiment_label
+            WHEN 'negative' THEN 'HIGH_URGENCY'
+            WHEN 'mixed'    THEN 'MEDIUM_URGENCY'
+            WHEN 'neutral'  THEN 'STANDARD'
+            WHEN 'positive' THEN 'LOW_URGENCY'
+            ELSE 'UNSCORED'
         END AS urgency_level
-    FROM silver_compliance_validated
-    WHERE narrative_text IS NOT NULL
-        AND narrative_text <> ''
+    FROM (
+        SELECT TOP ({MAX_ROWS})
+            filing_id,
+            filing_type,
+            narrative_text,
+            AI_ANALYZE_SENTIMENT(narrative_text) AS sentiment_label
+        FROM silver_compliance_validated
+        WHERE narrative_text IS NOT NULL
+            AND narrative_text <> ''
+    ) AS scored
 """
 
 # PySpark wrapper: Execute through Warehouse JDBC and load results
@@ -178,31 +215,37 @@ df_sentiment.groupBy("urgency_level").agg(
 # MAGIC ---
 # MAGIC ## SECTION 2: Text Classification for Filing Types
 # MAGIC
-# MAGIC Use `ai.classify()` to automatically categorize compliance documents into filing types
+# MAGIC Use `AI_CLASSIFY()` to automatically categorize compliance documents into filing types
 # MAGIC (CTR, SAR, W-2G, Internal Audit). This is valuable for unclassified or mis-classified
 # MAGIC filings in the intake queue.
 
 # COMMAND ----------
 
-# ai.classify() takes text and a pipe-delimited list of candidate labels
-# Returns the best-matching label with a confidence score
-classification_sql = """
+# AI_CLASSIFY(text, label1, label2, ...) returns the best-matching label (NULL on failure by default).
+# The documented function returns no confidence value, so none is requested here.
+classification_sql = f"""
     SELECT
         filing_id,
         filing_type         AS original_type,
         narrative_text,
-        ai.classify(
+        ai_classified_type
+    FROM (
+        SELECT TOP ({MAX_ROWS})
+            filing_id,
+            filing_type,
             narrative_text,
-            'Currency Transaction Report (CTR)|Suspicious Activity Report (SAR)|W-2G Gambling Winnings|Internal Compliance Audit|Anti-Money Laundering Review'
-        ) AS ai_classified_type,
-        ai.classify(
-            narrative_text,
-            'Currency Transaction Report (CTR)|Suspicious Activity Report (SAR)|W-2G Gambling Winnings|Internal Compliance Audit|Anti-Money Laundering Review',
-            'confidence'
-        ) AS classification_confidence
-    FROM silver_compliance_validated
-    WHERE narrative_text IS NOT NULL
-        AND narrative_text <> ''
+            AI_CLASSIFY(
+                narrative_text,
+                'Currency Transaction Report (CTR)',
+                'Suspicious Activity Report (SAR)',
+                'W-2G Gambling Winnings',
+                'Internal Compliance Audit',
+                'Anti-Money Laundering Review'
+            ) AS ai_classified_type
+        FROM silver_compliance_validated
+        WHERE narrative_text IS NOT NULL
+            AND narrative_text <> ''
+    ) AS classified
 """
 
 df_classified = (
@@ -224,7 +267,7 @@ print(f"Total classified: {total_classified:,}")
 print(f"Classification mismatches: {mismatch_count:,} ({mismatch_count / max(total_classified, 1) * 100:.1f}%)")
 print("\nMismatch samples (original vs AI-classified):")
 df_mismatches.select(
-    "filing_id", "original_type", "ai_classified_type", "classification_confidence"
+    "filing_id", "original_type", "ai_classified_type"
 ).show(10, truncate=False)
 
 # COMMAND ----------
@@ -233,23 +276,28 @@ df_mismatches.select(
 # MAGIC ---
 # MAGIC ## SECTION 3: Entity Extraction from Federal Reports
 # MAGIC
-# MAGIC Use `ai.extract()` to pull structured entities from free-text federal reports.
+# MAGIC Use `AI_EXTRACT()` to pull structured entities from free-text federal reports.
 # MAGIC This converts unstructured narrative data into queryable fields for downstream analytics.
 # MAGIC
 # MAGIC **Applicable sources:**
 # MAGIC - USDA inspection reports (agency, program, findings, amounts)
 # MAGIC - EPA violation narratives (facility, chemical, quantity, violation type)
+# MAGIC
+# MAGIC `AI_EXTRACT(text, name1, name2, ...)` takes each entity name as a separate argument and returns a
+# MAGIC JSON string of properties. Parse it with `from_json` or `OPENJSON` downstream; review values before
+# MAGIC any regulatory use (generated output is a review aid, not evidence).
 
 # COMMAND ----------
 
 # --- USDA Inspection Report Entity Extraction ---
-usda_extraction_sql = """
-    SELECT
+usda_extraction_sql = f"""
+    SELECT TOP ({MAX_ROWS})
         report_id,
         report_text,
-        ai.extract(
+        AI_EXTRACT(
             report_text,
-            'agency, program_name, inspection_type, finding_severity, corrective_action, dollar_amount, inspection_date'
+            'agency', 'program_name', 'inspection_type', 'finding_severity',
+            'corrective_action', 'dollar_amount', 'inspection_date'
         ) AS extracted_entities
     FROM silver_usda_crop_production
     WHERE report_text IS NOT NULL
@@ -267,13 +315,14 @@ df_usda_entities = (
 print(f"USDA reports processed for entity extraction: {df_usda_entities.count():,}")
 
 # --- EPA Violation Narrative Entity Extraction ---
-epa_extraction_sql = """
-    SELECT
+epa_extraction_sql = f"""
+    SELECT TOP ({MAX_ROWS})
         release_id,
         violation_narrative,
-        ai.extract(
+        AI_EXTRACT(
             violation_narrative,
-            'facility_name, chemical_name, release_quantity_lbs, release_medium, violation_type, enforcement_action, penalty_amount'
+            'facility_name', 'chemical_name', 'release_quantity_lbs', 'release_medium',
+            'violation_type', 'enforcement_action', 'penalty_amount'
         ) AS extracted_entities
     FROM silver_epa_toxic_releases
     WHERE violation_narrative IS NOT NULL
@@ -294,36 +343,39 @@ print(f"EPA violations processed for entity extraction: {df_epa_entities.count()
 
 # MAGIC %md
 # MAGIC ---
-# MAGIC ## SECTION 4: Language Detection and Translation
+# MAGIC ## SECTION 4: Translation
 # MAGIC
 # MAGIC Federal agencies handle correspondence in multiple languages:
 # MAGIC - **DOI**: Tribal language documents, multilingual public comments
 # MAGIC - **EPA**: Border community environmental reports (English/Spanish)
 # MAGIC
-# MAGIC Use `ai.detect_language()` and `ai.translate()` to normalize all text to English
-# MAGIC for consistent downstream analytics.
+# MAGIC Use `AI_TRANSLATE(text, 'en')` to normalize text to English for consistent downstream analytics.
+# MAGIC Supported target languages per Learn: `de`, `en`, `fr`, `it`, `es`, `el`, `pl`, `sv`, `fi`, `cs`.
+# MAGIC The documented function set has **no language-detection function**, so a translated row is flagged
+# MAGIC when the translated text differs from the original. This translates every selected row (a billed
+# MAGIC call each); pre-filter with a non-AI rule such as a source-language column if you have one.
 
 # COMMAND ----------
 
-# Detect language and translate non-English text from DOI correspondence
-language_sql = """
+# Translate DOI correspondence to English and flag rows whose text changed.
+language_sql = f"""
     SELECT
         correspondence_id,
         original_text,
-        ai.detect_language(original_text)   AS detected_language,
+        english_text,
         CASE
-            WHEN ai.detect_language(original_text) <> 'en'
-            THEN ai.translate(original_text, 'en')
-            ELSE original_text
-        END AS english_text,
-        CASE
-            WHEN ai.detect_language(original_text) <> 'en'
-            THEN 1
+            WHEN english_text IS NOT NULL AND english_text <> original_text THEN 1
             ELSE 0
         END AS was_translated
-    FROM silver_doi_earthquakes
-    WHERE original_text IS NOT NULL
-        AND LEN(original_text) > 20
+    FROM (
+        SELECT TOP ({MAX_ROWS})
+            correspondence_id,
+            original_text,
+            AI_TRANSLATE(original_text, 'en') AS english_text
+        FROM silver_doi_earthquakes
+        WHERE original_text IS NOT NULL
+            AND LEN(original_text) > 20
+    ) AS translated
 """
 
 df_translated = (
@@ -339,9 +391,9 @@ translated_count = df_translated.filter(col("was_translated") == 1).count()
 print(f"Total correspondence processed: {total_docs:,}")
 print(f"Documents translated to English: {translated_count:,}")
 
-# Show language distribution
-print("\nLanguage distribution:")
-df_translated.groupBy("detected_language").agg(
+# Show translation outcome distribution
+print("\nTranslation outcome:")
+df_translated.groupBy("was_translated").agg(
     count("*").alias("document_count")
 ).orderBy(col("document_count").desc()).show(truncate=False)
 
@@ -353,10 +405,13 @@ df_translated.groupBy("detected_language").agg(
 # MAGIC
 # MAGIC Combine AI function outputs into a composite risk score for each compliance filing.
 # MAGIC The risk score is a weighted combination of:
-# MAGIC - **Sentiment urgency** (40%) - Higher urgency = higher risk
-# MAGIC - **Classification confidence** (20%) - Low confidence = potential misclassification risk
-# MAGIC - **Entity completeness** (20%) - Missing entities may indicate incomplete filing
-# MAGIC - **Translation flag** (20%) - Translated documents get additional review weight
+# MAGIC - **Sentiment urgency** (40%) - `negative` > `mixed` > `neutral` > `positive`; NULL (model failure) scores as unscored
+# MAGIC - **Classification outcome** (20%) - A NULL classification (model failure) raises review risk
+# MAGIC - **Type mismatch** (20%) - AI label differs from the filed type
+# MAGIC - **Base factor** (20% x 20) - Constant weight for all compliance filings
+# MAGIC
+# MAGIC The weights are illustrative POC heuristics, not a validated or regulator-endorsed risk model. The documented
+# MAGIC `AI_CLASSIFY` returns no confidence value, so the earlier confidence-based component was replaced.
 
 # COMMAND ----------
 
@@ -369,32 +424,30 @@ df_risk_base = df_sentiment.alias("s").join(
     col("s.filing_id"),
     col("s.filing_type"),
     col("s.narrative_text"),
-    col("s.sentiment_score"),
+    col("s.sentiment_label"),
     col("s.urgency_level"),
     col("c.ai_classified_type"),
-    col("c.classification_confidence"),
 )
 
 # Calculate composite risk score (0-100)
 df_risk_scored = df_risk_base \
     .withColumn("sentiment_risk",
-        # Map sentiment to 0-100 risk (more negative = higher risk)
-        when(col("sentiment_score") < -0.5, lit(100))
-        .when(col("sentiment_score") < -0.2, lit(75))
-        .when(col("sentiment_score") < 0.0, lit(50))
-        .when(col("sentiment_score") < 0.3, lit(25))
-        .otherwise(lit(10))
+        # Map the sentiment label to 0-100 risk (negative = highest risk)
+        when(col("sentiment_label") == "negative", lit(100))
+        .when(col("sentiment_label") == "mixed", lit(60))
+        .when(col("sentiment_label") == "neutral", lit(25))
+        .when(col("sentiment_label") == "positive", lit(10))
+        .otherwise(lit(50))  # NULL = model returned no label; queue for manual review
     ) \
     .withColumn("classification_risk",
-        # Low confidence in classification = higher review risk
-        when(col("classification_confidence") < 0.5, lit(80))
-        .when(col("classification_confidence") < 0.7, lit(50))
-        .when(col("classification_confidence") < 0.9, lit(25))
+        # No AI label (NULL on error) = higher review risk
+        when(col("ai_classified_type").isNull(), lit(80))
         .otherwise(lit(10))
     ) \
     .withColumn("mismatch_risk",
         # Mismatch between original and AI type = risk signal
-        when(col("filing_type") != col("ai_classified_type"), lit(70))
+        when(col("ai_classified_type").isNull(), lit(0))
+        .when(col("filing_type") != col("ai_classified_type"), lit(70))
         .otherwise(lit(0))
     ) \
     .withColumn("composite_risk_score",
@@ -414,7 +467,7 @@ df_risk_scored = df_risk_base \
     ) \
     .withColumn("_gold_timestamp", current_timestamp()) \
     .withColumn("_batch_id", lit(batch_id)) \
-    .withColumn("_ai_model_version", lit("fabric-ai-functions-preview")) \
+    .withColumn("_ai_model_version", lit("fabric-warehouse-ai-functions-preview")) \
     .withColumn("_analysis_date", current_timestamp())
 
 # Write to Gold table (Delta MERGE - incremental)
@@ -476,13 +529,13 @@ print(f"Classification mismatches: {mismatch_total:,} of {total_records:,} "
       f"({mismatch_total / max(total_records, 1) * 100:.1f}%)")
 
 # Sentiment score statistics
-print("\nSentiment Score Statistics:")
+print("\nSentiment Label Statistics:")
 df_result.select(
     round(
-        sum(when(col("sentiment_score") < 0, 1).otherwise(0)) / lit(total_records) * 100, 1
+        sum(when(col("sentiment_label") == "negative", 1).otherwise(0)) / lit(total_records) * 100, 1
     ).alias("pct_negative"),
     round(
-        sum(when(col("sentiment_score") >= 0, 1).otherwise(0)) / lit(total_records) * 100, 1
+        sum(when(col("sentiment_label").isin("neutral", "positive"), 1).otherwise(0)) / lit(total_records) * 100, 1
     ).alias("pct_neutral_positive"),
 ).show(truncate=False)
 
@@ -491,14 +544,13 @@ print("-" * 70)
 print("AI METER CONSUMPTION NOTE")
 print("-" * 70)
 print(f"  Total AI function calls (estimated):")
-print(f"    - ai.sentiment():       {filing_count:,} calls")
-print(f"    - ai.classify():        {total_classified:,} calls (x2 for confidence)")
-print(f"    - ai.extract() USDA:    {df_usda_entities.count():,} calls")
-print(f"    - ai.extract() EPA:     {df_epa_entities.count():,} calls")
-print(f"    - ai.detect_language():  {total_docs:,} calls")
-print(f"    - ai.translate():       {translated_count:,} calls")
-print(f"  Monitor consumption in: Fabric Admin Portal > Capacity Metrics > AI")
-print(f"  Billing: AI function calls consume CU-seconds from your Fabric capacity")
+print(f"    - AI_ANALYZE_SENTIMENT: {df_sentiment.count():,} calls")
+print(f"    - AI_CLASSIFY:          {total_classified:,} calls")
+print(f"    - AI_EXTRACT (USDA):    {df_usda_entities.count():,} calls")
+print(f"    - AI_EXTRACT (EPA):     {df_epa_entities.count():,} calls")
+print(f"    - AI_TRANSLATE:         {total_docs:,} calls")
+print(f"  Monitor consumption in the Fabric Capacity Metrics app (Copilot and AI usage).")
+print(f"  Billing: AI function calls consume capacity units from your Fabric capacity (preview feature).")
 
 # --- Final Summary ---
 print("\n" + "=" * 70)
@@ -516,10 +568,14 @@ print("=" * 70)
 # MAGIC
 # MAGIC | Table | Description | Key Columns |
 # MAGIC |-------|-------------|-------------|
-# MAGIC | gold_compliance_ai_analysis | AI-enriched compliance filings with risk scoring | sentiment_score, urgency_level, ai_classified_type, composite_risk_score, risk_tier |
+# MAGIC | gold_compliance_ai_analysis | AI-enriched compliance filings with risk scoring | sentiment_label, urgency_level, ai_classified_type, composite_risk_score, risk_tier |
 # MAGIC
-# MAGIC **AI Functions Used:** `ai.sentiment()`, `ai.classify()`, `ai.extract()`, `ai.detect_language()`, `ai.translate()`
+# MAGIC **AI Functions Used:** `AI_ANALYZE_SENTIMENT()`, `AI_CLASSIFY()`, `AI_EXTRACT()`, `AI_TRANSLATE()` (Warehouse T-SQL, public preview)
 # MAGIC
-# MAGIC **Cost Note:** All AI function calls consume Fabric AI meter CU-seconds. Monitor usage in the Capacity Metrics app under AI workload.
+# MAGIC **Schema change:** earlier revisions wrote `sentiment_score` and `classification_confidence`; both were removed
+# MAGIC because the documented functions return neither. If `lh_gold.gold_compliance_ai_analysis` already exists from an
+# MAGIC older run, drop it first so the MERGE does not hit a schema mismatch.
+# MAGIC
+# MAGIC **Cost Note:** AI function calls consume Fabric capacity. Monitor usage in the Capacity Metrics app. Not executed in Fabric.
 # MAGIC
 # MAGIC **Dashboard Ready:** Output table is optimized for Power BI Direct Lake connectivity.

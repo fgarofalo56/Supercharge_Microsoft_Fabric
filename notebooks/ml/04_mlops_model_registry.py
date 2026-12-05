@@ -19,10 +19,32 @@
 # MAGIC ## Anchor doc
 # MAGIC See `docs/best-practices/mlops-fabric-production.md` — sections "Model Registry",
 # MAGIC "Validation Gates", and "Champion-Challenger".
+# MAGIC
+# MAGIC > **Status and validation (reconciled 2026-12-04, matrix row `intel-ds-ml-model-registry-batch-scoring`).**
+# MAGIC > ML models, versions and batch scoring in Fabric are **generally available**
+# MAGIC > ([Apply machine learning models](https://learn.microsoft.com/fabric/data-science/machine-learning-model)).
+# MAGIC > **Not executed in Fabric.**
+# MAGIC >
+# MAGIC > **Unverified: MLflow stages.** The stage workflow below (`transition_model_version_stage`,
+# MAGIC > `get_latest_versions(stages=...)`, `models:/<name>/Staging|Production` URIs, `archive_existing_versions`)
+# MAGIC > is the open-source MLflow / Databricks registry model. This audit found no statement in the
+# MAGIC > Fabric ML model documentation that Fabric supports stages; the Fabric article describes versioned models
+# MAGIC > loaded by name and version. Treat every stage call here as **a pattern to confirm in your tenant, not
+# MAGIC > documented Fabric behaviour**. If stages are not supported, track champion and challenger by explicit
+# MAGIC > version numbers (and tags) instead, and keep the audit table as the source of truth. The registry,
+# MAGIC > versioning, tagging, validation-gate and audit-table logic does not depend on stages.
+# MAGIC >
+# MAGIC > **Batch scoring** is not demonstrated here; the matrix row names Spark `PREDICT` as the documented Fabric
+# MAGIC > batch-scoring path. Restriction recorded for that row: Spark-mode AutoML models lack schema logging for
+# MAGIC > PREDICT, so load those through MLflow. See the Learn article above and the walkthrough
+# MAGIC > `docs/tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md`.
+# MAGIC > The experiment name is a plain name (Fabric experiment item), not a Databricks-style `/Shared/...` path.
 
 # MAGIC ## Related Docs
 # MAGIC
 # MAGIC - `docs/best-practices/mlops-fabric-production.md`
+# MAGIC - `docs/features/automl-model-endpoints.md`
+# MAGIC - `docs/tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md`
 # MAGIC
 # COMMAND ----------
 
@@ -71,7 +93,7 @@ PROMOTION_AUDIT_TABLE = "lh_gold.ml_promotion_audit"
 # --- Model identity ---
 MODEL_BASELINE = "casino-slot-revenue-forecast-baseline"
 MODEL_CHALLENGER = "casino-slot-revenue-forecast-challenger"
-EXPERIMENT_NAME = "/Shared/casino-slot-revenue-forecast"
+EXPERIMENT_NAME = "casino-slot-revenue-forecast"  # plain name = Fabric experiment item
 
 # --- Validation gate thresholds (mirrors anchor doc) ---
 RELATIVE_AUC_LIFT_REQUIRED = 0.01  # challenger must beat baseline by >= 1% R2
