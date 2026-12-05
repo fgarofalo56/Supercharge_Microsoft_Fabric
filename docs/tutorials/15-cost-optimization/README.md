@@ -1302,6 +1302,21 @@ CapacityMetrics
 | order by TimeGenerated desc
 ```
 
+### 7.4 Surge Protection, Capacity Overage and On-Demand Spark Billing
+
+> **Currency note (checked against Microsoft Learn 2026-12-04; documentation only, not executed in Fabric).**
+> Smoothing and bursting are no longer the only levers. Three admin features sit beside them, and all apply to **F SKUs only** (not trial or P SKUs), configured by a **capacity admin**:
+>
+> | Feature | Status | What it does (per Learn) | Source |
+> |---|---|---|---|
+> | Surge protection, capacity level | GA | Rejects new background operations when the background-usage percentage reaches a rejection threshold, until recovery. Does not stop jobs already running | [Surge protection](https://learn.microsoft.com/fabric/enterprise/surge-protection) |
+> | Surge protection, workspace level | GA | Per-workspace CU limit over a rolling 24 hours, a soft limit evaluated about every 5 minutes; a workspace can be blocked, unblocked, or set to Mission critical (which does not override capacity throttling) | same article |
+> | Surge notifications | Preview for the "Email ... contacts" options | Banner and email when surge protection acts | same article |
+> | Capacity overage | GA (its email notifications are preview) | Pays for eligible excess usage up to a rolling 24-hour threshold the capacity admin sets. On by default for **new** F capacities, default threshold 25%, adjustable in 5% steps or in CU hours; not for F0. Billed at 3x the pay-as-you-go rate, and charges can exceed the threshold because in-progress work continues | [Enable capacity overage](https://learn.microsoft.com/fabric/enterprise/enable-capacity-overage) |
+> | On-demand Billing for Spark (formerly "Autoscale Billing for Spark") | GA | Spark jobs bill separately from capacity CUs up to a configured max; surge-protection limits exclude this compute | [Autoscale billing for Spark](https://learn.microsoft.com/fabric/data-engineering/autoscale-billing-for-spark-overview) |
+>
+> For the POC F64 in this tutorial, decide explicitly whether capacity overage is on or opted out before sizing the budget in Step 4; opting out restores normal throttling above the provisioned SKU. Details and the walkthrough: [Capacity surge and billing](../../features/capacity-surge-and-billing.md) and [Capacity, surge and cost walkthrough](../capability-refresh/operations/01-capacity-surge-cost/README.md).
+
 ---
 
 ## 💵 Step 8: Reserved Capacity vs Pay-As-You-Go
@@ -1585,6 +1600,10 @@ Continue to **[Tutorial 16: Performance Tuning](../16-performance-tuning/README.
 - [Azure Cost Management Best Practices](https://learn.microsoft.com/azure/cost-management-billing/costs/cost-management-best-practices)
 - [Fabric Reserved Capacity](https://learn.microsoft.com/fabric/enterprise/buy-subscription)
 - [Pause and Resume Fabric Capacity](https://learn.microsoft.com/fabric/admin/pause-resume)
+- [Manage surge protection](https://learn.microsoft.com/fabric/enterprise/surge-protection)
+- [Enable capacity overage](https://learn.microsoft.com/fabric/enterprise/enable-capacity-overage)
+- [Capacity surge, billing and cost governance (feature page)](../../features/capacity-surge-and-billing.md)
+- [Capability refresh: Capacity, surge and cost](../capability-refresh/operations/01-capacity-surge-cost/README.md)
 
 ---
 

@@ -214,6 +214,20 @@ Three notebooks, run in order from a Fabric notebook:
 > security in Fabric. That's exactly what Step 8 does. (Verify against the
 > current Databricks and Fabric docs, as both evolve.)
 
+> **Currency notes (capability audit 2026-12-04; documentation only, no
+> deployment step or resource ID on this page was changed, nothing re-executed in Fabric).**
+> Per Microsoft Learn ([Mirroring Azure Databricks Unity Catalog](https://learn.microsoft.com/fabric/mirroring/azure-databricks)):
+> this is **metadata mirroring**. No data is replicated; only the catalog structure is mirrored and data is read
+> through shortcuts, so changes can take seconds to minutes to appear. New mirrors have **Automatically sync future
+> catalog changes for the selected schema** enabled by default. **Views and metric views do not appear**, and
+> external tables that are not Delta are not shown.
+> Separately, **OneLake catalog federation in Azure Databricks** (the reverse direction: Unity Catalog querying
+> Fabric/OneLake tables without copying) is **Preview** per [What's new in Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new)
+> and is **not** exercised by this tutorial; see the Databricks article
+> [Enable OneLake catalog federation](https://learn.microsoft.com/azure/databricks/query-federation/onelake) and the
+> [mirroring feature page](../../features/mirroring.md). The third-party notice at the top of this page applies.
+> Related walkthrough: [OneLake open formats and interoperability](../capability-refresh/analytics/05-onelake-open-formats-interop/README.md).
+
 ## 🏗️ Step 6 — Gold star schema
 
 `notebooks/gold/01_gold_star_schema.py` builds:
@@ -272,8 +286,10 @@ output you can verify before declaring victory.
 
 4. **OneLake security is the only cross-engine layer.** RLS GA, CLS Preview.
 
-5. **Warehouse RLS/CLS triggers Direct Lake → DirectQuery fallback.** If
-   you want Direct Lake performance, push enforcement to OneLake.
+5. **Warehouse RLS/CLS triggers Direct Lake → DirectQuery fallback** on
+   Direct Lake *on SQL analytics endpoints* (Direct Lake on OneLake does not
+   fall back). If you want Direct Lake performance, push enforcement to
+   OneLake.
 
 6. **SPNs cannot be RLS/OLS members.** Use Fixed Identity for refresh.
 

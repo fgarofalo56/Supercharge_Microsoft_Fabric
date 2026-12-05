@@ -685,6 +685,18 @@ If `silver_slot_cleansed` schema changes:
 | **Principals** | `Compliance Officers` (AD group) |
 | **Permissions** | Read, Write |
 
+> **Currency note (capability audit 2026-12-04; documentation only, not executed in Fabric).**
+> The Purview Data Policy steps in 6.2 are illustrative: this refresh could not find Microsoft Learn guidance for creating Purview *data access policies* on Fabric lakehouse tables as written, so do not treat the field names above as a documented interface. Fabric-native controls that Learn does document, with the labels recorded in the capability matrix:
+>
+> | Control | Status | Notes | Source |
+> |---|---|---|---|
+> | OneLake catalog (Explore, Govern, Secure tabs) | GA | Shows only items the user can access; Govern is rolling out by region and is not available when Private Link is active; no cross-tenant or guest users | [OneLake catalog overview](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview) |
+> | Catalog Search REST API | Preview | Delegated scope `Catalog.Read.All`; returns only entries the caller can read | [Catalog - Search](https://learn.microsoft.com/rest/api/fabric/core/catalog/search) |
+> | Fabric policies (tenant policy sets) | Preview | Policies tenant setting; not supported in some capacity regions | [Fabric policies overview](https://learn.microsoft.com/fabric/governance/fabric-policies-overview) |
+> | Protection policies for Fabric (Purview labels with access control) | Preview | Needs a label scoped to files and other data assets with access control; limits of 50 policies and 100 users or groups per policy | [Protection policies overview](https://learn.microsoft.com/fabric/governance/protection-policies-overview) |
+>
+> Learn names the catalog's AI-generated item description feature "AI Auto-Summary". Details: [OneLake catalog](../../features/onelake-catalog.md), [Fabric policies and connection governance](../../features/fabric-policies-and-connection-governance.md), [OneLake security](../../features/onelake-security.md), and the [governance, catalog and policies walkthrough](../capability-refresh/operations/02-governance-catalog-policies/README.md).
+
 ### 6.3 PII Handling and Masking
 
 For player PII, implement data masking:
@@ -891,6 +903,8 @@ Continue to **[Tutorial 08: Database Mirroring](../08-database-mirroring/README.
 | Data Governance Best Practices | [Purview Best Practices](https://learn.microsoft.com/purview/concept-best-practices) |
 | Classification Reference | [Built-in Classifications](https://learn.microsoft.com/purview/supported-classifications) |
 | Sensitivity Labels | [Information Protection](https://learn.microsoft.com/purview/information-protection) |
+| OneLake catalog (Fabric-native discovery and governance) | [Learn](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview) |
+| Capability refresh: governance, catalog and policies | [Walkthrough](../capability-refresh/operations/02-governance-catalog-policies/README.md) |
 
 ---
 
