@@ -108,7 +108,9 @@ def build(
             "veteran_id": vets["veteran_id"],
             "facility_id": eligible["facility_id"].to_numpy()[pick],
             "referral_date": rdate.strftime("%Y-%m-%d"),
-            "placement_date": np.where(housed, placement.strftime("%Y-%m-%d"), None),
+            "placement_date": np.where(
+                housed, placement.strftime("%Y-%m-%d"), np.array(None, dtype=object)
+            ),
             "housed": housed,
             "days_to_housing": np.where(housed, to_house, np.nan),
             "housing_type": rng.choice(HOUSING_TYPES, size=n, p=[0.62, 0.22, 0.16]),

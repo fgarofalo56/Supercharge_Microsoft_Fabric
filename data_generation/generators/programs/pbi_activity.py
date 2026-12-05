@@ -107,7 +107,7 @@ class PbiActivityGenerator(BaseGenerator):
 
     def generate_record(self) -> dict[str, Any]:
         """Return one activity event."""
-        return self.generate_events(1).iloc[0].to_dict()
+        return {str(k): v for k, v in self.generate_events(1).iloc[0].to_dict().items()}
 
     def generate_events(self, n: int) -> pd.DataFrame:
         rng = self.rng
@@ -122,9 +122,9 @@ class PbiActivityGenerator(BaseGenerator):
         times = pd.to_datetime(day_start) + pd.to_timedelta(
             day_idx * 86400 + secs, unit="s"
         )
-        times = pd.Series(times).clip(
-            lower=pd.Timestamp(self.start_date), upper=pd.Timestamp(self.end_date)
-        )
+        times_s = pd.Series(times)
+        lo, hi = pd.Timestamp(self.start_date), pd.Timestamp(self.end_date)
+        times_s = times_s.mask(times_s < lo, lo).mask(times_s > hi, hi)
         # Active user pool widens linearly: 20% of users on day 0 -> 100% at end.
         frac = 0.2 + 0.8 * day_idx / max(1, n_days - 1)
         pool = np.maximum(3, np.ceil(frac * NUM_USERS).astype(int))
@@ -153,7 +153,7 @@ class PbiActivityGenerator(BaseGenerator):
                 {
                     "Id": guid(rng),
                     "RecordType": RECORD_TYPE_POWERBI_AUDIT,
-                    "CreationTime": times[k],
+                    "CreationTime": times_s[k],
                     "Operation": op,
                     "UserId": self._users[int(user_idx[k])],
                     "Activity": op,
@@ -188,8 +188,10 @@ class PbiActivityGenerator(BaseGenerator):
         tp_in_day = rng.integers(8 * 120, 18 * 120, size=n)
         base = pd.Timestamp(day_start)
         tps = base + pd.to_timedelta(days * 86400 + tp_in_day * TIMEPOINT_SECONDS, "s")
-        tps = pd.Series(tps).clip(upper=pd.Timestamp(self.end_date))
-        tps = pd.DatetimeIndex(tps).floor(f"{TIMEPOINT_SECONDS}s")
+        tps_s = pd.Series(tps)
+        end_ts = pd.Timestamp(self.end_date)
+        tps_s = tps_s.mask(tps_s > end_ts, end_ts)
+        tps = pd.DatetimeIndex(tps_s).floor(f"{TIMEPOINT_SECONDS}s")
         del total_tp
         kinds = ["Report", "Dataset", "Dataset", "Dashboard"]
         kind_ops = {

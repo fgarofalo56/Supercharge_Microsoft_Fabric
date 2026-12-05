@@ -18,7 +18,7 @@ Story baked into the data:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 import pandas as pd
@@ -124,7 +124,7 @@ def build(output_dir: Path | None, seed: int, records: int) -> dict[str, pd.Data
         county_noise = rng.lognormal(0.0, 0.08, size=len(_COMBOS))
         for k, ((era, age), weights) in enumerate(_COMBOS.items()):
             for fy_i, fy in enumerate(FISCAL_YEARS):
-                est = _COMBO_BASE[(era, age)] * c.scale * weights[fy_i]
+                est = _COMBO_BASE[(era, age)] * cast("float", c.scale) * weights[fy_i]
                 est *= (0.975**fy_i) * county_noise[k]
                 est = max(0, round(est + rng.normal(0, max(est, 1) * 0.03)))
                 moe = round(1.645 * (3.0 + 0.9 * np.sqrt(max(est, 1))))
@@ -160,11 +160,17 @@ def build(output_dir: Path | None, seed: int, records: int) -> dict[str, pd.Data
     for r in agg.itertuples(index=False):
         for li, line in enumerate(SERVICE_LINES):
             per_k = _LINE_PER_1000[li] * (
-                1.0 + _LINE_AGE_SKEW[li] * (r.senior_share - 0.2)
+                1.0 + _LINE_AGE_SKEW[li] * (cast("float", r.senior_share) - 0.2)
             )
-            demand = r.vets / 1000.0 * per_k * _DEMAND_MULT[r.setting]
+            demand = (
+                cast("float", r.vets) / 1000.0 * per_k * _DEMAND_MULT[str(r.setting)]
+            )
             demand *= float(rng.lognormal(0.0, 0.05))
-            cap = demand * _CAPACITY_FACTOR[r.setting] * float(rng.uniform(0.9, 1.08))
+            cap = (
+                demand
+                * _CAPACITY_FACTOR[str(r.setting)]
+                * float(rng.uniform(0.9, 1.08))
+            )
             drows.append(
                 {
                     "county_id": r.county_id,

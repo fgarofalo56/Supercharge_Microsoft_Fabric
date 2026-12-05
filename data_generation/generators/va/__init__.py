@@ -29,7 +29,7 @@ import importlib
 import pkgutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pandas as pd
 
@@ -86,7 +86,8 @@ def _adapt(module: ModuleType) -> Builder:
                 f"VA module {module.__name__!r} build() returned {sorted(frames)}, "
                 f"expected exactly {sorted(stems)}"
             )
-        return frames
+        # build() is untyped on the module object; the key check above enforces the Frames contract.
+        return cast("Frames", frames)
 
     builder.__name__ = f"build_{key}"
     return builder
