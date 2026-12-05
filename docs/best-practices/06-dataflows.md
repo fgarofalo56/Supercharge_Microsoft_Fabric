@@ -7,7 +7,7 @@ type: deep-dive
 
 # 🔀 Dataflows Gen2 Best Practices
 
-> **Last Updated**: 2026-04-15 | **Version**: 2.0
+> **Last Updated**: 2026-12-04 | **Version**: 2.1
 > **Status**: ✅ Final | **Maintainer**: Documentation Team
 
 <div align="center" markdown>
@@ -301,6 +301,34 @@ flowchart LR
 - Stage each source
 - Merge staged queries
 - Leverage DW compute for joins
+
+---
+
+## 🆕 Capability Refresh (verified 2026-12-04)
+
+Recommendations for newly covered Dataflow Gen2 capabilities. Stage labels follow the most specific Microsoft Learn article on 2026-12-04; nothing here has been executed in Fabric. Runnable steps: [Dataflow Gen2 authoring walkthrough](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md) and [migration assessment](../tutorials/capability-refresh/data-movement/05-migration-assessment/README.md). Feature references: [Dataflow Gen2](../features/dataflow-gen2.md), [migration and upgrade](../features/dataflow-gen2-migration-and-upgrade.md) and [AI prompt transform](../features/dataflow-gen2-ai-prompt-transform.md).
+
+### Item type and migration
+
+- **Create Dataflow Gen2 (CI/CD).** It is the default, and creation of classic (non-CI/CD) dataflows was removed in April 2026; existing classic items keep working. Use **Save as** to copy to a CI/CD item; Save As yields a separate item with a new logical id.
+- **Gen1 to Gen2.** Options are export and import of a PQT, copy and paste, Save As, or the **Upgrade Wizard (public preview)**, an in-place upgrade that keeps id, name, schedule and connections. It is irreversible, carries no historic data or incremental refresh settings across, and the legacy Power BI Dataflows connector cannot read a Gen2 (CI/CD) item. Refresh each upgraded dataflow and rebind downstream consumers. Prefer Save As when you want to keep the Gen1.
+- **Mapping data flow (MDF) transforms (GA).** Azure Data Factory and Synapse mapping data flows can be migrated or authored as Spark-based transforms in Dataflow Gen2, executed only through a pipeline Dataflow activity. This supersedes the older guidance that mapping data flows must always be rebuilt by hand in Power Query. There is no full parity: flowlets, the Data Flow Library and UDFs are unsupported, as are managed private endpoints and on-premises or VNet gateways. The built-in migration experience is generally available even though some in-product labels still read "(Preview)"; run the assessment first, because only eligible pipelines are offered and unsupported transformations need redesign. Spark-based execution bills under Dataflow Gen2 pricing. Compare with [migration patterns](./migration-patterns.md).
+
+### Performance and destinations
+
+- **Optimized copy to lakehouse (GA)** and the staged-data options change the engine path and duration, not the output. Compare both on your own volume instead of relying on the sample benchmark above.
+- **Partitioned compute (public preview).** Prefer it over Fast Copy when the source does not fold; verify identical output to the single-pass run before adopting it.
+- **Destinations.** Excel workbook and Snowflake destinations are GA (Snowflake is third-party; verify its behavior in the vendor's current documentation). Choose **Replace** for idempotent reruns because **Append** duplicates rows on a rerun.
+- **Dynamic destination expressions and dynamic warehouse schema (public preview)** name a table from parameters. Test the resolved name in a non-production schema first.
+
+### Reuse, authoring and operations
+
+- **My queries (GA)** and **Shared queries (public preview)** both come from an `aka.ms` link that the matrix did not independently fetch; confirm feature names in the product, and never share queries that embed real connection details.
+- **Authoring enhancements (public preview):** advanced edit for destination queries, data visuals, offset transform, custom sort, recent data, send email and query-result backup. They are UI-only, so keep them out of automated procedures.
+- **Diagnostics download (GA)** and **refresh details in the Monitoring hub (public preview).** Download diagnostics for a slow refresh and compare per-step durations before changing staging or partitioning.
+- **Public APIs with parameter values (public preview).** Dataflow with CI/CD only; use a Microsoft Entra user token because service principals are unsupported; a destination cannot be authored in the definition; and Learn lists a limitation where a Run API call can succeed while the refresh never completes. Refresh from the portal and use the API only for create, read, update and delete.
+- **AI prompt transform (public preview).** Dataflow Gen2 (CI/CD) only, billed as Fabric AI Functions, VNet data gateway not supported, privacy levels required for other sources. Use a small sample first and review every output by hand; do not treat generated labels as authoritative.
+- **Data Factory MCP (public preview)** for assistant-authored dataflows: see the [tooling note](./03-pipelines-data-movement.md#tooling-note-data-factory-mcp-public-preview). Verify the project before use; its repository link returned 404 on 2026-12-04.
 
 ---
 

@@ -634,6 +634,106 @@ ORDER BY ppp.fraud_rate_pct DESC
 
 ---
 
+## Fabric capability refresh (verified 2026-12-04)
+
+This section adds the newly covered Fabric capabilities to the SBA lending analytics scenario, centered on **Dataflow Gen2** for the loan, entity and award files that analysts clean by hand today. It extends the Implementation in Fabric section and does not replace it. Every walkthrough linked here is **authored but not executed in Fabric** (as of 2026-12-04): a local simulation on a synthetic 412-row loan file plus portal steps with expected observations. Availability labels follow the most specific Microsoft Learn article on that date. Compliance language is about controls and caveats, not certification.
+
+!!! info "Third-party references: publicly sourced, good-faith comparison"
+    This section names Snowflake only as a Dataflow Gen2 destination. That information is drawn from the vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, that vendor. Capabilities, pricing and features change often; verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+### Clean and load PPP, 7(a) and 504 files in a repeatable way
+
+**Business outcome.** Analysts reconcile PPP FOIA extracts, 7(a) and 504 lending files and SAM.gov entities. The fraud and trend analyses above are only as good as the cleaning step, so the cleaning must be repeatable, reviewable and restartable.
+
+- **Dataflow Gen2 (GA)** for Power Query transformations, destinations and incremental refresh. **Dataflow Gen2 with CI/CD is the default (GA):** creation of classic (non-CI/CD) dataflows was removed in April 2026, existing classic items keep working, and Gen1 migration is by export and import of a PQT, copy and paste, or Save As.
+- **Destinations (GA).** Excel workbook and Snowflake were added; choose Append or Replace per destination. Append twice duplicates rows by design; use Replace for idempotent reruns.
+- **Optimized copy to lakehouse (GA).** Staged-data options change the engine path and duration, not the output rows.
+- **Partitioned compute (public preview)** splits refresh work, for example by state; compare duration rather than drawing conclusions from small files.
+
+**Prerequisites.** Fabric capacity F2 or larger (or trial) in a sandbox workspace, Contributor or higher, and Dataflow Gen2 (CI/CD) as the item type. Preview features are not assumed to be available in every region; confirm in the portal.
+
+**Walkthrough.** [Dataflow Gen2 authoring, diagnostics and AI-assisted authoring](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md). Feature reference: [Dataflow Gen2](../features/dataflow-gen2.md). Tuning guidance: [Dataflows best practices](../best-practices/06-dataflows.md).
+
+**How to verify.** The loans table holds between 393 and 400 rows for the synthetic file (distinct loans minus rows with unparseable amounts), six states in the aggregate and no padded state values; Append doubles rows after a rerun while Replace leaves them unchanged; partitioned output equals unpartitioned output.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-dataflow-gen2-core`, `dm-dataflow-cicd-default-save-as`, `dm-dataflow-new-destinations`, `dm-dataflow-optimized-lakehouse-copy`, `dm-dataflow-partitioned-compute`
+
+</details>
+
+### Reuse logic across lender analyses and parameterize the fiscal-year loads
+
+**Business outcome.** Several analysts apply the same state, NAICS and loan-status cleaning to different fiscal years and regions. Reuse and parameters replace copy-and-paste.
+
+- **My queries (GA)** keep a personal reusable query available from any dataflow. **Shared queries (public preview)** share a query with colleagues while the author keeps ownership. Both come from an `aka.ms` link that was not independently fetched, so confirm the feature names in the product; never share queries that contain real connection details.
+- **Dynamic destination expressions and dynamic warehouse schema (public preview)** build a table name such as `Loans_2026_mountain_west` from fiscal-year and region parameters.
+- **Public APIs and public parameter values for refresh (public preview).** Dataflow with CI/CD support only. Use a Microsoft Entra user token, because service principals are unsupported; a destination cannot be authored through the definition API; and Learn lists a current limitation where Run APIs return success but the refresh never completes, so run refreshes from the portal and use the API only to create, read, update and delete.
+- **Authoring enhancements (public preview):** advanced edit for destination queries, data visuals, offset transform, custom sort, recent data, send email and query-result backup. These are UI-only.
+
+**Walkthrough.** [Dataflow Gen2 authoring](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md).
+
+**How to verify.** The dynamically named table appears in the chosen schema; the definition created through the Items API round-trips unchanged; a parameter override beats the default in the refresh you start from the portal.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-dataflow-my-queries`, `dm-dataflow-shared-queries`, `dm-dataflow-destination-expressions-schema`, `dm-dataflow-public-api-parameters`, `dm-dataflow-authoring-enhancements`
+
+</details>
+
+### Know why a refresh was slow or failed
+
+**Business outcome.** When an end-of-month lending refresh is late, the team needs per-step evidence rather than a rerun.
+
+- **Diagnostics download (GA)** exports the refresh diagnostics from the refresh history; compare the real column names you see with the synthetic `diagnostics.csv`.
+- **Refresh details in the Monitoring hub (public preview)** show per-query and per-activity detail for a run.
+
+**Walkthrough.** [Dataflow Gen2 authoring](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md). Operational response: [pipeline failure triage](../runbooks/pipeline-failure-triage.md).
+
+**How to verify.** A diagnostics file downloads for one refresh and its per-step durations account for the run; the Monitoring hub detail view lists the same queries.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-dataflow-diagnostics-download`, `dm-dataflow-monitoring-hub-details`
+
+</details>
+
+### Flag and classify with the AI prompt transform
+
+**Business outcome.** Label free-text business descriptions or loan purposes into a small fixed set (for example `very-large` or `standard` by amount band, or a purpose category) during cleaning.
+
+The **AI prompt transform is public preview** and Dataflow Gen2 (CI/CD) only. It is billed as Fabric AI Functions (operation name AI Functions), the VNet data gateway is not supported, a cloud connection is created automatically on first use and privacy levels are required for other sources. The local check uses a deterministic stand-in, explicitly not AI Functions, only to prove a 50-row sample cap and an output contract. Do not use model output as a fraud determination: the PPP fraud methods above remain rule and statistics based, and a person reviews every flag.
+
+**Walkthrough.** [Dataflow Gen2 authoring](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md). Feature reference: [Dataflow Gen2 AI prompt transform](../features/dataflow-gen2-ai-prompt-transform.md).
+
+**How to verify.** A new label column appears for the 50-row sample and billing shows under Fabric AI Functions; record the preview label and review the labels by hand.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-dataflow-ai-prompt-transform`
+
+</details>
+
+### Land workbooks and bulk files into OneLake and the warehouse
+
+**Business outcome.** SBA field offices and lenders send Excel workbooks and large flat files; they should reach Delta tables or the warehouse without a manual import.
+
+- **Shortcut transformations: Excel (public preview).** Converts `.xlsx` and `.xls` to Delta. It reads from cell A1 with no skip-rows, loses leading zeros (so ZIP codes and NAICS codes need care), does not support sensitivity-labelled workbooks and skips sheets beyond 25 in a workbook.
+- **COPY INTO with workspace identity (GA)** loads files into the warehouse authenticating with the workspace identity.
+- **Warehouse Bulk Copy API (public preview)** for SqlBulkCopy and bcp.
+
+**Walkthroughs.** [Lakehouse schemas, shortcuts and maintenance](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md) and [Warehouse development and recovery](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md).
+
+**How to verify.** Compare an ID column's leading zeros before and after the Excel transformation and record the loss; confirm the COPY INTO row count equals the file's and record the Bulk Copy API result as preview.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`analytics-lakehouse-shortcut-transformations-excel`, `analytics-warehouse-copy-into-workspace-identity`, `analytics-warehouse-bulk-copy-api`
+
+</details>
+
+---
+
 ## Microsoft Published Resources
 
 | Resource | URL | Relevance |

@@ -7,7 +7,7 @@ type: deep-dive
 
 # 🔄 Pipelines & Data Movement {#pipelines--data-movement}
 
-> **Last Updated**: 2026-04-15 | **Version**: 2.0
+> **Last Updated**: 2026-12-04 | **Version**: 2.1
 > **Status**: ✅ Final | **Maintainer**: Documentation Team
 
 <div align="center" markdown>
@@ -285,6 +285,13 @@ Copy Job Configuration:
 - Initial full load + subsequent incremental
 - Built-in checkpointing
 
+**Limits to plan for (verified 2026-12-04):**
+- CDC captures **net changes only**; a row updated twice between runs lands once in its final state.
+- If a job selects both CDC-enabled and non-CDC tables, **all** tables use watermark copy, so deletes stop being captured. Keep them in separate jobs.
+- Watermark copy (the non-CDC path) cannot see source deletes; a reset to a full copy removes the ghost rows.
+- Source-specific retention must exceed the schedule interval (archived redo logs for Oracle, change tracking retention for Snowflake, change history for BigQuery). See [Incremental Refresh & CDC](./incremental-refresh-cdc.md#fabric-copy-job-cdc-semantics-verified-2026-12-04) for the three change-detection methods and the per-source status.
+- Which source is generally available differs by source and some Learn titles still read "(Preview)"; see the status table in [Copy Job CDC](../features/copy-job-cdc.md).
+
 ### 4. Delta Load with Merge
 
 **Use Case:** Upsert pattern - insert new, update existing
@@ -491,6 +498,19 @@ flowchart LR
 }
 ```
 
+### Retry Interval Types (verified 2026-12-04)
+
+The portal exposes retry settings on the activity's **General** tab (**Enable retries**). The documented behavior, from [Activity retries](https://learn.microsoft.com/fabric/data-factory/activity-retries):
+
+| Setting | Documented behavior |
+|---------|---------------------|
+| Retry | 1 to 1000 attempts; default 1 |
+| Retry interval type: **Fixed** (default) | Waits the same number of seconds between attempts; **Retry interval (sec)** defaults to 30 |
+| Retry interval type: **Increasing Delay** (GA) | Exponential back-off: before each attempt the engine waits a random interval from a range that doubles with each retry, capped at **Max retry interval (sec)** (default 3600). **Retry interval (sec)** is the base of the range (default 30) |
+| Retry conditions (public preview) | Retry only when an error message, failure type or error code matches (for example error code contains `429`), so authentication failures are not retried. The retry interval is still waited once before the condition is evaluated |
+
+Retry interval fields do not accept dynamic expressions; use static integers. Use **Fixed** for brief, predictable failures and **Increasing Delay** for longer outages and shared upstream systems, where the random range also reduces simultaneous retries. Retry back-off is an activity-level setting and is unrelated to Fabric capacity surge protection; for throttled capacity follow [capacity throttling response](../runbooks/capacity-throttling-response.md). The `retryIntervalInSeconds` JSON above describes the fixed interval only; configure Increasing Delay in the portal and check the saved pipeline definition rather than assuming property names.
+
 ### Error Handling Pattern
 
 ```json
@@ -546,7 +566,33 @@ flowchart LR
 | Azure SQL | 10 GB | Dynamic | 16 | ~5 min |
 | Azure SQL | 100 GB | Dynamic | 32 | ~25 min |
 
-*Benchmarks vary based on network, gateway, and source performance*
+*Benchmarks vary based on network, gateway, and source performance. The throughput and duration figures in this guide are illustrative planning numbers from earlier versions of this page; they are not taken from Microsoft documentation, so measure your own sources before sizing. The Copy activity's adaptive performance tuning is public preview as of 2026-12-04: read what the activity output reports and do not claim a speed-up without a before and after measurement.*
+
+---
+
+## 🆕 Orchestration Capabilities (verified 2026-12-04)
+
+Recommendations for the capabilities added to Data Factory pipelines. Stage labels follow the most specific Microsoft Learn article on 2026-12-04; nothing here has been executed in Fabric. Runnable steps: [Pipelines, Airflow, dbt, gateways and connection governance](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md). Feature reference: [Data Factory pipeline orchestration](../features/data-factory-pipeline-orchestration.md).
+
+| Need | Capability (stage) | Recommendation and caveat |
+|------|--------------------|---------------------------|
+| Wait for upstream runs | Pipeline-level dependencies, run conditions (public preview) | Gate a downstream pipeline on upstream runs by a dimension such as region and date. Does not replace schedules or event triggers. |
+| Fixed non-overlapping windows | Interval-based schedule (public preview) | Exposes window start and end as parameters. Time-slice monitoring and backfill are not yet available, a created schedule cannot be edited or disabled, and a pipeline holds at most 20 schedules: trial it on a throwaway pipeline and keep fixed schedules for production. |
+| Human sign-off | Approval activity (public preview) | Outlook or Teams approver; the run pauses until the response. See [Approval activity](../features/pipeline-approval-activity.md). |
+| Selective retry | Conditional retries (public preview), Increasing Delay (GA) | See [Retry Interval Types](#retry-interval-types-verified-2026-12-04). |
+| Skip a step safely | Deactivate activity (GA) | Mark as Succeeded, Failed or Skipped; the activity is excluded from validation. Prefer it over deleting an activity during maintenance windows. |
+| Table upkeep and endpoint freshness | Lakehouse Maintenance (Optimize and Vacuum) and Refresh SQL analytics endpoint activities (GA, stage inferred) | Maintenance is not supported for schema-enabled lakehouses or in Private Link workspaces. Refresh can fail on lock contention: rerun. |
+| Materialized lake view refresh | Refresh materialized lake view activity (public preview) | The stage came from the release tracker; the article was not fetched. Verify before relying on it. |
+| Any Fabric operation | Fabric actions activity (public preview) | One operation per activity, as the connection identity; preview or beta REST operations can change. |
+| Outside notification or approval flows | Business actions activity (public preview) | A prioritized subset of Logic Apps connectors only. |
+| Legacy packages | Invoke SSIS Package activity (public preview) | Requires existing SSIS package hosting. |
+| Code-first orchestration | Apache Airflow job (GA), Fabric item operators (GA), dbt job (GA), dbt Fusion engine (public preview) | Airflow: no private or virtual network support, not on Free or PPU workspaces, Airflow version fixed per job. Service principal or workspace identity needs the tenant setting that lets service principals call Fabric public APIs. dbt: no build caching. See [Apache Airflow job](../features/apache-airflow-job.md) and [dbt integration](../features/dbt-fabric-integration.md). |
+
+Choose one orchestrator per workflow: pipelines for low-code, activity-based flows and Fabric item chaining; Airflow when the team already maintains DAGs; dbt jobs for SQL model builds. Mixing them for the same dependency chain makes failure triage harder; see [Pipeline Failure Triage](../runbooks/pipeline-failure-triage.md).
+
+### Tooling note: Data Factory MCP (public preview)
+
+The Fabric release notes list a Data Factory MCP in preview, for AI assistants authoring Dataflow Gen2. **Verify it before use.** The repository link taken from the release tracker, `microsoft/fabric-data-factory-mcp`, returned HTTP 404 on 2026-12-04, so this guide gives no install steps and no supported-operations list. Check the current release notes for the project's location and run it only against a sandbox workspace after approval. Related: [Fabric MCP](../features/fabric-mcp.md) and the [Dataflow Gen2 walkthrough](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md).
 
 ---
 
@@ -570,6 +616,8 @@ flowchart LR
 - [ ] Add logging and monitoring
 - [ ] Use parameters for reusability
 - [ ] Document pipeline dependencies
+- [ ] Set retry count and interval type deliberately (Increasing Delay for shared upstream systems); label preview retry conditions as preview
+- [ ] Label every preview orchestration feature (run conditions, interval schedules, Approval, Fabric and business actions) as preview in runbooks
 
 ---
 
