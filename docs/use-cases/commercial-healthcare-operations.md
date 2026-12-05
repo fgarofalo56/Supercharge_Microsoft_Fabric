@@ -537,6 +537,184 @@ ROI: ~36× the platform cost in year 1, before counting strategic benefits.
 
 ---
 
+## Fabric capability refresh (verified 2026-12-04)
+
+This section maps the newly covered Fabric capabilities onto the commercial healthcare operations scenario above. It adds to the architecture and the command-center design; it does not replace them. Every walkthrough linked here is **authored but not executed in Fabric** (as of 2026-12-04): a local simulation on synthetic data plus portal steps with expected observations. Nothing below is evidence that a feature ran in a tenant, and none of it is a HIPAA, HITRUST or other certification claim. These are controls and caveats to evaluate with your compliance office. All demo data is synthetic, with no patient data.
+
+Availability labels follow the most specific Microsoft Learn article on 2026-12-04. Where Learn and the release notes disagree, the conflict is stated instead of resolved by guesswork. See the [capability coverage matrix](../validation/fabric-capability-coverage.yaml) for the per-capability source.
+
+### 1. Nightly clinical batch that survives throttling and waits for upstream feeds
+
+**Business outcome.** The nightly operations batch (admissions and discharge extracts, validation, Silver transform, notification to the command center) must finish before the 06:00 bed-management huddle even when a source API throttles, a regional feed lands late, or one hospital's extract fails.
+
+| Capability | Status (2026-12-04) | What it does for this scenario |
+|---|---|---|
+| Data Factory pipelines and Copy activity | GA | The backbone batch: Copy, Notebook, Script and notification activities with explicit dependencies. |
+| Retry with Fixed or Increasing Delay | GA | Retry count 1 to 1000 (default 1). Fixed waits a set number of seconds (default 30). Increasing Delay uses exponential back-off with a random wait inside a growing range, capped by a maximum (default 3600 s). Interval fields take static integers, not expressions. This is **not** capacity surge protection, which is a different mechanism. |
+| Conditional activity retries | Public preview | Retry only on chosen error code, failure type or message (for example 429), so a 401 is not retried. The retry interval still runs once before the condition is evaluated. |
+| Pipeline-level dependencies (run conditions) | Public preview | Hold the downstream pipeline until each upstream hospital-region run for the same date has succeeded. Complements schedules and event triggers; it does not replace them. |
+| Interval-based schedule | Public preview | Fixed non-overlapping windows (24 hourly windows per day) with window start and end passed to the pipeline. Time-slice monitoring and backfill are not yet available; a created interval schedule cannot be edited or disabled, and a pipeline holds at most 20 schedules, so try it on a throwaway pipeline. |
+| Approval activity | Public preview | A named charge-nurse or quality-lead approver (Outlook or Teams) must approve before measures are published. |
+| Deactivate activity | GA | Switch off a step during a maintenance window; the step is skipped and excluded from validation. |
+| Adaptive performance tuning (Copy) | Public preview | Record what the activity output reports; do not claim a speed-up without a before and after measurement. |
+| Invoke SSIS Package | Public preview | Only for a hospital that already hosts SSIS packages; nothing here creates one. |
+
+**Prerequisites.** An F SKU (F2 is enough for the pipeline steps), a scratch workspace with Member or Contributor, a sandbox approver for the Approval activity, and a throwaway pipeline for the interval schedule.
+
+**Walkthrough.** [Pipelines, Airflow, dbt, gateways and connection governance](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md). Feature references: [Data Factory pipeline orchestration](../features/data-factory-pipeline-orchestration.md) and [Approval activity](../features/pipeline-approval-activity.md). Operational response: [pipeline failure triage](../runbooks/pipeline-failure-triage.md).
+
+**How to verify.** Locally, dependents never run before dependencies; each retry wait falls inside the documented doubling range and caps at the maximum; the downstream stays blocked while one region-date upstream run is missing and unblocks only after the failed hourly window is rerun. In the portal, the blocked state is visible in pipeline monitoring and the Approval activity pauses the run until the approver responds.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-pipelines-core`, `dm-pipelines-approval-activity`, `dm-pipelines-conditional-retries`, `dm-pipelines-retry-backoff`, `dm-pipelines-level-dependencies`, `dm-pipelines-invoke-ssis`, `dm-pipelines-adaptive-performance`, `dm-pipelines-interval-schedule`, `dm-pipelines-activity-deactivate`
+
+</details>
+
+### 2. Pipeline activities that act on Fabric and on the care-coordination tools
+
+**Business outcome.** After the Gold load, the pipeline should run table maintenance, refresh the SQL analytics endpoint the dashboards read, trigger a materialized lake view refresh and tell the coordination team, without custom glue code.
+
+- **Lakehouse Maintenance and Refresh SQL analytics endpoint activities (GA).** Maintenance runs Optimize and Vacuum. It is not supported for schema-enabled lakehouses or in Private Link workspaces, and the refresh activity can fail on lock contention (rerun). Neither article carries a stage banner, so GA is inferred.
+- **Fabric actions activity (public preview).** One Fabric REST operation per activity, run as the Fabric connection identity against `https://api.fabric.microsoft.com`. Operations marked preview or beta in the REST reference can change.
+- **Business actions activity (public preview).** A prioritized subset of Logic Apps connectors using the Fabric connection framework, polling for completion.
+- **Refresh materialized lake view activity (public preview).** The matrix took its stage from the release tracker and did not fetch the article; verify the stage before relying on it.
+
+**Prerequisites.** Same scratch workspace as above; Logic Apps connector availability is limited to the prioritized subset.
+
+**Walkthrough.** The same [pipelines walkthrough](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md), per-capability steps.
+
+**How to verify.** The maintenance and refresh activities both succeed (or fail visibly on a schema-enabled lakehouse, which is the documented limit); a Fabric actions run executes one operation under the connection identity and returns the response as activity output; a business action waits for completion and returns the connector output.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-pipelines-activity-lakehouse-utility-suite`, `dm-pipelines-activity-fabric-actions`, `dm-pipelines-activity-business-actions`, `dm-pipelines-activity-refresh-mlv`
+
+</details>
+
+### 3. Code-first orchestration and transformation for the analytics engineering team
+
+**Business outcome.** The analytics team already writes SQL models for readmission and length-of-stay measures; they want those versioned, scheduled and orchestrated beside the pipelines.
+
+- **Apache Airflow job (GA).** Airflow version is fixed per job; private and virtual networks are not supported; not available on Free or PPU workspaces; limited to the regions in the article.
+- **Run Fabric items from Airflow (GA).** Uses a service principal or workspace identity and needs the tenant setting that lets service principals call Fabric public APIs. A 403 usually means that setting is off.
+- **dbt job (GA).** Adapters: Fabric Data Warehouse, Fabric Lakehouse, Azure SQL Database, PostgreSQL and Snowflake (runtime V1.0, dbt Core 1.11). There is no build caching, so a rerun rebuilds. Snowflake is a third-party product; verify its behavior in its own current documentation.
+- **dbt Fusion 2.0.0 engine (public preview).** Only the Fabric Data Warehouse and Snowflake adapters are offered.
+
+**Walkthrough.** [Pipelines, Airflow, dbt, gateways](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md). Feature references: [Apache Airflow job](../features/apache-airflow-job.md) and [dbt integration](../features/dbt-fabric-integration.md).
+
+**How to verify.** The Airflow job starts and the DAG run is visible; the orchestrated Fabric item runs; the dbt run completes and the models appear in the warehouse.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-airflow-job`, `dm-airflow-fabric-item-operators`, `dm-dbt-job`, `dm-dbt-fusion-preview`
+
+</details>
+
+### 4. Agents that watch the batch and answer operations questions
+
+**Business outcome.** The command center wants a first-line explanation when a nightly run fails and a governed natural-language way to ask about throughput, without exposing tables a role cannot read.
+
+| Capability | Status (2026-12-04) | Caveats |
+|---|---|---|
+| Operations agent (Eventhouse or ontology knowledge, playbook, Teams actions) | GA | Not on trial capacity. Needs Teams, Copilot and Azure OpenAI tenant settings, plus the cross-geo setting outside US and EU. Delegated identity. Rules run every 5 minutes: a state condition fires on each evaluation while it holds, a transition condition fires once per crossing. |
+| Operations agent for pipelines | Public preview | Health-monitoring scenarios only. |
+| Observability investigation (explains failed pipeline runs from the Monitor hub) | Public preview | Pipeline run failures only; read-only; the session is not saved; billing is not currently enabled per the matrix. |
+| Operations agent investigator insights, performance view, workspace outbound access protection | Public preview | Record exactly what the preview surface shows. |
+| Fabric data agent (lakehouse, warehouse, semantic model, KQL, mirrored database, ontology sources) | GA | Needs F2 or P1 and above and the cross-geo AI setting. Some child Learn pages (tutorial, service principal, Copilot Studio consume, Foundry) still carry preview banners. Learn and the tracker disagree on whether the agent family is uniformly GA; the sub-rows below carry their own labels. |
+| Data agent in Copilot Studio and Microsoft 365 Copilot | GA | Needs an M365 Copilot license and a published agent. An older Learn page still says preview; the newer "add as a tool" page and the release notes prevail. |
+| Data agent as MCP server, visualizations, source routing | GA | A published agent is required for MCP. |
+| Data agent ALM (diagnostics, Git, deployment pipelines) | GA | No separate stage statement in the article. |
+| Python SDK and evaluation, service principal authentication, Foundry Agent Service, topics, improved NL2SQL, 1,000-row results | Public preview | Service principal calls need the Fabric APIs tenant setting; one data agent per Foundry agent. |
+
+**Walkthrough.** [Data agents and the operations agent](../tutorials/capability-refresh/intelligence/05-data-agents-operations-agent/README.md). Feature references: [Operations agent](../features/operations-agent.md) and [Data agents](../features/data-agents.md).
+
+**How to verify.** Locally, a cited table is always one the asking role can read and a question about an unreadable table is refused; a state condition fires on every 5-minute evaluation while it holds. In the portal, answers cite the same tables, an unpublished agent exposes no MCP endpoint, and the operations agent names the failing activity and error code for a failed run.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`intel-operations-agent-core`, `intel-operations-agent-investigator-performance`, `intel-operations-agent-pipelines`, `intel-operations-agent-observability-investigation`, `intel-data-agent-core`, `intel-data-agent-sdk-evaluation`, `intel-data-agent-service-principal`, `intel-data-agent-copilot-studio-m365`, `intel-data-agent-foundry-service`, `intel-data-agent-mcp-and-visuals`, `intel-data-agent-topics-nl2sql-rows`, `intel-data-agent-alm-git-deployment`
+
+</details>
+
+### 5. A shared business model of patients, providers and facilities
+
+**Business outcome.** Readmission, throughput and capacity questions should resolve against one governed vocabulary (encounter, unit, facility, provider) that the agents, the plan and the dashboards share.
+
+- **Fabric IQ workload (public preview).** The workload is labelled preview and its items differ in stage; the repo's earlier "private preview, F64 opt-in" wording in [Fabric IQ](../features/fabric-iq.md) is not stated by the official documentation.
+- **Ontology (public preview)** with entity types, bindings, rules and metrics, an ontology agent whose proposals are reviewed before they apply (public preview), import and export (RDF, Turtle, OWL; import only into an empty ontology) with named versions (public preview), and optional graph materialization (public preview; the schema graph holds no instance data until you opt in). The old ontology experience retires on 2027-01-31, so plan the migration. The operations agent is a known-issue combination with a semantic-model-bound ontology.
+- **Ontology as data-agent context (public preview)** and **graph NL2GQL through the data agent (public preview)**. The graph item itself is labelled preview on the IQ overview; see [Graph in Fabric](../features/graph-in-fabric.md).
+- **Plan (GA).** Planning sheets, PowerTable sheets, the intelligence sheet and Infobridge for staffing and capacity scenarios, with SQL database write-back. The **Native Planning Engine** is a separate public preview row.
+- **Digital twin builder (public preview).** Tenant setting required; incompatible with Autoscale Billing for Spark; Power BI Desktop is needed for the tutorial's final part.
+
+**Walkthrough.** [IQ: ontology, graph, plan and twin](../tutorials/capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md). Feature references: [Fabric IQ](../features/fabric-iq.md), [Fabric IQ planning](../features/fabric-iq-planning.md), [Graph in Fabric](../features/graph-in-fabric.md) and [Digital twin builder](../features/digital-twin-builder.md).
+
+**How to verify.** Locally, every relationship endpoint exists and the total metric matches an independent computation; export then import into an empty ontology restores the same entity and relationship sets while import into a non-empty one is refused; plan allocations sum to the total within one cent. In the portal, a restricted user gets a smaller count than an unrestricted one and nothing changes until you accept an ontology agent proposal.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`intel-iq-workload-overview`, `intel-iq-ontology`, `intel-iq-ontology-integrations`, `intel-iq-ontology-agent`, `intel-iq-ontology-import-export-versions`, `intel-iq-ontology-graph-materialization`, `intel-iq-graph-item`, `intel-iq-graph-nl2gql-data-agent`, `intel-iq-plan`, `intel-iq-plan-components`, `intel-iq-plan-native-engine`, `intel-digital-twin-builder-core`
+
+</details>
+
+### 6. Industry solutions, Copilot and MCP for clinical data
+
+**Business outcome.** Decide, with current facts, whether to build on Microsoft's healthcare data solutions or on the medallion implementation in this use case, and how agents in Foundry and MCP clients reach governed ontology context.
+
+- **Healthcare data solutions in Fabric (FHIR, OMOP, DICOM, claims, SDOH) (GA).** The delivery model is changing: from 2026-08-03 a downloadable source package, from 2026-10-01 only existing customers can deploy the managed solution, and managed support ends 2027-12-31. A new customer should not plan on the managed deployment.
+- **DAX Copilot integration (GA)** needs a Dragon Ambient eXperience Copilot subscription; transcripts and audio land in a lakehouse organised by date. **DAX Copilot data transformation (preview)** and **Orchestrate multimodal AI insights (preview)** are preview, with terms through the DAX Copilot account executive and managed-solution deployment only for existing customers. Never ingest conversation content into this demo.
+- **Discover and build cohorts** and **Unstructured clinical notes enrichment** were discontinued in November 2025 (retired). Remove their notebooks, pipelines and cohorts from existing deployments.
+- **Fabric IQ in Microsoft Foundry (public preview)** and the **ontology MCP server (public preview)**: Foundry project, model and agent service costs apply; the ontology and data agent connections need different auth and capacity settings. The MCP row's stage is inherited from the ontology and its article was not fetched in full.
+
+**Walkthrough.** [Copilot, MCP and industry solutions](../tutorials/capability-refresh/intelligence/08-copilot-mcp-industry/README.md). Feature reference: [Fabric MCP](../features/fabric-mcp.md).
+
+**How to verify.** Nothing is deployed by this repo: confirm the deployment rule against your own customer status, and for Foundry check that the tool list appears and one question returns a grounded answer.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`intel-industry-healthcare-data-solutions`, `intel-industry-dax-copilot-integration`, `intel-industry-dax-copilot-data-transformation`, `intel-industry-orchestrate-multimodal-ai-insights`, `intel-industry-healthcare-discontinued-cohorts-notes`, `intel-iq-foundry-fabric-iq-connect`, `intel-mcp-ontology-server`
+
+</details>
+
+### 7. Governing clinical data: catalog, labels, policies and connections
+
+**Business outcome.** Compliance asks who can find, label, share and connect to clinical datasets. These controls support that conversation; they do not by themselves demonstrate compliance.
+
+- **Discovery.** OneLake catalog Explore (GA, shows only items the user can access), the Govern experience (GA, rolling out by region, unavailable when Private Link is active, estate insights up to a day stale) and the Explore, Govern and Secure overview (GA). The Catalog Search REST API is public preview (`Catalog.Read.All`, 50 calls per minute). Lineage view and impact analysis are GA (impact analysis needs write permission; inaccessible downstream items show as limited access). Metadata scanning is GA and needs the tenant setting.
+- **Classification and ownership.** Domains and subdomains, tags and endorsement (GA; certification needs authorised reviewers). Sensitivity labels with default and mandatory policy (GA; mandatory labeling is Power BI only). Purview DLP restrict-access (GA). **Domain default sensitivity labels are public preview** (tenant setting; deployment pipelines and Git not supported). **Purview protection policies are public preview** (up to 24 hours to take effect; no guest users).
+- **Fabric policies (public preview).** Policy sets for external data sharing (tenant), item creation (capacity) and workspace settings editing (tenant). One active policy per scope, changes take up to 15 minutes, and three capacity regions are unsupported.
+- **Connections.** Authentication allowlist and tenant allowlist, and cloud connection admin APIs. Learn labels the allowlist and admin API pages preview while the release notes say GA; treat them as preview until your tenant shows otherwise.
+- **Tenant settings** framework and the feature-gate, information-protection, networking and encryption, developer and API, and OneLake audit areas (GA). Settings gate features but are not a security boundary.
+- **External data sharing (unconfirmed).** The overview carries no stage banner, but the tenant settings index calls it a preview feature. Provider governance (labels, DLP) is not enforced in the consumer tenant, so do not share clinical data across tenants on the strength of this page.
+
+**Walkthrough.** [Governance, catalog and policies](../tutorials/capability-refresh/operations/02-governance-catalog-policies/README.md). Feature references: [OneLake catalog](../features/onelake-catalog.md) and [Fabric policies and connection governance](../features/fabric-policies-and-connection-governance.md).
+
+**How to verify.** Role-negative checks: a user without access sees no items in Explore; certification is refused for a non-reviewer; the catalog search call is denied without the scope; an item created after an item-creation policy activates is allowed only for matching types. The local simulations report drift between expected and observed synthetic tenant-setting snapshots.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`ops-onelake-catalog-govern`, `ops-onelake-catalog-explore`, `ops-catalog-search-rest-api`, `ops-onelake-catalog-explore-govern-secure-overview`, `ops-lineage-view`, `ops-impact-analysis`, `ops-metadata-scanning`, `ops-govern-admin-experiences`, `ops-domains-subdomains`, `ops-tags`, `ops-endorsement`, `ops-domain-default-sensitivity-label`, `ops-sensitivity-labels-default-mandatory`, `ops-dlp-restrict-access`, `ops-protection-policies`, `ops-fabric-policies-core`, `ops-fabric-policy-external-data-sharing`, `ops-fabric-policy-item-creation`, `ops-fabric-policy-workspace-settings`, `ops-connection-authentication-allowlist`, `ops-connection-tenant-allowlist`, `ops-cloud-connection-admin-apis`, `ops-tenant-settings-framework`, `ops-tenant-settings-fabric-feature-gates`, `ops-tenant-settings-information-protection-sharing`, `ops-tenant-settings-networking-encryption`, `ops-tenant-settings-developer-api-identities`, `ops-tenant-settings-onelake-audit-monitoring`, `ops-external-data-sharing`
+
+</details>
+
+### 8. Free-text visit notes and AI-assisted shortcuts
+
+**Business outcome.** Care-coordination notes land as text files in a shared location; an AI shortcut transformation can summarize, translate, score sentiment and detect PII and entities on those files into a Delta table.
+
+This is **public preview**, for `.txt` files only. Regions follow Azure Language in Foundry Tools, and the subfolder option cannot be disabled once enabled. Use synthetic notes only; automated PII detection is an aid, not a de-identification guarantee.
+
+**Walkthrough.** [Lakehouse schemas, shortcuts and maintenance](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md). Feature reference: [Lakehouse schemas, transformations and maintenance](../features/lakehouse-schemas-transformations-maintenance.md).
+
+**How to verify.** The transformation produces a Delta table from the `.txt` files; compare a handful of rows by hand and record the region and preview label you observed.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`analytics-lakehouse-shortcut-transformations-ai`
+
+</details>
+
+---
+
 ## Published References
 
 ### Industry & Regulatory
