@@ -285,7 +285,7 @@ Rows with gap `incorrect` or `stale-status` whose `gap_detail` cites repo `path:
 **intel/iq-ontology-graph-plan-twin**
 
 - `intel-iq-graph-item` (incorrect): docs/features/graph-in-fabric.md:26-29 says GA 'built on Eventhouse and KQL databases' with make-graph/graph-match KQL operators; official Fabric Graph is a distinct item over OneLake queried with GQL (repo grep 'GQL' = 0). fabric-iq.md lists Knowledge Graph Preview -- repo pages contradict each oth
-- `intel-iq-workload-overview` (stale-status): docs/features/fabric-iq.md:1007-1026 matrix shows Ontology/Plan/Knowledge Graph v2 Preview 'Expected GA H2 2026' and 'Private Preview F64+'; Plan is GA (July 2026); page header badge 'April 2026' vs body 'Last Updated 2026-12-02' (also on live site).
+- `intel-iq-workload-overview` (stale-status): docs/features/fabric-iq.md pre-Item-2 baseline status table showed Ontology/Plan/Knowledge Graph v2 Preview 'Expected GA H2 2026' and 'Private Preview F64+'; Plan is GA (July 2026); page header badge 'April 2026' vs body 'Last Updated 2026-12-02' (also on live site). Item 2 removed the unsupported claims; removal recorded at docs/features/fabric-iq.md:869.
 - `intel-iq-ontology` (stale-status): docs/features/fabric-iq.md:746-807 documents v2 ontology 'Preview, introduced April 2026' but not the old-experience retirement (Jan 31 2027) nor RDF/OWL import, metrics, ontology agent.
 - `intel-iq-plan` (stale-status): docs/features/fabric-iq.md:858 says 'Plan (Preview)' while docs/features/fabric-iq-planning.md:26 correctly says GA July 2026 -- internal contradiction.
 

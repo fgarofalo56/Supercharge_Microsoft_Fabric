@@ -7082,9 +7082,9 @@ capabilities:
   published_urls:
   - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/features/fabric-iq/
   gap: stale-status
-  gap_detail: docs/features/fabric-iq.md:1007-1026 matrix shows Ontology/Plan/Knowledge Graph v2 Preview 'Expected GA H2 2026' and 'Private Preview F64+'; Plan is GA (July 2026); page header badge 'April 2026' vs body 'Last Updated 2026-12-02' (also on live site).
+  gap_detail: docs/features/fabric-iq.md pre-Item-2 baseline status table showed Ontology/Plan/Knowledge Graph v2 Preview 'Expected GA H2 2026' and 'Private Preview F64+'; Plan is GA (July 2026); page header badge 'April 2026' vs body 'Last Updated 2026-12-02' (also on live site). Item 2 removed the unsupported claims; removal recorded at docs/features/fabric-iq.md:869.
   action: update
-  action_reason: 'Update per gap (stale-status): docs/features/fabric-iq.md:1007-1026 matrix shows Ontology/Plan/Knowledge Graph v2 Preview ''Expected GA H2 2026'' and ''Private Preview F64+''; Plan is GA (July 2026); page header badge ''April 2026'' vs body ''Last Updated 2026-12-02'' (also on live site).'
+  action_reason: 'Update per gap (stale-status): docs/features/fabric-iq.md pre-Item-2 baseline status table showed Ontology/Plan/Knowledge Graph v2 Preview ''Expected GA H2 2026'' and ''Private Preview F64+''; Plan is GA (July 2026); page header badge ''April 2026'' vs body ''Last Updated 2026-12-02'' (also on live site). Item 2 removed the unsupported claims; removal recorded at docs/features/fabric-iq.md:869.'
   owner_item:
   - 2
   - 5
