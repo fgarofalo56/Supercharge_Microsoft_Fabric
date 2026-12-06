@@ -20,7 +20,7 @@
 # MAGIC > MLflow, so no tracking URI or credentials are configured here.
 # MAGIC > This notebook logs explicitly (`log_param`, `log_metric`, `spark.log_model`); `mlflow.autolog()` is the
 # MAGIC > documented alternative for supported libraries.
-# MAGIC > Next steps: registry and batch scoring in `notebooks/ml/04_mlops_model_registry.py`;
+# MAGIC > Next steps: registry and batch scoring in the MLOps model-registry notebook (notebook 04 in `notebooks/ml/`);
 # MAGIC > low-code and flaml AutoML in `notebooks/ml/03_ml_automl_weather_forecasting.py`.
 
 # MAGIC ## Related Docs

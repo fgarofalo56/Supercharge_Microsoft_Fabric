@@ -37,6 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Fabric capability refresh (PRP `fabric-capability-refresh`, PR #184):
+  - A dated coverage matrix `docs/validation/fabric-capability-coverage.yaml` (457 rows, cutoff 2026-12-05), with audit, ownership and results pages under `docs/validation/`.
+  - 27 new and 61 reconciled feature pages.
+  - 4 demo bundles and 32 locally validated demo groups under `scripts/demos/fabric-capability-refresh/`, with walkthroughs under `docs/tutorials/capability-refresh/`. None has been executed in Fabric.
+  - New contract tests `tests/test_fabric_capability_coverage.py` and `tests/test_fabric_capability_demos.py`.
+  - CI: mypy is now blocking after its 124 pre-existing generator errors were fixed, and ruff covers the demo code.
 - VA mission showcase: 31 synthetic VA use cases (12 flagships) with generators, medallion notebooks, demo_deploy manifests, AI flagships (Document Intelligence, Foundry benefits assistant, data agents), real-time IT ops, and governance guidance. Landing page at `docs/use-cases/va/index.md`, new VA Mission nav group and use-case category card.
 - US Government cloud coverage: new `docs/features/fabric-us-government.md` hub (Commercial / Commercial-for-GCC / GCC High / DoD comparison, GCC High workload and not-supported matrix, repo feature mapping) and `docs/decisions/fabric-cloud-environment.md` decision record, under a new Architecture → US Government Cloud nav group; `docs/features/whats-new.md` gains a December 2026 entry.
 - Demo pack (`scripts/demo_deploy`): three synthetic demos - Program Command Center, Power BI Usage & Adoption, Veteran Access Explorer - each with bronze/silver/gold notebooks (59-61), a manifest and a Data Agent; manifests gain an optional `workspace:` key that overrides the default `UC - <title>` workspace name.
