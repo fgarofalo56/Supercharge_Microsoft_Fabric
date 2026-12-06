@@ -1,6 +1,9 @@
 ---
 name: fabric-capability-refresh
-status: active
+status: shipped
+shipped: 2026-12-06
+pr: 184
+ac_not_met: [AC1]
 priority: P1
 order: 0
 depends_on: []
@@ -26,16 +29,16 @@ The checked-out and deployed release highlights both say `2026-09-15`, while the
 
 ## Acceptance criteria
 
-- [ ] A dated capability coverage matrix reconciles every leaf capability in the source universe defined below, including established capabilities, not only recent announcements. No unassigned or silently omitted GA/public-preview rows remain.
-- [ ] Every row has an official URL and section, verification date, workload, GA/public-preview/roadmap status, source and published-page destinations, evidence of current coverage or a gap, assigned deliverable, and test-evidence classification. Conflicts are recorded and resolved or explicitly blocked, never guessed.
-- [ ] Every identified documentation gap is corrected in an existing canonical page or a new page. Roadmap/private-preview entries are isolated from available features and never advertised as runnable.
-- [ ] Every practical feature gap maps to a grouped runnable demo, a business use-case section, and a walkthrough. UI-only capabilities receive a portal walkthrough with expected observations; no unsupported automation is fabricated. Small enhancements may share a workflow but retain individual matrix rows and verification steps.
-- [ ] Every demo records prerequisites, region/SKU/license/tenant settings, authentication and permissions, deterministic synthetic inputs, setup, ordered execution, assertions/expected results, error recovery, cost bounds, and resource-specific cleanup. Local simulation and actual Fabric execution are visibly different.
-- [ ] Existing related notebooks and tutorials are updated rather than replaced gratuitously. Their links resolve and existing substantive use cases retain the 5,000-word depth contract.
-- [ ] Local fast gates, feature-contract tests, relevant Python lint, and the documentation build execute successfully. Existing baseline failures are reported separately and resolved before claiming a full-gate pass; no gate is weakened to manufacture success.
-- [ ] The source/site comparison records publication drift and a deploy-ready artifact. Publication occurs only after separate approval; a current deployment is not required to claim local authoring complete, and must not be claimed without deployment evidence.
-- [ ] Cloud smoke tests execute only after separately approved sandbox, identity, budget, and resource scope. Unexecuted cloud demos are labeled `not executed in Fabric`, with precise prerequisites and manual checks; skipped execution is not a pass.
-- [ ] Existing unrelated working-tree changes survive intact. No commit, push, issue creation, deployment, tenant setting change, or permission grant occurs merely because this PRP is executed.
+- [ ] (AC1) A dated capability coverage matrix reconciles every leaf capability in the source universe defined below, including established capabilities, not only recent announcements. No unassigned or silently omitted GA/public-preview rows remain. *Not met: see Completion note.*
+- [x] (AC2) Every row has an official URL and section, verification date, workload, GA/public-preview/roadmap status, source and published-page destinations, evidence of current coverage or a gap, assigned deliverable, and test-evidence classification. Conflicts are recorded and resolved or explicitly blocked, never guessed. *Evidence: `tests/test_fabric_capability_coverage.py` 25 passed (required keys, enums, blocked-needs-reason, paths/anchors); 338/338 official URLs HTTP 200 (Item 10A); conflict table in `docs/validation/fabric-capability-audit.md`; 10 unresolved conflicts are `blocked` rows naming both sources.*
+- [x] (AC3) Every identified documentation gap is corrected in an existing canonical page or a new page. Roadmap/private-preview entries are isolated from available features and never advertised as runnable. *Evidence: every row has an `authoring_disposition` (437 demo bundle, 4 feature page, 4 no-demo-by-design, 10 blocked, 2 roadmap-isolated); coverage test enforces roadmap/private-preview -> action roadmap with null demo_group; Item 2 (88 pages) and Item 10E label alignment.*
+- [x] (AC4) Every practical feature gap maps to a grouped runnable demo, a business use-case section, and a walkthrough. UI-only capabilities receive a portal walkthrough with expected observations; no unsupported automation is fabricated. Small enhancements may share a workflow but retain individual matrix rows and verification steps. *Evidence: coverage test checks demo_group dir + walkthrough path per row; Item 8 lane checks found 0 rows missing from their use case; invented interfaces removed (Item 8 evidence).*
+- [x] (AC5) Every demo records prerequisites, region/SKU/license/tenant settings, authentication and permissions, deterministic synthetic inputs, setup, ordered execution, assertions/expected results, error recovery, cost bounds, and resource-specific cleanup. Local simulation and actual Fabric execution are visibly different. *Evidence: `tests/test_fabric_capability_demos.py` 244 passed (required headings, determinism, preflight refusal, dry-run, sockets blocked, not-executed label in first 60 lines).*
+- [x] (AC6) Existing related notebooks and tutorials are updated rather than replaced gratuitously. Their links resolve and existing substantive use cases retain the 5,000-word depth contract. *Evidence: Item 7 (38 updated, 3 retained, none shrank >15%); `tests/test_documentation_contracts.py` 18 passed (smallest use case 5,741 words); link triage in the results page: 0 broken links introduced (3 pre-existing anchors on main).*
+- [x] (AC7) Local fast gates, feature-contract tests, relevant Python lint, and the documentation build execute successfully. Existing baseline failures are reported separately and resolved before claiming a full-gate pass; no gate is weakened to manufacture success. *Evidence: full local gate 4/4 PASS (lint, typecheck in a CI-faithful Python 3.11 env, 307 tests, mkdocs build); baseline mypy blocker (124 errors + numpy-stub env failure) resolved without ignores, CI mypy now blocking; unit suite 1326 passed / 2 skipped; CI on PR #184 — see Completion note.*
+- [x] (AC8) The source/site comparison records publication drift and a deploy-ready artifact. Publication occurs only after separate approval; a current deployment is not required to claim local authoring complete, and must not be claimed without deployment evidence. *Evidence: drift section of `docs/validation/fabric-capability-refresh-results.md` (live whats-new 2026-12-02 vs local 2026-12-05; new pages 404 live); deploy-ready artifact = mkdocs `site/` build; not deployed (operator decision 2026-12-05).*
+- [x] (AC9) Cloud smoke tests execute only after separately approved sandbox, identity, budget, and resource scope. Unexecuted cloud demos are labeled `not executed in Fabric`, with precise prerequisites and manual checks; skipped execution is not a pass. *Evidence: no cloud tests run (operator decision 2026-12-05); demo tests enforce the label and the scope-file refusal of `cloud_smoke.py --execute`; results page lists all 32 groups as not executed.*
+- [x] (AC10) Existing unrelated working-tree changes survive intact. No commit, push, issue creation, deployment, tenant setting change, or permission grant occurs merely because this PRP is executed. *Evidence: all work on the PRP worktree branch; commits per operator-approved lanes; push, PR #184 and issue #185 made on the operator's explicit 2026-12-06 request; no deployment, tenant or permission change.*
 
 ## Clarifications (decided)
 
@@ -293,4 +296,48 @@ Readiness caveat: This broad audit is planned, not already completed. The finite
 
 ## Completion note (filled at ship)
 
-Not shipped. At completion record date/cutoff, actual merged commits/PRs if separately authorized, coverage counts by status/disposition, deviations with reasons, all cloud-execution/publication evidence or explicit nonexecution, baseline-gate resolution, and agreed follow-ups. Do not convert this planning note into proof of completion.
+**Shipped 2026-12-06** (matrix cutoff 2026-12-05). PR #184 (`feat/fabric-capability-refresh` -> `main`), opened at the operator's explicit request on 2026-12-06. CI was green on head `b0c19ff`: all 15 check runs succeeded, including the now-blocking mypy step (Lint & Type Check), the new capability-contract step, Integration Tests and both Gitleaks scans. The PR is not yet merged; merging is the operator's call.
+
+**Commits.** Per-item merge commits are in the Execution state table. Close-out commits:
+- `18a81e1`: matrix count sync.
+- `e7b746a`: `.gitleaks.toml`, with two exact false-positive allowlist entries (a fake test-fixture key and `duplicate_keys=N` output lines).
+- `b0c19ff`: notebook cross-reference fix plus the CHANGELOG `[Unreleased]` entry.
+
+**Coverage.**
+- 457 rows: 248 GA, 191 public-preview, 10 unconfirmed (all `blocked`, each naming its conflicting sources), 4 deprecated, 2 retired, 2 roadmap.
+- Dispositions: 437 authored demo bundle, 4 authored feature page, 4 no-demo-by-design, 10 blocked, 2 roadmap-isolated.
+- 32 demo groups in 4 bundles. All rows are `not-executed-in-fabric`.
+
+**Baseline-gate resolution.**
+- The 124 pre-existing mypy errors are fixed with no ignores, and the `continue-on-error` flag on the CI mypy step is removed.
+- The local numpy-stub failure (Python 3.13 venv) is resolved by running typecheck in a separate Python 3.11 env, configured in the gitignored `.claude/hooks/config.ps1`. CI was not retargeted.
+
+**Deviations, with reasons.**
+- *Item 9 ownership, operator-approved:* fixed mypy errors in `data_generation/generators/**` and ran `ruff format` over 109 demo files, because lane D extended CI's format check to the demo code.
+- *Item 10:* added an operator-approved alignment lane (10E) that edited status-label lines on about 39 pages owned by already-merged items, so the pages agree with the reconciled matrix.
+- *Custom Live Pools:* GA, with preview on Runtime 2.0 (operator decision, 2026-12-05).
+- *Item 9 demo-test delete rule:* accepts an exact-id delete behind an opt-in, where the id comes from the scope file, a ledger or an item created in the same run. That satisfies "never delete by wildcard".
+- *First CI run:* exposed an integration-test failure that the local gate does not cover. Item 7 had added a notebook pointer, which made the textual dependency check report a cycle (`01_ml_player_churn_prediction` <-> `04_mlops_model_registry`). It was fixed in `b0c19ff` without changing the test.
+- *Local gate config:* `.claude/hooks/config.ps1` is gitignored and was not force-added, so its typecheck and test wiring exists only on the authoring machine. CI carries the equivalent steps.
+
+**Publication and cloud (operator decision, 2026-12-05).**
+- GitHub Pages not deployed. The live site still shows the pre-refresh content; the drift is recorded in `docs/validation/fabric-capability-refresh-results.md`.
+- No cloud smoke tests were run, so all 32 groups are labelled not executed in Fabric.
+
+**Descoped:** nothing.
+
+**Follow-ups.**
+- #185: source-universe enumeration (AC1).
+- 3 broken anchors that were already on `main` (`docs/tutorials/07-governance-purview/README.md:923`, and two links from `docs/faq.md` into `security.md`).
+- The local gate does not run `validation/integration_tests/`.
+- `tests/test_maintenance_contract.py` needs `PYTHONPATH=.` to collect.
+- The NOAA weather and storm generators are nondeterministic on base.
+- `scripts/fabric-cicd-deploy.py` uses `Pipeline` where `DataPipeline` is expected (from Item 8, out of scope).
+
+### Acceptance criteria not met
+
+- **AC1** (every leaf capability in the source universe is reconciled).
+  - *Measured:* 457 rows and none are unassigned (enforced by the coverage test), but the source universe itself is only partly enumerated. Of 38 sections, 15 are enumerated, 2 are enumerated with a qualifier, 20 are partial, and 1 (the roadmap) is not enumerated.
+  - *Target:* every in-scope section walked to its leaf articles.
+  - *Operator decision (2026-12-04):* the Item 1 gap-fill pass was approved with partial sections recorded honestly rather than claimed as complete.
+  - *Follow-up:* issue #185.

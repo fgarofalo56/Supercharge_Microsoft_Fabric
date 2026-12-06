@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [fabric-capability-refresh](active/fabric-capability-refresh.md) | P1 | 10/10 (100%) | merged 10 | opus / sonnet | none |
+_none_
 
 ## Backlog
 
@@ -23,6 +21,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [fabric-capability-refresh](shipped/fabric-capability-refresh.md) | 2026-12-06 | #184 |
 | [va-mission-showcase](shipped/va-mission-showcase.md) | 2026-12-03 | #180 |
 | [innovation-program-demo-pack](shipped/innovation-program-demo-pack.md) | 2026-12-02 | #175 |
 | [use-case-demo-deployments](shipped/use-case-demo-deployments.md) | 2026-12-01 | #168 |
