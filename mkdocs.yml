@@ -231,6 +231,13 @@ nav:
     - Deployment: deployment.md
     - Cost Estimation: cost-estimation.md
     - AI Copilot Chat: chat.md
+    - Demo Hub:
+      - Overview: demo-hub/index.md
+      - Prerequisites: demo-hub/prerequisites.md
+      - Deploy Locally: demo-hub/deploy-local.md
+      - Deploy with GitHub Actions: demo-hub/deploy-github-actions.md
+      - Verify: demo-hub/verify.md
+      - Cost and Teardown: demo-hub/cost-and-teardown.md
     - Role-Based Quickstarts:
       - Overview: quickstarts/index.md
       - Data Engineer: quickstarts/data-engineer.md
