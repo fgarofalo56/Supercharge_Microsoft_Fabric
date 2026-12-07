@@ -86,10 +86,18 @@ def extract_zip(zip_path: Path, dest: Path) -> Path:
     dest.mkdir(parents=True, exist_ok=True)
     base = dest.resolve()
     with zipfile.ZipFile(zip_path) as zf:
+        members = []
         for info in zf.infolist():
-            if not (dest / info.filename).resolve().is_relative_to(base):
+            target = (base / info.filename).resolve()
+            if not target.is_relative_to(base):
                 raise ValueError(f"unsafe path in archive: {info.filename}")
-        zf.extractall(dest)
+            members.append((info, target))
+        for info, target in members:
+            if info.is_dir():
+                target.mkdir(parents=True, exist_ok=True)
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(zf.read(info))
     return dest
 
 
