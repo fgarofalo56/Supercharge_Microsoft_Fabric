@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Demo Hub: push-button `python -m scripts.demo_deploy hub up/down/status` deployment of demo workspaces and a catalog-driven Fabric App hub, a `deploy-demo-hub` GitHub Actions workflow, and a Pages walkthrough under `docs/demo-hub/`.
 - Fabric capability refresh (PRP `fabric-capability-refresh`, PR #184):
   - A dated coverage matrix `docs/validation/fabric-capability-coverage.yaml` (457 rows, cutoff 2026-12-05), with audit, ownership and results pages under `docs/validation/`.
   - 27 new and 61 reconciled feature pages.

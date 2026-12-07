@@ -32,6 +32,20 @@ python -m scripts.demo_deploy validate casino           # or: validate --all
 
 `validate` prints: use case | pipeline | gold rows | model refresh | DAX | report | agent.
 
+## Demo Hub (push-button)
+
+`hub` deploys a profile of demo workspaces, writes a catalog from the deployed-state file and publishes the Demo Hub Fabric App. Full walkthrough: [Demo Hub on the docs site](https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/demo-hub/).
+
+```bash
+python -m scripts.demo_deploy hub up --capacity-id <capacity-id> --prefix "Demo - " --profile smoke --dry-run
+python -m scripts.demo_deploy hub up --capacity-id <capacity-id> --prefix "Demo - " --profile smoke
+python -m scripts.demo_deploy hub status --prefix "Demo - "
+python -m scripts.demo_deploy hub down --prefix "Demo - " --yes   # deletes only recorded workspaces
+python -m scripts.demo_deploy catalog --prefix "Demo - "          # regenerate the catalog JSON
+```
+
+Profiles are in `hub_profiles.yaml`; openFDA needs `--with openfda` (hours, about 400 GB). Exit code 3 means the publish needs a user identity (known limitation for service principals). State lives in `temp/demo_deploy/state/<prefix-slug>.json`. The capacity is never scaled or paused.
+
 ## Local notebook run (no Fabric)
 
 ```bash
