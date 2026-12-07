@@ -11,6 +11,7 @@ _none_
 | PRP | Priority | Order | Depends on | Blockers | Models | Review |
 |---|---|---|---|---|---|---|
 | [phase14-one-stop-shop](backlog/phase14-one-stop-shop.md) | P1 | 1 | - | - | opus / sonnet | none |
+| [demo-hub-publication](backlog/demo-hub-publication.md) | P1 | 100 | fabric-capability-refresh | - | opus / sonnet | required |
 | [example-feature](backlog/example-feature.md) | P3 | 99 | - | - | opus / sonnet | none |
 
 ## Blocked
