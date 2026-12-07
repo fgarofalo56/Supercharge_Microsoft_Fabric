@@ -252,3 +252,16 @@ nul
 
 # Local mkdocs build logs (CI builds after copying tutorials/ into docs/)
 mkdocs_warnings.txt
+
+# Fabric Demo Hub (demo-hub/): generated or tenant-specific files never committed
+demo-hub/node_modules/
+demo-hub/dist/
+demo-hub/src/data/demo-catalog.json
+demo-hub/rayfin/rayfin.yml
+demo-hub/rayfin/.env
+demo-hub/rayfin/.deployments.json
+demo-hub/rayfin/.lockfile.json
+demo-hub/.env*
+demo-hub/.schema/
+# The Python-template `lib/` rule above would hide the hub's TypeScript sources
+!demo-hub/src/lib/
