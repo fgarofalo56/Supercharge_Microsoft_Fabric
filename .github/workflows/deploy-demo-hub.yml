@@ -88,6 +88,8 @@ jobs:
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
+          # requirements.txt: the synthetic-data generators `hub up` runs locally (faker, pandas, pyarrow...)
+          python -m pip install -r requirements.txt
           python -m pip install pyyaml pyodbc "fabric-jumpstart==0.1.12"
 
       - name: Azure Login (OIDC)
