@@ -344,6 +344,26 @@ def test_known_limitation_exit_code(
     assert hub.publish(st, HUB_ID, non_interactive=False, sp=False, prefix="T - ") == 1
 
 
+def test_failed_deploy_step_outranks_known_limitation(
+    fake: FakeFabric, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A known-limitation publish (green CI job) must not hide a demo that never deployed.
+    monkeypatch.setattr(hub, "publish", lambda *_a, **_k: hub.EXIT_KNOWN_LIMITATION)
+
+    def failing_deploy(uc, _dry, state):  # type: ignore[no-untyped-def]
+        return 1 if uc.id == hub.VA_USECASE else 0
+
+    rc = hub.run_up(
+        _args(tmp_path, no_publish=False),
+        deploy_fn=failing_deploy,
+        lock_fn=_lock,
+        collisions_fn=lambda _p: False,
+    )
+    assert rc == hub.EXIT_FAILED
+    # with every step deployed, the known-limitation code still comes through
+    assert _up(_args(tmp_path, no_publish=False)) == hub.EXIT_KNOWN_LIMITATION
+
+
 def test_sp_detection() -> None:
     assert hub.is_service_principal(_jwt({"idtyp": "app", "upn": "x"}))
     assert hub.is_service_principal(_jwt({"tid": "t"}))

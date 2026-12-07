@@ -446,9 +446,11 @@ def run_up(
             f"warning: {len(failures)} deploy step(s) failed: {', '.join(failures)}",
             file=sys.stderr,
         )
-    if rc != EXIT_OK:
-        return rc
-    return EXIT_FAILED if failures else EXIT_OK
+    # A failed deploy step outranks the publish outcome: otherwise a known-limitation
+    # publish (exit 3, a green CI job) would hide demos that never deployed.
+    if failures:
+        return EXIT_FAILED
+    return rc
 
 
 def _run_extras(
