@@ -232,7 +232,7 @@ def _semantic_model_parts(wh_conn: str, wh_id: str) -> list[dict[str, str]]:
             "expression DatabaseQuery =\n\t\tlet\n"
             f'\t\t    database = Sql.Database("{wh_conn}", "{wh_id}")\n'
             "\t\tin\n\t\t    database\n"
-            "\tlineageTag: 3f9d5b7e-1c2a-4e8b-9a6d-0b1c2d3e4f50\n\n"
+            "\n"
             "\tannotation PBI_IncludeFutureArtifacts = False\n"
         ),
         f"definition/tables/{GOLD}.tmdl": _table(
