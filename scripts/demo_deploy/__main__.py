@@ -390,6 +390,45 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument(
         "--out", help="output path (default demo-hub/src/data/demo-catalog.json)"
     )
+    hub = sub.add_parser("hub", help="push-button demo hub: up, down, status")
+    hsub = hub.add_subparsers(dest="hub_cmd", required=True)
+    hu = hsub.add_parser(
+        "up", help="deploy a profile, build the catalog, publish the hub"
+    )
+    hu.add_argument(
+        "--capacity-id", required=True, help="Fabric capacity id (never scaled)"
+    )
+    hu.add_argument(
+        "--prefix", default="", help='workspace-name prefix, e.g. "Demo - "'
+    )
+    hu.add_argument("--profile", choices=["smoke", "default"], default="default")
+    hu.add_argument(
+        "--with", dest="with_", choices=["openfda"], help="opt in to openFDA"
+    )
+    hu.add_argument("--yes", action="store_true", help="skip typed confirmations")
+    hu.add_argument(
+        "--non-interactive",
+        action="store_true",
+        help="CI mode: RAYFIN_TOKEN publish, never prompt",
+    )
+    hu.add_argument("--state", help="deployed-state JSON path (default per prefix)")
+    hu.add_argument("--dry-run", action="store_true", help="print the plan only")
+    hu.add_argument("--no-publish", action="store_true", help="skip the Rayfin publish")
+    hu.add_argument(
+        "--hub-workspace", help="hub workspace name (default '<prefix>Hub')"
+    )
+    hd = hsub.add_parser(
+        "down", help="delete the state-recorded workspaces of a prefix"
+    )
+    hd.add_argument("--prefix", required=True)
+    hd.add_argument("--yes", action="store_true")
+    hd.add_argument("--state", help="deployed-state JSON path (default per prefix)")
+    hs = hsub.add_parser("status", help="state plus live presence per workspace")
+    hs.add_argument("--prefix", default="")
+    hs.add_argument("--state", help="deployed-state JSON path (default per prefix)")
+    hs.add_argument(
+        "--hub-id", action="store_true", help="print only the hub workspace id"
+    )
     lr = sub.add_parser(
         "local-run", help="run the notebooks locally in Docker Spark+Delta"
     )
@@ -420,6 +459,19 @@ def main(argv: list[str] | None = None) -> int:
                 args.only,
                 rerun=args.rerun,
             )
+        if args.cmd == "hub":
+            from . import hub as hub_mod
+
+            if args.hub_cmd == "up":
+                return hub_mod.run_up(
+                    args,
+                    deploy_fn=deploy,
+                    lock_fn=deploy_lock,
+                    collisions_fn=_report_collisions,
+                )
+            if args.hub_cmd == "down":
+                return hub_mod.run_down(args)
+            return hub_mod.run_status(args)
         if args.cmd == "catalog":
             from .hub_catalog import DEFAULT_OUT, write_catalog
 
