@@ -20,9 +20,7 @@ def activity_name(layer: str, notebook_name: str) -> str:
     return f"{layer}_{notebook_name}"[:55]
 
 
-def build_pipeline(
-    ws: str, ordered: list[tuple[str, str, str]]
-) -> dict[str, Any]:
+def build_pipeline(ws: str, ordered: list[tuple[str, str, str]]) -> dict[str, Any]:
     """``ordered`` = [(layer, notebook display name, notebook id)] in run order."""
     activities: list[dict[str, Any]] = []
     prev: str | None = None
