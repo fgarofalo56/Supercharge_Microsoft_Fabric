@@ -1,6 +1,6 @@
 ---
 name: demo-hub-publication
-status: backlog
+status: active
 priority: P1
 order: 100
 depends_on: [fabric-capability-refresh]
@@ -8,6 +8,7 @@ review: required
 orchestrator_model: opus
 implementer_model: sonnet
 created: 2026-12-07
+started: 2026-12-07
 execution: session
 max_lanes: 4
 branch: prp/demo-hub-publication
@@ -86,8 +87,8 @@ First, as a quick win, the live hub's VA doc links move from the merged-and-gone
 | 7 | Innovation-tagged public demos (`program-command-center`, `pbi-usage-adoption`, `veteran-access-explorer`) | Keep and retag / drop | **Keep and retag** into Use cases; strip Innovation/pilot wording. |
 | 8 | Healthcare demos in push-button | CMS default + openFDA opt-in / both opt-in / openFDA doc-only | **CMS default, openFDA opt-in** (`--with openfda`, with warning). |
 | 9 | Rayfin publish under an SP (unproven: Learn says SP login unsupported; the CLI accepts `RAYFIN_TOKEN`) | Try SP + documented fallback / always user-run / block on SP | **Try SP, documented fallback.** The workflow tries a `RAYFIN_TOKEN` publish. On refusal it records `known-limitation`, uploads an artifact, and prints a one-line user-run command. |
-| 10 | Does the repo hub replace the operator's production hub? | (default; confirm at plan approval) | **No.** The live smoke publishes a *separate* hub in `Hub Verify - Hub`. The operator's production hub stays the private, gitignored copy (it keeps private demos), and only Item 0 touches it. Separate Fabric App items avoid Rayfin identity takeover. |
-| 11 | Profiles | (default; confirm at plan approval) | `smoke` (≈3 use cases + 1 VA + CMS + 1 Jumpstart: proves the mechanism quickly), `default` (all `demo_deploy` manifests + CMS + English Jumpstarts), openFDA only via `--with`. Lists live in `scripts/demo_deploy/hub_profiles.yaml`. |
+| 10 | Does the repo hub replace the operator's production hub? | (confirmed at plan approval 2026-12-07) | **No.** The live smoke publishes a *separate* hub in `Hub Verify - Hub`. The operator's production hub stays the private, gitignored copy (it keeps private demos), and only Item 0 touches it. Separate Fabric App items avoid Rayfin identity takeover. |
+| 11 | Profiles | (confirmed at plan approval 2026-12-07) | `smoke` (≈3 use cases + 1 VA + CMS + 1 Jumpstart: proves the mechanism quickly), `default` (all `demo_deploy` manifests + CMS + English Jumpstarts), openFDA only via `--with`. Lists live in `scripts/demo_deploy/hub_profiles.yaml`. |
 
 ## Context manifest (curated codebase intelligence)
 
@@ -449,14 +450,14 @@ Snyk Code (MCP `snyk_code_scan`) on all new Python under `scripts/demo_deploy/` 
 ## Execution state
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 0 | todo | | | | |
-| 1 | todo | | | | |
-| 2 | todo | | | | |
-| 3 | todo | | | | |
-| 4 | todo | | | | |
-| 5 | todo | | | | |
-| 6 | todo | | | | |
-| 7 | todo | | | | |
+| 0 | blocked | (local hub git) | opus | VA links -> Pages committed in local hub (5bde2f1); 14/14 curl 200; vitest 309 pass / 1 pre-existing main.spec fail (baseline); build ok. Republish blocked: capacity paused, deferred to Item 8 window (operator 2026-12-07). Also touched va.spec.tsx assertion (.md -> Pages URL). | 2026-12-07 |
+| 1 | merged | worktree-agent-a5257a6d70eae5ee3 | sonnet | baf96d8 -> merge f50cd32; demo_hub 10 pass, demo_deploy 106 pass, validation/unit_tests 1337 pass / 1 skip, ruff clean, 0 real GUIDs | 2026-12-07 |
+| 2 | merged | worktree-agent-aeec456b05ea58f87 (removed) | sonnet | APPROVED after 1 rework (Haiku CONFIRMED: 0 dashless in tree+history, pre-scrub commits not ancestors; pre-scrub branches/worktrees deleted). Reviewer (opus) CHANGES REQUIRED: 3 real Ontology item GUIDs as dash-less 32-hex suffixes in demo-catalog.example.json (7 lines). Rework (orchestrator): placeholders, hygiene rule `non-placeholder dashless GUID` + self-test, connector-config placeholder-prefix fix; Items 2+3 SQUASHED to 503e110 on af07022 so no pre-scrub blob is in to-be-pushed history (old merges acfd8fd/681e42c dropped, local only). Verified: vitest 313 pass/1 skip, build ok, demo_hub pytest 24 pass; history origin/main..HEAD dashless 0, dashed 1 (public-sample TMDL lineageTag in b499d01, removed in d6c26f0; not a tenant id), gitleaks clean. Earlier: lib/ ignore negation, main.spec fixed (npm overrides) | 2026-12-07 |
+| 3 | merged | worktree-agent-ad45ce7a44d6df6d0 (removed) | sonnet | Squashed with Item 2 into 503e110 (see row 2). ac1064b content + spec fixes; requires:"azure" on benefits-assistant, claims DI, databricks zero-copy (Clar. 5); KPI strips hidden on placeholder ids | 2026-12-07 |
+| 4 | merged | worktree-agent-acdca4c49f19e1fce | sonnet | b499d01+d6c26f0+f9dbe68 (orchestrator Snyk tar-slip fix) -> merge af07022; demo_hub 22 pass, demo_deploy cli/manifest 25 pass, ruff clean, uv lock --check ok, 0 real GUIDs, Snyk extras/ 0 issues; samples pinned b06c0ab, fabric-jumpstart 0.1.12, 21-ID English allow-list. Item 1 Snyk: 2 Low CWE-23 on operator-supplied --state path accepted (slug path is sanitized); 11 others pre-existing in local/runner.py. 1st dispatch of Items 2+4 spawned in nested hub repo (orchestrator cwd error), no changes, relaunched. | 2026-12-07 |
+| 5 | merged | worktree-agent-ac3900eddcdd0ba89 | sonnet | 76d6ba6 cherry-picked as 358d7c0 (branch was cut from pre-scrub tip; cherry-pick keeps leak out); demo_hub 41 pass (17 hub CLI), demo_deploy 28 pass, ruff clean, smoke dry-run 12-step plan ok, Snyk 0 new; EXIT_KNOWN_LIMITATION=3 | 2026-12-07 |
+| 6 | merged | worktree-agent-a2a528e626aeae936 | sonnet | 54af930 + orchestrator fix 005bf55 (pip install -r requirements.txt: generators run locally); actionlint clean (2 new files), workflow contracts 7 pass, ruff check+format scripts/demo_deploy/ validation/ clean (format-only fixes in 7 files), demo_hub 41 pass, demo_deploy 106 pass. Reviewer (opus) APPROVED -> merge 20bd8df. Reviewer follow-up fixed forward in 891a8d7 (failed deploy step outranks known-limitation exit; +1 test) | 2026-12-07 |
+| 7 | merged | worktree-agent-ac8c7762f0561da04 | sonnet | 7cb0a6d -> merge 64b8386; 6 pages under docs/demo-hub/ + Get Started nav; mkdocs warnings 2 before / 2 after (0 demo-hub); doc+maintenance+workflow contracts 192 pass; every documented CLI flag matches --help (1 checker false positive: rayfin --yes); 0 GUIDs. Pre-push: validation/unit_tests 1369 pass/1 skip; demo_hub 42 pass on py3.10 and 3.13; gitleaks origin/main..HEAD clean | 2026-12-07 |
 | 8 | todo | | | | |
 
 ## Completion note (filled at ship)
