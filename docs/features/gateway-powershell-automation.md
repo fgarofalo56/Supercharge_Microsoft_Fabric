@@ -11,13 +11,34 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Connectivity_%26_Security-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-GA_Mar_2026-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-August_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-GA_(updates_Preview)-green?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-08-22` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
+
+---
+
+!!! info "Third-party references — publicly sourced, good-faith comparison"
+    This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+
+## 🏷️ Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability.
+
+| Capability | Availability | Official source | Verified | Restrictions |
+|------------|--------------|-----------------|----------|--------------|
+| On-premises data gateway (install, clusters, PowerShell management) | **GA** | [On-premises data gateway](https://learn.microsoft.com/data-integration/gateway/service-gateway-onprem) | 2026-12-04 | Mirroring for Oracle needs gateway version 3000.282.5 or later |
+| Gateway update and soft delete | **Public preview** | [Data source management](https://learn.microsoft.com/fabric/data-factory/data-source-management) | 2026-12-04 | Soft delete retains deleted gateways for 30 days by default |
+| Connections and gateways REST APIs | **Public preview** | [Data source management](https://learn.microsoft.com/fabric/data-factory/data-source-management) | 2026-12-04 | This page documents the PowerShell cmdlets; use the REST reference linked from the article for API calls (no endpoints are reproduced here) |
+
+Commercial documentation does not establish GCC, GCC High or FedRAMP availability.
+
+> 🧪 **Hands-on walkthrough:** [Pipelines, orchestration and gateways](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md)
 
 ---
 

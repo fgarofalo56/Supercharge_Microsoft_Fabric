@@ -58,7 +58,7 @@ Apache Spark in Microsoft Fabric provides powerful distributed computing for dat
 
 ### Enabling NEE
 
-The Native Execution Engine provides 2x-5x performance improvements for many workloads.
+The Native Execution Engine can speed up many analytical workloads without an extra meter. The gain depends on the workload, so measure comparable runs on your own data before quoting a factor (an earlier revision of this page quoted a fixed 2x-5x range that has no published source). Stage and restrictions per capability are on [Spark compute and drivers](../features/spark-compute-and-drivers.md); JSON acceleration is a preview whose status conflicts with the NEE overview limitations (see the weather and climate use case).
 
 **Enable at Environment Level:**
 ```
@@ -240,15 +240,23 @@ spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
 
 Notebooks can share a session if they:
 1. Are run by the **same user**
-2. Have the **same default lakehouse**
-3. Have the **same Spark configurations**
-4. Have the **same library packages**
+2. Are in the **same workspace**
+3. Have the **same default lakehouse**
+4. Have the **same Spark compute configuration** (and the same library packages)
 
 ### Enable High Concurrency
 
 ```
 Workspace Settings > Spark Settings > High Concurrency Mode: Enabled
 ```
+
+High concurrency in notebooks is GA (no preview banner on the Learn overview, verified 2026-12-04). Operational rules worth encoding in your standards:
+
+- A session hosts **5 notebooks by default**; raise it between 2 and 50 with `spark.highConcurrency.max` set in the environment.
+- Notebooks run from a pipeline are grouped by **session tag**, five per tag; use distinct tags to keep unrelated pipelines from sharing a session.
+- Only the **initiating notebook is billed** for the shared session, so chargeback reports attribute the cost to that notebook.
+- Custom pools start faster when a session is reused; Microsoft cites up to 36x faster startup, a vendor figure to confirm on your own pool.
+- The Livy API has its own high concurrency mode (GA, September 2026) where each session maps to an isolated REPL; see [Spark compute and drivers](../features/spark-compute-and-drivers.md). Walkthrough: [analytics walkthrough 02](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md). Coverage row: `analytics-spark-notebook-high-concurrency`.
 
 ---
 

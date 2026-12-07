@@ -7,1229 +7,412 @@ type: feature
 
 <div align="center" markdown>
 
-**Define Once, Enforce Everywhere — Security That Lives with the Data**
+**Define Once, Enforce Across Fabric Engines — Data-Plane Security That Lives with the Data**
 
 ![Category](https://img.shields.io/badge/Category-Security-red?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
+
+!!! note "Correction (2026-12-04)"
+    Earlier versions of this page listed data access roles as public preview, row-level security as private preview, column-level security as "roadmap 2027", and described column masking functions, a `/lakehouses/{id}/dataAccessRoles` API, a 50-role limit, rate limits and `CREATE SECURITY POLICY` syntax at the OneLake layer. None of that matches the official documentation. Roles, RLS and CLS are **GA** across Fabric engines; CLS **hides** columns (it does not mask them); the REST API lives under `/items/{itemId}/dataAccessRoles`. The unsupported examples were removed.
 
 ## 🎯 Overview
 
-OneLake Security is Microsoft Fabric's unified security model that fundamentally shifts how data protection works across the analytics platform. Rather than configuring security independently in each engine — Row-Level Security in Power BI, access control lists in Lakehouse, Dynamic Data Masking in Warehouse — OneLake Security lets you define security policies once at the data layer and enforces them consistently across every Fabric engine that touches the data.
+OneLake security is the **data-plane** security model for data stored in OneLake. You define roles on an item, scope them to tables, folders, schemas, rows and columns, and Fabric engines enforce them consistently. The **control plane** (workspace roles, item sharing and permissions) decides what someone can *do* to an item; OneLake security decides which *data* a Viewer or Read-permission user can see.
 
-### The Paradigm Shift
+| Axis | Control plane | Data plane (OneLake security) |
+|---|---|---|
+| Governs | Create, configure, share, delete items | Read and write access to tables, folders, rows, columns |
+| Set with | Workspace roles, item permissions | OneLake security roles on an item |
+| Affects | Everyone in the workspace | Mainly Viewers and users with Read permission; Admin, Member and Contributor already have data access |
 
-Previously, securing data in Microsoft Fabric required configuring security in each engine independently. A single table might have RLS rules in Power BI, separate ACLs in the Lakehouse SQL endpoint, and DDM policies in the Warehouse — all maintained separately with no guarantee of consistency. OneLake Security eliminates this fragmentation by moving security to the data layer itself.
+### Availability (verified 2026-12-04)
 
-| Aspect | Old Model (Per-Engine) | New Model (OneLake Security) |
-|--------|----------------------|------------------------------|
-| **Where security is defined** | Each engine independently | OneLake data layer |
-| **Enforcement scope** | Only within the engine where defined | All engines accessing the data |
-| **Configuration effort** | N policies for N engines | 1 policy for all engines |
-| **Consistency guarantee** | Manual verification required | Automatic — single source of truth |
-| **Drift risk** | High — policies can diverge | None — centralized definition |
-| **Audit surface** | Multiple audit logs per engine | Unified audit trail in OneLake |
-| **Time to secure new data** | Configure in each engine | Inherits from OneLake policy |
+| Capability | Availability | Official source | Restrictions |
+|---|---|---|---|
+| Data access roles (Read, ReadWrite on tables, folders, schemas) | **GA** | [Data security in OneLake](https://learn.microsoft.com/fabric/onelake/security/get-started-security) | Admin or Member creates roles; Lakehouse supports Read and ReadWrite; mirrored databases, mirrored catalogs and Azure Databricks mirrored catalogs support Read; Grant roles only |
+| Row-level and column-level security | **GA** | [Table, column, and row-level security](https://learn.microsoft.com/fabric/onelake/security/table-column-row-security) | Delta Parquet or virtualized Iceberg tables only; only on roles that grant Read (not ReadWrite); RLS and CLS must sit in a single role; RLS has no dynamic or multi-table rules |
+| SQL analytics endpoint modes: user identity vs delegated | **GA** per [capability audit](../validation/fabric-capability-audit.md) | [SQL analytics endpoint and OneLake security](https://learn.microsoft.com/fabric/onelake/security/sql-analytics-endpoint-onelake-security) | Delegated mode blocks shortcuts whose source has OneLake RLS/CLS; the item owner cannot be a service principal; dynamic data masking not supported in user identity mode |
+| Authorized third-party engines | **Public preview** | [OneLake security integrations](https://learn.microsoft.com/fabric/onelake/security/onelake-security-integrations-overview) | Engine must register as an authorized engine; unauthorized engines are blocked from RLS/CLS tables |
+| Data access roles REST API | **GA** per [capability audit](../validation/fabric-capability-audit.md); check the REST reference for the current stage | [Create or update data access roles](https://learn.microsoft.com/rest/api/fabric/core/onelake-data-access-security/create-or-update-data-access-roles) | `PUT` replaces the whole role collection |
 
-### Key Capabilities
+**Verified 2026-12-04.** The SQL endpoint mode row and the REST API stage rely on the capability matrix; the other rows were verified against the fetched articles. Commercial documentation does not establish GCC or FedRAMP availability.
 
-| Capability | Description |
-|-----------|-------------|
-| **Folder-Level Security** | Control who can access specific folders within a Lakehouse using data access roles |
-| **Row-Level Security** | Filter rows based on user identity so users see only the data they are authorized to view |
-| **Column-Level Security** | Mask or hide sensitive columns based on role assignments |
-| **Data Access Roles** | Programmable roles with API support for automation and CI/CD integration |
-| **Cross-Engine Enforcement** | Policies defined once apply across Lakehouse SQL, Spark, Power BI, Warehouse, and KQL |
-| **Purview Integration** | Leverages Microsoft Purview sensitivity labels and data classification |
-
-### Status and Availability
-
-| Feature | Status | GA Target |
-|---------|--------|-----------|
-| OneLake data access roles (folder-level) | **Public Preview** | H2 2026 |
-| OneLake RLS | **Private Preview** | Late 2026 |
-| OneLake Column Security | **Roadmap** | 2027 |
-| Data Access Roles REST API | **Public Preview** | H2 2026 |
-
-> ⚠️ **Warning**: OneLake Security features are in preview. Microsoft may change functionality, APIs, and behavior before general availability. Use in production only after evaluating preview limitations documented in the [Limitations section](#limitations-and-preview-status).
-
-### How OneLake Security Fits in the Stack
-
-```mermaid
-flowchart TB
-    subgraph Users["👤 Users & Applications"]
-        AN["Analysts"]
-        DS["Data Scientists"]
-        APP["Applications"]
-        RPT["Report Consumers"]
-    end
-
-    subgraph Engines["⚙️ Fabric Compute Engines"]
-        LH["🏠 Lakehouse SQL"]
-        SP["⚡ Spark"]
-        PBI["📊 Power BI"]
-        WH["🏢 Warehouse"]
-        KQL["🔍 KQL / Eventhouse"]
-    end
-
-    subgraph OneLakeSec["🔐 OneLake Security Layer"]
-        FLS["📁 Folder-Level Security"]
-        RLS["📊 Row-Level Security"]
-        CLS["🔒 Column-Level Security"]
-        DAR["🔑 Data Access Roles"]
-    end
-
-    subgraph Storage["💾 OneLake Storage"]
-        DL["Delta Lake Tables"]
-        PQ["Parquet Files"]
-        SH["Shortcuts"]
-    end
-
-    Users --> Engines
-    Engines --> OneLakeSec
-    OneLakeSec --> Storage
-
-    style Users fill:#27AE60,stroke:#1E8449,color:#fff
-    style Engines fill:#6C3483,stroke:#4A235A,color:#fff
-    style OneLakeSec fill:#C0392B,stroke:#922B21,color:#fff
-    style Storage fill:#2471A3,stroke:#1A5276,color:#fff
-```
+**Hands-on walkthrough:** [OneLake data security](../tutorials/capability-refresh/operations/03-onelake-data-security/README.md) (created by a later lane of this refresh; the link resolves once that tutorial lands).
 
 ---
 
-## 🏗️ Security Model Architecture
+## 🔐 Prerequisites and permissions
 
-### Three Dimensions of Security
+| Task | Minimum |
+|---|---|
+| Create, edit, delete OneLake security roles | Workspace **Admin** or **Member** (Fabric Write or Reshare permission on the item) |
+| Read secured data | **Viewer** workspace role or **Read** item permission, plus membership in a role that covers the data |
+| Use shortcuts with OneLake security | Tenant setting **Users can access data stored in OneLake with apps external to Fabric** enabled |
+| Use service principals | Tenant admin enables service principals for the tenant or a security group |
 
-OneLake Security provides protection across three complementary dimensions. Each dimension addresses a different access control concern and together they form a comprehensive defense-in-depth model.
+Roles take effect as soon as saved, so confirm intent before adding members.
+
+---
+
+## 🏗️ How it works
 
 ```mermaid
 flowchart LR
-    subgraph Dimensions["🔐 Security Dimensions"]
-        direction TB
-        FLS["📁 Folder-Level<br/>Who sees which folders?"]
-        RLS["📊 Row-Level<br/>Who sees which rows?"]
-        CLS["🔒 Column-Level<br/>Who sees which columns?"]
-    end
-
-    subgraph Enforcement["⚙️ Enforcement Points"]
-        E1["Lakehouse SQL Endpoint"]
-        E2["Spark Notebooks"]
-        E3["Power BI Reports"]
-        E4["Warehouse Queries"]
-        E5["KQL Queries"]
-        E6["Dataflows Gen2"]
-    end
-
-    FLS --> E1 & E2 & E3 & E4 & E5 & E6
-    RLS --> E1 & E2 & E3 & E4 & E5 & E6
-    CLS --> E1 & E2 & E3 & E4 & E5 & E6
-
-    style Dimensions fill:#C0392B,stroke:#922B21,color:#fff
-    style Enforcement fill:#6C3483,stroke:#4A235A,color:#fff
+    U[User with Viewer role<br/>or Read permission] --> E[Fabric engine<br/>Spark, SQL endpoint, semantic model, ...]
+    E --> R{OneLake security<br/>role evaluation}
+    R -->|object-level| T[Tables and folders]
+    R -->|column-level| C[Allowed columns only]
+    R -->|row-level| W[Allowed rows only]
+    X[Unauthorized third-party engine] -.->|blocked on RLS/CLS tables| R
 ```
 
-### Security Evaluation Flow
+- **Roles** have permissions (Read or ReadWrite), a type (Grant only), data in role, and members (Entra users, groups or non-user identities). Because roles only grant, you cannot deny access that another role or permission model grants. Roles combine as a union (the SQL endpoint intersects CLS).
+- **DefaultReader.** Every lakehouse has a DefaultReader role that gives anyone with ReadAll access to data. Before restricting a user, remove them from DefaultReader or edit or delete that role, or they keep broad access.
+- **Column-level security** hides columns. With `select *` on a partly visible table, Spark returns the allowed columns, while the SQL analytics endpoint and semantic models return an error. A secured column's name can remain visible in some experiences; its values never do.
+- **Row-level security** filters rows with rule syntax documented in the [row-level security syntax reference](https://learn.microsoft.com/fabric/onelake/security/row-level-security-syntax). A syntax error can block the table.
+- **ReadWrite** gives Viewers write access to selected data through OneLake (Spark, OneLake file explorer, OneLake APIs). It has no effect for Admin, Member or Contributor.
+- **Item permissions** gate SQL and OneLake access: Read (metadata only), ReadData (SQL, only in delegated mode), ReadAll (OneLake via DefaultReader), Write.
 
-When a user or application accesses data through any Fabric engine, OneLake evaluates security in a deterministic order:
+### SQL analytics endpoint modes (per [capability audit](../validation/fabric-capability-audit.md))
 
-```mermaid
-sequenceDiagram
-    participant U as User / App
-    participant E as Fabric Engine
-    participant OL as OneLake Security
-    participant F as Folder Security
-    participant R as Row Security
-    participant C as Column Security
-    participant D as Data (Delta Lake)
-
-    U->>E: Query data
-    E->>OL: Request with user identity
-    OL->>F: Check folder access roles
-    alt No folder access
-        F-->>OL: DENIED
-        OL-->>E: Access denied
-        E-->>U: Error: insufficient permissions
-    else Folder access granted
-        F-->>OL: ALLOWED
-        OL->>R: Apply row filters for user
-        R-->>OL: Filtered row predicate
-        OL->>C: Apply column masks for user
-        C-->>OL: Column mask definitions
-        OL->>D: Read data with filters + masks
-        D-->>OL: Filtered, masked result set
-        OL-->>E: Secured result set
-        E-->>U: Query results
-    end
-
-    Note over F,C: Evaluated in order:<br/>Folder → Row → Column
-```
-
-### Comparison: Legacy vs OneLake Security
-
-| Security Concern | Legacy Approach | OneLake Approach |
-|-----------------|----------------|------------------|
-| **Lakehouse folder access** | Workspace roles (Admin, Member, Contributor, Viewer) | Data access roles with per-folder granularity |
-| **SQL row filtering** | Per-engine RLS via `CREATE SECURITY POLICY` | OneLake RLS applied at data layer |
-| **Power BI row filtering** | DAX-based RLS via `DEFINE ROLE` | OneLake RLS — no separate DAX roles needed |
-| **Spark data filtering** | Manual `WHERE` clauses in notebooks | Automatic row filtering via OneLake RLS |
-| **Column masking in Warehouse** | `ALTER COLUMN ... ADD MASKED` per Warehouse | OneLake column security across all engines |
-| **Column hiding in Power BI** | `isHidden` property per semantic model | OneLake column security hides from all engines |
-| **Audit trail** | Separate logs per engine | Unified OneLake access audit |
-
-> 📝 **Note**: During the preview period, OneLake Security coexists with existing per-engine security mechanisms. When both are configured, the more restrictive policy wins.
+In **user identity mode** the endpoint evaluates OneLake security roles for the caller (OLS_ roles are synced automatically). In **delegated mode** the item owner's identity is used and shortcuts whose source has OneLake RLS/CLS are blocked. Read the official comparison before choosing.
 
 ---
 
-## 📁 Folder-Level Security
+## ⚙️ Configuration steps (portal)
 
-Folder-level security is the first dimension of OneLake Security and the most mature feature currently in public preview. It controls which users, groups, and service principals can access specific folders within a Lakehouse item.
+1. Open the lakehouse (or supported mirrored item) and select **Manage OneLake security**.
+2. On **All roles** select **New**. Name it (alphanumeric, starts with a letter, up to 128 characters, unique, case-insensitive), keep type **Grant**, choose **Read** (add **ReadWrite** only where writes are needed).
+3. **Add data**: all data, or selected tables and folders. For RLS or CLS select the table > **Data access** and define the filter or allowed columns (Read roles only).
+4. **Add members** and select **Create**.
+5. Validate with a Viewer test account in each engine you use (Spark, SQL endpoint, semantic model).
 
-### How OneLake Data Access Roles Work
+### API (documented operation)
 
-By default, all users with workspace-level access (Viewer or higher) can read all data in all Lakehouse items in the workspace. Data access roles let you restrict this by granting folder-level permissions only to specific security principals.
-
-```mermaid
-flowchart TB
-    subgraph Lakehouse["🏠 Lakehouse: lh_gold"]
-        direction TB
-        ROOT["/ (root)"]
-        ROOT --> CASINO["casino/"]
-        ROOT --> USDA["usda/"]
-        ROOT --> EPA["epa/"]
-        ROOT --> NOAA["noaa/"]
-        ROOT --> SBA["sba/"]
-        ROOT --> DOI["doi/"]
-
-        CASINO --> SLOTS["slot_performance/"]
-        CASINO --> COMP["compliance/"]
-        CASINO --> PLAYER["player_analytics/"]
-        USDA --> CROP["crop_production/"]
-        USDA --> ACRE["acreage/"]
-        EPA --> TRI["tri_releases/"]
-        EPA --> AQI["air_quality/"]
-    end
-
-    subgraph Roles["🔑 Data Access Roles"]
-        R1["CasinoAnalyst<br/>→ casino/*"]
-        R2["ComplianceOfficer<br/>→ casino/compliance/*"]
-        R3["USDAAnalyst<br/>→ usda/*"]
-        R4["EPAAnalyst<br/>→ epa/*"]
-        R5["ExecutiveReporter<br/>→ * (all folders)"]
-    end
-
-    R1 -.- CASINO
-    R2 -.- COMP
-    R3 -.- USDA
-    R4 -.- EPA
-    R5 -.- ROOT
-
-    style Lakehouse fill:#2471A3,stroke:#1A5276,color:#fff
-    style Roles fill:#C0392B,stroke:#922B21,color:#fff
+```text
+PUT https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/items/{itemId}/dataAccessRoles
 ```
 
-### Creating Data Access Roles via UI
+The request body schema is in the [REST reference](https://learn.microsoft.com/rest/api/fabric/core/onelake-data-access-security/create-or-update-data-access-roles). **This call replaces the role collection**: first `GET` the existing roles and preserve every role and member you do not intend to remove.
 
-1. **Navigate** to your Lakehouse in the Fabric workspace
-2. **Select** the Lakehouse item → **Manage OneLake data access** (in the ribbon or context menu)
-3. **Click** **New Role** and provide a name (e.g., `CasinoAnalyst`)
-4. **Select folders** to grant access to (e.g., `Tables/casino/`)
-5. **Set permissions**: Read, Write, or Read + Write
-6. **Assign members**: Add users, security groups, or service principals
-7. **Save** the role
+### Rollback
 
-### Creating Data Access Roles via API
+Export the current roles before changing them (the `GET` call, or the role list in **Manage OneLake security**). To undo, re-`PUT` the saved collection or delete the role in the portal. Removing the last restricting role does not re-hide data from users the DefaultReader role still covers.
 
-```python
-import requests
+---
 
-# Authenticate with Fabric REST API
-headers = {
-    "Authorization": f"Bearer {access_token}",
-    "Content-Type": "application/json"
-}
+## 🎰 Casino implementation
 
-# Create a data access role
-role_payload = {
-    "name": "CasinoAnalyst",
-    "description": "Read access to casino gaming data folders",
-    "permissions": [
+!!! info "Illustrative design"
+    The role names, table names, columns and group names below are an example design for this POC, not a Microsoft-prescribed layout. The interfaces they use (roles, `Read` permission, RLS rules, CLS, the `dataAccessRoles` API) are documented. All identifiers are synthetic and player identifiers are salted hashes, never names or card numbers.
+
+### Data layout assumed
+
+Gold tables live in `lh_gold` (a lakehouse with schemas enabled, so table paths take the form `/Tables/{schema}/{table}`). Silver compliance tables live in `lh_silver`. If your lakehouse has no schemas, drop the schema segment.
+
+| Item | Table (illustrative) | Notable columns |
+|---|---|---|
+| `lh_gold` | `casino.slot_performance` | `property_id`, `region`, `machine_id`, `gaming_day`, `coin_in_usd`, `net_win_usd`, `hold_pct` |
+| `lh_gold` | `casino.player_value` | `player_hash`, `property_id`, `tier`, `theo_win_usd`, `last_visit_day` |
+| `lh_silver` | `casino.cash_transactions` | `txn_id`, `player_hash`, `property_id`, `txn_ts`, `amount_usd`, `txn_type` |
+| `lh_silver` | `casino.w2g_events` | `event_id`, `player_hash`, `property_id`, `game_type`, `payout_usd` |
+
+Compliance thresholds come from the repo conventions: CTR at $10,000, SAR structuring pattern of repeated transactions between $8,000 and $9,900, and W-2G at $1,200 (slots), $600 (keno) and $5,000 (poker).
+
+### Role matrix (illustrative design)
+
+OneLake security roles are **grant-only**, so each audience gets a role that lists exactly what it may read. RLS and CLS for the same table and audience sit in the **same role** (the product requires it).
+
+| Role (illustrative) | Item | Data in role | RLS rule | CLS |
+|---|---|---|---|---|
+| `FloorAnalystProp001` | `lh_gold` | `casino.slot_performance` | `property_id = 'PROP-001'` | none (operational data) |
+| `RegionalWestAnalysts` | `lh_gold` | `casino.slot_performance` | `region = 'West'` | none |
+| `HostMarketing` | `lh_gold` | `casino.player_value` | `property_id IN ('PROP-001','PROP-002')` | `player_hash` hidden; tier and value columns visible |
+| `CompliancePlatform` | `lh_silver`, `lh_gold` | compliance tables and `player_value` | none | none (full columns) |
+| `ExecutiveKpi` | `lh_gold` | `casino.slot_performance` only | none | `machine_id` hidden |
+
+Why one role per property group rather than a lookup-table rule: the documented RLS syntax supports comparisons such as `=`, `IN`, `AND` and `OR` against literal values, with rules up to 1,000 characters. The REST reference says row constraints "can also be used to specify dynamic and multi-table flavors of RLS using T-SQL", while the syntax article documents only the static subset. Until those sources agree, this design uses static literals and one role per scope. Add a role when a property joins a region.
+
+### Portal steps for the property analyst role
+
+1. Open `lh_gold`, select **Manage OneLake security** > **New**.
+2. Name it `FloorAnalystProp001`, keep type **Grant**, permission **Read** only (RLS and CLS are unavailable on ReadWrite roles).
+3. **Selected data** > **Edit** > expand **Tables** > tick `slot_performance` > **Add data**.
+4. On the role details page, open **...** next to `slot_performance` > **Row security** and enter:
+
+```sql
+SELECT * FROM casino.slot_performance WHERE property_id = 'PROP-001'
+```
+
+5. Add the Entra group `sg-casino-floor-prop001` (illustrative name) as a member, then **Create**.
+6. Open the **DefaultReader** role and confirm the group's users are not covered by it (remove them, or edit or delete DefaultReader); otherwise they keep full access.
+
+The schema qualifier is required when the item supports schemas, and the table name must match exactly or the rule shows no rows. String comparisons are case-insensitive under the collation the syntax article documents.
+
+### Equivalent role through the documented API
+
+The role below follows the request shape in the official *Create or update data access roles* page: a `decisionRules` entry with a `Permit` effect, a `Path` scope and an `Action` scope, `constraints` for columns and rows, and a Microsoft Entra member. The GUIDs are placeholders.
+
+```json
+{
+  "value": [
+    {
+      "name": "FloorAnalystProp001",
+      "decisionRules": [
         {
-            "folder": "Tables/casino/slot_performance",
-            "access": "Read"
-        },
-        {
-            "folder": "Tables/casino/player_analytics",
-            "access": "Read"
-        }
-    ],
-    "members": [
-        {
-            "principalType": "Group",
-            "principalId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"  # Casino Analytics Team
-        }
-    ]
-}
-
-response = requests.post(
-    f"https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}"
-    f"/lakehouses/{lakehouse_id}/dataAccessRoles",
-    headers=headers,
-    json=role_payload
-)
-print(f"Role created: {response.json()['id']}")
-```
-
-### Folder Permission Types
-
-| Permission | Scope | Description |
-|-----------|-------|-------------|
-| **Read** | Folder + subfolders | View and query data in the specified folder hierarchy |
-| **Write** | Folder + subfolders | Insert, update, and delete data within the folder hierarchy |
-| **ReadWrite** | Folder + subfolders | Combined read and write access |
-| **None** (default) | N/A | No access unless explicitly granted by a role |
-
-### Permission Inheritance
-
-Permissions flow downward through the folder hierarchy:
-
-```
-Tables/
-├── casino/                  ← CasinoAnalyst: Read
-│   ├── slot_performance/    ← Inherits Read from parent
-│   ├── compliance/          ← ComplianceOfficer: ReadWrite (overrides)
-│   └── player_analytics/    ← Inherits Read from parent
-├── usda/                    ← USDAAnalyst: Read
-│   ├── crop_production/     ← Inherits Read from parent
-│   └── acreage/             ← Inherits Read from parent
-└── epa/                     ← EPAAnalyst: Read
-    ├── tri_releases/        ← Inherits Read from parent
-    └── air_quality/         ← Inherits Read from parent
-```
-
-> 💡 **Tip**: Organize your Lakehouse folder structure with security boundaries in mind. Group data by domain or sensitivity level so that folder-level roles align naturally with organizational access patterns.
-
-### Best Practices for Folder Structure
-
-| Pattern | Description | Use When |
-|---------|-------------|----------|
-| **Domain-Based** | `/casino/`, `/usda/`, `/epa/` | Multi-domain Lakehouses where each domain has a distinct team |
-| **Sensitivity-Based** | `/public/`, `/internal/`, `/confidential/`, `/restricted/` | Data classification drives access more than domain |
-| **Hybrid** | `/casino/restricted/compliance/`, `/casino/internal/performance/` | Both domain and sensitivity matter |
-| **Medallion-Scoped** | One Lakehouse per layer (`lh_bronze`, `lh_silver`, `lh_gold`) with domain folders inside | Access varies by data maturity (raw vs curated) |
-
-> ⚠️ **Warning**: Once data access roles are enabled on a Lakehouse, users with Viewer-level workspace access lose default read access to all folders. You must explicitly grant folder access via roles. Plan your roles before enabling.
-
----
-
-## 📊 Row-Level Security
-
-Row-Level Security (RLS) at the OneLake layer filters rows based on the identity of the user querying the data. Unlike legacy per-engine RLS, OneLake RLS applies the same filter predicates regardless of whether the data is accessed via Lakehouse SQL, Spark, Power BI, or any other Fabric engine.
-
-### How OneLake RLS Works
-
-```mermaid
-flowchart TB
-    subgraph Query["🔍 Same Table, Different Views"]
-        direction LR
-        Q1["Floor Manager<br/>queries slot_performance"]
-        Q2["VP Operations<br/>queries slot_performance"]
-        Q3["CEO<br/>queries slot_performance"]
-    end
-
-    subgraph RLS["🔐 OneLake RLS Evaluation"]
-        F1["Filter: property_id = 'PROP-001'"]
-        F2["Filter: region = 'West'"]
-        F3["No filter (all rows)"]
-    end
-
-    subgraph Results["📊 Results"]
-        R1["1 property<br/>247 machines"]
-        R2["5 properties<br/>1,235 machines"]
-        R3["12 properties<br/>4,892 machines"]
-    end
-
-    Q1 --> F1 --> R1
-    Q2 --> F2 --> R2
-    Q3 --> F3 --> R3
-
-    style RLS fill:#C0392B,stroke:#922B21,color:#fff
-    style Results fill:#2471A3,stroke:#1A5276,color:#fff
-    style Query fill:#27AE60,stroke:#1E8449,color:#fff
-```
-
-### RLS Configuration
-
-OneLake RLS policies are defined using SQL-like filter predicates associated with security roles:
-
-```sql
--- Define an RLS policy for the slot_performance table
--- Floor managers see only their assigned property
-CREATE SECURITY POLICY onelake.slot_performance_rls
-    ADD FILTER PREDICATE dbo.fn_property_access(property_id)
-    ON dbo.gold_slot_performance
-    WITH (STATE = ON);
-
--- The filter function resolves the user's allowed properties
-CREATE FUNCTION dbo.fn_property_access(@property_id NVARCHAR(50))
-RETURNS TABLE
-WITH SCHEMABINDING
-AS
-RETURN
-    SELECT 1 AS access_granted
-    FROM dbo.user_property_assignments upa
-    WHERE upa.user_email = SESSION_CONTEXT(N'user_email')
-      AND upa.property_id = @property_id;
-```
-
-### Casino RLS Example: Property-Based Access
-
-| Role | Filter Logic | Data Visible |
-|------|-------------|--------------|
-| **Floor Manager** | `property_id = assigned_property` | Single casino property |
-| **Regional VP** | `region = assigned_region` | All properties in their region |
-| **Chief Gaming Officer** | No filter | All properties company-wide |
-| **Compliance Officer** | `property_id IN (assigned_properties)` | Properties under their oversight |
-| **External Auditor** | `property_id = audit_target AND date BETWEEN audit_start AND audit_end` | Specific property during audit window |
-
-```python
-# RLS mapping table: user_property_assignments
-# This table drives the OneLake RLS filter predicates
-rls_assignments = [
-    {"user_email": "jsmith@casino.com", "role": "FloorManager", "property_id": "PROP-001", "region": None},
-    {"user_email": "mjones@casino.com", "role": "RegionalVP", "property_id": None, "region": "West"},
-    {"user_email": "ceo@casino.com", "role": "CEO", "property_id": None, "region": None},
-    {"user_email": "compliance@casino.com", "role": "Compliance", "property_id": "PROP-001,PROP-002,PROP-005", "region": None},
-]
-```
-
-### Federal RLS Example: Agency-Scoped Access
-
-```sql
--- Federal agency RLS: each agency sees only their own data
-CREATE FUNCTION dbo.fn_agency_access(@agency_code NVARCHAR(10))
-RETURNS TABLE
-WITH SCHEMABINDING
-AS
-RETURN
-    SELECT 1 AS access_granted
-    FROM dbo.user_agency_assignments uaa
-    WHERE uaa.user_email = SESSION_CONTEXT(N'user_email')
-      AND (uaa.agency_code = @agency_code
-           OR uaa.role = 'CrossAgencyReporter');
-
--- Apply to all federal tables
-CREATE SECURITY POLICY onelake.federal_rls
-    ADD FILTER PREDICATE dbo.fn_agency_access(agency_code)
-    ON dbo.gold_usda_crop_rankings,
-    ADD FILTER PREDICATE dbo.fn_agency_access(agency_code)
-    ON dbo.gold_epa_facility_scores,
-    ADD FILTER PREDICATE dbo.fn_agency_access(agency_code)
-    ON dbo.gold_noaa_climate_summary,
-    ADD FILTER PREDICATE dbo.fn_agency_access(agency_code)
-    ON dbo.gold_sba_loan_portfolio,
-    ADD FILTER PREDICATE dbo.fn_agency_access(agency_code)
-    ON dbo.gold_doi_resource_summary
-    WITH (STATE = ON);
-```
-
-### Comparison: OneLake RLS vs Legacy DAX-Based RLS
-
-| Feature | DAX-Based RLS (Power BI) | OneLake RLS |
-|---------|-------------------------|-------------|
-| **Definition language** | DAX expression | SQL filter predicate |
-| **Enforcement scope** | Power BI only | All Fabric engines |
-| **Performance** | Evaluated by Analysis Services | Evaluated at storage layer |
-| **Dynamic membership** | `USERPRINCIPALNAME()` in DAX | `SESSION_CONTEXT()` at OneLake level |
-| **Testing** | "View as Role" in Power BI Desktop | Unified test API across engines |
-| **Migration path** | Re-create per-model | Define once, retire DAX roles |
-
-> 💡 **Tip**: During the transition period, you can maintain existing DAX-based RLS in Power BI while introducing OneLake RLS. The more restrictive policy takes effect. Once OneLake RLS is validated, remove the redundant DAX roles to simplify maintenance.
-
----
-
-## 🔒 Column-Level Security
-
-Column-Level Security (CLS) at the OneLake layer allows you to mask or hide sensitive columns based on the role of the user querying the data. This replaces the need to configure Dynamic Data Masking separately in Warehouse, column-level OLS in Power BI semantic models, and manual column exclusion in Spark notebooks.
-
-### Masking Patterns
-
-| Mask Type | Description | Example: Input → Output |
-|-----------|-------------|------------------------|
-| **Full Mask** | Replaces entire value with a fixed string | `123-45-6789` → `XXX-XX-XXXX` |
-| **Partial Mask** | Reveals prefix/suffix, masks middle | `4532-1234-5678-9012` → `4532-XXXX-XXXX-9012` |
-| **Hash Mask** | One-way hash for analytical use without exposing raw value | `John Smith` → `a1b2c3d4e5f6` |
-| **Null Mask** | Returns NULL for unauthorized users | `1985-03-15` → `NULL` |
-| **Range Mask** | Replaces with range bucket | `$125,000` → `$100K-$150K` |
-| **Hidden** | Column is completely invisible in query results | Column not returned in `SELECT *` |
-
-### Casino CLS Configuration
-
-Sensitive columns in casino data must be masked for roles that do not have a legitimate need for raw values:
-
-```sql
--- Define column masking policies
--- SSN: Full mask for everyone except Compliance
-ALTER TABLE gold_player_value
-    ALTER COLUMN ssn ADD MASKED WITH (FUNCTION = 'default()');
-
--- Credit card: Partial mask showing last 4 digits
-ALTER TABLE silver_player_transactions
-    ALTER COLUMN card_number ADD MASKED WITH (FUNCTION = 'partial(0,"XXXX-XXXX-XXXX-",4)');
-
--- Date of birth: Null mask for non-Compliance roles
-ALTER TABLE gold_player_value
-    ALTER COLUMN date_of_birth ADD MASKED WITH (FUNCTION = 'default()');
-
--- Phone number: Partial mask showing area code
-ALTER TABLE gold_player_value
-    ALTER COLUMN phone_number ADD MASKED WITH (FUNCTION = 'partial(4,"XXX-XXXX","")');
-
--- Grant unmask permission to Compliance role
-GRANT UNMASK ON gold_player_value TO ComplianceOfficer;
-GRANT UNMASK ON silver_player_transactions TO ComplianceOfficer;
-```
-
-### Federal CLS Configuration
-
-Federal agency data frequently contains PII that must be masked for analyst-level roles:
-
-```sql
--- USDA: Mask producer personal information
-ALTER TABLE silver_usda_crop_production
-    ALTER COLUMN producer_name ADD MASKED WITH (FUNCTION = 'default()');
-ALTER TABLE silver_usda_crop_production
-    ALTER COLUMN producer_tax_id ADD MASKED WITH (FUNCTION = 'default()');
-
--- EPA: Mask facility contact information
-ALTER TABLE silver_epa_tri_releases
-    ALTER COLUMN facility_contact_name ADD MASKED WITH (FUNCTION = 'default()');
-ALTER TABLE silver_epa_tri_releases
-    ALTER COLUMN facility_contact_phone ADD MASKED WITH (FUNCTION = 'default()');
-
--- SBA: Mask loan applicant details
-ALTER TABLE silver_sba_ppp_loans
-    ALTER COLUMN borrower_name ADD MASKED WITH (FUNCTION = 'default()');
-ALTER TABLE silver_sba_ppp_loans
-    ALTER COLUMN borrower_ein ADD MASKED WITH (FUNCTION = 'default()');
-
--- Tribal Healthcare: HIPAA-required PHI masking
-ALTER TABLE silver_tribal_health_encounters
-    ALTER COLUMN patient_name ADD MASKED WITH (FUNCTION = 'default()');
-ALTER TABLE silver_tribal_health_encounters
-    ALTER COLUMN patient_ssn ADD MASKED WITH (FUNCTION = 'default()');
-ALTER TABLE silver_tribal_health_encounters
-    ALTER COLUMN patient_dob ADD MASKED WITH (FUNCTION = 'default()');
-ALTER TABLE silver_tribal_health_encounters
-    ALTER COLUMN diagnosis_code ADD MASKED WITH (FUNCTION = 'default()');
-```
-
-### Column Visibility Matrix
-
-| Column | Floor Staff | Surveillance | Compliance | Management | Executive |
-|--------|------------|-------------|------------|------------|-----------|
-| `player_id` | ✅ Clear | ✅ Clear | ✅ Clear | ✅ Clear | ✅ Clear |
-| `player_name` | ❌ Masked | ✅ Clear | ✅ Clear | ✅ Clear | ❌ Masked |
-| `ssn` | ❌ Hidden | ❌ Hidden | ✅ Clear | ❌ Hidden | ❌ Hidden |
-| `card_number` | ❌ Hidden | ❌ Masked | ✅ Clear | ❌ Masked | ❌ Hidden |
-| `date_of_birth` | ❌ Masked | ❌ Masked | ✅ Clear | ❌ Masked | ❌ Masked |
-| `total_wagered` | ✅ Clear | ✅ Clear | ✅ Clear | ✅ Clear | ✅ Clear |
-| `loyalty_tier` | ✅ Clear | ✅ Clear | ✅ Clear | ✅ Clear | ✅ Clear |
-| `phone_number` | ❌ Masked | ✅ Clear | ✅ Clear | ✅ Clear | ❌ Masked |
-
-> 📝 **Note**: Column-Level Security at the OneLake layer is on the roadmap (expected 2027). The SQL examples above use Warehouse-level DDM syntax that will map to OneLake CLS once available. Plan your masking strategy now using current DDM capabilities.
-
----
-
-## 🔑 Data Access Roles API
-
-The Data Access Roles REST API enables programmatic management of OneLake folder-level security. This is essential for CI/CD pipelines, policy-as-code workflows, and automated drift detection.
-
-### API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `GET` | `/v1/workspaces/{wsId}/lakehouses/{lhId}/dataAccessRoles` | List all roles |
-| `GET` | `/v1/workspaces/{wsId}/lakehouses/{lhId}/dataAccessRoles/{roleId}` | Get role details |
-| `POST` | `/v1/workspaces/{wsId}/lakehouses/{lhId}/dataAccessRoles` | Create a new role |
-| `PATCH` | `/v1/workspaces/{wsId}/lakehouses/{lhId}/dataAccessRoles/{roleId}` | Update a role |
-| `DELETE` | `/v1/workspaces/{wsId}/lakehouses/{lhId}/dataAccessRoles/{roleId}` | Delete a role |
-| `GET` | `/v1/workspaces/{wsId}/lakehouses/{lhId}/dataAccessRoles/{roleId}/members` | List role members |
-| `POST` | `/v1/workspaces/{wsId}/lakehouses/{lhId}/dataAccessRoles/{roleId}/members` | Add members to role |
-| `DELETE` | `/v1/workspaces/{wsId}/lakehouses/{lhId}/dataAccessRoles/{roleId}/members/{memberId}` | Remove a member |
-
-### Authentication
-
-```python
-from azure.identity import ClientSecretCredential
-
-# Service principal authentication for CI/CD pipelines
-credential = ClientSecretCredential(
-    tenant_id="your-tenant-id",
-    client_id="your-sp-client-id",
-    client_secret="your-sp-secret"
-)
-
-token = credential.get_token("https://api.fabric.microsoft.com/.default")
-headers = {
-    "Authorization": f"Bearer {token.token}",
-    "Content-Type": "application/json"
-}
-```
-
-### Policy-as-Code Example
-
-Define your security policies in a version-controlled YAML file and apply them via CI/CD:
-
-```yaml
-# security-policies/onelake-roles.yaml
-workspace: ws-gaming-analytics
-lakehouse: lh_gold
-
-roles:
-  - name: CasinoAnalyst
-    description: "Read access to casino performance data"
-    permissions:
-      - folder: "Tables/casino/slot_performance"
-        access: Read
-      - folder: "Tables/casino/player_analytics"
-        access: Read
-    members:
-      - type: Group
-        id: "a1b2c3d4-casino-analysts-group"
-
-  - name: ComplianceOfficer
-    description: "Read/write access to compliance data"
-    permissions:
-      - folder: "Tables/casino/compliance"
-        access: ReadWrite
-      - folder: "Tables/casino/slot_performance"
-        access: Read
-      - folder: "Tables/casino/player_analytics"
-        access: Read
-    members:
-      - type: Group
-        id: "e5f6a7b8-compliance-team-group"
-
-  - name: USDAAnalyst
-    description: "Read access to USDA agricultural data"
-    permissions:
-      - folder: "Tables/usda"
-        access: Read
-    members:
-      - type: Group
-        id: "c9d0e1f2-usda-team-group"
-
-  - name: EPAAnalyst
-    description: "Read access to EPA environmental data"
-    permissions:
-      - folder: "Tables/epa"
-        access: Read
-    members:
-      - type: Group
-        id: "d3e4f5a6-epa-team-group"
-```
-
-```python
-# scripts/apply_security_policies.py
-import yaml
-import requests
-
-def apply_policies(config_path: str, headers: dict) -> None:
-    """Apply OneLake security policies from YAML configuration."""
-    with open(config_path, "r") as f:
-        config = yaml.safe_load(f)
-
-    workspace_id = resolve_workspace_id(config["workspace"])
-    lakehouse_id = resolve_lakehouse_id(workspace_id, config["lakehouse"])
-    base_url = (
-        f"https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}"
-        f"/lakehouses/{lakehouse_id}/dataAccessRoles"
-    )
-
-    # Get existing roles for drift detection
-    existing_roles = requests.get(base_url, headers=headers).json()["value"]
-    existing_names = {r["name"]: r["id"] for r in existing_roles}
-
-    for role_def in config["roles"]:
-        payload = {
-            "name": role_def["name"],
-            "description": role_def.get("description", ""),
-            "permissions": role_def["permissions"],
-            "members": [
-                {"principalType": m["type"], "principalId": m["id"]}
-                for m in role_def.get("members", [])
+          "effect": "Permit",
+          "permission": [
+            { "attributeName": "Path",   "attributeValueIncludedIn": ["/Tables/casino/slot_performance"] },
+            { "attributeName": "Action", "attributeValueIncludedIn": ["Read"] }
+          ],
+          "constraints": {
+            "columns": [
+              {
+                "tablePath": "/Tables/casino/slot_performance",
+                "columnNames": ["property_id", "region", "machine_id", "gaming_day", "coin_in_usd", "net_win_usd", "hold_pct"],
+                "columnEffect": "Permit",
+                "columnAction": ["Read"]
+              }
+            ],
+            "rows": [
+              {
+                "tablePath": "/Tables/casino/slot_performance",
+                "value": "SELECT * FROM casino.slot_performance WHERE property_id = 'PROP-001'"
+              }
             ]
+          }
         }
-
-        if role_def["name"] in existing_names:
-            # Update existing role
-            role_id = existing_names[role_def["name"]]
-            resp = requests.patch(
-                f"{base_url}/{role_id}",
-                headers=headers,
-                json=payload
-            )
-            print(f"Updated role: {role_def['name']} ({resp.status_code})")
-        else:
-            # Create new role
-            resp = requests.post(base_url, headers=headers, json=payload)
-            print(f"Created role: {role_def['name']} ({resp.status_code})")
-
-    # Detect drift: roles that exist but are not in config
-    config_names = {r["name"] for r in config["roles"]}
-    drifted = set(existing_names.keys()) - config_names
-    if drifted:
-        print(f"WARNING: Roles exist but not in config: {drifted}")
-        print("These may be manually created. Review before removing.")
+      ],
+      "members": {
+        "microsoftEntraMembers": [
+          { "objectId": "00000000-0000-0000-0000-000000000001", "tenantId": "00000000-0000-0000-0000-0000000000aa" }
+        ]
+      }
+    }
+  ]
+}
 ```
 
-### Drift Detection
+Points from the REST reference that matter for the design:
+
+- **`PUT` replaces the collection.** The call "updates role definitions and creates, updates, or deletes roles to match the provided payload", so the body must contain every role you want to keep, including `DefaultReader` if you still need it.
+- **Dry run and concurrency.** `?dryRun=true` previews without changing roles, and an `If-Match` header carrying the quoted ETag makes the write fail with `PreconditionFailed` if the roles changed in the meantime.
+- **Column semantics.** The REST page describes `columnNames` as the columns the role **permits**, and says unlisted columns "get the default value null". The portal article describes CLS as hiding columns. Treat the portal behavior as authoritative for design, and verify the API behavior with a test user before relying on it.
+
+### Policy-as-code with dry run (illustrative design)
+
+This script reads the current roles, adds one role, and issues a dry-run `PUT`. It is an example built on the documented `GET` and `PUT` calls, not a Microsoft tool. The list response carries a read-only `eTag` on each role; the script removes that field before sending. Confirm in a dry run that the service accepts the remaining fields before the real write.
 
 ```python
-# scripts/detect_drift.py
-def detect_security_drift(config_path: str, headers: dict) -> dict:
-    """Compare deployed roles against policy-as-code definitions."""
-    with open(config_path, "r") as f:
-        config = yaml.safe_load(f)
+"""Add one OneLake security role without dropping existing roles (dry run first)."""
+import json
+import sys
 
-    workspace_id = resolve_workspace_id(config["workspace"])
-    lakehouse_id = resolve_lakehouse_id(workspace_id, config["lakehouse"])
-    base_url = (
-        f"https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}"
-        f"/lakehouses/{lakehouse_id}/dataAccessRoles"
-    )
+import requests
+from azure.identity import DefaultAzureCredential
 
-    deployed = requests.get(base_url, headers=headers).json()["value"]
-    defined = {r["name"]: r for r in config["roles"]}
+WORKSPACE_ID = sys.argv[1]
+ITEM_ID = sys.argv[2]            # lh_gold item id
+ROLE_FILE = sys.argv[3]          # JSON file containing one role object
+APPLY = "--apply" in sys.argv
 
-    report = {
-        "missing_in_deployment": [],   # Defined in config but not deployed
-        "missing_in_config": [],       # Deployed but not in config
-        "permission_drift": [],        # Different permissions
-        "member_drift": [],            # Different members
-    }
+base = f"https://api.fabric.microsoft.com/v1/workspaces/{WORKSPACE_ID}/items/{ITEM_ID}/dataAccessRoles"
+token = DefaultAzureCredential().get_token("https://api.fabric.microsoft.com/.default").token
+headers = {"Authorization": f"Bearer {token}"}
 
-    deployed_names = {r["name"]: r for r in deployed}
+roles, url, etag = [], base, None
+while url:
+    resp = requests.get(url, headers=headers, timeout=60)
+    resp.raise_for_status()
+    etag = etag or resp.headers.get("ETag")
+    body = resp.json()
+    roles.extend(body["value"])
+    url = body.get("continuationUri")
 
-    for name, role_def in defined.items():
-        if name not in deployed_names:
-            report["missing_in_deployment"].append(name)
-        else:
-            deployed_role = deployed_names[name]
-            if deployed_role["permissions"] != role_def["permissions"]:
-                report["permission_drift"].append({
-                    "role": name,
-                    "expected": role_def["permissions"],
-                    "actual": deployed_role["permissions"]
-                })
+with open(ROLE_FILE, encoding="utf-8") as fh:
+    new_role = json.load(fh)
 
-    for name in deployed_names:
-        if name not in defined:
-            report["missing_in_config"].append(name)
+kept = [r for r in roles if r["name"] != new_role["name"]]
+for r in kept:
+    r.pop("eTag", None)
+payload = {"value": kept + [new_role]}
 
-    return report
+put_headers = {**headers, "Content-Type": "application/json"}
+if etag:
+    put_headers["If-Match"] = f'"{etag}"'     # the REST reference says the ETag must be quoted
+params = {} if APPLY else {"dryRun": "true"}
+resp = requests.put(base, headers=put_headers, params=params, json=payload, timeout=60)
+print(resp.status_code, resp.text[:500])
+resp.raise_for_status()
 ```
 
-### CI/CD Integration (GitHub Actions)
+Per the REST pages, the write call is limited to 50 calls per minute and the list call to 100. Save the `GET` output to your change-control record before any `--apply`; that file is your rollback. Required scope for writes is `OneLake.ReadWrite.All`, and the caller needs reshare permission on the item.
 
-```yaml
-# .github/workflows/security-policy-deploy.yaml
-name: Deploy OneLake Security Policies
+### Validation as a role member (documented behavior)
 
-on:
-  push:
-    paths:
-      - 'security-policies/**'
-    branches: [main]
-  pull_request:
-    paths:
-      - 'security-policies/**'
-
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate policy YAML
-        run: python scripts/validate_security_policies.py security-policies/
-
-  drift-check:
-    runs-on: ubuntu-latest
-    needs: validate
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check for drift
-        run: python scripts/detect_drift.py security-policies/onelake-roles.yaml
-        env:
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-
-  deploy:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    needs: [validate, drift-check]
-    environment: production
-    steps:
-      - uses: actions/checkout@v4
-      - name: Apply security policies
-        run: python scripts/apply_security_policies.py security-policies/onelake-roles.yaml
-        env:
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-```
-
----
-
-## 🎰 Casino Implementation
-
-The casino/gaming domain has the most complex security requirements in this POC due to regulatory compliance (NIGC MICS), multiple operational roles with overlapping but distinct data needs, and PII sensitivity.
-
-### Role Matrix
-
-```mermaid
-flowchart TB
-    subgraph Roles["🔑 Casino Security Roles"]
-        FS["👤 Floor Staff<br/>Operational data only"]
-        SV["📹 Surveillance<br/>All operational + player identity"]
-        CO["📋 Compliance<br/>Full access + PII + CTR/SAR"]
-        MG["👔 Management<br/>Performance + player value"]
-        EX["👑 Executive<br/>Aggregated KPIs only"]
-    end
-
-    subgraph Data["📁 Data Folders"]
-        SP["slot_performance/"]
-        PA["player_analytics/"]
-        CM["compliance/"]
-        FN["financial/"]
-        RT["real_time/"]
-    end
-
-    FS -->|Read| SP
-    FS -->|Read| RT
-    SV -->|Read| SP
-    SV -->|Read| PA
-    SV -->|Read| RT
-    CO -->|ReadWrite| CM
-    CO -->|Read| SP
-    CO -->|Read| PA
-    CO -->|Read| FN
-    MG -->|Read| SP
-    MG -->|Read| PA
-    MG -->|Read| FN
-    EX -->|Read| SP
-    EX -->|Read| FN
-
-    style Roles fill:#6C3483,stroke:#4A235A,color:#fff
-    style Data fill:#2471A3,stroke:#1A5276,color:#fff
-```
-
-### Detailed Role Definitions
-
-| Role | Folder Access | Row Filter | Column Masks | Purview Label |
-|------|--------------|------------|--------------|---------------|
-| **Floor Staff** | `slot_performance/`, `real_time/` | Own floor section only | PII hidden, financials masked | Internal |
-| **Surveillance** | `slot_performance/`, `player_analytics/`, `real_time/` | Assigned property | PII visible, SSN masked | Confidential |
-| **Compliance Officer** | `compliance/`, `slot_performance/`, `player_analytics/`, `financial/` | Assigned properties | Full PII access (UNMASK) | Highly Confidential |
-| **General Manager** | `slot_performance/`, `player_analytics/`, `financial/` | Own property | PII masked except name | Confidential |
-| **Regional VP** | `slot_performance/`, `player_analytics/`, `financial/` | All properties in region | PII masked | Confidential |
-| **Executive** | `slot_performance/`, `financial/` | All properties (aggregated) | No PII columns visible | Internal |
-
-### Purview Integration
-
-OneLake Security works with Microsoft Purview sensitivity labels to provide classification-aware access control:
-
-```mermaid
-flowchart LR
-    subgraph Purview["🏛️ Microsoft Purview"]
-        L1["📗 Public"]
-        L2["📘 Internal"]
-        L3["📙 Confidential"]
-        L4["📕 Highly Confidential"]
-    end
-
-    subgraph OneLake["🔐 OneLake Security"]
-        R1["General Viewer"]
-        R2["Internal Analyst"]
-        R3["Privileged Analyst"]
-        R4["Compliance Officer"]
-    end
-
-    subgraph Enforcement["⚙️ Combined Enforcement"]
-        E1["Label + Role = Access Decision"]
-    end
-
-    L1 --> E1
-    L2 --> E1
-    L3 --> E1
-    L4 --> E1
-    R1 --> E1
-    R2 --> E1
-    R3 --> E1
-    R4 --> E1
-
-    style Purview fill:#27AE60,stroke:#1E8449,color:#fff
-    style OneLake fill:#C0392B,stroke:#922B21,color:#fff
-    style Enforcement fill:#6C3483,stroke:#4A235A,color:#fff
-```
-
-> 📝 **Note**: Purview sensitivity labels apply at the item level (Lakehouse, Warehouse, Semantic Model). OneLake data access roles provide sub-item granularity at the folder level. Together they form a layered defense: Purview controls who can discover and access the item; OneLake roles control what they can see within it.
-
----
-
-## 🏛️ Federal Agency Implementation
-
-Federal agency data requires strict isolation between agencies while supporting cross-agency oversight reporting. OneLake Security provides the mechanisms to enforce both patterns.
-
-### Agency Isolation Pattern
-
-Each federal agency receives a data access role scoped to their specific folder subtree. No agency can see another agency's data unless they are assigned the cross-agency reporting role.
-
-```mermaid
-flowchart TB
-    subgraph Lakehouse["🏠 lh_gold"]
-        ROOT["/ (root)"]
-        ROOT --> USDA["usda/"]
-        ROOT --> SBA["sba/"]
-        ROOT --> NOAA["noaa/"]
-        ROOT --> EPA["epa/"]
-        ROOT --> DOI["doi/"]
-        ROOT --> TRIBAL["tribal_health/"]
-        ROOT --> DOT["dot_faa/"]
-    end
-
-    subgraph Roles["🔑 Agency Roles"]
-        R_USDA["USDARole<br/>→ usda/*"]
-        R_SBA["SBARole<br/>→ sba/*"]
-        R_NOAA["NOAARole<br/>→ noaa/*"]
-        R_EPA["EPARole<br/>→ epa/*"]
-        R_DOI["DOIRole<br/>→ doi/*"]
-        R_HEALTH["TribalHealthRole<br/>→ tribal_health/*<br/>+ HIPAA controls"]
-        R_DOT["DOTFAARole<br/>→ dot_faa/*"]
-        R_CROSS["CrossAgencyReporter<br/>→ * (all folders)"]
-    end
-
-    R_USDA -.- USDA
-    R_SBA -.- SBA
-    R_NOAA -.- NOAA
-    R_EPA -.- EPA
-    R_DOI -.- DOI
-    R_HEALTH -.- TRIBAL
-    R_DOT -.- DOT
-    R_CROSS -.- ROOT
-
-    style Lakehouse fill:#2471A3,stroke:#1A5276,color:#fff
-    style Roles fill:#C0392B,stroke:#922B21,color:#fff
-```
-
-### Cross-Agency Reporting Role
-
-The `CrossAgencyReporter` role enables oversight personnel to query across all agency data. This role still respects row-level and column-level security — cross-agency reporters see all agencies' data but PII remains masked.
+Sign in as a test user in the property group and check each engine you use. Against the SQL analytics endpoint in user identity mode:
 
 ```sql
--- Cross-agency reporter can see all folders
--- but PII is still masked via Column-Level Security
--- Role assignment limited to designated oversight personnel
+-- Expect exactly one property
+SELECT property_id, COUNT(*) AS rows_visible
+FROM casino.slot_performance
+GROUP BY property_id;
 ```
 
-### HIPAA Role for Tribal Healthcare
+For a role that hides a column, `SELECT *` returns the allowed columns in Spark but an error in the SQL analytics endpoint and semantic models, so test with an explicit column list as well. A rule with a syntax error, or one that does not match the table, produces no rows or a query error.
 
-Tribal Healthcare data requires additional safeguards under HIPAA and 42 CFR Part 2:
+### Compliance analyst queries (illustrative design)
 
-| Requirement | OneLake Implementation |
-|------------|----------------------|
-| **Minimum necessary access** | Folder-level role scoped to `tribal_health/` only |
-| **PHI column protection** | CLS masks patient name, SSN, DOB, diagnosis codes for non-clinical roles |
-| **Break-the-glass access** | Elevated role with full PHI access, requires justification logged to audit |
-| **Consent tracking** | 42 CFR Part 2 consent status checked via RLS predicate |
-| **Audit trail** | All access to Tribal Healthcare folder logged in OneLake audit events |
+`CompliancePlatform` members run threshold and structuring checks over the Silver cash table. Thresholds are the repo values; the queries are example detections, not regulatory determinations.
 
-```python
-# HIPAA role configuration
-hipaa_roles = {
-    "TribalHealthAnalyst": {
-        "folders": ["Tables/tribal_health/"],
-        "access": "Read",
-        "column_masks": ["patient_name", "patient_ssn", "patient_dob", "diagnosis_code"],
-        "rls": "agency_code = 'TRIBAL_HEALTH'"
-    },
-    "TribalHealthClinician": {
-        "folders": ["Tables/tribal_health/"],
-        "access": "Read",
-        "column_masks": [],  # Full PHI access for clinical staff
-        "rls": "facility_id = assigned_facility"
-    },
-    "TribalHealthAuditor": {
-        "folders": ["Tables/tribal_health/"],
-        "access": "Read",
-        "column_masks": [],  # Full access during audit
-        "rls": None,  # All facilities
-        "requires_justification": True,
-        "max_duration_hours": 24
-    }
-}
+```sql
+-- CTR candidates: cash-in at or above $10,000 per gaming day, player and property
+SELECT player_hash, property_id, CAST(txn_ts AS DATE) AS gaming_day,
+       SUM(amount_usd) AS cash_in_usd, COUNT(*) AS txn_count
+FROM casino.cash_transactions
+WHERE txn_type = 'CASH_IN'
+GROUP BY player_hash, property_id, CAST(txn_ts AS DATE)
+HAVING SUM(amount_usd) >= 10000;
+
+-- SAR structuring pattern: two or more cash-ins between $8,000 and $9,900 in a gaming day
+SELECT player_hash, property_id, CAST(txn_ts AS DATE) AS gaming_day, COUNT(*) AS near_threshold_txns
+FROM casino.cash_transactions
+WHERE txn_type = 'CASH_IN' AND amount_usd BETWEEN 8000 AND 9900
+GROUP BY player_hash, property_id, CAST(txn_ts AS DATE)
+HAVING COUNT(*) >= 2;
 ```
 
-### FedRAMP Alignment
+W-2G checks over `casino.w2g_events` use the game-specific thresholds ($1,200 slots, $600 keno, $5,000 poker). Keep the thresholds in a reference table so a rule change is a data change, not a query rewrite.
 
-| FedRAMP Control | OneLake Security Mapping |
-|----------------|--------------------------|
-| **AC-3 Access Enforcement** | Data access roles enforce authorization decisions at the data layer |
-| **AC-6 Least Privilege** | Folder-level scoping limits access to minimum required data |
-| **AU-2 Audit Events** | OneLake audit logs capture all data access events |
-| **AU-3 Audit Content** | Logs include user identity, timestamp, data accessed, query executed |
-| **SC-28 Protection at Rest** | OneLake encryption + folder-level access roles = defense in depth |
-| **IA-2 User Identification** | Azure AD / Entra ID provides user authentication; roles map to authorization |
+### Audit evidence
 
-### Role Hierarchy for Federal Data
-
-```
-Executive Oversight (CrossAgencyReporter)
-├── USDA Division
-│   ├── USDA Analyst (Read: usda/*)
-│   ├── USDA Data Steward (ReadWrite: usda/*)
-│   └── USDA Admin (ReadWrite: usda/* + manage roles)
-├── EPA Division
-│   ├── EPA Analyst (Read: epa/*)
-│   ├── EPA Data Steward (ReadWrite: epa/*)
-│   └── EPA Admin (ReadWrite: epa/* + manage roles)
-├── NOAA Division
-│   ├── NOAA Analyst (Read: noaa/*)
-│   └── NOAA Data Steward (ReadWrite: noaa/*)
-├── SBA Division
-│   ├── SBA Analyst (Read: sba/*)
-│   └── SBA Data Steward (ReadWrite: sba/*)
-├── DOI Division
-│   ├── DOI Analyst (Read: doi/*)
-│   └── DOI Data Steward (ReadWrite: doi/*)
-└── Tribal Healthcare (HIPAA-controlled)
-    ├── Clinical Staff (Read: tribal_health/* + PHI access)
-    ├── Analyst (Read: tribal_health/* + PHI masked)
-    └── Auditor (Read: tribal_health/* + PHI access + justification required)
-```
+Role changes appear in the Fabric audit log as `CreateOrUpdateDataAccessRoles` and `ListDataAccessRoles`; the operation list also records `UpdateArtifactRoles` and `GetArtifactRoles` (see the [Fabric operation list](https://learn.microsoft.com/fabric/admin/operation-list)). The operation list itself says the audit log is not a complete source for OneLake data-plane activity; use OneLake diagnostics for that, as shown in [Workspace Monitoring](workspace-monitoring.md#casino-implementation).
 
 ---
 
-## 🔄 Migration from Legacy Security
+## 🏛️ Federal implementation
 
-Migrating from per-engine security configurations to OneLake Security should be done incrementally with validation at each step.
+!!! info "Illustrative design"
+    Agency codes, schemas, tables and group names are synthetic. This design shows how documented OneLake security roles can separate agency data. It does not establish FedRAMP, FISMA, HIPAA or 42 CFR Part 2 compliance, and commercial documentation does not establish OneLake security behavior in GCC or GCC High. See [Fabric for US Government](fabric-us-government.md).
 
-### Migration Strategy
+### Agency isolation by schema
 
-```mermaid
-flowchart LR
-    subgraph Phase1["Phase 1: Assess"]
-        A1["Inventory existing<br/>security policies"]
-        A2["Map policies to<br/>OneLake dimensions"]
-        A3["Identify gaps<br/>and conflicts"]
-    end
+Each agency's Gold tables sit in a dedicated schema of `lh_gold`, so one path-scoped role covers all current tables in that schema.
 
-    subgraph Phase2["Phase 2: Parallel"]
-        B1["Deploy OneLake<br/>roles alongside<br/>existing policies"]
-        B2["Validate both<br/>produce same<br/>access decisions"]
-        B3["Run automated<br/>test suite"]
-    end
+| Role (illustrative) | Path scope | Notes |
+|---|---|---|
+| `AgencyUSDA` | `/Tables/usda` | Crop and program tables |
+| `AgencySBA` | `/Tables/sba` | Loan portfolio tables |
+| `AgencyNOAA` | `/Tables/noaa` | Climate summary tables |
+| `AgencyEPA` | `/Tables/epa` | Facility tables |
+| `AgencyDOI` | `/Tables/doi` | Resource tables |
+| `CrossAgencyOversight` | selected tables in all five schemas | RLS and CLS per table; see below |
 
-    subgraph Phase3["Phase 3: Cutover"]
-        C1["Enable OneLake<br/>as primary"]
-        C2["Remove legacy<br/>per-engine policies"]
-        C3["Monitor and<br/>verify"]
-    end
+Role definition in the API shape (one agency shown; placeholder GUIDs):
 
-    Phase1 --> Phase2 --> Phase3
-
-    style Phase1 fill:#2471A3,stroke:#1A5276,color:#fff
-    style Phase2 fill:#E67E22,stroke:#CA6F1E,color:#fff
-    style Phase3 fill:#27AE60,stroke:#1E8449,color:#fff
-```
-
-### Step 1: Inventory Existing Policies
-
-Create a comprehensive inventory of all security configurations across engines:
-
-```python
-# Inventory script: catalog all existing security policies
-inventory = {
-    "power_bi_rls": [],      # DAX-based RLS roles in semantic models
-    "warehouse_ddm": [],     # Dynamic Data Masking policies
-    "warehouse_rls": [],     # SQL security policies in Warehouse
-    "lakehouse_acls": [],    # Any manual ACL configurations
-    "purview_labels": [],    # Sensitivity labels applied to items
-    "workspace_roles": [],   # Workspace-level role assignments
-}
-
-# Document each policy with:
-# - Engine where it is defined
-# - Tables/columns it affects
-# - Filter predicates or mask functions
-# - Users/groups assigned
-# - Business justification
-```
-
-### Step 2: Map to OneLake Dimensions
-
-| Legacy Policy | OneLake Dimension | Migration Action |
-|--------------|-------------------|-----------------|
-| Workspace Viewer role | Folder-Level Security | Create data access roles for each distinct access pattern |
-| Power BI DAX RLS | Row-Level Security | Translate DAX predicates to SQL filter functions |
-| Warehouse DDM | Column-Level Security | Map mask functions to OneLake CLS (when available) |
-| Warehouse `CREATE SECURITY POLICY` | Row-Level Security | Reuse filter predicates, change enforcement point |
-| Purview sensitivity labels | Retain as-is | Labels complement OneLake Security |
-| Notebook manual `WHERE` clauses | Row-Level Security | Replace manual filters with automatic OneLake RLS |
-
-### Step 3: Parallel Validation
-
-```python
-# Validation script: compare legacy vs OneLake access decisions
-def validate_migration(user_email: str, table: str) -> dict:
-    """Compare query results between legacy and OneLake security."""
-    # Query via legacy engine-specific security
-    legacy_result = query_with_legacy_security(user_email, table)
-
-    # Query via OneLake security
-    onelake_result = query_with_onelake_security(user_email, table)
-
-    return {
-        "user": user_email,
-        "table": table,
-        "legacy_row_count": len(legacy_result),
-        "onelake_row_count": len(onelake_result),
-        "match": legacy_result.equals(onelake_result),
-        "legacy_columns": list(legacy_result.columns),
-        "onelake_columns": list(onelake_result.columns),
-        "columns_match": set(legacy_result.columns) == set(onelake_result.columns),
+```json
+{
+  "name": "AgencyEPA",
+  "decisionRules": [
+    {
+      "effect": "Permit",
+      "permission": [
+        { "attributeName": "Path",   "attributeValueIncludedIn": ["/Tables/epa"] },
+        { "attributeName": "Action", "attributeValueIncludedIn": ["Read"] }
+      ]
     }
-
-# Run validation for every user-role combination
-test_users = [
-    ("floor_manager@casino.com", "gold_slot_performance"),
-    ("compliance@casino.com", "gold_slot_performance"),
-    ("usda_analyst@agency.gov", "gold_usda_crop_rankings"),
-    ("epa_analyst@agency.gov", "gold_epa_facility_scores"),
-]
-
-for user, table in test_users:
-    result = validate_migration(user, table)
-    status = "PASS" if result["match"] else "FAIL"
-    print(f"[{status}] {user} → {table}: "
-          f"{result['legacy_row_count']} vs {result['onelake_row_count']} rows")
+  ],
+  "members": {
+    "microsoftEntraMembers": [
+      { "objectId": "00000000-0000-0000-0000-000000000002", "tenantId": "00000000-0000-0000-0000-0000000000aa" }
+    ]
+  }
+}
 ```
 
-### Step 4: Rollback Strategy
+Because roles only grant, isolation holds only when nothing else also covers the data. Check three things before calling a schema isolated: members are not in **DefaultReader**; members are not workspace Admin, Member or Contributor (OneLake security does not restrict those roles); and no shortcut or cross-workspace path exposes the same data.
 
-```
-IF OneLake Security issues detected:
-1. Disable OneLake data access roles on affected Lakehouse
-   → Reverts to workspace-level permissions immediately
-2. Legacy per-engine policies remain in place (they were not removed)
-3. Investigate and fix OneLake role configuration
-4. Re-enable and re-validate
+### Cross-agency reporting with RLS and CLS (illustrative design)
 
-Rollback is instant because:
-- Legacy policies were kept in place during parallel phase
-- Disabling OneLake roles restores default workspace access
-- No data is modified during security configuration changes
+Oversight staff read selected facility and loan tables across agencies, with a row rule limiting reporting years and a column list that omits contact fields. For each table, the row and column rules go in the **same** role:
+
+```sql
+SELECT * FROM epa.facility_scores WHERE fiscal_year >= 2024
 ```
 
-> 💡 **Tip**: Keep legacy per-engine security policies in place for at least 30 days after OneLake Security cutover. This provides a safety net while you validate that all access patterns are correctly handled by the new model.
+```sql
+SELECT * FROM sba.loan_portfolio WHERE fiscal_year >= 2024 AND loan_status IN ('CURRENT','DEFERRED')
+```
+
+In the column-security editor set the contact and free-text columns (for example `contact_hash`, `notes_text`) to **Hide**; at least one column must remain allowed. Prefer integer columns such as `fiscal_year` for range comparisons, as the syntax article advises.
+
+### Tribal health tables (illustrative design)
+
+Tables derived from synthetic tribal health data sit in a `tribal_health` schema reachable only by a dedicated, small role. Hide identifier columns (for example `patient_hash`) from analyst roles with CLS. This pattern limits who can read the data; it does not make the workload HIPAA or 42 CFR Part 2 compliant. Dynamic data masking is a Warehouse feature and is not part of OneLake security.
+
+### Continuous evidence (illustrative design)
+
+- Export role definitions with the `GET` call on a schedule and commit the sanitized JSON to a change-control repository; diff each export against the previous one to detect drift.
+- Collect `CreateOrUpdateDataAccessRoles` and `UpdateArtifactRoles` activities from the Fabric audit log (see [Fabric Unified Admin Monitoring](fabric-unified-admin-monitoring.md#federal-implementation)).
+- Use OneLake diagnostics events to see which principals read each agency path (see [Workspace Monitoring](workspace-monitoring.md#federal-implementation)).
+
+OneLake security is not supported by workspace IP firewall rules, so network and data-plane controls need separate design; see [Workspace IP Firewall](workspace-ip-firewall.md#federal-implementation).
 
 ---
 
-## ⚠️ Limitations and Preview Status
+## ⚠️ Limitations
 
-### Current Preview Limitations
+- RLS and CLS apply only to Delta Parquet or virtualized Iceberg tables; other table types block the whole table for role members.
+- ReadWrite roles cannot carry RLS or CLS.
+- A rule that mismatches the table (for example a missing column) fails the query with no data.
+- Workspace Admin, Member and Contributor are not restricted by OneLake security roles.
+- Delegated SQL endpoint mode blocks shortcuts whose source has OneLake RLS/CLS.
+- OneLake security is not supported by workspace IP firewall rules (see [Workspace IP Firewall](workspace-ip-firewall.md)).
+- Audit data access with [OneLake diagnostics](workspace-monitoring.md); role changes appear in the Fabric audit log.
 
-| Limitation | Impact | Workaround |
-|-----------|--------|-----------|
-| **Folder-level only (GA scope)** | Row and column security not yet available at OneLake layer | Continue using per-engine RLS/DDM alongside OneLake folder roles |
-| **No shortcut support** | Data access roles do not apply to OneLake shortcuts pointing to external storage | Apply security at the shortcut source or use views |
-| **Limited Spark enforcement** | Spark jobs running as service principals may bypass folder roles in some preview builds | Test Spark access explicitly; use workspace MSI with role assignments |
-| **No nested role inheritance** | Roles cannot inherit from other roles | Duplicate permissions across roles where overlap is needed |
-| **Maximum 50 roles per Lakehouse** | Complex organizations may exceed limit | Consolidate granular roles; use security groups to manage membership |
-| **API rate limits** | Role management API limited to 100 calls/minute | Batch role operations; use exponential backoff |
-| **Audit log delay** | OneLake access events may appear in audit logs with 5-15 minute delay | Not suitable for real-time security monitoring |
-| **No cross-workspace roles** | Roles are scoped to a single Lakehouse item | Create consistent roles in each workspace via CI/CD |
+---
 
-### Feature Gaps vs Per-Engine Security
+## 💰 Cost considerations
 
-| Capability | Per-Engine Security | OneLake Security (Preview) |
-|-----------|--------------------|-----------------------------|
-| Row-Level Security | ✅ Available in PBI, Warehouse | ⏳ Private Preview |
-| Column-Level Security | ✅ DDM in Warehouse, OLS in PBI | 🗓️ Roadmap (2027) |
-| Folder-Level Security | ❌ Only workspace-level | ✅ Public Preview |
-| Object-Level Security | ✅ Available in PBI | ⏳ Not yet announced |
-| Dynamic membership | ✅ `USERPRINCIPALNAME()` in DAX | ✅ `SESSION_CONTEXT()` |
-| Service principal support | ✅ Varies by engine | ⚠️ Limited in preview |
-| Conditional access | ✅ Via Microsoft Entra ID policies | ✅ Inherited from Entra ID |
-
-### Performance Considerations
-
-| Concern | Details | Mitigation |
-|---------|---------|-----------|
-| **Query latency** | Folder access checks add 10-50ms per query | Negligible for interactive queries; batch jobs unaffected |
-| **Role evaluation** | More roles increases evaluation time | Keep role count under 20 for optimal performance |
-| **Concurrent access** | High concurrency may cause throttling during preview | Stagger large batch operations |
-| **Metadata operations** | Role CRUD operations lock Lakehouse metadata briefly | Perform role updates during low-traffic windows |
-
-### What to Expect at GA
-
-Based on the Microsoft Fabric roadmap and public announcements:
-
-- **Folder-Level Security**: Full GA with shortcut support, improved Spark enforcement, and higher role limits
-- **Row-Level Security**: OneLake-native RLS with SQL predicate syntax, integrated with Entra ID
-- **Column-Level Security**: OneLake-native CLS with masking functions consistent across all engines
-- **API maturity**: Versioned API with SDK support for Python, .NET, and PowerShell
-- **Audit integration**: Real-time audit events with Microsoft Sentinel integration
-- **Purview deep integration**: Automatic role suggestions based on Purview data classification
-
-> 📝 **Note**: GA timelines are estimates based on publicly available Microsoft roadmap information as of April 2026. Features and dates are subject to change. Monitor the [Microsoft Fabric Blog](https://blog.fabric.microsoft.com/) for official announcements.
+The official articles list no separate charge for OneLake security roles. OneLake diagnostics and engine queries consume capacity as usual; see [Capacity Surge Protection and Billing](capacity-surge-and-billing.md).
 
 ---
 
 ## 📚 References
 
 | Resource | URL |
-|----------|-----|
-| OneLake Security Overview | https://learn.microsoft.com/fabric/onelake/onelake-security |
-| OneLake Data Access Roles | https://learn.microsoft.com/fabric/onelake/onelake-data-access-roles |
-| Fabric Security Fundamentals | https://learn.microsoft.com/fabric/security/security-fundamentals |
-| Row-Level Security in Fabric | https://learn.microsoft.com/fabric/security/service-admin-row-level-security |
-| Dynamic Data Masking | https://learn.microsoft.com/fabric/data-warehouse/dynamic-data-masking |
-| Microsoft Purview in Fabric | https://learn.microsoft.com/fabric/governance/use-microsoft-purview-hub |
-| Fabric REST API Reference | https://learn.microsoft.com/rest/api/fabric/core |
-| OneLake Access Control Model | https://learn.microsoft.com/fabric/onelake/onelake-access-control-model |
-| NIGC MICS Standards | https://www.nigc.gov/compliance/minimum-internal-control-standards |
-| FedRAMP Security Controls | https://www.fedramp.gov/documents/ |
+|---|---|
+| Data security in OneLake | https://learn.microsoft.com/fabric/onelake/security/get-started-security |
+| How OneLake security controls data access | https://learn.microsoft.com/fabric/onelake/security/data-access-control-model |
+| Create and manage OneLake security roles | https://learn.microsoft.com/fabric/onelake/security/create-manage-roles |
+| Table, column and row-level security | https://learn.microsoft.com/fabric/onelake/security/table-column-row-security |
+| OneLake security integrations (preview) | https://learn.microsoft.com/fabric/onelake/security/onelake-security-integrations-overview |
+| Create or update data access roles (REST) | https://learn.microsoft.com/rest/api/fabric/core/onelake-data-access-security/create-or-update-data-access-roles |
 
 ---
 
 ## 🔗 Related Documents
 
-- [Real-Time Intelligence](real-time-intelligence.md) -- RTI security considerations for streaming data
-- [Fabric IQ](fabric-iq.md) -- How OneLake Security integrates with natural language queries
-- [AI Copilot Configuration](ai-copilot-configuration.md) -- Security boundaries for Copilot access
-- [Data Mesh Enterprise Patterns](data-mesh-enterprise-patterns.md) -- Cross-domain security in mesh architectures
-- [Network Security Best Practices](../best-practices/network-security.md) -- Private endpoints, managed VNet, IP firewall
-- [Identity & RBAC Patterns](../best-practices/identity-rbac-patterns.md) -- Workspace roles, item permissions, RLS/CLS/OLS
-- [Customer-Managed Keys](../best-practices/customer-managed-keys.md) -- BYOK encryption for Fabric
-- [OneLake Catalog](onelake-catalog.md) -- Data discovery with security-aware access
-- [Architecture](../architecture.md) -- System architecture overview
-- [Security](../security.md) -- Security and compliance framework
-
----
-
-> 📝 **Document Metadata**
-> - **Author**: Documentation Team
-> - **Reviewers**: Security Engineering, Compliance, Data Engineering
-> - **Classification**: Internal
-> - **Next Review**: 2026-06-13
+- [OneLake Catalog](onelake-catalog.md) -- the Secure tab manages these roles across items
+- [Administration, Licensing and Permissions](administration-licensing-and-permissions.md) -- workspace roles and the permission model
+- [Workspace Monitoring](workspace-monitoring.md) -- OneLake diagnostics
+- [Workspace IP Firewall](workspace-ip-firewall.md)
+- [Tenant Settings Reference](tenant-settings-reference.md)
+- [Real-Time Intelligence](real-time-intelligence.md)
+- [Fabric IQ](fabric-iq.md)
+- [AI Copilot Configuration](ai-copilot-configuration.md)
+- [Data Mesh Enterprise Patterns](data-mesh-enterprise-patterns.md)
+- [Network Security Best Practices](../best-practices/network-security.md)
+- [Identity & RBAC Patterns](../best-practices/identity-rbac-patterns.md)
+- [Customer-Managed Keys](../best-practices/customer-managed-keys.md)
+- [Architecture](../architecture.md)
+- [Security](../security.md)

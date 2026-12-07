@@ -58,7 +58,7 @@ Microsoft Fabric supports multiple deployment approaches:
 - **Fabric Deployment Pipelines** - Native Fabric deployment between environments
 - **Git Integration** - Version control with Azure DevOps or GitHub
 - **REST APIs** - Programmatic deployment automation
-- **Terraform/Bicep** - Infrastructure as Code for capacity and workspace management
+- **Terraform/Bicep** - Infrastructure as Code for capacity and workspace management (see [Infrastructure as code with Terraform](#infrastructure-as-code-with-terraform-and-variable-libraries) below)
 
 ---
 
@@ -164,10 +164,12 @@ Before starting this tutorial, ensure you have:
 
 | Provider | Support Level | Features |
 |----------|---------------|----------|
-| **Azure DevOps** | Full | Repos, Pipelines, Boards integration |
-| **GitHub** | Full | Actions, Issues, Projects integration |
-| **Bitbucket** | Limited | Coming soon |
-| **GitLab** | Limited | Coming soon |
+| **Azure DevOps** | Supported (cloud-based only) | Repos, Pipelines, Boards integration |
+| **GitHub** | Supported (cloud-based only) | Actions, Issues, Projects integration |
+| **GitHub Enterprise** | Supported (cloud-based only) | Same workflow as GitHub |
+| **Bitbucket, GitLab** | Not listed | Microsoft Learn's supported-provider list (checked 2026-12-04) names only Azure DevOps, GitHub and GitHub Enterprise, all cloud-based. Earlier text here said "coming soon", which Learn does not state |
+
+Source: [Introduction to Git integration](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration). Items that are not supported for Git are ignored, and some item types are still preview there (for example ML experiments, ML models and the digital twin builder), so check the supported-items list before relying on a type. Not executed in Fabric.
 
 ### 1.2 Connect Workspace to Azure DevOps
 
@@ -307,7 +309,9 @@ flowchart LR
 | **Reports** | ✅ | N/A | Report definitions |
 | **Dataflows** | ✅ | N/A | Dataflow definitions |
 
-**Parameter Rules (Environment-Specific):**
+> **Corrected 2026-12-04 against the repository's verified feature pages and Microsoft Learn.** Deployment pipelines keep **deployment rules** (data source, parameter and default-lakehouse overrides per stage) that you configure in the portal on the target stage ([Deployment pipelines](../../features/deployment-pipelines.md), [Introduction](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/intro-to-deployment-pipelines)). The JSON below is an **illustrative design record of what to configure**, not a file format or API that Fabric reads. Limits recorded in the matrix: up to 300 items per deployment, and semantic models need enhanced metadata. For environment values that notebooks, pipelines and shortcuts read at run time, prefer a **variable library** with one value set per stage (GA; see [Variable libraries](../../features/variable-libraries.md)).
+
+**Parameter Rules (Environment-Specific), as a design record:**
 
 ```json
 {
@@ -334,12 +338,9 @@ flowchart LR
 
 ### 2.4 Configure Approval Gates
 
-1. Click on the stage (Test or Production)
-2. Select **Deployment settings**
-3. Enable **Pre-deployment approval**
-4. Add approvers (users or groups)
+> **Correction (2026-12-04):** the repository's deployment-pipelines feature page describes promotion in Fabric deployment pipelines as a manual action and records no native **Pre-deployment approval** setting; the earlier portal steps for one are not confirmed by Learn and have been removed. Put the approval gate in the tool that orchestrates the deployment: an Azure DevOps environment approval or a GitHub environment with required reviewers (Steps 3 and 4), and restrict who can deploy through pipeline and workspace roles.
 
-**Approval Configuration:**
+**Approval design (enforced in Azure DevOps or GitHub, not in the Fabric pipeline):**
 
 | Stage | Approval Required | Approvers | Timeout |
 |-------|-------------------|-----------|---------|
@@ -1376,6 +1377,31 @@ Create `config/parameters.prod.json`:
 
 ---
 
+## 🧱 Infrastructure as Code with Terraform and Variable Libraries
+
+> **Currency note (capability audit 2026-12-04; documentation only, not executed in Fabric).** Microsoft Learn's [CI/CD best practices](https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd) describes Terraform as an open-source orchestrator that calls Fabric and Azure APIs through providers. The Fabric provider is `microsoft/fabric` (Terraform Registry). The Learn example creates a workspace with the `fabric_workspace` resource (`display_name`, `capacity_id`) and grants access with `fabric_workspace_role_assignment`; an Azure Fabric capacity is created with the separate Azure provider (`azurerm_fabric_capacity`), not the Fabric provider. The provider is an open-source project and, per its repository README as recorded in the matrix, is not covered by Microsoft Fabric support policy; its `fabric_workspace_git` resource cannot be imported. The matrix leaves this capability's availability **unconfirmed**, so pin a provider version deliberately (the Learn examples show different pinned versions) and review the registry docs before use. Terraform and HashiCorp are third-party names; the notice at the top of this page applies.
+
+```hcl
+# Illustrative, adapted from the resource names in the Learn example (not executed)
+terraform {
+  required_providers {
+    fabric = {
+      source  = "microsoft/fabric"
+      version = "<pin a version from the registry>"
+    }
+  }
+}
+
+resource "fabric_workspace" "casino_dev" {
+  display_name = "casino-dev-ws"
+  capacity_id  = var.capacity_id
+}
+```
+
+**Variable libraries (GA)** hold the per-stage values (connection references, paths, thresholds) so the same item definition works in Dev, Test and Prod. Consumers read the library's active value set in their own workspace; limits include 1,000 variables per library and notebook reads through `notebookutils` are read-only and same-workspace. The active value set is not stored in Git. See [Variable libraries](../../features/variable-libraries.md) and the [DevOps lifecycle walkthrough](../capability-refresh/operations/06-devops-lifecycle/README.md). Git integration and deployment pipelines details: [Git integration](../../features/git-integration.md), [Deployment pipelines](../../features/deployment-pipelines.md).
+
+---
+
 ## ✅ Validation Checklist
 
 Before using CI/CD in production, verify:
@@ -1458,6 +1484,9 @@ This tutorial includes the following deployment scripts:
 - [Fabric Git Integration](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration)
 - [Deployment Pipelines](https://learn.microsoft.com/fabric/cicd/deployment-pipelines/intro-to-deployment-pipelines)
 - [Fabric REST APIs](https://learn.microsoft.com/rest/api/fabric/articles/)
+- [Variable libraries](https://learn.microsoft.com/fabric/cicd/variable-library/variable-library-overview)
+- [CI/CD best practices (Terraform, fabric-cicd)](https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd)
+- [Capability refresh: DevOps lifecycle](../capability-refresh/operations/06-devops-lifecycle/README.md)
 - [Azure DevOps Pipelines](https://learn.microsoft.com/azure/devops/pipelines/)
 - [GitHub Actions](https://docs.github.com/en/actions)
 

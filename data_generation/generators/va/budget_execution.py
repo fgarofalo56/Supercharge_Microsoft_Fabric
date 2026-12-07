@@ -20,7 +20,7 @@ against its ceiling in FY25.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 import pandas as pd
@@ -156,7 +156,7 @@ def _month_weights(q4_bunch: float, rng: np.random.Generator) -> np.ndarray:
     w[9:] += q4_bunch * 4.0  # Jul-Sep
     w[11] += q4_bunch * 4.0  # September rush
     w = w * rng.uniform(0.85, 1.15, size=12)
-    return w / w.sum()
+    return np.asarray(w / w.sum())
 
 
 def transactions(approp: pd.DataFrame, seed: int = 42) -> pd.DataFrame:
@@ -165,7 +165,8 @@ def transactions(approp: pd.DataFrame, seed: int = 42) -> pd.DataFrame:
     fy_of = _fy_label(months)
     fq_of = _fq_label(months)
     enacted = {
-        (r.account_id, r.fiscal_year): r.enacted_budget for r in approp.itertuples()
+        (str(r.account_id), str(r.fiscal_year)): cast("float", r.enacted_budget)
+        for r in approp.itertuples()
     }
     rows = []
     for acct, title, _admin, _b, _g, rates, lag, ratio, q4 in ACCOUNTS:

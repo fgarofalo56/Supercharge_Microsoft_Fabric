@@ -17,9 +17,29 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-12-02` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
+
+!!! info "Third-party references — publicly sourced, good-faith comparison"
+    This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability. Commercial-cloud documentation does **not** establish GCC, GCC High or FedRAMP availability for any Fabric feature; each row below says what the two government articles state.
+
+| Capability | Availability | GCC / GCC High position (as of 2026-12-04) | Official source |
+|---|---|---|---|
+| Commercial Fabric for GCC customers | **GA** (documented service; requires a signed amendment) | Runs in the **commercial** cloud, FedRAMP High authorized there; GCC commitments, CJIS, DFARS and CMMC are **not** provided; the Fabric REST API is not available to Power BI in GCC | [Fabric for GCC](https://learn.microsoft.com/fabric/enterprise/us-government-community-cloud-medium) |
+| Fabric in GCC High | **GA** for the listed items only | Items not listed are not available; FedRAMP High for GCC High is **under assessment** (artifacts submitted), not authorized | [Fabric for GCC High](https://learn.microsoft.com/fabric/enterprise/us-government-community-cloud-high) |
+| Org apps (Power BI) | **GA** | Listed for GCC High (Power BI row); available in Commercial Fabric for GCC | [Org apps](https://learn.microsoft.com/power-bi/explore-reports/org-app-items) |
+| Azure Maps visual in sovereign clouds | **GA** (Power BI November 2026 update: "available in Azure Government, including GCC and GCC High") | The statement covers the Azure Maps service for Power BI. It does not by itself establish the FedRAMP posture of your deployment; confirm with your compliance team | [Power BI November 2026 update](https://learn.microsoft.com/power-bi/fundamentals/whats-new) |
+| Spark connector for SQL databases | **GA** in commercial Fabric (What's new, Sept 2026; the Fabric article carries no preview banner, the Synapse variant is labelled preview) | **Not stated** for GCC High. GCC High lists only the "Spark connector for SQL Data Warehouse". Treat as unconfirmed for government clouds | [Spark connector for SQL databases](https://learn.microsoft.com/fabric/data-engineering/spark-sql-connector) |
+| Operations agent (Fabric IQ) | **GA** in commercial Fabric (per the [capability audit](../validation/fabric-capability-audit.md)'s Learn evidence) | **Not supported in GCC High** (Fabric IQ items: graph model, graph queryset, operations agent, ontology) | [Fabric for GCC High](https://learn.microsoft.com/fabric/enterprise/us-government-community-cloud-high) |
+
+**Verified 2026-12-04** against the two government articles above. Both were fetched in full; the GCC High list, region list (US Gov Virginia, US Gov Texas), endpoints (`app.high.powerbigov.us`, `highapi.fabric.microsoft.us`) and limitation list in this page match them. DoD and IC environments are not covered by either article.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/operations/08-resilience-and-government-clouds/README.md) (created by a later lane). Power BI items: [semantic models, Direct Lake and reports walkthrough](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md).
 
 ## Overview
 

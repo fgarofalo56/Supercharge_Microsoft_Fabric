@@ -12,18 +12,37 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Power_BI-yellow?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability. Direct Lake is **two storage modes** with different behaviour; status is split per subfeature.
+
+| Capability | Availability | Restrictions | Official source (verified 2026-12-04) |
+|---|---|---|---|
+| **Direct Lake on OneLake** | **GA** (the overview carries no stage banner; stage label is not stated as a word, so this is "GA by absence of any preview marking") | Fabric capacity (F or P SKUs) only; no gateways; **no DirectQuery fallback**; SQL analytics endpoint security (RLS, CLS) is not applied, OneLake security replaces it; no SQL views | [Direct Lake overview](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
+| **Direct Lake on SQL analytics endpoint**, including **DirectQuery fallback** and the *Direct Lake behavior* property | **GA** | Single Fabric data source; falls back for SQL views, SQL RLS or granular security and guardrail breaches unless fallback is disabled (then queries fail); cannot be composite with DirectQuery or Dual in the same model; data source rules supported in deployment pipelines | [How Direct Lake works: DirectQuery fallback](https://learn.microsoft.com/fabric/fundamentals/direct-lake-how-it-works#directquery-fallback) |
+| Calculated columns (user context) and calculated tables on Direct Lake on OneLake | **Public preview** | Direct Lake on OneLake only; not supported on Direct Lake on SQL (except calculation groups, what-if and field parameters) | [Direct Lake overview](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
+| M parameters and deployment-pipeline parameter rules for Direct Lake on OneLake | **Public preview** (Power BI November 2026 update) | Needed because data source rules are unsupported for Direct Lake on OneLake | [Power BI November 2026 update](https://learn.microsoft.com/power-bi/fundamentals/whats-new) |
+| Composite modelling with Direct Lake on OneLake | **GA** (stage not separately labelled) | Import tables in web modeling; DirectQuery tables via XMLA tools; see [Composite Models](composite-models.md) | [Direct Lake overview](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
+
+!!! warning "Sovereign clouds"
+    The GCC High article lists Direct Lake on SQL and Direct Lake on OneLake as available in GCC High. Commercial documentation alone does not establish that for GCC or FedRAMP; see [Fabric for US Government](fabric-us-government.md).
+
+**Verified 2026-12-04** against the Direct Lake overview (fetched in full). Corrections made on this date: the guardrail table now uses the official per-SKU limits (Parquet files, row groups, rows, model size), fallback is described per mode instead of generically, calculated columns and tables are described as preview on Direct Lake on OneLake rather than "force fallback" or "not available", and the unsourced milestone and "Expected GA" tables were removed.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md) (created by a later lane).
 
 ## 🎯 Overview
 
@@ -48,20 +67,22 @@ Direct Lake eliminates this trade-off by reading Delta/Parquet column segments d
 | **Import-Like Performance** | Loads column segments into VertiPaq on demand for sub-second DAX evaluation |
 | **Automatic Freshness** | Reflects Delta table changes without scheduled refresh |
 | **V-Order Optimization** | Fabric-optimized write format that maximizes Direct Lake read performance |
-| **Transparent Fallback** | Falls back to DirectQuery automatically when guardrails are exceeded |
+| **DirectQuery fallback (Direct Lake on SQL only)** | Direct Lake on SQL analytics endpoints can fall back to DirectQuery; Direct Lake on OneLake never falls back (refresh fails if guardrails are exceeded) |
 | **Default in Fabric** | Every Lakehouse and Warehouse semantic model uses Direct Lake by default |
 
-### GA Milestones
+### Two Direct Lake storage modes (official, verified 2026-12-04)
 
-| Date | Milestone |
-|------|-----------|
-| November 2023 | Direct Lake public preview with Fabric GA |
-| March 2024 | Framing improvements and expanded SKU support |
-| September 2024 | Direct Lake on Warehouse (preview) |
-| February 2025 | DirectLakeBehavior property GA |
-| April 2025 | Composite models with Direct Lake GA |
-| November 2025 | Direct Lake on Warehouse GA; V-Order v2 improvements |
-| March 2026 | Lakehouse schemas support; expanded guardrails on F64+ |
+| | **Direct Lake on OneLake** | **Direct Lake on SQL analytics endpoint** |
+|---|---|---|
+| Data sources | One or more Fabric items whose OneLake storage resolves to Delta tables (natively or via shortcuts) | A single Fabric data source with a SQL analytics endpoint |
+| DirectQuery fallback | **None.** Exceeding a guardrail makes refresh fail and the model unqueryable until tables are optimized | **Yes**, controlled by the *Direct Lake behavior* property (for example views, SQL granular security, guardrail breaches) |
+| SQL analytics endpoint security (RLS, CLS, OLS) | Not applied; OneLake security replaces it | Applied, with fallback or errors when it blocks a query |
+| Composite with Import / DirectQuery | Yes (Import in web modeling; DirectQuery with XMLA tools) | **No** in the same model |
+| Calculated columns / tables | User-context calculated columns and calculated tables are **preview** | Not supported (except calculation groups, what-if and field parameters) |
+| SQL views | Not supported (use a materialized lake view that produces Delta tables) | Supported but fall back to DirectQuery |
+| Deployment pipeline rules | Data source rules unsupported; use **M parameters** (preview) with parameter rules | Data source rules supported |
+
+The earlier milestone dates shown on previous versions of this page (2023-2026) were not tied to an official source and have been removed; use the availability table below.
 
 ---
 
@@ -386,27 +407,26 @@ spark.conf.set("spark.sql.parquet.vorder.enabled", "true")
 
 ### Guardrail Limits by SKU
 
-Direct Lake enforces guardrails that limit the size and complexity of data that can be loaded. When a table or model exceeds these limits, the engine falls back to DirectQuery automatically.
+Direct Lake enforces guardrails that limit the size and complexity of data that can be loaded. When a limit is exceeded, **Direct Lake on SQL** falls back to DirectQuery (if fallback is enabled; refresh succeeds with a warning), while **Direct Lake on OneLake** does not fall back: refresh fails and the model cannot be queried until the Delta tables are optimized.
 
-| SKU | Max Rows per Table | Max Size per Table (GB) | Max Columns per Table | Max Tables per Model |
-|-----|-------------------|------------------------|-----------------------|---------------------|
-| **F2** | 300 million | 10 | 500 | 500 |
-| **F4** | 300 million | 10 | 500 | 500 |
-| **F8** | 300 million | 10 | 500 | 500 |
-| **F16** | 300 million | 10 | 500 | 500 |
-| **F32** | 300 million | 10 | 500 | 500 |
-| **F64** (POC SKU) | 1.5 billion | 40 | 1,000 | 1,000 |
-| **F128** | 3 billion | 80 | 1,000 | 1,000 |
-| **F256** | 6 billion | 160 | 1,000 | 1,000 |
-| **F512** | 12 billion | 320 | 1,500 | 1,500 |
-| **F1024** | 24 billion | 640 | 1,500 | 1,500 |
-| **F2048** | 24 billion | 640 | 1,500 | 1,500 |
+| SKU | Parquet files per table | Row groups per table | Rows per table (millions) | Max model size on disk/OneLake (GB) | Max memory (GB) |
+|-----|---|---|---|---|---|
+| **F2 / F4 / F8** | 1,000 | 1,000 | 300 | 10 | 3 |
+| **F16** | 1,000 | 1,000 | 300 | 20 | 5 |
+| **F32** | 1,000 | 1,000 | 300 | 40 | 10 |
+| **F64 / P1** (POC SKU) | 5,000 | 5,000 | 1,500 | Unlimited | 25 |
+| **F128 / P2** | 5,000 | 5,000 | 3,000 | Unlimited | 50 |
+| **F256 / P3** | 5,000 | 5,000 | 6,000 | Unlimited | 100 |
+| **F512 / P4** | 10,000 | 10,000 | 12,000 | Unlimited | 200 |
+| **F1024 and above** | 10,000 | 10,000 | 24,000 | Unlimited | 400 |
 
-> 📝 **Note**: For this POC on F64 SKU, the guardrails allow up to **1.5 billion rows** per table and **40 GB** per table. The casino slot telemetry table (~500M rows) and federal datasets (10M–50M rows each) operate well within these limits.
+Source: [Direct Lake overview, Fabric capacity requirements](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview#fabric-capacity-requirements) (verified 2026-12-04). The older per-table size, column-count and table-count columns previously shown here are not in the official guardrail table and were removed. Max memory is not a guardrail; exceeding it causes paging. The model-size guardrail is evaluated per model, the others per query.
+
+> 📝 **Note**: For this POC on F64 SKU, the guardrails allow up to **1.5 billion rows** per table and 5,000 Parquet files and row groups per table. The casino slot telemetry table (~500M rows) and federal datasets (10M–50M rows each) operate well within these limits.
 
 ### DirectQuery Fallback
 
-When a query exceeds guardrail limits, Direct Lake transparently falls back to DirectQuery mode. This ensures the report continues to function, but performance degrades because queries are now translated to SQL and executed against the SQL endpoint.
+**Direct Lake on SQL analytics endpoint only:** when a query exceeds guardrail limits, or hits a view or SQL-based granular security, Direct Lake falls back to DirectQuery mode. Direct Lake on OneLake has no fallback. This ensures the report continues to function, but performance degrades because queries are now translated to SQL and executed against the SQL endpoint.
 
 ```mermaid
 flowchart TB
@@ -491,8 +511,7 @@ WHERE [FALLBACK_REASON] IS NOT NULL
 | **RowCount exceeded** | Table has more rows than SKU allows | Aggregate in Gold; partition by date; upgrade SKU |
 | **ColumnCount exceeded** | Too many columns in one table | Remove unused columns; split into fact + dimension |
 | **TableSize exceeded** | Parquet file size exceeds limit | Run OPTIMIZE to compact; remove historical partitions |
-| **Calculated column** | Model contains calculated columns | Replace with notebook-computed columns in Gold |
-| **Calculated table** | Model contains calculated tables | Materialize the table in the Lakehouse instead |
+| **Calculated column / table** | Not supported on Direct Lake on SQL (the official comparison table lists no fallback for them; they are simply unsupported). On Direct Lake on OneLake, user-context calculated columns and calculated tables are **preview** | Prefer notebook-computed columns in Gold; use the preview only knowingly |
 
 ---
 
@@ -1157,10 +1176,10 @@ flowchart LR
 
 | Limitation | Details | Workaround |
 |-----------|---------|-----------|
-| **No Calculated Tables** | DAX calculated tables are not supported in Direct Lake mode | Materialize the table in the Lakehouse as a Delta table using a notebook |
+| **Calculated tables** | Not supported on Direct Lake on SQL; **preview** on Direct Lake on OneLake (see the availability table); calculation groups, what-if and field parameters are supported | Materialize the table in the Lakehouse as a Delta table using a notebook if you need GA behaviour |
 | **No Hybrid Tables** | Cannot mix Import and Direct Lake storage modes in the same table | Use composite models to combine Direct Lake tables with Import tables in separate models |
-| **Calculated Columns Force Fallback** | Adding DAX calculated columns to a Direct Lake table triggers DirectQuery fallback | Pre-compute columns in the Gold layer using PySpark; add as physical columns |
-| **Composite Model Constraints** | Composite models with Direct Lake have limited cross-source measure support | Keep complex cross-source measures in a dedicated Import-mode bridge model |
+| **Calculated columns** | Not supported on Direct Lake on SQL; user-context calculated columns are **preview** on Direct Lake on OneLake | Pre-compute columns in the Gold layer using PySpark; add as physical columns |
+| **Composite model constraints** | Direct Lake on SQL cannot be combined with DirectQuery or Dual tables in the same model; Direct Lake on OneLake can combine with Import (web modeling) and DirectQuery (XMLA tools). See [Composite Models](composite-models.md) | Choose Direct Lake on OneLake for composite designs |
 | **No Incremental Refresh** | Incremental refresh policies are not applicable to Direct Lake | Delta tables handle incremental writes natively; OPTIMIZE for compaction |
 | **External Parquet Performance** | Non-V-Order Parquet files require transcoding, slowing cold queries | Run OPTIMIZE on tables with external data to apply V-Order encoding |
 | **Aggregation Tables Not Supported** | User-defined aggregation tables are not available in Direct Lake | Pre-aggregate in the Gold layer; build summary tables in notebooks |
@@ -1168,19 +1187,9 @@ flowchart LR
 | **Dynamic RLS with CUSTOMDATA()** | CUSTOMDATA() function not supported in Direct Lake RLS | Use USERPRINCIPALNAME() with a security mapping table instead |
 | **Real-Time (<1 min)** | Direct Lake does not stream data; minimum latency depends on Delta commit frequency | Combine with RTI dashboards for true real-time; use Direct Lake for historical context |
 
-### Feature Availability Timeline
+### Feature availability
 
-| Feature | Status | Expected GA |
-|---------|--------|-------------|
-| Direct Lake on Lakehouse | ✅ GA | November 2023 |
-| DirectLakeBehavior property | ✅ GA | February 2025 |
-| Composite models with Direct Lake | ✅ GA | April 2025 |
-| Direct Lake on Warehouse | ✅ GA | November 2025 |
-| Lakehouse schemas support | ✅ GA | March 2026 |
-| Calculated tables support | ❌ Not available | TBD |
-| Hybrid tables (mixed storage) | ❌ Not available | TBD |
-| Push-based framing (near real-time) | 🔄 Preview | H2 2026 |
-| CUSTOMDATA() in RLS | ❌ Not available | TBD |
+See the **Availability** section near the top of this page for the verified stage of each Direct Lake capability. Items previously listed here as "Expected GA" (push-based framing, hybrid tables, `CUSTOMDATA()` in RLS) have no official stage statement in the Direct Lake articles reviewed on 2026-12-04 and are treated as **not available / unconfirmed**; hybrid tables are documented as not supported.
 
 ### When to NOT Use Direct Lake
 

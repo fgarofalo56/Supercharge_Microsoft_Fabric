@@ -641,6 +641,168 @@ Each extension reuses the existing streams, medallion notebooks, and conformed d
 
 ---
 
+## 13. Fabric capability refresh (verified 2026-12-04)
+
+This section adds the newly covered Fabric capabilities to the demand forecasting scenario: how store, e-commerce and supplier data reach OneLake, how it is modeled and served, and how forecasts are built and scored. It extends sections 2, 3, 6 and 10 and does not replace them. Every walkthrough linked here is **authored but not executed in Fabric** (as of 2026-12-04): a local simulation on synthetic data plus portal steps with expected observations. Availability labels follow the most specific Microsoft Learn article on that date. Where sources conflict, the conflict is stated.
+
+!!! info "Third-party references: publicly sourced, good-faith comparison"
+    This section names non-Microsoft products and services (Oracle, Snowflake, Google BigQuery, SAP Datasphere, Azure Databricks) only where a Fabric capability connects to them. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing and features change often; verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+### 13.1 Keep the point-of-sale and order tables current without re-reading everything
+
+**Business outcome.** The demand features in section 3 need yesterday's sales, returns and inventory movements in Bronze every morning, at a cost the capacity budget can carry. The choice is between three different change-detection methods, and they are not interchangeable.
+
+| Method | How it detects change | What it misses | Where it applies |
+|---|---|---|---|
+| Full copy | Reads the whole table | Nothing, but cost grows with table size | Small dimensions such as stores and products |
+| Watermark incremental copy | Compares an incremental column (ROWVERSION, datetime, date, integer, or a string read as datetime) with the last run, then appends or merges | **Deletes in the source**: deleted orders stay in the destination as ghost rows until you reset to a full copy | Large fact tables with a reliable modified column; PostgreSQL is full and watermark only |
+| Change capture (CDC and source change tracking) | Reads the source's own change records: SQL CDC for Azure SQL DB, Azure SQL MI and SQL Server; Oracle redo logs through LogMiner; Snowflake table change tracking; BigQuery change history | Net changes only (a row updated twice between runs appears once, in its final state) | Order and inventory tables that must reflect deletes and updates |
+
+If you select both CDC-enabled and non-CDC tables in one Copy job, **all** tables fall back to watermark copy, so keep them in separate jobs. A failed run does not lose data: the job resumes from the end of the last successful run, and you can reset incremental copy back to a full copy for the whole job or per table. The "truncate destination before the first load" option clears the destination again if you later reset to full copy, so enable it deliberately.
+
+**Prerequisites.** A Data Factory-enabled workspace on an F SKU; for CDC, the source engine configured for it (CDC enabled for SQL; archive log mode, supplemental logging and a LogMiner-privileged user for Oracle; change tracking for Snowflake; change history for BigQuery). Retention at the source must exceed the schedule interval, otherwise changes are lost: archived redo logs for Oracle, the table's data retention period for Snowflake (0 to 90 days), the time travel window for BigQuery (2 to 7 days, 7 by default).
+
+**Walkthrough.** [Copy job: full, watermark and log-based CDC](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md). Feature reference: [Copy job CDC](../features/copy-job-cdc.md). Method guidance: [incremental refresh and CDC](../best-practices/incremental-refresh-cdc.md).
+
+**How to verify.** In the local simulation the first run reads 200 orders, the watermark run reads only the 50 newer rows (30 updated keys plus 20 inserts) and the 10 deleted orders remain as ghosts; the CDC run ends at 210 rows with the deletes and inserts applied and doubly-updated orders showing only their final state; adding a non-CDC table makes deletes stop being captured. In the portal, compare the destination row count with the source after each run.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-copyjob-full-and-watermark`, `dm-copyjob-cdc-azure-sql-sqlserver`, `dm-copyjob-connectors-multifolder-sharepoint-pg`
+
+</details>
+
+### 13.2 Bring in ERP, cloud warehouse and supplier feeds
+
+**Business outcome.** Supply chain visibility (section 6) depends on purchase orders and shipment status that live outside the store databases.
+
+| Source | Mechanism | Status (2026-12-04) | Caveats |
+|---|---|---|---|
+| Oracle | Log-based CDC through LogMiner | Public preview (the Learn tutorial title reads "(Preview)"; the release tracker lists initial-load improvements as GA, and the specific article wins) | SCD Type 2 is not supported for Oracle CDC. Needs ARCHIVELOG mode, supplemental logging and a dedicated least-privilege user. |
+| Snowflake | Read-only CDC from table change tracking | Public preview (the Learn tutorial title says "(Preview)"; the release notes list read-only Snowflake CDC as GA, and the specific article wins) | Follow the preview label when planning. Third-party product. |
+| Google BigQuery | CDC from change history | Public preview per the dedicated tutorial title; the matrix follows the title | The tutorial title prevails over the inference. Third-party product. |
+| SAP via SAP Datasphere Outbound | Replication flow (Group Delta = None, Parquet, load type Initial and Delta) | GA | Needs SAP Datasphere Premium Outbound licensing, which is outside Fabric. Sources: ADLS Gen2, S3, GCS. |
+| SQL Server, Azure SQL DB, Azure SQL MI custom capture instance names | Choose the capture instance under Advanced settings, Read settings | **Unconfirmed**: sources conflict | The CDC article's known-limitations list says only the default capture instance is supported; the Azure SQL tutorial note and the release notes say custom names are supported. No runnable steps until Microsoft corrects one article. |
+
+**Walkthrough.** [Copy job walkthrough](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md), steps for each source. For SAP, stop before the replication flow unless you hold the licensing.
+
+**How to verify.** Where a source offers CDC, the destination reaches the same 210-row state as the SQL source in the simulation. Absence of the option in the portal is a valid, recordable outcome.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-copyjob-cdc-oracle`, `dm-copyjob-cdc-snowflake`, `dm-copyjob-cdc-bigquery`, `dm-copyjob-cdc-sap-datasphere`, `dm-copyjob-custom-capture-names`
+
+</details>
+
+### 13.3 Price and assortment history, auditable loads and operational visibility
+
+**Business outcome.** Promotion lift (section 5) needs to know which price or assortment attributes were in force on each date, and merchandising needs to trust and monitor the loads.
+
+- **SCD Type 2 write method (public preview).** Adds `Valid_From`, `Valid_To` and `Is_Current` columns; deletes become soft deletes. Not for Oracle CDC sources or user-created destination schemas. The CDC article says preview while the release notes list it as generally available; follow the article banner.
+- **Audit columns (GA).** Append extraction time, source file path, workspace, job and run IDs, incremental window bounds and custom values to each loaded row.
+- **Custom staging database and schema (GA)** for CDC and SCD2 loads. The stage comes from the release notes; the dedicated article was not re-fetched.
+- **Change data feed on destination tables (GA).** Applies only to Lakehouse tables Copy job creates, and Fabric cannot detect automatically whether CDF is already enabled.
+- **Workspace monitoring for Copy job (GA).** Requires workspace monitoring to be enabled; with it off, no run records exist.
+- **Auto-partitioning (public preview).** Watermark copy only, on the connectors the article lists, for very large fact tables.
+- **Copy job and Eventstream integration (public preview)** and **Lakehouse connector upsert (public preview)**. Do not assume the service propagates a new source column such as an added sales channel; record whether it appears.
+- **Operations (GA).** Multiple schedules, event triggers through the pipeline Copy job activity, on-premises or virtual network gateway hosting, Git and CI/CD, and Variable library. Schedules are the largest cost risk, so disable every schedule when finished.
+
+**Walkthrough.** [Copy job walkthrough](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md).
+
+**How to verify.** SCD2 shows 250 rows in the simulation (210 current, 40 closed: 30 updated keys plus 10 soft-deleted); the change data feed shows 20 inserts, 30 update pre-image and post-image pairs and 10 deletes between two table versions; run records appear with matching rows read and written; staging files appear in your staging location and must be deleted at the end.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`dm-copyjob-scd2`, `dm-copyjob-audit-columns`, `dm-copyjob-custom-staging`, `dm-copyjob-destination-cdf`, `dm-copyjob-workspace-monitoring`, `dm-copyjob-auto-partitioning`, `dm-copyjob-eventstream-integration`, `dm-copyjob-lakehouse-upsert`, `dm-copyjob-operations-schedules-gateway-cicd`
+
+</details>
+
+### 13.4 Model and develop the demand lakehouse
+
+**Business outcome.** Keep the retail medallion layers organised, portable between workspaces and cheap to run.
+
+- **Lakehouse schemas (GA).** On by default in the portal but off by default through REST (`enableSchemas`); no in-place migration of an existing lakehouse; a schema-enabled lakehouse cannot be workspace-shared. See [lakehouse schemas, transformations and maintenance](../features/lakehouse-schemas-transformations-maintenance.md).
+- **Lakehouse Query Explorer (GA)** for Spark SQL against the lakehouse Livy endpoint, and **Python notebooks (GA)** with DuckDB, Polars and delta-rs. Those engines cannot write deletion vectors.
+- **Notebook portability.** Lakehouse auto-binding in Git and deployment pipelines (public preview, off by default); the notebook Resources folder in Git (GA label not stated; 50 MB commit limit); lakehouse Git integration and deployment pipelines (GA core metadata; tables, Spark views and Files are never tracked) and its OneLake data access role tracking (public preview). Deployment creates an empty same-name lakehouse when no mapping exists.
+- **Agentic tooling and the data engineering agent (public preview).** Approve cost and sandbox scope before any live run.
+- **Spark compute.** Custom live pools (GA; notebook sessions only, not on trial capacity, every pool needs a schedule, not manageable through environment public APIs or CI/CD; falls back to on-demand startup of 3 to 5 minutes when all clusters are busy) and delegated management of those pools (public preview).
+
+**Walkthroughs.** [Lakehouse schemas, shortcuts and maintenance](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md), [Spark runtime and compute](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md) and [Notebook portability and authoring](../tutorials/capability-refresh/analytics/03-notebook-portability-authoring/README.md).
+
+**How to verify.** Create a schema-enabled lakehouse and read a table by four-part name; deploy a notebook through a pipeline and confirm binding (deployment rules override auto-binding); check that a scheduled live pool shortens notebook start-up compared with a cold start, recording both times.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`analytics-lakehouse-schemas`, `analytics-lakehouse-explorer-query-explorer`, `analytics-spark-python-notebooks`, `analytics-spark-notebook-lakehouse-auto-binding`, `analytics-spark-notebook-resources-in-git`, `analytics-spark-lakehouse-git-deployment-pipelines`, `analytics-spark-lakehouse-git-dar-tracking`, `analytics-spark-notebook-agentic-tooling`, `analytics-spark-data-engineering-agent`, `analytics-spark-custom-live-pools`, `analytics-spark-delegated-live-pool-management`
+
+</details>
+
+### 13.5 Serve the forecast to planners from the warehouse and SQL endpoint
+
+**Business outcome.** Planners query forecasts and sell-through in T-SQL and expect the SQL analytics endpoint to reflect the latest load.
+
+- **Warehouse T-SQL enhancements: QUALIFY and expanded grouping (public preview).** The release notes say preview; the T-SQL surface-area article lists them differently and the QUALIFY reference shows no banner, so treat the preview label as provisional. Handy for "top-N SKUs per store per week".
+- **SQL analytics endpoint metadata sync V2 (GA, November 2026)** and **Delta checkpoint V2 support (GA).** Multi-part checkpoints and id-mode column mapping must be addressed before the upgrade, and the upgrade is a maintenance activity.
+- **Delta column mapping (name mode) on the endpoint (public preview)** and the **Refresh SQL analytics endpoint pipeline activity (public preview)**, which belongs at the end of the load pipeline.
+
+**Walkthroughs.** [Warehouse development and recovery](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md) and [Warehouse performance and SQL endpoint](../tutorials/capability-refresh/analytics/07-warehouse-performance-sql-endpoint/README.md). Feature reference: [Warehouse T-SQL enhancements](../features/warehouse-t-sql-enhancements.md).
+
+**How to verify.** Run a QUALIFY query and the equivalent subquery on the same data and compare results; after a load, confirm the endpoint row count matches the lakehouse before and after the refresh activity.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`analytics-warehouse-tsql-enhancements-qualify`, `analytics-sqlep-metadata-sync-v2`, `analytics-sqlep-delta-checkpoint-v2`, `analytics-sqlep-delta-column-mapping`, `analytics-sqlep-refresh-activity`
+
+</details>
+
+### 13.6 Semantic models and reports for merchandising (section 7)
+
+**Business outcome.** Merchandising dashboards on Direct Lake, with the modeling and source-control practices that keep several analysts out of each other's way.
+
+- **Direct Lake on OneLake (GA)**: no SQL endpoint dependency and no DirectQuery fallback, Fabric capacity only, no gateways, and OneLake security replaces SQL endpoint security. **Direct Lake on SQL analytics endpoints (GA)** keeps the fallback behavior and a single Fabric source. See [Direct Lake](../features/direct-lake.md).
+- **Composite models (GA).** Direct Lake on SQL cannot be composite; Direct Lake on OneLake can combine with Import in web modeling.
+- **Public preview:** M parameters with deployment-pipeline parameter rules, Direct Lake in Power BI Desktop and PBIP remote modeling, calculated columns and tables, approximate distinct count, string indexing and full-text search (some items are "coming soon"), semantic views (a managed read-only model), AI auto-description in the OneLake catalog, and web modeling Copilot with the settings pane.
+- **GA:** TMDL view in Desktop (web is preview; TMDL scripts are not saved unless you live-edit a PBIP), and Power BI Projects with PBIR as the default format.
+
+**Walkthrough.** [Semantic models, Direct Lake and reports](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md).
+
+**How to verify.** Open the model, confirm which Direct Lake flavor it uses and that no fallback occurs on a representative query, and record every preview feature you used as preview.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`analytics-pbi-direct-lake-on-onelake`, `analytics-pbi-direct-lake-on-sql-fallback`, `analytics-pbi-direct-lake-m-parameters-pipelines`, `analytics-pbi-direct-lake-pbip-remote-modeling`, `analytics-pbi-direct-lake-calculated-columns-tables`, `analytics-pbi-tmdl-view`, `analytics-pbi-semantic-views`, `analytics-pbi-semantic-model-auto-description`, `analytics-pbi-composite-models`, `analytics-pbi-approx-distinct-string-index-fulltext`, `analytics-pbi-web-modeling-copilot-settings-pane`, `analytics-pbi-pbip-pbir-default-ga`
+
+</details>
+
+### 13.7 Build, register and score the forecasts (section 3)
+
+**Business outcome.** Track forecast experiments, register the winner, score the portfolio in batch and optionally expose it for real-time what-ifs.
+
+- **GA:** MLflow experiments and autologging; the model registry with batch scoring through Spark `PREDICT` (Spark-mode AutoML models lack schema logging, so load them through MLflow); AutoML with flaml and the low-code interface (lower-confidence GA: no explicit stage statement); AI functions in notebooks (classify, extract, summarize, translate, embed, similarity, generate a response; Runtime 2.0 on Spark 4.1 needs a temporary `nest_asyncio` workaround for pandas, and Learn's copilot feature-state page still lists AI functions as preview, so re-check before badging); semantic link; SynapseML (Learn recommends AI functions as the simplest path); and RAG patterns (vector indexes are GA for SQL database in Fabric, not Eventhouse).
+- **Public preview:** ML model endpoints for real-time scoring (flavors Keras, LightGBM, Sklearn and XGBoost; no tensor or schema-less models; up to five active versions; billed at 5 CU-seconds per node-second, up to 3 nodes; tenant switch required), calling endpoints from Dataflow Gen2 (service principal with Contributor), and AI functions multimodal input.
+
+**Walkthrough.** [Data science and AI functions](../tutorials/capability-refresh/intelligence/07-data-science-ai-functions/README.md). Feature references: [AutoML and model endpoints](../features/automl-model-endpoints.md), [AI functions and SynapseML](../features/ai-functions-and-synapseml.md) and [Semantic link](../features/semantic-link.md).
+
+**How to verify.** The best experiment run is the one with the lowest error and all metrics finite; the scoring input has exactly the model signature's columns and the output keeps the row count; AutoML finishes inside its time budget; an endpoint accepts only supported flavors and a principal without Contributor is refused.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`intel-ds-mlflow-experiments`, `intel-ds-ml-model-registry-batch-scoring`, `intel-ds-automl-low-code`, `intel-ds-ml-model-endpoints`, `intel-ds-ml-endpoint-dataflow-gen2`, `intel-ds-ai-functions-notebooks`, `intel-ds-ai-functions-multimodal`, `intel-ds-semantic-link`, `intel-ds-synapseml`, `intel-ds-rag-vector-patterns`
+
+</details>
+
+### 13.8 Read-only access to a supplier's Databricks catalog
+
+**Business outcome.** A supplier or an internal data platform team already publishes sell-in data through Azure Databricks Unity Catalog; Fabric can read it without copying. OneLake catalog federation in Azure Databricks is **public preview** and involves a third-party product, so verify against the vendor's current documentation. The existing [tutorial 57](../tutorials/57-databricks-better-together/README.md) is a read-only deployment reference and is never re-run by default.
+
+<details><summary>Coverage rows (traceability)</summary>
+
+`analytics-onelake-databricks-catalog-federation`
+
+</details>
+
+---
+
 *Last Updated: 2026-04-27*
 *Author: Frank Garofalo*
 *Compliance Review: PCI-DSS v4.0 scope validated*

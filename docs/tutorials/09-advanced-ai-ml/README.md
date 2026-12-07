@@ -1,6 +1,6 @@
 # 🤖 Tutorial 09: Advanced AI/ML
 
-> **Last Updated**: 2026-04-15 | **Version**: 2.0
+> **Last Updated**: 2026-12-04 | **Version**: 2.1
 > **Status**: ✅ Final | **Maintainer**: Documentation Team
 
 > **🏠 [Home](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/README.md)** > **📖 [Tutorials](../index.md)** > **🤖 Advanced AI/ML**
@@ -52,6 +52,14 @@
 
 ---
 
+!!! warning "Currency note (reconciled 2026-12-04; not executed in Fabric)"
+    Reconciled against the Fabric capability audit; the code below was **not executed in Fabric** in that pass. What changed:
+
+    - **Model stages removed.** The earlier Step 5.3 called `transition_model_version_stage(... stage="Production")` and Step 6 loaded `models:/PlayerChurnModel/Production`. MLflow itself deprecated registry stages, and this reconciliation could not confirm stage transitions on the Fabric registry (Learn was not reachable in the editing session), so promotion is now "pin an approved version number", which works regardless. Confirm current behavior on the Fabric [machine learning model](https://learn.microsoft.com/fabric/data-science/machine-learning-model) page before relying on any registry API beyond `register_model`.
+    - **Retraining check fixed.** Step 7.2 previously inferred the training date from the scoring table's `scored_at` column, which records scoring time, not training time. It now reads the registered version's creation time.
+    - **Other capabilities** (AI Functions, AutoML, endpoints, semantic link) live in their own pages: [Data science and AI functions walkthrough](../capability-refresh/intelligence/07-data-science-ai-functions/README.md), [AI Functions and SynapseML](../../features/ai-functions-and-synapseml.md), [AutoML and model endpoints](../../features/automl-model-endpoints.md) and [Tutorial 39: MLOps end to end](../39-mlops-end-to-end/README.md).
+    - Model accuracy figures quoted in this tutorial (for example "AUC-ROC ~0.85") are placeholders, not results of a run.
+
 ## 📖 Overview
 
 This tutorial covers implementing **machine learning solutions** for casino analytics using Microsoft Fabric Data Science. You will build predictive models for player churn prediction, fraud detection, and jackpot forecasting, leveraging MLflow for experiment tracking and model management.
@@ -68,7 +76,7 @@ By the end of this tutorial, you will be able to:
 - [ ] Build a player churn prediction model using Spark ML
 - [ ] Implement fraud detection using anomaly detection algorithms
 - [ ] Create time series forecasting for jackpot predictions
-- [ ] Register and version models in MLflow Model Registry
+- [ ] Register and version models in the Fabric model registry (MLflow API)
 - [ ] Deploy models for batch scoring pipelines
 - [ ] Understand responsible AI considerations for gaming
 
@@ -699,7 +707,6 @@ model_details = mlflow.register_model(
 
 print(f"Model registered: {model_details.name}")
 print(f"Version: {model_details.version}")
-print(f"Status: {model_details.current_stage}")
 ```
 
 ### 5.2 Add Model Description
@@ -728,21 +735,18 @@ client.update_registered_model(
 )
 ```
 
-### 5.3 Transition to Production
+### 5.3 Promote an Approved Version
+
+Registry stages (Staging/Production) are not used here. Promotion means recording which **version number** the scoring notebook is allowed to load, after you have validated that version on held-out data:
 
 ```python
-# Transition model version to Production stage
-client.transition_model_version_stage(
-    name="PlayerChurnModel",
-    version=model_details.version,
-    stage="Production",
-    archive_existing_versions=True
-)
+# Approved version is pinned explicitly (parameter cell, pipeline parameter or config table).
+APPROVED_MODEL_VERSION = model_details.version   # replace with the version you validated
 
-print(f"Model version {model_details.version} transitioned to Production")
+print(f"Scoring will use PlayerChurnModel version {APPROVED_MODEL_VERSION}")
 ```
 
-> ⚠️ **Warning:** Always validate model performance in a staging environment before promoting to Production.
+> ⚠️ **Warning:** Always validate model performance on held-out data before pinning a version for scoring, and keep the previous version number so you can roll back by changing the pinned value.
 
 ---
 
@@ -753,8 +757,9 @@ print(f"Model version {model_details.version} transitioned to Production")
 Create a new notebook `nb_churn_scoring` for batch predictions:
 
 ```python
-# Load production model
-model = mlflow.spark.load_model("models:/PlayerChurnModel/Production")
+# Load the pinned, approved model version (see Step 5.3)
+APPROVED_MODEL_VERSION = 1   # parameter cell: set to the version you validated
+model = mlflow.spark.load_model(f"models:/PlayerChurnModel/{APPROVED_MODEL_VERSION}")
 
 # Score all current players
 df_current = spark.table("lh_gold.gold_player_360")
@@ -859,11 +864,15 @@ print(f"Full retrain: {full_retrain}")
 ### 7.2 Model Retraining Logic
 
 ```python
-# Check when model was last trained
-last_train_date = spark.sql("""
-    SELECT MAX(scored_at) as last_train
-    FROM lh_gold.ml_player_churn_scores
-""").first()["last_train"]
+# Check when the newest registered model version was created (training time),
+# not when scores were last written. MlflowClient.search_model_versions is standard
+# MLflow; confirm it behaves the same in your Fabric runtime.
+versions = client.search_model_versions("name='PlayerChurnModel'")
+if versions:
+    newest_ms = max(int(v.creation_timestamp) for v in versions)
+    last_train_date = datetime.fromtimestamp(newest_ms / 1000)
+else:
+    last_train_date = None
 
 days_since_train = (datetime.now() - last_train_date).days if last_train_date else 999
 
@@ -1298,6 +1307,8 @@ You now have hands-on experience with:
 
 Continue to **[Tutorial 10: Teradata Migration](../10-teradata-migration/README.md)** to learn how to migrate from Teradata to Microsoft Fabric.
 
+To continue the ML lifecycle, see **[Tutorial 39: MLOps End-to-End](../39-mlops-end-to-end/README.md)** and the **[Capability refresh: Intelligence walkthroughs](../capability-refresh/intelligence/index.md)**.
+
 Or review the **[POC Agenda](../../poc-agenda/README.md)** for workshop preparation, presentation materials, and stakeholder demonstrations.
 
 ---
@@ -1307,6 +1318,8 @@ Or review the **[POC Agenda](../../poc-agenda/README.md)** for workshop preparat
 ### Microsoft Documentation
 - [Fabric Data Science Overview](https://learn.microsoft.com/fabric/data-science/)
 - [MLflow in Fabric](https://learn.microsoft.com/fabric/data-science/mlflow-autologging)
+- [Machine learning models in Fabric](https://learn.microsoft.com/fabric/data-science/machine-learning-model)
+- [Release status of AI and Copilot experiences in Fabric](https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state)
 - [Model Training & Tracking](https://learn.microsoft.com/fabric/data-science/train-models)
 - [Model Deployment](https://learn.microsoft.com/fabric/data-science/model-scoring)
 

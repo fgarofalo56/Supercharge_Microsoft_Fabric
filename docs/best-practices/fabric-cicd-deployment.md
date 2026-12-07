@@ -14,7 +14,7 @@ type: deep-dive
 
 ## Overview
 
-Microsoft Fabric's **`fabric-cicd`** Python library (GA February 2026) is the officially supported mechanism for deploying Fabric items (notebooks, lakehouses, semantic models, pipelines, warehouses) across environments using source control. It replaces the legacy Deployment Pipelines REST API approach with a declarative, Git-integrated workflow.
+Microsoft Fabric's **`fabric-cicd`** Python library is the code-first option that [Manage deployments in Fabric](https://learn.microsoft.com/fabric/cicd/manage-deployment) describes for deploying Fabric items (notebooks, lakehouses, semantic models, pipelines, warehouses) across environments from source control. The capability matrix records it as GA; this page no longer states a GA date because none could be verified (PyPI shows the first release in January 2025 and version 1.5.0 on 2026-12-02, and the library's own site says it deploys the full repository every time and only supports items that have source control plus public create/update APIs). It **complements** rather than replaces Git integration and deployment pipelines, which remain separate supported options (see [Choosing a Fabric promotion mechanism](#choosing-a-fabric-promotion-mechanism-verified-2026-12-04)).
 
 > **Why fabric-cicd over Deployment Pipelines?**
 > - Source-controlled item definitions (Git as source of truth)
@@ -48,7 +48,7 @@ flowchart LR
 
 | Requirement | Details |
 |---|---|
-| **Python** | 3.9 or later |
+| **Python** | 3.9 to 3.14 (library site, 2026-12-04); `FabricWorkspace` arguments are keyword-only and the credential argument is `token_credential` |
 | **Packages** | `fabric-cicd`, `azure-identity` |
 | **Microsoft Entra ID App** | App Registration with Fabric API permissions |
 | **OIDC** | Federated identity for GitHub Actions (recommended) |
@@ -161,7 +161,7 @@ workspace = FabricWorkspace(
     workspace_id="<workspace-guid>",
     repository_directory=str(repo_root),
     item_type_in_scope=["Notebook", "Lakehouse", "SemanticModel"],
-    credential=credential,
+    token_credential=credential,
 )
 
 publish_all_items(workspace)
@@ -265,7 +265,7 @@ Suffix conventions ensure each environment has isolated Lakehouses (e.g., `lh_br
 | `Notebook` | `notebooks/` | .py (Databricks format) or .ipynb |
 | `Lakehouse` | `lakehouses/` | Metadata definitions |
 | `SemanticModel` | `semantic-models/` | Power BI dataset definitions (.bim) |
-| `Pipeline` | `pipelines/` | Data Factory pipeline JSON |
+| `DataPipeline` | `pipelines/` | Data Factory pipeline JSON (the library type name is `DataPipeline`; the repo script's `Pipeline` key is a local alias to check) |
 | `Warehouse` | `warehouses/` | SQL Warehouse definitions |
 | `Report` | `reports/` | Power BI report definitions |
 | `Environment` | `environments/` | Spark environment configs |
@@ -277,7 +277,7 @@ workspace = FabricWorkspace(
     workspace_id="...",
     repository_directory=".",
     item_type_in_scope=["Notebook", "Lakehouse", "SemanticModel"],
-    credential=credential,
+    token_credential=credential,
 )
 ```
 
@@ -317,7 +317,7 @@ workspace_lh = FabricWorkspace(
     workspace_id=ws_id,
     repository_directory=repo_root,
     item_type_in_scope=["Lakehouse"],
-    credential=credential,
+    token_credential=credential,
 )
 publish_all_items(workspace_lh)
 
@@ -326,7 +326,7 @@ workspace_nb = FabricWorkspace(
     workspace_id=ws_id,
     repository_directory=repo_root,
     item_type_in_scope=["Notebook"],
-    credential=credential,
+    token_credential=credential,
 )
 publish_all_items(workspace_nb)
 ```
@@ -359,7 +359,9 @@ Dry run mode:
 | Authentication failure | Check OIDC config, verify app permissions |
 | Item not found | Verify directory structure matches item type conventions |
 | Permission denied | Ensure service principal has Contributor on workspace |
-| Stale items | `fabric-cicd` only adds/updates; it does not delete items not in source |
+| Stale items | `publish_all_items` only adds/updates. To remove items in scope that are not in the repository, call `unpublish_all_orphan_items(workspace)` (review with a dry run first; it only considers `item_type_in_scope`) |
+| Item type name rejected | Use the library's type names (for example `DataPipeline`, not `Pipeline`); the full list is on the [library site](https://microsoft.github.io/fabric-cicd/latest/) |
+| Deployment plan needed | `fabric-cicd` does not support deployment plans; use Fabric deployment plans or call the plan from your own orchestration |
 
 ---
 
@@ -402,6 +404,26 @@ python scripts/fabric-cicd-deploy.py \
 ```
 
 > **Compliance:** Each agency workspace operates in isolation with separate authentication credentials, ensuring FedRAMP and FISMA compliance boundaries.
+
+---
+
+## Choosing a Fabric promotion mechanism (verified 2026-12-04)
+
+Not executed in Fabric. Statuses follow the capability matrix, which cites the article named in each row. Walkthrough: [DevOps lifecycle](../tutorials/capability-refresh/operations/06-devops-lifecycle/README.md); related pages: [Git integration](../features/git-integration.md), [Deployment pipelines](../features/deployment-pipelines.md).
+
+| Mechanism | Status | Use it for | Limits that change the design |
+|---|---|---|---|
+| Git integration (Azure DevOps, GitHub, GitHub Enterprise) | GA | Workspace-level source control and branch-per-developer work | Cloud-only providers; unsupported items are ignored; needs the Git admin tenant setting; with outbound access protection on, Git is blocked unless **Allow Git integration** is set |
+| Git/deployment support for preview item types (ML experiment/model, paginated report, plan, Airflow, mirrored Snowflake, operations agent, digital twin builder, anomaly detection, deployment plan, fabric policies, workspace monitoring, ontology and others) | Public preview | Only where the supported-items list marks the type | Check the list per item type before putting it in a release |
+| Deployment pipelines (stages, rules, compare, API) | GA | UI-driven promotion with deployment rules | Fabric capacity; max 300 items per deployment; semantic models need enhanced metadata; PBIR reports unsupported |
+| Pre-/post-deployment scripts for Fabric Data Warehouse | Public preview | Schema steps around a pipeline deployment | Git needs the latest source-control experience |
+| Deployment plans (ordered groups, pre/post-deploy actions) | Public preview | Ordered multi-item releases with notebook, pipeline, Dataflow Gen2, copy job or UDF actions | Needs the tenant setting **Users can create deployment plan (preview) items**; Contributor or above; no rollback; one plan per operation; not supported by `fabric-cicd` |
+| Variable libraries (variables, value sets, active set per workspace) | GA | Per-stage configuration (connection names, lakehouse names, thresholds) kept out of item code | 1,000 variables or value sets per library; the active value set is not stored in Git, so set it per workspace after deployment; `notebookutils` access is read-only, same workspace, no service principal |
+| `fabric-cicd` | GA per matrix | Code-first, parameterised full-repository publish from any CI system | Full deployment every time; no deployment-plan support; bulk publish needs the experimental feature flags |
+
+**Recommendation.** Keep one source of truth in Git. Use variable libraries for stage configuration and `parameter.yml` for what must be substituted in item definitions, then pick **one** promotion mechanism per environment pair rather than mixing them on the same items. Prefer deployment pipelines when the audience is workspace admins in the UI, `fabric-cicd` when promotion must run from a pipeline of record, and treat deployment plans and warehouse scripts as previews with a manual fallback. **Verify** each promotion with a compare or dry run and a role-negative check that the deployer identity has only Contributor on the target workspace. **Roll back** by redeploying the previous tagged commit, because deployment plans have no rollback and `fabric-cicd` deploys what is in the repository.
+
+Coverage rows: `ops-fabric-cicd`, `ops-git-integration-core`, `ops-git-supported-items-preview`, `ops-deployment-pipelines`, `ops-deployment-plans`, `ops-deployment-pipelines-warehouse-scripts`, `ops-variable-libraries`.
 
 ---
 

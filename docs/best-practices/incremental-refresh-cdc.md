@@ -17,7 +17,7 @@ type: deep-dive
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
 
@@ -45,11 +45,51 @@ Incremental refresh and change data capture (CDC) patterns are essential for pro
 | Method | Source Requirement | Latency | Complexity |
 |--------|-------------------|---------|-----------|
 | **High watermark** | Monotonic column (timestamp, ID) | Batch (minutes to hours) | Low |
-| **CDC (Change Data Capture)** | Database CDC enabled | Near-real-time | Medium |
+| **CDC (Change Data Capture)** | Database CDC enabled | Near-real-time when streamed; **scheduled batch** when read by a Fabric Copy job (see [Copy job CDC semantics](#fabric-copy-job-cdc-semantics-verified-2026-12-04)) | Medium |
 | **Fabric Mirroring** | SQL Server / Azure SQL | Near-real-time | Low (managed) |
 | **Eventstream** | Streaming source | Real-time | Medium |
 | **File-based delta** | New files in folder | Batch | Low |
 | **Hash comparison** | Any source | Batch | High |
+
+---
+
+## Fabric Copy job CDC semantics (verified 2026-12-04)
+
+"Incremental" covers three different mechanisms in a Fabric Copy job. They differ in what they can see, so choose per table, not per project. Stage labels follow the most specific Microsoft Learn article on 2026-12-04; nothing here has been executed in Fabric. Runnable steps: [Copy job walkthrough](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md). Feature reference and the full status table: [Copy Job CDC](../features/copy-job-cdc.md).
+
+### Three methods, three blind spots
+
+| Method | How it detects change | Sees source deletes? | Typical source requirement |
+|--------|----------------------|----------------------|----------------------------|
+| **Watermark incremental copy** (GA) | Compares an incremental column (ROWVERSION, datetime, date, integer, or a string read as datetime) with the value from the last run, then appends or merges | **No.** Deleted rows stay in the destination until you reset to a full copy | A reliable, monotonic modified column |
+| **Source change tracking** | Reads a table-level change record the source maintains: Snowflake table change tracking, BigQuery change history | Yes, within the source retention window | Change tracking or change history enabled per table; retention longer than the schedule interval |
+| **Log-based CDC** | Reads the database's change log: SQL Server, Azure SQL DB and Azure SQL MI CDC; Oracle redo logs through LogMiner | Yes | CDC enabled on the table (SQL); ARCHIVELOG mode, supplemental logging and a dedicated user with LogMiner privileges (Oracle) |
+
+All CDC reads in a Copy job today capture **net changes only**: a row updated twice between runs arrives once, in its final state, so do not use the Copy job destination to count intermediate updates. If a job mixes CDC-enabled and non-CDC tables, **every** table falls back to watermark copy and deletes are no longer captured, so split them into separate jobs. Full copy remains the right choice for small dimensions, and resetting incremental copy to a full copy (for the whole job or per table) is the documented recovery path after a failed or inconsistent run. The "truncate destination before the first load" option clears the destination again on a later reset to full copy.
+
+### Per-source status
+
+| Source | Status | Conflict or caveat |
+|--------|--------|--------------------|
+| Azure SQL DB, Azure SQL MI, SQL Server | GA | Custom capture instance names are **unconfirmed**: the CDC article's known limitations say only the default capture instance is supported, while the Azure SQL tutorial note and the September 2026 release notes say a custom instance can be chosen under Advanced settings, Read settings. Use the default instance until Microsoft corrects one article. |
+| Oracle | Public preview (the Learn tutorial title reads "(Preview)"; the release tracker lists initial-load improvements as GA, and the specific article wins) | SCD Type 2 is not supported for Oracle CDC. Archived redo logs must be retained longer than the schedule interval. |
+| Snowflake (third-party) | GA in the release notes; the Learn tutorial title says "(Preview)" | Conflict recorded, not resolved: plan as preview until Learn is updated. Table data retention must exceed the schedule interval (0 to 90 days configurable). Verify behavior in Snowflake's current documentation. |
+| Google BigQuery (third-party) | Public preview per the dedicated tutorial title | The earlier inference of GA from a missing label is superseded by the title. Change history is limited to the table's time travel period (2 to 7 days, default 7). |
+| SAP Datasphere Outbound | GA | Replication flow must use Group Delta = None, Parquet, and load type Initial and Delta; SAP Datasphere Premium Outbound licensing is required. |
+| PostgreSQL | GA connector | Full and watermark incremental copy only; no CDC. |
+
+### Write methods and operability
+
+- **Merge (SCD Type 1)** is the default CDC write method: inserts added, updates overwrite, deletes removed. The destination is a current-state replica with no history.
+- **SCD Type 2** (public preview per the CDC article; the release notes list it as generally available, so follow the article banner) expires the current row by setting `Valid_To` and `Is_Current` to false and inserts a new current row; a source delete becomes a soft delete. Not supported for Oracle CDC or when the destination schema is user-created. Destinations include Azure SQL DB and MI, SQL Server, Fabric Warehouse and Lakehouse, SQL database in Fabric, Snowflake and BigQuery.
+- **Audit columns** (GA) append extraction time, source file path, workspace, job and run IDs, incremental window bounds and custom values. **Custom staging database and schema** (GA, per the release notes) applies to CDC and SCD2 loads.
+- **Change data feed on the destination** (GA) applies only to Lakehouse tables the Copy job creates, and Fabric cannot detect whether CDF is already enabled on an existing table. Downstream consumers can read inserts, update pre- and post-images and deletes from the feed.
+- **Workspace monitoring for Copy job** (GA) requires workspace monitoring to be enabled; with it off there are no run records to query.
+- **Public preview:** auto-partitioning (watermark copy only, listed connectors), Eventstream integration and Lakehouse connector upsert. Do not rely on a new source column propagating to the destination; record whether it appears.
+- **Connectors (GA):** multi-folder and SharePoint folder sources and Azure Database for PostgreSQL (full and watermark only).
+- **Operations (GA):** multiple schedules, event triggers through the pipeline Copy job activity, on-premises or virtual network gateway hosting, Git and CI/CD, and Variable library. Retire schedules you no longer need; they are the largest recurring cost.
+
+If your pipeline needs a source engine's changes in near real time, a Copy job is the wrong tool: use [Mirroring](../features/mirroring.md) or an Eventstream CDC source instead.
 
 ---
 
@@ -1233,6 +1273,10 @@ class TestIncrementalPipeline:
 | **VACUUM too aggressively** | Breaks time travel and concurrent reads | Retain at least 7 days (168 hours) |
 | **No duplicate protection** | Retries insert duplicates | Use MERGE instead of INSERT for idempotency |
 | **Watermark table in target Lakehouse** | Chicken-and-egg during initialization | Store watermarks in Warehouse or separate control Lakehouse |
+| **Expecting deletes from watermark copy** | Deleted source rows persist as ghost rows in the destination | Use CDC for tables where deletes matter, or reset to a full copy on a schedule |
+| **Mixing CDC and non-CDC tables in one Copy job** | Every table silently falls back to watermark copy | Keep CDC tables in their own job |
+| **Source retention shorter than the schedule interval** | Changes lost before the next run (redo logs, Snowflake data retention, BigQuery time travel) | Set retention above the schedule interval plus a recovery margin |
+| **Treating CDC output as an audit log of every update** | Copy job captures net changes only | Use SCD Type 2 or the destination change data feed for history, and accept net-change semantics |
 
 ---
 

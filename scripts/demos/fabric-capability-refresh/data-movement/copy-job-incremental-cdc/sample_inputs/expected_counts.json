@@ -1,0 +1,11 @@
+{
+  "table": "orders",
+  "base_rows": 200,
+  "t1_events": 63,
+  "t1_inserts": 20,
+  "t1_update_events": 33,
+  "t1_update_keys": 30,
+  "t1_deletes": 10,
+  "t2_inserts": 5,
+  "t2_new_column": "channel"
+}

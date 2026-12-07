@@ -212,7 +212,9 @@ def marker_orders(
             "cemetery_id": sub["cemetery_id"].to_numpy(),
             "marker_type": mtype.astype(str),
             "order_date": order_dt.dt.strftime("%Y-%m-%d").to_numpy(),
-            "set_date": np.where(pending, None, set_dt.dt.strftime("%Y-%m-%d")),
+            "set_date": np.where(
+                pending, np.array(None, dtype=object), set_dt.dt.strftime("%Y-%m-%d")
+            ),
             "days_to_set": pd.array(np.where(pending, -1, days), dtype="Int64"),
             "order_status": np.where(pending, "Pending", "Set"),
         }

@@ -11,18 +11,35 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Networking_Security-orange?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-GA_(autoscale_Preview)-green?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+
+## 🏷️ Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability.
+
+| Capability | Availability | Official source | Verified | Restrictions |
+|------------|--------------|-----------------|----------|--------------|
+| Virtual network data gateway | **GA** | [VNet data gateway overview](https://learn.microsoft.com/data-integration/vnet/overview) | 2026-12-04 | Supported for Dataflow Gen2, pipelines, Copy job, Mirroring, semantic models and paginated reports. Capacity SKUs P, F (F8 or higher recommended) and A4 or higher. Not available in GCC L2 (GCC L4 and L5 supported). OAuth2 token refresh limitation; 1,000 data sources per gateway |
+| Autoscale and modern evaluation engine | **Public preview** | [Modern evaluation engine](https://learn.microsoft.com/data-integration/vnet/modern-evaluation-engine) | 2026-12-04 | Two preview entries in the release notes; details in the article, not reproduced here |
+
+> **Correction.** Earlier revisions said the gateway requires F64 or higher. The overview lists P, F (F8 or higher recommended) and A4 or higher SKUs.
+
+> 🧪 **Hands-on walkthrough:** [Pipelines, orchestration and gateways](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md)
+
+---
 
 ## 🎯 Overview
 
@@ -104,7 +121,7 @@ flowchart TB
 | **VNet** | Existing VNet in a [supported region](https://learn.microsoft.com/data-integration/vnet/overview#supported-azure-regions) |
 | **Subnet** | Dedicated subnet with at least /28 CIDR (16 IPs); /26 recommended for production |
 | **Subnet Delegation** | Delegated to `Microsoft.PowerPlatform/vnetaccesslinks` |
-| **Fabric License** | F64 or higher (VNet gateway requires Premium/Fabric capacity) |
+| **Fabric License** | P, F (F8 or higher recommended) or A4 or higher capacity |
 | **Permissions** | Network Contributor on the VNet; Fabric Admin or Gateway Admin |
 | **Resource Provider** | `Microsoft.PowerPlatform` registered in the subscription |
 
@@ -500,7 +517,7 @@ epa_connection = {
 | Limitation | Description | Workaround |
 |-----------|-------------|------------|
 | **Region Support** | Not available in all Azure regions | Check [supported regions](https://learn.microsoft.com/data-integration/vnet/overview#supported-azure-regions) |
-| **Fabric Capacity** | Requires F64 or higher (Premium/Fabric capacity) | Use on-premises gateway for lower SKUs |
+| **Fabric Capacity** | P, F (F8 or higher recommended) or A4 or higher SKUs | Use the on-premises gateway for smaller SKUs |
 | **Subnet Delegation** | Subnet cannot be shared with other delegated services | Dedicate a subnet for the gateway |
 | **No Inbound** | Cannot serve as a reverse proxy or inbound gateway | Use API Management for inbound scenarios |
 | **Cold Start** | First query after idle may take ~30 seconds | Keep gateway warm with scheduled refresh |

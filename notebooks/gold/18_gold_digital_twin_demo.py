@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # Digital Twin Builder - Casino Floor Demo
 # MAGIC
-# MAGIC **Notebook:** `17_gold_digital_twin_demo`
+# MAGIC **Notebook:** `18_gold_digital_twin_demo`
 # MAGIC **Layer:** Gold (Analytics)
 # MAGIC **Source:** Eventhouse real-time telemetry + Bronze/Silver Delta tables
 # MAGIC **Target:** Digital Twin entity models for casino floor monitoring
@@ -11,12 +11,29 @@
 # MAGIC This notebook demonstrates how to prepare data for Fabric's Digital Twin Builder,
 # MAGIC creating entity models for a casino floor with zones, slot machines, gaming tables,
 # MAGIC and real-time operational metrics.
+# MAGIC
+# MAGIC > **Status and validation (reconciled 2026-12-04, matrix row `intel-digital-twin-builder-core`).**
+# MAGIC > Digital twin builder is **public preview** ("What is digital twin builder (preview)?",
+# MAGIC > [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/digital-twin-builder/overview)).
+# MAGIC > Preview restrictions recorded in the matrix: the tenant setting "Digital Twin Builder (preview)"
+# MAGIC > must be enabled; it is incompatible with Autoscale Billing for Spark; it is separate from Azure
+# MAGIC > Digital Twins; and source data must first be in a lakehouse.
+# MAGIC >
+# MAGIC > **What this notebook does and does not do.** It only builds Delta staging tables
+# MAGIC > (`gold_digital_twin_entities`, `gold_digital_twin_relationships`, `gold_digital_twin_federal_template`)
+# MAGIC > in the gold lakehouse. The entity/relationship layout is this repo's own convention; it is **not** a schema
+# MAGIC > defined by Microsoft, and the notebook makes no digital twin builder API calls. You map these tables to
+# MAGIC > entity types in the digital twin builder item in the Fabric portal (mapping and contextualization are
+# MAGIC > portal steps in the walkthrough). **Not executed in Fabric.**
+# MAGIC >
+# MAGIC > Walkthrough: `docs/tutorials/capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md`.
 
 # MAGIC ## Related Docs
 # MAGIC
 # MAGIC - `docs/best-practices/medallion-architecture-deep-dive.md`
 # MAGIC - `docs/best-practices/data-modeling-star-schema.md`
 # MAGIC - `docs/features/digital-twin-builder.md`
+# MAGIC - `docs/tutorials/capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md`
 # MAGIC
 # COMMAND ----------
 

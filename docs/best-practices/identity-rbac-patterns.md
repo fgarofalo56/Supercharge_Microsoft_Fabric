@@ -424,7 +424,7 @@ flowchart TB
 
 ### Workspace Identity (GA 2026)
 
-Workspace Identity is a Fabric-native managed identity assigned to a workspace. It replaces the need for separate Azure Managed Identities or Service Principal configurations for workspace-to-Azure-resource authentication.
+A [workspace identity](https://learn.microsoft.com/fabric/security/workspace-identity) is generally available. It is an **automatically managed service principal** (with an accompanying app registration) that Fabric creates for a workspace; it is **not** an Azure managed identity, although it is similar. Fabric manages its credentials and its lifecycle (it is deleted when the workspace is permanently deleted and is not restored if the workspace is restored). It can be created in any workspace except My workspace by a workspace admin, and it is granted **no workspace role by default**. Treat anyone who can configure it in a connection as able to assume it: only Admin, Member or Contributor can select it for authentication. It is not supported in GCC High, in B2B/cross-tenant scenarios, and the tenant default cap is 10,000 identities. Fabric admins administer them under OneLake catalog > Govern > Configurations > Fabric identities, and create/delete events appear in Microsoft Purview Audit. Deleting the identity breaks every item relying on it.
 
 ```bicep
 // Workspace Identity is configured at the Fabric workspace level
@@ -450,9 +450,21 @@ resource storageRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-
 | Scenario | Identity Type | Configuration |
 |----------|--------------|---------------|
 | Lakehouse → ADLS Gen2 shortcut | Workspace Identity | Grant `Storage Blob Data Reader` on target account |
-| Notebook → Azure Key Vault | Workspace Identity | Grant `Key Vault Secrets User` on target vault |
 | Pipeline → Azure SQL Database | Workspace Identity | Create contained user in target database |
-| OneLake → external S3 | Workspace Identity | Configure trusted workspace in S3 policy |
+| Semantic model or Dataflow Gen2 (CI/CD) → Entra-authenticated source | Workspace Identity (connection authentication option) | Grant the identity the data-plane role on the source |
+
+Workspace identity is documented for two uses: **authentication** in connections (OneLake shortcuts, pipelines, semantic models, Dataflows Gen2 CI/CD) to sources that support Microsoft Entra authentication, and **trusted workspace access**. Two rows that earlier versions of this table showed were removed because the workspace-identity article does not document them: Spark notebook access to Azure Key Vault (notebooks are not in the supported list) and an external S3 "trusted workspace" policy (S3 does not use Entra authentication, and trusted workspace access applies to Azure Blob/ADLS Gen2).
+
+#### Trusted workspace access (GA, F SKUs only)
+
+[Trusted workspace access](https://learn.microsoft.com/fabric/security/security-trusted-workspace-access) lets a workspace with a workspace identity reach a **firewall-enabled** Blob Storage or ADLS Gen2 account through a **resource instance rule** that names the workspace.
+
+- **Prerequisites:** a purchased F SKU (not trial); a workspace identity; the identity added to the workspace as Contributor; the principal used by the shortcut holds Storage Blob Data Reader/Contributor/Owner (or Delegator plus folder access) on the storage account; a resource instance rule created with an ARM template or PowerShell (the Azure portal cannot create it; the rule uses the all-zero subscription ID and the workspace GUID).
+- **Works with:** OneLake shortcuts, pipelines, the T-SQL `COPY` statement in Warehouse, import-mode semantic models and AzCopy. **Does not cover Spark**; use managed private endpoints for notebooks. Shortcuts created before October 10, 2023 are unsupported, and it is not supported across tenants.
+- **Verify:** create the shortcut and read a row; then role-negative check that a workspace **without** a resource instance rule is refused by the storage firewall.
+- **Rollback:** delete the resource instance rule; shortcuts then fail until public or private access is restored.
+
+Walkthrough: [Network isolation and keys](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md). Coverage rows: `ops-workspace-identity`, `ops-trusted-workspace-access`.
 
 ### Service Principal for CI/CD
 

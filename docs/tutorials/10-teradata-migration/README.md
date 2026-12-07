@@ -72,7 +72,7 @@ By the end of this tutorial, you will be able to:
 - [ ] Translate Teradata SQL to Fabric T-SQL/Spark
 - [ ] Migrate data using pipelines and COPY INTO
 - [ ] Convert BTEQ scripts to Fabric notebooks
-- [ ] Use Microsoft Migration Assistant for schema conversion
+- [ ] Use the Fabric Migration Assistant (Teradata source, preview) for metadata conversion
 - [ ] Validate migrated data for accuracy
 - [ ] Implement ongoing synchronization patterns
 - [ ] Convert advanced BTEQ patterns (MultiLoad, TPump, error handling)
@@ -820,7 +820,11 @@ WITH (
 
 *Source: [Migration assistant for Fabric data warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/migration-assistant)*
 
-The **Fabric Migration Assistant** is a native tool for automating schema and data migration.
+The **Fabric Migration Assistant** is a migration experience built into Fabric Data Warehouse. Per Microsoft Learn it copies metadata (and, for supported sources, data), converts the source schema to Fabric Data Warehouse, and offers AI-assisted fixes for objects that cannot be converted automatically.
+
+!!! warning "Teradata source is in public preview"
+    Microsoft Learn labels the **Teradata metadata** source in the Migration Assistant as **preview** (the source tile reads "Teradata (Preview)"). For Teradata the assistant translates and deploys **metadata and code**: you upload a zip archive of Teradata `.sql` and/or `.bteq` DDL files. **Data movement is a separate step** (Copy job, a Fabric pipeline, or `COPY INTO`, see Step 4). Include object definitions, because query-only files that do not define an object are ignored. Copilot suggestions in **Fix problems** can be wrong, so compare corrected code with Teradata behavior. Checked against Learn on 2026-12-04; not executed in Fabric.
+    See [Migration Assistant for Data Warehouse](https://learn.microsoft.com/fabric/data-warehouse/migration-assistant), [Teradata migration methods](https://learn.microsoft.com/fabric/data-warehouse/migration-teradata-methods) and [Translate Teradata SQL](https://learn.microsoft.com/fabric/data-warehouse/migration-teradata-sql-translation).
 
 ```mermaid
 flowchart LR
@@ -852,9 +856,9 @@ flowchart LR
 
 | Source | Native Support | Notes |
 |--------|---------------|-------|
-| **Azure Synapse Dedicated SQL Pool** | ✅ Full support | Schema + Data |
-| **SQL Server** | ✅ Full support | OLAP workloads |
-| **Teradata** | 🔶 Via third-party | See partner tools |
+| **Azure Synapse Dedicated SQL Pool** | ✅ Supported | Schema conversion; data copied with a Copy job |
+| **SQL Server and other SQL Database Engine platforms** | ✅ Supported | DACPAC upload or direct connection |
+| **Teradata** | 🔶 Preview (metadata) | Upload zip of `.sql`/`.bteq` DDL; data via Copy job or `COPY INTO`; partner tools remain an option |
 | **Snowflake** | 🔶 Via connectors | Data Factory |
 | **Oracle** | 🔶 Via third-party | Partner solutions |
 
@@ -2076,6 +2080,9 @@ This tutorial includes the following supplementary files:
 - [Microsoft Fabric Migration Guide](https://learn.microsoft.com/en-us/fabric/fundamentals/migration)
 - [Teradata Database Connector](https://learn.microsoft.com/en-us/fabric/data-factory/connector-teradata-database)
 - [Fabric Migration Assistant](https://learn.microsoft.com/en-us/fabric/data-warehouse/migration-assistant)
+- [Teradata migration methods (Migration Assistant, preview)](https://learn.microsoft.com/en-us/fabric/data-warehouse/migration-teradata-methods)
+- [Translate Teradata SQL for Fabric Data Warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/migration-teradata-sql-translation)
+- [Capability refresh: Warehouse development and recovery](../capability-refresh/analytics/06-warehouse-development-recovery/README.md) (warehouse recovery and T-SQL additions to use after migration)
 - [Teradata SQL to Fabric T-SQL Differences](https://millansanchez.medium.com/this-second-article-explores-the-fundamental-differences-between-teradata-sql-with-bteq-and-07a35413550e)
 - [Data Migration ETL for Teradata](https://learn.microsoft.com/en-us/azure/synapse-analytics/migration-guides/teradata/2-etl-load-migration-considerations)
 - [Third-Party Migration Tools](https://learn.microsoft.com/en-us/azure/synapse-analytics/migration-guides/teradata/6-microsoft-third-party-migration-tools)

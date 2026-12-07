@@ -11,15 +11,28 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Power_BI-yellow?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source |
+|---|---|---|---|
+| Scorecards and metrics (goals, check-ins, status rules, connected goals) | **GA** | Power BI service; scorecards are **not eligible for org apps** (and subscriptions do not apply to them) | [Get started with org apps](https://learn.microsoft.com/power-bi/explore-reports/org-app-items) |
+| Scorecard **Hierarchies** and **Heatmap view** | **Retired** (removed 2026-04-15) | The rest of scorecards continue to work; do not build new designs on hierarchies | [Hierarchies in scorecards](https://learn.microsoft.com/power-bi/create-reports/service-goals-get-started-hierarchies) |
+
+**Verified 2026-12-04.** The official hierarchies article carries the removal warning ("Hierarchies in scorecards are going away by April 15th 2026"); the February 2026 Power BI update repeats it. A warning was added to the Connected Goals section. Commercial documentation does not establish GCC or FedRAMP availability; the GCC High article lists scorecards as available there.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md) (created by a later lane).
 
 ## 🎯 Overview
 
@@ -36,7 +49,7 @@ Dashboards show what happened. Scorecards show whether what happened **is good e
 | **Goal Tracking** | Define numeric targets with start/current/target values and deadlines |
 | **Status Rules** | Automated on-track / at-risk / behind classification based on configurable thresholds |
 | **Check-Ins** | Manual or automated periodic updates with notes and evidence |
-| **Connected Goals** | Link child goals to parent goals; roll-up status across hierarchies |
+| **Connected Goals** | Link child goals to parent goals; roll-up status through the connected goal tree (the separate scorecard *Hierarchies* feature and Heatmap view were removed on 2026-04-15, see the availability section) |
 | **Dataset Connection** | Pull current values directly from Power BI semantic model measures |
 | **Notifications** | Alert goal owners when status changes or check-ins are due |
 | **Embedding** | Embed scorecards in Power BI reports, Teams tabs, and SharePoint |
@@ -259,6 +272,9 @@ sequenceDiagram
 ---
 
 ## 🔗 Connected Goals and Hierarchies
+
+!!! warning "Scorecard Hierarchies and Heatmap view: retired (verified 2026-12-04)"
+    Microsoft removed the **Hierarchies** feature in Power BI scorecards, and the Heatmap view that depended on it, on **April 15, 2026**. Scorecards themselves and connected (parent/child) goals continue to work. The enterprise-to-property-to-department diagram below illustrates a **connected-goal structure built manually in one scorecard**, not the retired cascading-hierarchy feature. Source: [Hierarchies in scorecards](https://learn.microsoft.com/power-bi/create-reports/service-goals-get-started-hierarchies) and the February 2026 Power BI update.
 
 ### Hierarchical Scorecard Structure
 

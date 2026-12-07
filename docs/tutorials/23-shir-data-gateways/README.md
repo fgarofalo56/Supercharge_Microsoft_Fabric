@@ -19,6 +19,9 @@
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
 
+!!! warning "Capability refresh note (2026-12-04): SHIR is not a Fabric component"
+    Microsoft Learn's [Fabric Data Factory vs Azure Data Factory comparison](https://learn.microsoft.com/fabric/data-factory/compare-fabric-data-factory-and-azure-data-factory) maps the **self-hosted integration runtime to the on-premises data gateway** in Fabric: the SHIR supports Data Factory, Azure Synapse Analytics, Azure Machine Learning studio and Azure Purview, while the on-premises data gateway (OPDG) supports Fabric dataflow Gen2, Fabric pipeline, Fabric copy job and Fabric mirroring (plus Power BI and other Microsoft services). **Part 1 (SHIR) therefore applies to your source Azure Data Factory or Synapse estate** (for example while migrating with [Tutorial 41](../41-synapse-to-fabric/README.md)); it is retained for that reason and cannot be registered as a Fabric item. Fabric pipelines need OPDG version 3000.214.2 or later; mirroring Oracle needs 3000.282.5 or later. For private-network sources you can also use a **virtual network (VNet) data gateway**, currently available for P, F and A4+ SKUs (F8 and above recommended, though all F SKUs work). MDF transforms in Dataflow Gen2 do **not** support OPDG or VNet gateways. See the [capability-refresh gateway walkthrough](../capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md) and [VNet data gateway feature page](../../features/vnet-data-gateway.md). Nothing here was executed in Fabric.
+
 ## 🎯 Overview
 
 This tutorial provides comprehensive guidance on implementing Self-Hosted Integration Runtime (SHIR) and On-Premises Data Gateways for Microsoft Fabric. Essential for connecting to on-premises data sources, private networks, and legacy systems.
@@ -50,17 +53,18 @@ By the end of this tutorial, you will be able to:
 
 ---
 
-## 🛠️ Part 1: Self-Hosted Integration Runtime (SHIR)
+## 🛠️ Part 1: Self-Hosted Integration Runtime (SHIR) (Azure Data Factory / Synapse source side)
+
+> **Scope:** the SHIR is an Azure Data Factory and Synapse component. Use Part 2 (on-premises data gateway) for Fabric workloads.
 
 ### Understanding SHIR vs Data Gateway
 
 | Feature | SHIR | On-Premises Data Gateway |
 |---------|------|--------------------------|
-| **Primary Use** | Data Factory/Synapse pipelines | Power BI, Dataflows Gen2 |
-| **Data Movement** | Batch, scheduled | Real-time, refresh |
-| **Protocol** | Copy activity, data flows | DirectQuery, Import |
-| **Licensing** | Included with Fabric | Included with Fabric |
-| **Best For** | ETL/ELT pipelines | BI semantic models |
+| **Primary Use** | Azure Data Factory / Synapse pipelines | Power BI, Fabric pipelines, Copy jobs, Dataflows Gen2 and mirroring |
+| **Fabric support** | Not a Fabric item (Fabric maps it to the gateway) | Supported by Fabric pipeline, Copy job, Dataflow Gen2 and mirroring |
+| **Credential storage** | Stored locally on SHIR nodes; Azure Key Vault supported | Stored centrally in the gateway cloud service; no Key Vault integration |
+| **Best For** | ADF/Synapse ETL/ELT pipelines | Fabric and Power BI on-premises connectivity |
 
 ### Step 1.1: Download and Install SHIR
 
@@ -87,13 +91,12 @@ Start-Process msiexec.exe -Wait -ArgumentList "/i $installerPath /quiet"
 Write-Host "SHIR installation complete"
 ```
 
-### Step 1.2: Register SHIR with Fabric
+### Step 1.2: Register SHIR with Azure Data Factory / Synapse
 
-1. **Get Registration Key from Fabric:**
-   - Navigate to Fabric portal
-   - Go to **Settings** > **Manage connections and gateways**
-   - Click **+ New** > **On-premises data gateway (Personal mode)** or **Integration Runtime**
-   - Copy the registration key
+1. **Get the registration key from the Azure Data Factory or Synapse workspace** (not from Fabric):
+   - Open the factory or workspace that owns the integration runtime (Manage > Integration runtimes)
+   - Create a self-hosted integration runtime and copy its authentication key
+   - Fabric's **Manage connections and gateways** page registers on-premises data gateways, not integration runtimes (see Part 2)
 
 2. **Register via Configuration Manager:**
 
@@ -287,13 +290,13 @@ $gatewayCmd = "C:\Program Files\On-premises data gateway\enterprisegatewayconfig
 - SQL Server accessible from gateway server
 - User with appropriate read permissions
 
-**Create Connection in Fabric:**
+**Create Connection in Fabric:** in Fabric Data Factory you create a *connection* (Settings > Manage connections and gateways > **+ New connection**), choose the on-premises data gateway from Part 2 and the SQL Server connection details. Linked services and integration-runtime references are Azure Data Factory and Synapse concepts; the JSON below is shown only as the ADF/Synapse equivalent, for comparison with a migration source. It is not a Fabric artifact.
 
 ```python
-# Example: Data Pipeline with SHIR
-# In Fabric Data Factory:
+# Example: Azure Data Factory / Synapse linked service routed through a SHIR
+# (ADF/Synapse equivalent for comparison; not a Fabric item)
 
-# 1. Create Linked Service
+# 1. Linked service definition
 linked_service = {
     "name": "ls_sqlserver_onprem",
     "type": "SqlServer",
@@ -406,7 +409,9 @@ linked_service = {
 # Notebook: nb_copy_onprem_sql
 
 # This notebook copies data from on-premises SQL Server to Bronze lakehouse
-# Uses SHIR for connectivity
+# NOTE: a direct Spark JDBC read needs its own network path to the SQL Server.
+# Learn documents the on-premises data gateway for Fabric pipelines, Copy jobs,
+# Dataflows Gen2 and mirroring, not for notebook JDBC; verify reachability in your tenant.
 
 from pyspark.sql import SparkSession
 
@@ -435,6 +440,8 @@ print(f"Copied {df_slots.count()} records from on-premises SQL Server")
 ```
 
 ### Step 4.2: Data Factory Pipeline
+
+> **Note:** the JSON below uses Azure Data Factory / Synapse dataset and linked-service references (`DatasetReference`, `LinkedServiceReference`). Fabric pipelines reference *connections* instead and have no dataset or linked-service objects, so treat this as a migration-source illustration. For a Fabric-native on-premises copy, create a pipeline or [Copy job](../../features/copy-job-cdc.md) that uses a gateway connection.
 
 ```json
 {
@@ -708,8 +715,9 @@ az keyvault secret set --vault-name "kv-fabric-gateway" `
     --name "sql-onprem-password" `
     --value "YourSecurePassword"
 
-# 3. Grant gateway access to Key Vault
-# The gateway uses Managed Identity or Service Principal
+# 3. Grant access to Key Vault
+# This applies to a SHIR (ADF/Synapse) or to your own scripts. Learn states the on-premises
+# data gateway stores credentials centrally in the gateway cloud service with no Key Vault integration.
 az keyvault set-policy --name "kv-fabric-gateway" `
     --object-id "gateway-service-principal-id" `
     --secret-permissions get list
@@ -751,6 +759,10 @@ az keyvault set-policy --name "kv-fabric-gateway" `
 - [Networking Documentation](../../networking.md)
 - [Self-Hosted IR Documentation](https://learn.microsoft.com/en-us/azure/data-factory/create-self-hosted-integration-runtime)
 - [On-Premises Data Gateway](https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-onprem)
+- [How to access on-premises data sources in Data Factory for Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/data-factory/how-to-access-on-premises-data)
+- [Virtual network data gateway overview](https://learn.microsoft.com/en-us/data-integration/vnet/overview)
+- [Data connection policies (authentication and tenant allowlists)](https://learn.microsoft.com/en-us/fabric/data-factory/data-connection-policies): a tenant admin control for **cloud connections**; the Learn article labels it preview, while the release tracker records it GA (unresolved documentation conflict). It does not govern gateway connections.
+- Capability refresh: [pipelines, Airflow, dbt, gateways and connection governance](../capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md)
 
 ---
 

@@ -11,15 +11,30 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Engineering-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-September_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-09-12` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability. Status is split per setting:
+
+| Capability | Availability | Restrictions | Official source |
+|---|---|---|---|
+| `TIME_TRAVEL_RETENTION_PERIOD` (configurable retention, 1-120 days) | **Public preview** (article title "(preview)") | Warehouse only, not the SQL analytics endpoint; whole days; default 30; decrease is irreversible for data access | [Data retention](https://learn.microsoft.com/fabric/data-warehouse/data-retention) |
+| Warehouse time travel, table clone, restore points | **GA** (no stage banner); they consume the retention setting | See [recovery page](warehouse-recovery-clone-time-travel.md) | [Time travel](https://learn.microsoft.com/fabric/data-warehouse/time-travel) |
+| Warehouse snapshots and `ALTER DATABASE ... SET TIMESTAMP` | **GA** (no stage banner) | Read-only child item; not Direct Lake; not on SQL analytics endpoint; not a shortcut source | [Warehouse snapshots](https://learn.microsoft.com/fabric/data-warehouse/warehouse-snapshot) |
+| `VORDER`, `DATA_LAKE_LOG_PUBLISHING` | Stage as stated in the body table; not re-fetched in this pass | See body | [Disable V-Order](https://learn.microsoft.com/fabric/data-warehouse/disable-v-order) |
+
+**Verified 2026-12-04.** A retention decrease is **blocked** if it would invalidate an existing snapshot (official: advance or delete the snapshot first). `sys.databases.time_travel_retention_cutoff_date` reports the actual earliest recoverable date, which can differ from the configured value after a decrease followed by an increase. Dropped-warehouse recovery (Item Recovery tenant setting, 3-90 days) is separate from this setting.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md) (created by a later lane). Full recovery coverage: [Warehouse recovery, clone and time travel](warehouse-recovery-clone-time-travel.md).
 
 ## 🎯 Overview
 

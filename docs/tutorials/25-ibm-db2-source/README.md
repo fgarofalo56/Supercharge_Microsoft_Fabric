@@ -144,6 +144,14 @@ flowchart TB
 | **Hybrid** | CDC for hot tables, batch for cold | Mixed workloads | Varies |
 | **Q Replication** | DB2 native replication to Kafka/Eventstreams | z/OS environments with MQ infrastructure | Seconds |
 
+!!! info "Capability refresh note (2026-12-04): what Fabric itself offers for Db2"
+    Verified against Microsoft Learn on 2026-12-04; **not executed in Fabric**. The mechanisms in this tutorial's CDC section (InfoSphere CDC, Q Replication, Debezium) are third-party or open-source patterns, not Fabric features.
+
+    - **Mirroring:** IBM Db2 is not in the list of mirroring sources on the [Learn mirroring overview](https://learn.microsoft.com/fabric/mirroring/overview). Use [open mirroring](https://learn.microsoft.com/fabric/mirroring/open-mirroring) (you write change data to a landing zone) or the patterns below instead.
+    - **Copy job CDC:** the [CDC in Copy job](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) source list does not include Db2. The [IBM Db2 connector](https://learn.microsoft.com/fabric/data-factory/connector-ibm-db2-database-overview) is documented as an on-premises source for Dataflow Gen2, the pipeline Copy and Lookup activities, and Copy job **full load** only, reached through an on-premises data gateway (Basic authentication; Windows authentication for Dataflow Gen2).
+    - **Gateway wording:** Fabric uses the on-premises data gateway (or a VNet data gateway); a self-hosted integration runtime belongs to Azure Data Factory and Synapse (see the note at the top of [Tutorial 23](../23-shir-data-gateways/README.md)). Treat the "SHIR" boxes below as the ADF/Synapse equivalent when you migrate from those services.
+    - Walkthroughs: [Capability refresh 01: Copy job incremental and CDC](../capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md) and [03: mirroring catalogs and open mirroring](../capability-refresh/data-movement/03-mirroring-catalog-and-open/README.md); feature pages: [Mirroring](../../features/mirroring.md), [Copy job CDC](../../features/copy-job-cdc.md).
+
 ---
 
 ## 📋 Prerequisites
@@ -156,7 +164,7 @@ flowchart TB
 - [ ] DB2 user with SELECT privileges on target schemas
 - [ ] Network connectivity between Fabric and DB2 (VPN/ExpressRoute)
 - [ ] [IBM Data Server Driver for JDBC](https://www.ibm.com/support/pages/db2-jdbc-driver-versions-and-downloads) (`db2jcc4.jar`)
-- [ ] On-premises Data Gateway or Self-Hosted Integration Runtime installed
+- [ ] On-premises Data Gateway installed (a Self-Hosted Integration Runtime applies only when the source is an Azure Data Factory or Synapse estate)
 
 > 💡 **Tip:** For testing without a live DB2 instance, use the sample DDL scripts and synthetic data to practice SQL translation patterns.
 
@@ -256,7 +264,9 @@ quadrantChart
 2. Sign in with your Microsoft Entra account and register with your Fabric tenant
 3. Install the IBM Data Server Driver for JDBC on the gateway machine
 
-### 2.2 Self-Hosted Integration Runtime
+### 2.2 Self-Hosted Integration Runtime (Azure Data Factory / Synapse equivalent)
+
+> **Scope:** a self-hosted integration runtime is an Azure Data Factory and Synapse component. For Fabric pipelines, Copy jobs and Dataflow Gen2, use the on-premises data gateway from step 2.1.
 
 ```mermaid
 flowchart LR
@@ -959,7 +969,9 @@ Copy and adapt the relevant inline examples for your environment; these are not 
 
 - [IBM DB2 Connector - Fabric Data Factory](https://learn.microsoft.com/en-us/fabric/data-factory/connector-ibm-db2-database)
 - [On-premises Data Gateway](https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-onprem)
-- [Self-Hosted Integration Runtime](https://learn.microsoft.com/en-us/fabric/data-factory/create-self-hosted-integration-runtime)
+- [Self-Hosted Integration Runtime (Azure Data Factory / Synapse)](https://learn.microsoft.com/en-us/azure/data-factory/create-self-hosted-integration-runtime)
+- [IBM Db2 connector overview (supported capabilities)](https://learn.microsoft.com/en-us/fabric/data-factory/connector-ibm-db2-database-overview)
+- [Open mirroring](https://learn.microsoft.com/en-us/fabric/mirroring/open-mirroring)
 - [IBM Data Server Driver for JDBC](https://www.ibm.com/support/pages/db2-jdbc-driver-versions-and-downloads)
 - [Debezium DB2 Connector](https://debezium.io/documentation/reference/stable/connectors/db2.html)
 - [IBM InfoSphere CDC](https://www.ibm.com/docs/en/idr/11.4.0)

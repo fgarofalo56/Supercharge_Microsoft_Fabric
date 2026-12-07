@@ -2,7 +2,7 @@
 
 # 📡 Tutorial 26: Multi-Source Streaming
 
-> **Last Updated**: 2026-04-15 | **Version**: 2.0
+> **Last Updated**: 2026-12-04 | **Version**: 2.1
 > **Status**: ✅ Final | **Maintainer**: Documentation Team
 
 <div align="center" markdown>
@@ -10,7 +10,7 @@
 ![Difficulty](https://img.shields.io/badge/Difficulty-Advanced-orange?style=for-the-badge)
 ![Category](https://img.shields.io/badge/Category-Streaming-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
@@ -56,11 +56,19 @@
 
 ---
 
+!!! warning "Currency note (reconciled 2026-12-04; not executed in Fabric)"
+    This tutorial was reconciled against the Fabric capability audit and **not executed in Fabric**. Where a claim could not be confirmed against Microsoft Learn it is labeled. Key corrections:
+
+    - **Eventstream database CDC does not use a SHIR.** Eventstream connectors run in the service; private and on-premises reachability uses the streaming connector virtual network and on-premises support (GA, July 2026), which needs a **streaming virtual network data gateway**, not a Self-Hosted Integration Runtime. SHIR still applies to Data Factory pipelines and Copy job. See [Eventstream connectors, processing and private networking](../../features/eventstream-connectors-and-processing.md).
+    - **Source stages differ per connector.** Oracle Database CDC, the HTTP connector and Azure Event Hubs with workspace-identity authentication are **public preview**. The Custom endpoint source (Kafka or AMQP clients) is GA. The MQTT connector carries a Learn conflict: the supported-sources index labels it "(preview)" while the August 2026 What's new lists it GA. Azure IoT Operations (a data flow to a custom endpoint) is listed GA.
+    - **Throughput and latency figures in this tutorial are illustrative planning numbers**, not published Microsoft limits.
+    - **Newer CDC options:** Copy job CDC for batch-incremental replication ([feature page](../../features/copy-job-cdc.md), [walkthrough](../capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md)) and [mirroring](../../features/mirroring.md) ([source walkthrough](../capability-refresh/data-movement/02-mirroring-database-sources/README.md)). Walkthroughs for the Eventstream side: [sources, processing and destinations](../capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md) and [business events](../capability-refresh/intelligence/02-business-events/README.md).
+
 ## 📖 Overview
 
 Modern casino and gaming operations generate event data from **eight or more simultaneous sources** — slot machines on the floor, player tracking in loyalty systems, cage transactions in legacy mainframes, IoT sensors in HVAC and security, and real-time analytics feeds from multiple database platforms. No single source tells the complete operational story.
 
-This tutorial teaches you how to build a **unified, multi-source Real-Time Intelligence (RTI)** pipeline in Microsoft Fabric that ingests, correlates, and surfaces insights from all eight source types simultaneously. You will configure source connectors, build Eventstreams topologies, write KQL windowed queries, and produce a live operational dashboard — giving casino operations a single, sub-second view across the entire floor.
+This tutorial teaches you how to build a **unified, multi-source Real-Time Intelligence (RTI)** pipeline in Microsoft Fabric that ingests, correlates, and surfaces insights from all eight source types simultaneously. You will configure source connectors, build Eventstreams topologies, write KQL windowed queries, and produce a live operational dashboard — giving casino operations a single low-latency view across the entire floor (actual latency depends on each source, the connector and your capacity; measure it).
 
 **Why multi-source RTI matters for casino operations:**
 
@@ -89,7 +97,7 @@ flowchart TB
     end
 
     subgraph Gateway["🔌 Connectivity Layer"]
-        SHIR["Self-Hosted\nIntegration Runtime"]
+        SHIR["Gateway path\n(streaming VNet gateway;\nSHIR for pipelines)"]
         OPDG["On-Premises\nData Gateway"]
         EH["Azure Event Hub\n(Kafka endpoint)"]
     end
@@ -115,7 +123,7 @@ flowchart TB
         ALERT["Alerts &\nNotifications"]
     end
 
-    SS -->|CDC via SHIR| SHIR
+    SS -->|CDC connector, private network| SHIR
     AZ -->|Change Tracking| ES1
     CO -->|Change Feed| ES1
     DB2 -->|JDBC via Gateway| OPDG
@@ -148,7 +156,7 @@ flowchart TB
 By the end of this tutorial, you will be able to:
 
 - [ ] Explain the multi-source RTI architecture and when each connector type applies
-- [ ] Enable SQL Server CDC and route changes through Eventstreams via SHIR
+- [ ] Enable SQL Server CDC and route changes through Eventstreams (private reachability via a streaming virtual network data gateway)
 - [ ] Configure Azure SQL Change Feed with Fabric Mirroring for native integration
 - [ ] Set up Cosmos DB Change Feed Processor with multi-partition handling
 - [ ] Connect IBM DB2 (LUW and z/OS) via JDBC and an On-Premises Data Gateway
@@ -173,19 +181,21 @@ Before starting this tutorial, ensure you have:
 - [ ] Azure Event Hub namespace (Standard tier or higher) for Kafka endpoint
 - [ ] Azure IoT Hub (S1 tier minimum, 2 units recommended for 500 simulated devices)
 - [ ] Access to at least two source databases for hands-on steps (SQL Server and Azure SQL are the easiest to provision)
-- [ ] Self-Hosted Integration Runtime (SHIR) installed on a Windows Server with network reach to on-premises sources
+- [ ] For on-premises sources: a streaming virtual network data gateway path for Eventstream connectors, and/or a Self-Hosted Integration Runtime (SHIR) on a Windows Server for the pipeline-based steps
 - [ ] On-Premises Data Gateway installed (for IBM DB2)
 - [ ] Python 3.10+ for the slot machine simulator
 
-> **Note:** You can complete the Kafka, IoT Hub, and Simulator sections without on-premises infrastructure. SQL Server CDC requires a SHIR-accessible SQL Server instance. IBM DB2 and Oracle sections include read-only labs if you do not have those databases.
+> **Note:** You can complete the Kafka, IoT Hub, and Simulator sections without on-premises infrastructure. SQL Server CDC requires a SQL Server instance reachable from the Eventstream connector (directly, or through the streaming connector private-network support). IBM DB2 and Oracle sections include read-only labs if you do not have those databases.
 
 ---
 
 ## 🔌 Source Connectors — At a Glance
 
+> Latency and throughput columns are illustrative planning figures from this repository, not published Microsoft limits or guarantees.
+
 | # | Source | Connector Type | Gateway Required | Typical Latency | Peak Throughput |
 |---|--------|---------------|-----------------|-----------------|-----------------|
-| 1 | SQL Server (on-prem) | Debezium / SHIR | SHIR | 2–10 seconds | 10,000+ events/sec |
+| 1 | SQL Server (on-prem) | Eventstream database CDC connector | Streaming VNet data gateway for private networks | 2–10 seconds | 10,000+ events/sec |
 | 2 | Azure SQL Database | Native (Mirroring) | None | Sub-second | 5,000+ events/sec |
 | 3 | Cosmos DB | Change Feed Processor | None | Sub-second | Scales with RUs |
 | 4 | IBM DB2 (LUW/z/OS) | JDBC via Gateway | On-Prem Data Gateway | 5–30 seconds | 1,000–5,000 events/sec |
@@ -196,7 +206,7 @@ Before starting this tutorial, ensure you have:
 
 ---
 
-## 🛠️ Step 1: SQL Server CDC via Debezium and SHIR
+## 🛠️ Step 1: SQL Server CDC via Eventstream
 
 ### 1.1 Enable CDC on SQL Server
 
@@ -260,8 +270,8 @@ In the Fabric portal:
 
 1. Navigate to your workspace and select **New** > **Eventstream**
 2. Name it `es_cdc_sql_server`
-3. Click **Add source** > **SQL Server CDC**
-4. Fill in the connection settings:
+3. Click **Add source** and choose the SQL Server change data capture connector that matches your host (for example SQL Server on a VM, Azure SQL Database or Managed Instance). The exact connector names are listed in the [supported sources index](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-manage-eventstream-sources)
+4. Fill in the connection settings (field names differ by connector; the connection form is authoritative):
 
 | Setting | Value |
 |---------|-------|
@@ -269,11 +279,11 @@ In the Fabric portal:
 | **Server** | `<sqlserver-host>` |
 | **Database** | `CasinoDB` |
 | **Tables** | `dbo.SlotTransactions, dbo.PlayerSessions` |
-| **Integration Runtime** | Select your SHIR |
+| **Gateway / network** | Public endpoint, or a streaming virtual network data gateway for a private source |
 
 5. Add a **Destination** > **Eventhouse** and map to `kql_casino_rti` database, table `SlotCDC`
 
-> **Note:** The SHIR must be online and able to reach both the SQL Server port (1433) and the Fabric service endpoints. Verify network path with `Test-NetConnection <sqlserver-host> -Port 1433` from the SHIR host.
+> **Note:** The connector (or the streaming virtual network data gateway in front of it) must be able to reach the SQL Server port (1433). Verify the network path with `Test-NetConnection <sqlserver-host> -Port 1433` from a host on the same network as the gateway. If you must use a SHIR instead, use a Data Factory pipeline or Copy job (see [Copy job CDC](../../features/copy-job-cdc.md)) rather than Eventstream.
 
 ---
 
@@ -301,7 +311,7 @@ FROM sys.change_tracking_databases;
 
 ### 2.2 Configure Fabric Mirroring (Recommended Path)
 
-Fabric Mirroring for Azure SQL provides near-zero-latency replication without a SHIR. This is the preferred path over manual pipeline polling.
+Fabric Mirroring for Azure SQL replicates into OneLake without a SHIR and is the preferred path over manual pipeline polling. Replication lag is workload-dependent; measure it rather than assuming a figure.
 
 1. In the Fabric portal, select **New** > **Mirrored Azure SQL Database**
 2. Name it `mirror_casino_azure_sql`
@@ -327,6 +337,8 @@ df.select(
 ```
 
 ### 2.3 Route Mirrored Data into Eventstreams
+
+The supported-sources index lists a **Mirrored Database change feed** Eventstream source as **public preview**; check it before building the notebook path below. The notebook is a custom pattern, not a documented Fabric feature, and it was not executed here; adapt the table path to how your mirrored tables are exposed to Spark.
 
 For scenarios requiring real-time event routing (filters, enrichment, fan-out), create an Eventstream that reads the mirrored Delta table via OneLake:
 
@@ -631,7 +643,9 @@ response = requests.post(
 print(response.status_code, response.json())
 ```
 
-**Path B: GoldenGate (sub-second, enterprise scale)**
+**Path B: GoldenGate (lower latency, enterprise scale; licensed separately)**
+
+> Eventstream also has an Oracle Database CDC source, currently **public preview** (see the note at the top). Paths A and B below are external, customer-operated options that use the Kafka-compatible custom endpoint.
 
 ```mermaid
 flowchart LR
@@ -673,7 +687,7 @@ sasl.jaas.config=org.apache.kafka.common.security.plain.PlainLoginModule require
 
 ### 6.1 Eventstreams Kafka Endpoint
 
-Eventstreams exposes a Kafka-compatible endpoint — existing Kafka producers send events to it without code changes.
+An Eventstream **Custom endpoint** source exposes a Kafka-compatible endpoint (GA) — existing Kafka producers can send events to it by changing connection settings (bootstrap server, SASL credentials, topic). Confirm the exact values on the source's connection details pane.
 
 ```python
 # Python producer: Send to Eventstreams Kafka endpoint
@@ -752,7 +766,7 @@ avro_serializer = AvroSerializer(
 ### 6.3 Eventstreams: Add Kafka Source
 
 1. Create an Eventstream named `es_kafka_floor`
-2. **Add source** > **Custom App** > copy the Kafka connection string
+2. **Add source** > **Custom endpoint** (formerly *Custom app*) > copy the connection details for your Kafka client. Dedicated Kafka-family sources (Confluent Cloud, Amazon MSK and others) are listed in the supported-sources index; their stages are given per source in the [feature page](../../features/eventstream-connectors-and-processing.md)
 3. Configure your existing Kafka producers to use this endpoint
 4. Add a **Destination** > **Eventhouse** > table `KafkaSlotEvents`
 
@@ -1195,6 +1209,7 @@ The unified view from all eight sources gives casino operations unprecedented si
 
 - [Tutorial 27: Video Security Analytics](../27-video-security-analytics/README.md) — Add surveillance camera feeds to the RTI picture
 - [Tutorial 04: Real-Time Analytics](../04-real-time-analytics/README.md) — Review foundational Eventhouse and KQL patterns
+- [Capability refresh: Intelligence walkthroughs](../capability-refresh/intelligence/index.md) — Eventstream sources, business events, Eventhouse operations
 - [Tutorial 07: Governance and Purview](../07-governance-purview/README.md) — Apply data lineage tracking to multi-source pipelines
 
 ---
@@ -1210,6 +1225,8 @@ The unified view from all eight sources gives casino operations unprecedented si
 **External Documentation:**
 
 - [Eventstreams in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/overview)
+- [Eventstream supported sources (per-source stage labels)](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-manage-eventstream-sources)
+- [Eventstream connectors, processing and private networking (this repo)](../../features/eventstream-connectors-and-processing.md)
 - [Eventhouse and KQL Database overview](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/eventhouse)
 - [Azure SQL Mirroring in Fabric](https://learn.microsoft.com/en-us/fabric/database/mirrored-database/azure-sql-database)
 - [Cosmos DB Mirroring in Fabric](https://learn.microsoft.com/en-us/fabric/database/mirrored-database/azure-cosmos-db)

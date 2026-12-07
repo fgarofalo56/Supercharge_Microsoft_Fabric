@@ -21,6 +21,34 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The **Status** badge describes authoring progress only. Stage labels below were verified **2026-12-04** on Microsoft Learn. **Conflict note:** the "Release status of AI and Copilot experiences in Fabric" page still lists data agent, AI functions and AI services as Preview, while the [data agent concepts](https://learn.microsoft.com/fabric/data-science/concept-data-agent) article states the data agent is generally available. This page follows the specific article. Commercial documentation does not establish GCC or FedRAMP availability.
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Data agent core (lakehouse, warehouse, semantic model, KQL database, mirrored database, ontology; Microsoft Graph) | **GA** | [Concepts](https://learn.microsoft.com/fabric/data-science/concept-data-agent) | F2+ or P1+; cross-geo AI settings; up to 5 data sources; 100 example queries per source; 25 rows x 25 columns; English only; read-only; same-region capacities |
+| ALM: diagnostics, Git integration, deployment pipelines | **GA** (documented in the same article) | same | Publish to production from the production workspace |
+| Data agent as MCP server (tasks) | **GA** (September 2026) | [Data agent MCP server](https://learn.microsoft.com/fabric/data-science/data-agent-mcp-server) | Published agent required; no dynamic client registration |
+| Data agent visualizations | **GA** (September 2026) | [Visual responses](https://learn.microsoft.com/fabric/data-science/data-agent-visuals) | Fabric experience only; 200 rows charted |
+| Copilot Studio integration | **GA** (August 2026) | [Add as a tool](https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio-tool) | The older "Consume ... Copilot Studio (preview)" page is stale; Microsoft 365 Copilot licence |
+| Microsoft 365 Copilot consumption | See Learn page | [Consume in Microsoft 365 Copilot](https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-365-copilot) | Feedback in M365 Copilot is preview |
+| Microsoft Foundry Agent Service | Public preview | [Foundry](https://learn.microsoft.com/fabric/data-science/data-agent-foundry) | One data agent per Foundry agent; same tenant; Foundry User RBAC role |
+| Python SDK and evaluation | Public preview | [SDK](https://learn.microsoft.com/fabric/data-science/fabric-data-agent-sdk) | Management plane only |
+| Service principal authentication | Public preview | [Service principal](https://learn.microsoft.com/fabric/data-science/data-agent-service-principal) | Not supported for KQL-backed agents |
+| Topics, advanced NL2SQL, schema object descriptions, preview runtime (1,000 rows) | Public preview | [Runtime](https://learn.microsoft.com/fabric/data-science/data-agent-runtime) | Preview runtime only; topics for SQL sources only |
+| Graph (NL2GQL) and Eventhouse functions, materialized views, shortcuts as sources | Public preview | [Graph overview](https://learn.microsoft.com/fabric/graph/overview) | See [Graph in Fabric](graph-in-fabric.md) |
+| Purview protections for agents (risk discovery, DSPM, Insider Risk) | Public preview | [Purview and Fabric](https://learn.microsoft.com/fabric/governance/microsoft-purview-fabric) | Preview terms |
+| Fabric CLI (`fab`) used for scripted ALM | **GA** | [Fabric CLI](https://learn.microsoft.com/rest/api/fabric/articles/fabric-command-line-interface) | Python 3.10+; user, service principal or managed identity login |
+
+Hands-on walkthrough: [Data agents and operations agent](../tutorials/capability-refresh/intelligence/05-data-agents-operations-agent/README.md) (created by the tutorial lanes). Related: [Data agent API](data-agent-api.md), [Operations agent](operations-agent.md), [Fabric MCP](fabric-mcp.md).
+
+### Topics, source routing and Eventhouse sources (preview)
+
+On the preview runtime, **topics** let you organise up to 1 million characters of guidance by subject for SQL sources, and **advanced NL2SQL** plans multiple reasoning steps, asks clarifying questions and follows example queries more closely. Eventhouse KQL sources accept tables, materialized views, functions and shortcuts. Enable the preview runtime in the agent settings or with the SDK (`update_configuration(enable_preview_features=True)`); published agents stay on the runtime they were published with until republished.
+
+---
+
 ## 🎯 Overview
 
 Fabric Data Agents are configurable, conversational Q&A systems built on generative AI that enable users to ask plain English questions about data stored in Microsoft Fabric OneLake and receive structured, data-driven answers. Data agents transform complex data operations into natural-language interactions, making enterprise insights accessible to users regardless of their technical expertise in SQL, DAX, or KQL.
@@ -227,7 +255,7 @@ agent = project_client.agents.create_agent(
 print(f"Agent created: {agent.id}")
 ```
 
-> ⚠️ **Warning**: The Fabric data agent only supports user identity authentication (On-Behalf-Of) when accessed through Azure AI Foundry. Service principal authentication is not supported for data agent interactions, though it is supported for ALM scenarios (Git integration and deployment pipelines).
+> ⚠️ **Warning**: When accessed through Microsoft Foundry Agent Service the data agent runs with the end user's identity (On-Behalf-Of). Service principal authentication for calling a published data agent directly is **public preview** (see [Service principal authentication](https://learn.microsoft.com/fabric/data-science/data-agent-service-principal)); it needs the "Service principals can use Fabric APIs" tenant setting, workspace Member or Contributor access plus read access on every data source, and is not yet supported for agents connected to a KQL database. Managed identities are not supported.
 
 ---
 
@@ -398,7 +426,7 @@ The Fabric Data Agent Python SDK provides programmatic access to create, manage,
 %pip install -U fabric-data-agent-sdk
 ```
 
-> ⚠️ **Warning**: The SDK is designed to work exclusively within Microsoft Fabric notebooks. It is not supported for local execution outside the Fabric environment.
+> 📝 **Note**: The SDK runs inside a Fabric notebook, or from your own environment after you authenticate to Fabric (user or service principal).
 
 ### Prerequisites
 
@@ -410,125 +438,49 @@ The Fabric Data Agent Python SDK provides programmatic access to create, manage,
 
 ### Creating an Agent Programmatically
 
-```python
-from fabric.dataagent import FabricDataAgent
-
-# Create a new data agent
-agent = FabricDataAgent.create(
-    name="da-slot-analytics",
-    description="Slot machine performance analytics and compliance Q&A"
-)
-
-# Add a lakehouse data source
-datasource = agent.add_data_source(
-    source_type="lakehouse",
-    source_name="lh_gold",
-    tables=[
-        "gold_slot_performance",
-        "gold_player_value",
-        "gold_compliance_summary"
-    ]
-)
-
-# Set agent-level instructions
-agent.set_instructions("""
-You are a casino floor analytics assistant. Use the gold-layer tables
-to answer questions about slot machine performance, player value, and
-compliance metrics. Always format currency values with $ prefix and
-two decimal places.
-""")
-
-# Set data source instructions
-datasource.set_instructions("""
-## Table: gold_slot_performance
-Daily aggregated slot machine metrics. Each row = one machine per day.
-Key columns: machine_id, gaming_date, coin_in, coin_out, hold_pct
-
-## When asked about revenue
-Use: SUM(coin_in - coin_out) from gold_slot_performance
-""")
-
-print(f"Agent created: {agent.name}")
-```
-
-### Adding Example Queries
+> **Stage:** the Fabric data agent Python SDK is **public preview** ([official](https://learn.microsoft.com/fabric/data-science/fabric-data-agent-sdk), verified 2026-12-04). It is a management-plane tool (create, configure, publish). Query a published agent through its MCP endpoint. Code below follows the official samples; run it only in a non-production workspace.
 
 ```python
-# Add few-shot examples to improve query accuracy
-datasource.add_example_query(
-    question="What is the average hold percentage by floor location?",
-    query="""
-        SELECT floor_location,
-               AVG(hold_pct) AS avg_hold_pct,
-               COUNT(DISTINCT machine_id) AS machine_count
-        FROM gold_slot_performance
-        WHERE gaming_date >= DATEADD(DAY, -30, GETDATE())
-        GROUP BY floor_location
-        ORDER BY avg_hold_pct DESC
-    """
+from fabric.dataagent.client import create_data_agent
+
+workspace_id = "<your-workspace-id>"
+
+agent = create_data_agent(
+    data_agent_name="da-slot-analytics",
+    workspace_id=workspace_id,
 )
 
-datasource.add_example_query(
-    question="Which machines had the highest jackpot frequency this month?",
-    query="""
-        SELECT machine_id, floor_location, game_title,
-               SUM(jackpot_count) AS total_jackpots,
-               SUM(coin_in) AS total_coin_in
-        FROM gold_slot_performance
-        WHERE gaming_date >= DATETRUNC(MONTH, GETDATE())
-        GROUP BY machine_id, floor_location, game_title
-        HAVING SUM(jackpot_count) > 0
-        ORDER BY total_jackpots DESC
-        LIMIT 20
-    """
+# Agent-level instructions (illustrative, synthetic domain)
+agent.update_settings(ai_instructions=(
+    "You are a casino floor analytics assistant. Use the gold-layer tables to answer "
+    "questions about slot performance and compliance metrics. All data is synthetic."
+))
+
+# Add a lakehouse (or warehouse, semantic model, KQL database) by artifact name or ID
+agent.add_staging_datasource(
+    artifact_name_or_id="<datasource-id-or-name>",
+    workspace_id_or_name=workspace_id,
 )
+
+# Publish the staged configuration
+agent.publish_staging(description="Initial publish")
 ```
 
-### Validating Example Queries
+The SDK can run inside a Fabric notebook, or from your own environment after you authenticate (for example with `AzureCliCredential` and `SetFabricAnalyticsDefaultTokenCredentialsGlobally`). Data source instructions and example queries are covered in the [Fabric data agent SDK samples](https://github.com/microsoft/fabric-samples/tree/main/docs-samples/data-science/data-agent-sdk).
 
-```python
-# Validate few-shot examples against the data source schema
-result = datasource.evaluate_few_shots(batch_size=20)
+### Adding Example Queries and Validating Them
 
-# Review overall success rate
-print(f"Success rate: {result.success_rate:.2f}% "
-      f"({result.success_count}/{result.total_examples})")
-
-# Inspect success and failure cases
-success_df = result.success_cases
-failure_df = result.failure_cases
-
-print("\nSuccess Cases:")
-display(success_df)
-
-print("\nFailure Cases (need refinement):")
-display(failure_df)
-```
+Add example question/query pairs in the portal (**Data source** > **Example queries**), or through the SDK samples above. Up to 100 example queries per data source are supported, and example queries are **not** supported for Power BI semantic model sources. To validate examples against the schema, use the evaluation tooling described in [Evaluate your data agent](https://learn.microsoft.com/fabric/data-science/evaluate-data-agent).
 
 ### Consuming an Agent
 
-```python
-# Query the published data agent
-from fabric.dataagent import DataAgentClient
+Publish the agent, then query it through its **Model Context Protocol (MCP)** endpoint, shown on the **Model Context Protocol** tab of the agent settings:
 
-client = DataAgentClient(
-    endpoint="https://fabric.microsoft.com/groups/{workspace_id}"
-             "/aiskills/{artifact_id}"
-)
-
-# Ask a question
-response = client.ask("What were the top 5 slot machines by revenue last week?")
-print(f"Response: {response}")
-
-# Inspect the steps and generated query
-run_details = client.get_run_details(
-    "What were the top 5 slot machines by revenue last week?"
-)
-messages = run_details.get("messages", {}).get("data", [])
-assistant_messages = [msg for msg in messages if msg.get("role") == "assistant"]
-
-print("Answer:", assistant_messages[-1])
+```text
+https://api.fabric.microsoft.com/v1/mcp/workspaces/{WorkspaceId}/dataagents/{DataAgentId}/agent
 ```
+
+Use an MCP client (see [Data agent as an MCP server](https://learn.microsoft.com/fabric/data-science/data-agent-mcp-server)) with a bearer token for `https://api.fabric.microsoft.com/.default`. Tokens can represent a user or, in preview, a service principal. The Fabric SDK moved from the OpenAI Assistants API to the Responses API for querying, so older `client.ask(...)` style examples should not be used.
 
 > 💡 **Tip**: When calling a data agent programmatically, implement a polling timeout to avoid indefinite loops, keep polling frequency to 2-5 seconds, clean up created threads after completion, and shut down notebook sessions when finished to release Fabric capacity.
 
@@ -1229,15 +1181,15 @@ FabricAuditLogs
 | Limitation | Details | Workaround |
 |-----------|---------|-----------|
 | **Data Source Limit** | Maximum 5 data sources per agent | Create separate agents for distinct domains; use orchestration to combine |
-| **Authentication** | User identity (OBO) only; service principal not supported for interaction | Use service principals only for ALM scenarios (Git, deployment pipelines) |
+| **Authentication** | User identity by default; service principal authentication is public preview and not supported for KQL-backed agents; managed identities not supported | See the service principal article; grant the principal access to every data source |
 | **Example Queries** | Few-shot examples not supported for Power BI semantic model sources | Use detailed data source instructions to guide DAX generation |
-| **Notebook-Only SDK** | Python SDK works only within Fabric notebooks, not locally | Use the REST API for external programmatic access |
+| **SDK stage** | The Python SDK is public preview; it runs in Fabric notebooks or after authenticating from your own environment | Query published agents through the MCP endpoint |
 | **Lakehouse Files** | Agent queries tables only, not individual files | Ingest files into lakehouse tables before adding to agent |
 | **Language Support** | Best performance in English; reduced accuracy for other languages | Use English for queries; localize agent output separately |
 | **Streaming Data Lag** | Slight latency when querying KQL databases through the agent | Use KQL directly for sub-second latency requirements |
-| **Response Size** | Token limits constrain response length for large result sets | Add explicit row limits in agent instructions; use pagination |
+| **Response Size** | Responses are capped at 25 rows by 25 columns on the standard runtime; the preview runtime returns up to 1,000 rows | Ask aggregated questions; start a new chat after a truncated result |
 | **Custom Functions** | Limited support for complex user-defined functions | Wrap complex logic in views or materialized views |
-| **Multi-Modal** | Text responses only; cannot generate charts natively | Use M365 Copilot code interpreter for visualizations from agent results |
+| **Visuals** | Data agent visualizations are GA (September 2026) in the Fabric data agent experience (up to 200 rows charted; not rendered in SDK, M365 Copilot, Teams or Foundry) | In Microsoft 365 Copilot use code interpreter to chart agent results |
 
 ### Source Control and ALM
 
@@ -1245,10 +1197,10 @@ Fabric Data Agents support Git integration and deployment pipelines for lifecycl
 
 | ALM Feature | Support |
 |------------|---------|
-| **Git Integration** | Full support via Azure DevOps and Fabric CLI |
+| **Git Integration** | Supported through workspace Git integration; the Fabric CLI (`fab`, GA) and `fab deploy` (wraps `fabric-cicd`) can script deployments |
 | **Deployment Pipelines** | Promote agents across dev/test/prod workspaces |
-| **Batch Import/Export** | Preview support for bulk synchronization of agent definitions |
-| **Service Principals** | Supported only for ALM operations (not for agent interaction) |
+| **Diagnostics** | Built-in diagnostics for query generation and source routing |
+| **Service Principals** | Public preview for calling a published agent; also usable for automation |
 
 > 📝 **Note**: When using deployment pipelines, publish from the development workspace only for authorized developers testing performance. End users should only access agents published from the production workspace.
 

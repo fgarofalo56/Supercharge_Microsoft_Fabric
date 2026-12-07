@@ -120,7 +120,17 @@ flowchart TB
 | **No data import** | No duplication of data - queries go directly to OneLake |
 | **Automatic freshness** | Data updates are automatically visible without refresh |
 | **Full DAX support** | All DAX calculations, time intelligence, and measures work |
-| **Fallback protection** | Automatically falls back to DirectQuery if needed |
+| **Fallback protection** | Direct Lake **on SQL analytics endpoints** can fall back to DirectQuery (see the note below); Direct Lake **on OneLake** never falls back |
+
+> **🔄 Two Direct Lake options (checked against Microsoft Learn 2026-12-04, not executed in Fabric)**
+>
+> | | Direct Lake on OneLake | Direct Lake on SQL analytics endpoints |
+> |---|---|---|
+> | Data sources | One or more Fabric items with Delta tables; Import tables from other sources can be added | A single Fabric data source |
+> | DirectQuery fallback | **Not supported**; always DirectLakeOnly. Learn recommends it for new models | Possible. The **Direct Lake behavior** model property (`Automatic` default, `DirectLakeOnly`, `DirectQueryOnly`) controls it |
+> | SQL endpoint role | Not used | Used for table and view discovery and SQL security checks |
+>
+> Fallback on SQL analytics endpoints occurs when, for example, a table is based on an unmaterialized SQL view, SQL RLS/OLS/DDM is defined at the endpoint, a table exceeds a capacity guardrail, or the model was not framed after table changes. This tutorial does not assume which option the portal's **New semantic model** flow creates for your tenant; confirm it in the model properties. Direct Lake on OneLake security, calculated columns and Power BI Project authoring have their own stage labels: see the [Direct Lake feature page](../../features/direct-lake.md) and the [semantic models and Direct Lake walkthrough](../capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md). Sources: [How Direct Lake works](https://learn.microsoft.com/fabric/fundamentals/direct-lake-how-it-works), [Direct Lake overview](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview).
 
 ---
 
@@ -203,7 +213,7 @@ After creation, verify the model is using Direct Lake:
 > - Tables must be Delta format in OneLake
 > - V-Order optimization should be enabled (default in Fabric)
 > - Tables should have reasonable row counts (billions supported)
-> - Complex calculated columns may cause DirectQuery fallback
+> - On SQL analytics endpoints, fallback to DirectQuery is triggered by SQL views, SQL-based security at the endpoint, capacity guardrail limits and unframed tables (per Learn), not by DAX complexity
 
 ---
 
@@ -1104,14 +1114,13 @@ Expected performance:
 
 ### Monitoring Direct Lake
 
-Check the semantic model for fallback indicators:
+Check which tables fall back and why. Per Learn, run this DAX query (for example in DAX query view or an external tool) and read the `[DirectLakeFallbackInfo]` column; `None` means the table is using Direct Lake mode:
 
 ```dax
-// Query to identify fallback scenarios
-// Run in DAX Studio or external tools
-EVALUATE
-INFO.STORAGETABLECOLUMNS()
+EVALUATE TABLETRAITS()
 ```
+
+To fail fast during development instead of silently falling back, set the model's **Direct Lake behavior** property to `DirectLakeOnly` (applies to Direct Lake on SQL analytics endpoints only); keep `Automatic` in production. Not executed in Fabric.
 
 ---
 
@@ -1121,14 +1130,17 @@ INFO.STORAGETABLECOLUMNS()
 
 | Symptom | Cause | Solution |
 |---------|-------|----------|
-| Slow queries | DirectQuery fallback | Check for unsupported DAX patterns |
-| "DQ" indicator | Complex calculations | Simplify calculated columns |
+| Slow queries | DirectQuery fallback (Direct Lake on SQL analytics endpoints only) | Run `EVALUATE TABLETRAITS()` and read `DirectLakeFallbackInfo` |
+| "DQ" indicator | A table fell back to DirectQuery | Fix the cause listed for that table (below) |
 | Timeout errors | Large table scans | Add filters, pre-aggregate |
 
-**Common fallback triggers:**
-- Complex calculated columns with RELATED()
-- Very large tables (check row counts)
-- Certain DAX functions on large datasets
+**Common fallback triggers (per Learn, Direct Lake on SQL analytics endpoints):**
+- Table based on an unmaterialized SQL view: materialize it as a Delta table
+- RLS, OLS or dynamic data masking defined at the SQL analytics endpoint: move security to the semantic model, or accept fallback
+- Table exceeds a capacity guardrail (Parquet files, row groups, rows): run `OPTIMIZE` and `VACUUM`, or use a larger SKU
+- Model not framed after tables were created or changed: refresh the semantic model
+
+Direct Lake on OneLake does not support DirectQuery fallback.
 
 ### Issue: Slow Query Performance
 
@@ -1219,7 +1231,10 @@ Continue your learning journey:
 
 | Resource | Link |
 |----------|------|
-| Direct Lake Overview | [Microsoft Learn](https://learn.microsoft.com/fabric/get-started/direct-lake-overview) |
+| Direct Lake Overview | [Microsoft Learn](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
+| How Direct Lake works (fallback, `DirectLakeBehavior`) | [Microsoft Learn](https://learn.microsoft.com/fabric/fundamentals/direct-lake-how-it-works) |
+| Direct Lake feature page (this repo) | [Direct Lake](../../features/direct-lake.md) |
+| Capability refresh: semantic models and Direct Lake | [Walkthrough](../capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md) |
 | DAX Reference | [DAX Guide](https://learn.microsoft.com/dax/) |
 | Power BI Best Practices | [Guidance Docs](https://learn.microsoft.com/power-bi/guidance/) |
 | Semantic Model Design | [Star Schema Guide](https://learn.microsoft.com/power-bi/guidance/star-schema) |

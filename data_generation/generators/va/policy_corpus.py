@@ -328,6 +328,6 @@ def write_markdown(out_dir: Path | str, seed: int = 42) -> list[Path]:
     paths = []
     for row in docs.itertuples(index=False):
         p = out / f"{row.doc_id}.md"
-        p.write_text(row.body, encoding="utf-8")
+        p.write_text(str(row.body), encoding="utf-8")
         paths.append(p)
     return paths

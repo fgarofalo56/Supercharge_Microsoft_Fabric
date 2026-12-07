@@ -10,22 +10,35 @@ type: feature
 **Enrich and Transform Data with Plain-English Prompts — No ML Models to Build or Manage**
 
 ![Category](https://img.shields.io/badge/Category-Data_Factory-blue?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-GA_Mar_2026-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-August_2026-blue?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-Public_Preview-orange?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-08-22` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
+
+---
+
+## 🏷️ Availability (as of 2026-12-04)
+
+| Capability | Availability | Official source | Verified | Restrictions |
+|------------|--------------|-----------------|----------|--------------|
+| Fabric AI Prompt column in Dataflow Gen2 (CI/CD) | **Public preview** | [Fabric AI Prompt in Dataflow Gen2](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-ai-functions) | 2026-12-04 | Dataflow Gen2 (CI/CD) only; billed as Fabric AI Functions (operation name **AI Functions**); VNet data gateway not supported; a cloud connection is created on first use; privacy levels required when the query uses other sources |
+
+> **Correction.** Earlier revisions of this page said the feature was generally available in March 2026. The Dataflow Gen1 migration article footnote still links it as "Fabric AI prompt in Dataflow Gen2 (Preview)", the feature article contains no GA statement, and it is absent from the GA release table, so the GA claim is unsupported and removed. Commercial documentation does not establish GCC or FedRAMP availability.
+
+> 🧪 **Hands-on walkthrough:** [Dataflow Gen2 authoring](../tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md)
 
 ---
 
 ## 🎯 Overview
 
-The **AI-Powered Prompt Transform** (Generally Available March 2026) integrates generative AI directly into Dataflow Gen2's low-code authoring experience. Authors describe a transformation in natural language — "standardize the state column to two-letter codes", "extract the product category from the description", "mask the SSN column" — and the transform generates and applies the logic, without building or managing machine learning models.
+The **Fabric AI Prompt** feature in Dataflow Gen2 (CI/CD) lets you add a column whose values come from a prompt you write. In the Power Query editor, select a table, then **Add column > Add AI Prompt column**, enter your instruction and choose which columns to send as context. The service calls [Fabric AI Functions](https://learn.microsoft.com/fabric/data-science/ai-functions/overview) per row and returns the response as the new column's values; it does not build or manage machine learning models, and the official article does not describe it generating a list of reusable transformation steps.
 
-AI operations are accounted against an **explicit AI meter**, so consumption is visible and attributable in capacity reporting rather than hidden in general compute.
+AI Prompt operations are charged as Fabric AI Functions and appear under the operation name **AI Functions** when queries run in the data preview and during refresh runs ([billing](https://learn.microsoft.com/fabric/data-science/ai-functions/billing)).
 
 ### Where It Fits
 
@@ -63,8 +76,8 @@ flowchart LR
 | "Mask all but the last four digits of `card_number`" | `****-****-****-1234` |
 | "Flag rows where `cash_in` is between 8000 and 9900 as `structuring_review`" | Adds a boolean flag column (SAR-pattern screening) |
 
-!!! tip "Review the applied steps"
-    The Prompt Transform generates real transformation steps. Always review the **Applied steps** list and spot-check output before publishing — AI-generated logic can surprise you on edge cases.
+!!! tip "Spot-check the output"
+    The prompt runs per row, so results are model output, not deterministic rules. Spot-check a sample before publishing, and persist results to a destination rather than recomputing them. The "Generated Behavior" column above is illustrative of what a prompt can return, not a documented guarantee.
 
 ---
 
@@ -81,8 +94,9 @@ For heavier, governed AI enrichment at scale, see the AI Functions compliance no
 
 ## 💰 Capacity & Metering
 
-- Prompt Transform operations bill against an **explicit AI meter** — visible in the Capacity Metrics app as a distinct operation class.
+- Prompt operations incur Fabric AI Functions charges, reported under the operation name **AI Functions** (data preview and run operations both count).
 - Cost scales with rows processed and prompt complexity; prototype on a sample query before running against full tables.
+- Prerequisites to remember: Dataflow Gen2 (CI/CD), no VNet data gateway, privacy levels set for any other sources in the query.
 - For high-volume, repeatable enrichment, compare against running the same logic once in Spark and persisting the result — AI per-row billing adds up on large fact tables.
 
 ---

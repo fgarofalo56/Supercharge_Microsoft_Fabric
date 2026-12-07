@@ -11,13 +11,13 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Engineering-orange?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
 
@@ -25,6 +25,21 @@ type: feature
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
 
 ---
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source (verified 2026-12-04) |
+|---|---|---|---|
+| Environments (library management) | **GA** | See [Notebook Resources and Environments](notebook-resources-environments.md) for publish modes and Git behaviour | [Manage libraries in environments](https://learn.microsoft.com/fabric/data-engineering/environment-manage-library) |
+| Maven libraries in environments (`pom.xml` import) | **Public preview** (What's new preview table) | Spark 4.0 and later, **Full mode only**, not in workspaces with outbound access protection (upload JARs as custom libraries instead). Library article reviewed in full; the preview label comes from What's new | [Add library from Maven](https://learn.microsoft.com/fabric/data-engineering/environment-manage-library#add-library-from-maven) |
+| Spark job definitions | **GA** | Needs a main definition file and a default lakehouse; **not supported by custom live pools**; Quick-mode libraries are not available to Spark job definitions | [What is a Spark job definition?](https://learn.microsoft.com/fabric/data-engineering/spark-job-definition) |
+| Retry policy on Spark job definitions | **GA** | Idempotent jobs only; the policy has a **90-day lifetime limit** and must be re-enabled by restarting the job | [Run streaming jobs in production](https://learn.microsoft.com/fabric/data-engineering/lakehouse-streaming-data#run-streaming-jobs-in-production) |
+
+**Verified 2026-12-04.** The Spark runtime list on this page should be read as Runtime 1.3 (Spark 3.5) and Runtime 2.0 (Spark 4.1); see [Spark compute and drivers](spark-compute-and-drivers.md) for release channels (preview), resource profiles (preview) and custom live pools (GA). Publish time for Full mode is typically 3 to 6 minutes, not the "2-5 minutes" stated in the body. Commercial documentation does not establish GCC or FedRAMP availability; the GCC High article lists Spark job definitions and environments as available.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md) (created by a later lane).
 
 ## 🎯 Overview
 
@@ -66,7 +81,7 @@ An Environment is a workspace item that bundles:
 1. Open workspace → **+ New** → **Environment**
 2. Name it (e.g., `env-casino-analytics`)
 3. Add libraries and configuration
-4. Click **Publish** to compile the environment (takes 2-5 minutes)
+4. Click **Publish** to compile the environment (Full mode typically 3 to 6 minutes; Quick mode about 5 seconds)
 
 ### Attaching to a Notebook
 
@@ -305,7 +320,7 @@ Attached to:
 
 | Limitation | Details | Workaround |
 |-----------|---------|-----------|
-| **Publish Time** | Environment publish takes 2-5 minutes | Plan library changes ahead |
+| **Publish Time** | Full-mode environment publish typically takes 3 to 6 minutes (Quick mode about 5 seconds) | Plan library changes ahead |
 | **No Conda** | Only pip/PyPI packages supported | Use wheels for conda-only packages |
 | **Library Size** | Max 500 MB per custom library upload | Split large packages |
 | **No Live Reload** | Spark session must restart to pick up env changes | Restart session after publish |

@@ -587,6 +587,83 @@ ORDER BY h.composite_hdi DESC
 
 ---
 
+## Fabric Capability Refresh (verified 2026-12-04)
+
+The use case above is built on public aggregate data, and its governing principle is respect for tribal data sovereignty. If a tribe, an IHS service unit or a partner health program later contributes **its own record-level data under a data sharing agreement**, the platform must be able to prove where that data can travel, who can read it and who holds the keys. This section maps the 2026 Fabric network-isolation, outbound-protection, key-management and access-control capabilities onto that need. All guidance is **authored from Microsoft Learn and the [coverage matrix](../validation/fabric-capability-coverage.yaml) and was not executed in Fabric**; the controls below are safeguards that support an agreement and a risk assessment, not a HIPAA, 42 CFR Part 2 or sovereignty certification. Preview items are marked and should not be presented as production controls.
+
+Hands-on walkthroughs: [Network isolation and keys](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md) and [OneLake data security](../tutorials/capability-refresh/operations/03-onelake-data-security/README.md). Canonical page: [Network isolation, OAP and keys](../features/network-isolation-oap-and-keys.md). Before any demo, check the per-item [security feature availability matrix](https://learn.microsoft.com/fabric/security/security-feature-availability), because private link, CMK and OAP support differ by item type.
+
+### Group 1: Reach the data only from approved networks
+
+**Business outcome.** Clinical-informatics staff reach the Tribal Health workspace from the health program's network (or a partner tribe's, by agreement) and not from the public internet.
+
+| Control | Status | Prerequisites and limits |
+|---|---|---|
+| Tenant-level Private Link and Block Public Internet Access | GA | Fabric admin tenant settings (Azure Private Links, Block Public Internet Access); about 10-20 minutes to apply; some scenarios are unsupported and blocked when public access is blocked; the Azure private link service uses type `Microsoft.PowerBI/privateLinkServicesForPowerBI` with target sub-resource `Tenant` |
+| Workspace-level private link (inbound) | GA | F SKU only; tenant setting *Configure workspace-level inbound network rules*; re-register the `Microsoft.Fabric` resource provider; about 30 minutes to apply; one private link service per workspace using type `Microsoft.Fabric/privateLinkServicesForFabric` with sub-resource `workspace`; extensibility workloads are blocked; not available in GCC High |
+| Workspace inbound access protection (deny public access) | GA | Tenant setting required; set through the communication policy API |
+| Cross-tenant workspace private link | GA | `Microsoft.Fabric` resource provider registered in **both** tenants; the route for a partner tribe's tenant |
+| Workspace IP firewall rules and inbound trusted resource instances | **Stage unconfirmed** | Current Learn text carries no stage label for the IP firewall (the inbound trusted resources setting is labelled preview); keep a private-link or break-glass path; do not make it the only control |
+| Eventhouse workspace private link | GA per matrix | Covers supported ingestion, querying and monitoring in a private-link workspace; the underlying article was not fetched when the matrix was built |
+| Conditional Access | GA | Configured in Microsoft Entra, not Fabric; target Power BI Service, Azure Data Explorer, Azure SQL Database, Azure Storage and Azure Cosmos DB with one common policy; continuous access evaluation session control is not supported |
+
+**How to verify (read-only first, role-negative).** From an address on the approved network, open the workspace and read `gold_tribal_community_kpis`; from a public address the same request must be refused. For the workspace IP firewall (preview), repeat from an allowed and a disallowed address and label the result preview. Check that each item type you use appears as supported in the availability matrix. Rollback: restore the saved inbound policy and keep an admin path available before you change it.
+
+**Coverage rows:** `ops-tenant-private-link`, `ops-workspace-private-link`, `ops-workspace-inbound-access-protection`, `ops-cross-tenant-workspace-private-link`, `ops-workspace-ip-firewall`, `ops-eventhouse-workspace-private-link`, `ops-conditional-access`, `ops-security-feature-availability-matrix`.
+
+### Group 2: Keep the data from leaving, even by an authorized user's mistake
+
+**Business outcome.** A notebook author with legitimate access should not be able to send tribal data to an unapproved storage account, web endpoint or partner tenant. Outbound access protection (OAP) makes the workspace default-deny for outbound connections and lets administrators allow only approved destinations.
+
+| Scope | Allow-list mechanism | Status | Key limits |
+|---|---|---|---|
+| Workspace OAP core (block outbound public access, Git toggle) | Communication policy | GA | Admin role; F SKU; takes up to 15 minutes; not in GCC High; turning the tenant setting off disables OAP everywhere |
+| Data connection rules (connectors, gateways, Git access) | Cloud and gateway connection rules | GA | Data Factory and mirrored databases; the portal cannot edit them while private links are enabled, so use the REST API |
+| Managed private endpoints (Spark, lakehouse, notebooks, OneLake shortcuts) | Managed private endpoints | GA | Needs custom pools; data source admin approves each endpoint; Eventstream managed private endpoints are **preview** |
+| Eventhouse OAP | Data connection rules | GA per matrix | Eventhouse-specific article not fetched at matrix time |
+| Eventstream and Activator | Data connection rules | **Public preview** | Same-workspace destinations only; cross-workspace and external destinations blocked |
+| Data agent and Operations agent | Data connection rules | **Public preview** | Operations agent is GA but its OAP support is preview; Power Automate and cross-workspace actions blocked; a data agent cannot publish to Copilot with OAP |
+| Mirrored catalogs and Snowflake database items | Data connection rules | **Public preview** | Needs a rule for the catalog connection |
+| Data Science (ML experiments and models) | None needed | **Public preview** | Notebook code stays under Data Engineering OAP |
+| Admin posture API: List Networking Communication Policies | Tenant admin API | GA | `Tenant.Read.All`; Fabric admin or service principal |
+
+**Runnable asset.** [Network isolation and keys walkthrough](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md) (read-only posture assessment by default) and the best-practice page [Outbound access protection](../best-practices/outbound-access-protection.md), which includes the rollout, verification and rollback checklist.
+
+**How to verify (including the negative test).** Export the workspace's communication policy and confirm outbound is `Deny`; from a notebook or pipeline in the protected workspace connect to an approved destination (succeeds) and to a synthetic destination that is not allowed (fails). For the preview item types, repeat and label the result preview. Rollback: PUT the saved policy back and allow 15 minutes. A workspace with unsupported items cannot enable OAP, so inventory items first.
+
+**Coverage rows:** `ops-outbound-access-protection-core`, `ops-oap-data-connection-rules`, `ops-oap-list-networking-policies-admin-api`, `ops-oap-realtime-intelligence`, `ops-oap-agents`, `ops-oap-mirrored-catalogs-snowflake`, `ops-oap-data-science`, `ops-managed-private-endpoints`, `ops-managed-private-endpoints-eventstream`, `ops-eventhouse-outbound-access-protection`.
+
+### Group 3: Reach a firewalled data steward's storage, and hold the keys
+
+**Business outcome.** A partner health program keeps its data in a firewalled ADLS Gen2 account and wants Fabric to read it without opening the firewall to the internet, and wants the program, not Microsoft, to control the encryption key for the workspace that holds the data.
+
+- **Workspace identity (GA).** An automatically managed service principal Fabric creates for a workspace (workspace admin; any workspace except My workspace; no workspace role by default). It is used for connection authentication and for trusted workspace access. It is **not supported in GCC High or for cross-tenant B2B**, has a default cap of 10,000 identities per tenant, and cannot be restored once deleted.
+- **Trusted workspace access (GA, F SKU only).** The firewalled storage account trusts the workspace through a resource instance rule created with an ARM template or PowerShell. It works for shortcuts, pipelines, `COPY`, semantic models and AzCopy, **not Spark** (use managed private endpoints), not across tenants, and not for shortcuts created before October 10, 2023.
+- **Customer-managed keys for workspaces (GA).** Tenant setting *Apply customer-managed keys*; F SKU only (no trial); versionless RSA keys in Key Vault or Managed HSM (soft delete and purge protection on); not supported in GCC High. Spark temporary data, attached libraries, pipeline and copy-job metadata, ML metadata and policy-set items are **not** protected, and workspaces with unsupported items cannot enable it. Revoking the key makes workspace reads and writes fail within about 60 minutes. The assign, get and reset encryption APIs and the audit operations `ApplyWorkspaceEncryption` and `DisableWorkspaceEncryption` support automation and review.
+- **Eventhouse CMK and CMK in BYOK-capacity workspaces.** Listed as **preview** and recorded as `unconfirmed` in the matrix; do not present these as production controls.
+
+**Runnable asset.** [Network isolation and keys walkthrough](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md), [Identity and RBAC patterns](../best-practices/identity-rbac-patterns.md) and [Customer-managed keys](../best-practices/customer-managed-keys.md).
+
+**How to verify.** For trusted workspace access, create a shortcut to the firewalled account and read one row, then confirm a workspace **without** a resource instance rule is refused. For CMK, read the encryption status (Active, Enable in progress or Failed) and review the audit entry; do not revoke a production key as a test. Rollback: delete the resource instance rule; for CMK, disable it only through the documented path while no encryption is in progress.
+
+**Coverage rows:** `ops-trusted-workspace-access`, `ops-workspace-identity`, `ops-workspace-customer-managed-keys`, `ops-workspace-cmk-apis`, `ops-workspace-cmk-eventhouse-and-byok`.
+
+### Group 4: Decide who inside the program may see which tables
+
+**Business outcome.** Within the program, an epidemiologist, a clinic manager and a partner liaison need different views of `gold_tribal_population_health` and `gold_tribal_patient_360`, and the data steward must be able to audit those grants quickly.
+
+- **Workspace roles (GA).** Admin, Member, Contributor and Viewer can be assigned to users, groups, Microsoft 365 groups, distribution lists and service principals; the highest role wins. A Viewer reads through the SQL endpoint (ReadData) but not OneLake files (ReadAll) unless OneLake security grants it.
+- **Item permissions and sharing (GA).** Fabric evaluates three levels (Entra, Fabric, data). Sharing grants Read by default (metadata only); ReadData, ReadAll and Write gate SQL and OneLake data; compute-engine permissions and OneLake security are evaluated in order, and cross-tenant shares need explicit OneLake permissions.
+- **OneLake catalog Secure tab (GA).** Admins and Members can bulk-manage workspace role assignments and create, edit and delete OneLake security roles across items; Contributors and Viewers see only their own access.
+
+**Runnable asset.** [OneLake data security walkthrough](../tutorials/capability-refresh/operations/03-onelake-data-security/README.md) and [OneLake security in context](../best-practices/security/onelake-defense-in-depth.md).
+
+**How to verify (role-negative).** Create three test groups and confirm each persona can read only the intended table; confirm a user with Read-only sharing sees metadata but not data; confirm the steward can list every grant from the Secure tab.
+
+**Coverage rows:** `ops-workspace-roles`, `ops-item-permissions-and-sharing`, `ops-onelake-catalog-secure-tab`.
+
+---
+
 ## Microsoft Published Resources
 
 | Resource | URL | Relevance |

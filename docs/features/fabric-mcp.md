@@ -24,13 +24,21 @@ type: feature
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The page's **Status** badge describes authoring progress only. Fabric MCP is a **family of servers with different stages**; see the catalogue in "Official Fabric MCP Servers and Tools". Verified **2026-12-04** on Microsoft Learn: Fabric Core MCP Server, Fabric IQ MCP server and data agent MCP tasks are **GA**; Eventhouse, Activator, operations agent, Warehouse, Ontology and DataFactory servers are **public preview**. Commercial documentation does not establish GCC or FedRAMP availability.
+
+Hands-on walkthrough: [Copilot, MCP and industry](../tutorials/capability-refresh/intelligence/08-copilot-mcp-industry/README.md) (created by the tutorial lanes).
+
+---
+
 ## 🎯 Overview
 
 The Fabric MCP Server is Microsoft Fabric's platform-level implementation of the **Model Context Protocol (MCP)** -- an open standard that lets AI agents discover, query, and govern Fabric items through a structured tool interface. Instead of requiring agents to call REST APIs directly or generate ad-hoc queries, the MCP Server exposes a curated set of tools that encapsulate Fabric operations with built-in authentication, authorization, and governance controls.
 
 MCP transforms Microsoft Fabric from a data analytics platform into an **AI-accessible data platform**. Any MCP-compatible client -- Claude Desktop, Copilot Studio agents, custom Python applications, or Azure AI Foundry agents -- can connect to the Fabric MCP Server and interact with Lakehouses, Warehouses, Semantic Models, and Eventhouses using natural language or structured tool calls.
 
-### Key Capabilities
+### Key Capabilities (across the server family; each server exposes a subset)
 
 | Capability | Description |
 |-----------|-------------|
@@ -195,332 +203,87 @@ flowchart TB
 
 ---
 
-## ⚙️ Available Tools
+## ⚙️ Official Fabric MCP Servers and Tools
 
-The Fabric MCP Server exposes six built-in tools. Each tool has defined parameters, response schemas, and governance enforcement.
+Microsoft documents a **family** of Fabric MCP servers rather than one server. Verified **2026-12-04** against [Microsoft Fabric MCP servers](https://learn.microsoft.com/rest/api/fabric/articles/mcp-servers/fabric-mcp-servers-list).
 
-### Tool Catalog
+### Remote servers (Microsoft hosted, Microsoft Entra ID sign-in, Streamable HTTP)
 
-| Tool | Purpose | Target Items | Query Language |
-|------|---------|-------------|----------------|
-| `query_lakehouse` | Execute read-only SQL queries against Lakehouse tables | Lakehouse | T-SQL |
-| `query_warehouse` | Execute read-only SQL queries against Warehouse tables | Warehouse | T-SQL |
-| `evaluate_dax` | Evaluate DAX expressions against Semantic Models | Semantic Model | DAX |
-| `discover_items` | List and search Fabric items by type and workspace | All item types | N/A |
-| `get_schema` | Retrieve table/view schema with column types and descriptions | Lakehouse, Warehouse, Semantic Model | N/A |
-| `read_table` | Read rows from a table with optional filtering and pagination | Lakehouse, Warehouse | T-SQL (generated) |
+| Server | Use it to | Stage | Official source |
+|---|---|---|---|
+| Fabric Core MCP Server (`https://api.fabric.microsoft.com/v1/mcp/core`) | Search the OneLake catalog; manage workspaces, roles, folders, items, item definitions, capacities (list), OneLake shortcuts, data access roles and workspace OneLake settings | **GA** (September 2026) | [Core overview](https://learn.microsoft.com/rest/api/fabric/articles/mcp-servers/core-remote/overview-core-mcp-server), [tools reference](https://learn.microsoft.com/rest/api/fabric/articles/mcp-servers/core-remote/tools-core-mcp-server) |
+| Fabric IQ MCP server | Discover Power BI reports and semantic models, inspect metadata, run DAX queries | **GA** (September 2026) | [Fabric IQ MCP](https://learn.microsoft.com/fabric/iq/connectors/fabric-iq-mcp) |
+| Fabric data agent as an MCP server | Ask a published data agent questions (single tool; tasks GA) | **GA** (tasks, September 2026) | [Data agent MCP](https://learn.microsoft.com/fabric/data-science/data-agent-mcp-server) |
+| Eventhouse MCP server | Schema discovery and KQL against Eventhouse | Public preview | [MCP in RTI](https://learn.microsoft.com/fabric/real-time-intelligence/mcp-overview) |
+| Activator MCP server | Create and manage monitoring rules with email or Teams actions | Public preview | same |
+| Operations agent MCP server | Configure instructions, generate playbooks, manage monitoring | Public preview | [Operations agent MCP](https://learn.microsoft.com/fabric/real-time-intelligence/mcp-remote-operations-agent) |
+| Fabric Data Warehouse MCP server | T-SQL against a warehouse or SQL analytics endpoint | Public preview (the `sqldw-cli` diagnostics skill is GA) | [Warehouse MCP](https://learn.microsoft.com/fabric/data-warehouse/data-warehouse-mcp-server) |
+| Ontology MCP server | Give agents the entities, relationships and definitions of an ontology | Public preview (stage inherited from ontology) | [Ontology MCP](https://learn.microsoft.com/fabric/iq/ontology/how-to-use-ontology-mcp-server) |
+| Power BI Authoring (remote) | Author semantic models in Fabric workspaces | See Power BI docs | [Power BI authoring MCP](https://learn.microsoft.com/power-bi/developer/mcp/power-bi-authoring-mcp) |
 
-### Tool Details
+### Local and self-hosted servers
 
-#### `query_lakehouse`
+| Server | Use it to | Official source |
+|---|---|---|
+| Fabric MCP Server (local) | Develop with offline API docs, OneLake files and tables, core operations and Data Factory tools | [Local MCP server](https://learn.microsoft.com/rest/api/fabric/articles/mcp-servers/pro-dev-local/overview-local-mcp-server) |
+| Real-Time Intelligence MCP server (local, open source) | Eventhouse, Eventstreams, Activator, maps and Azure Data Explorer | [RTI local server](https://learn.microsoft.com/fabric/real-time-intelligence/mcp-local-server) |
+| DataFactory MCP server (GitHub project, preview) | Manage connections, dataflows, pipelines, copy jobs, Airflow jobs | [microsoft/DataFactory.MCP](https://github.com/microsoft/DataFactory.MCP) |
 
-Execute a read-only T-SQL query against a Lakehouse SQL analytics endpoint.
+### How tool calls are governed
 
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `workspace_id` | string | Yes | GUID of the Fabric workspace |
-| `lakehouse_name` | string | Yes | Name of the Lakehouse item |
-| `query` | string | Yes | T-SQL SELECT statement (read-only) |
-| `max_rows` | integer | No | Maximum rows to return (default: 1000, max: 10000) |
-| `timeout_seconds` | integer | No | Query timeout (default: 120, max: 300) |
-
-**Example Request:**
-
-```json
-{
-    "tool": "query_lakehouse",
-    "parameters": {
-        "workspace_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        "lakehouse_name": "lh_gold",
-        "query": "SELECT machine_id, denomination, SUM(coin_in) AS total_coin_in, AVG(hold_pct) AS avg_hold FROM gold_slot_performance WHERE gaming_date >= DATEADD(DAY, -7, GETDATE()) GROUP BY machine_id, denomination ORDER BY total_coin_in DESC",
-        "max_rows": 50
-    }
-}
-```
-
-**Example Response:**
-
-```json
-{
-    "status": "success",
-    "row_count": 50,
-    "columns": [
-        {"name": "machine_id", "type": "varchar", "description": "Unique slot machine identifier"},
-        {"name": "denomination", "type": "decimal", "description": "Bet denomination in dollars"},
-        {"name": "total_coin_in", "type": "decimal", "description": "Total amount wagered"},
-        {"name": "avg_hold", "type": "decimal", "description": "Average hold percentage"}
-    ],
-    "rows": [
-        {"machine_id": "SL-4421", "denomination": 1.00, "total_coin_in": 245830.00, "avg_hold": 7.82},
-        {"machine_id": "SL-7833", "denomination": 5.00, "total_coin_in": 198200.00, "avg_hold": 6.15}
-    ],
-    "truncated": false,
-    "execution_time_ms": 342,
-    "governance": {
-        "rls_applied": true,
-        "cls_columns_masked": [],
-        "sensitivity_label": "Confidential"
-    }
-}
-```
-
-#### `query_warehouse`
-
-Execute a read-only T-SQL query against a Fabric Warehouse.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `workspace_id` | string | Yes | GUID of the Fabric workspace |
-| `warehouse_name` | string | Yes | Name of the Warehouse item |
-| `query` | string | Yes | T-SQL SELECT statement (read-only) |
-| `max_rows` | integer | No | Maximum rows to return (default: 1000, max: 10000) |
-
-> 📝 **Note**: The `query_warehouse` and `query_lakehouse` tools share the same parameter structure. The MCP Server routes the query to the appropriate SQL endpoint based on the item type.
-
-#### `evaluate_dax`
-
-Run a DAX expression against a Power BI Semantic Model and return tabular results.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `workspace_id` | string | Yes | GUID of the Fabric workspace |
-| `semantic_model_name` | string | Yes | Name of the Semantic Model |
-| `dax_expression` | string | Yes | DAX EVALUATE expression |
-| `max_rows` | integer | No | Maximum rows to return (default: 1000) |
-
-**Example Request:**
-
-```json
-{
-    "tool": "evaluate_dax",
-    "parameters": {
-        "workspace_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        "semantic_model_name": "sm-casino-gaming",
-        "dax_expression": "EVALUATE TOPN(10, SUMMARIZECOLUMNS('Player'[LoyaltyTier], \"TotalValue\", [Total Lifetime Value], \"PlayerCount\", COUNTROWS('Player')), [TotalValue], DESC)"
-    }
-}
-```
-
-#### `discover_items`
-
-Browse and search Fabric items across workspaces. Supports filtering by item type, workspace, and keyword search.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `workspace_id` | string | No | Filter to a specific workspace (omit for tenant-wide search) |
-| `item_type` | string | No | Filter by type: `Lakehouse`, `Warehouse`, `SemanticModel`, `Eventhouse`, `Notebook`, `Pipeline`, `Report` |
-| `search_query` | string | No | Keyword search across item names and descriptions |
-| `include_schema` | boolean | No | Include table list for data items (default: false) |
-
-**Example Request:**
-
-```json
-{
-    "tool": "discover_items",
-    "parameters": {
-        "workspace_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        "item_type": "Lakehouse",
-        "include_schema": true
-    }
-}
-```
-
-**Example Response:**
-
-```json
-{
-    "status": "success",
-    "items": [
-        {
-            "name": "lh_bronze",
-            "type": "Lakehouse",
-            "workspace": "ws-gaming-domain",
-            "description": "Bronze layer - raw ingestion tables",
-            "tables": ["bronze_slot_telemetry", "bronze_player_transactions", "bronze_compliance_events"],
-            "sensitivity_label": "Confidential",
-            "last_modified": "2026-04-12T18:30:00Z"
-        },
-        {
-            "name": "lh_silver",
-            "type": "Lakehouse",
-            "workspace": "ws-gaming-domain",
-            "description": "Silver layer - cleansed and validated tables",
-            "tables": ["silver_slot_cleansed", "silver_player_validated", "silver_compliance_ctr"],
-            "sensitivity_label": "Highly Confidential",
-            "last_modified": "2026-04-12T19:15:00Z"
-        }
-    ],
-    "total_count": 2
-}
-```
-
-#### `get_schema`
-
-Retrieve detailed schema information for a specific table or view, including column names, data types, descriptions, and constraints.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `workspace_id` | string | Yes | GUID of the Fabric workspace |
-| `item_name` | string | Yes | Name of the Lakehouse, Warehouse, or Semantic Model |
-| `table_name` | string | Yes | Name of the table or view |
-| `include_statistics` | boolean | No | Include row count and column cardinality (default: false) |
-
-**Example Response:**
-
-```json
-{
-    "status": "success",
-    "table": "gold_slot_performance",
-    "item": "lh_gold",
-    "columns": [
-        {"name": "machine_id", "type": "string", "nullable": false, "description": "Unique slot machine identifier (SL-XXXX)"},
-        {"name": "gaming_date", "type": "date", "nullable": false, "description": "Business day for the performance record"},
-        {"name": "coin_in", "type": "decimal(18,2)", "nullable": false, "description": "Total dollars wagered on the machine"},
-        {"name": "coin_out", "type": "decimal(18,2)", "nullable": false, "description": "Total dollars paid out by the machine"},
-        {"name": "hold_pct", "type": "decimal(5,2)", "nullable": false, "description": "Casino hold percentage: (coin_in - coin_out) / coin_in * 100"},
-        {"name": "denomination", "type": "decimal(5,2)", "nullable": false, "description": "Bet denomination in dollars"}
-    ],
-    "row_count": 1847293,
-    "partition_columns": ["gaming_date"],
-    "sensitivity_label": "Confidential"
-}
-```
-
-#### `read_table`
-
-Read rows from a table with optional column selection, filtering, ordering, and pagination. The MCP Server generates the underlying SQL query.
-
-**Parameters:**
-
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `workspace_id` | string | Yes | GUID of the Fabric workspace |
-| `item_name` | string | Yes | Name of the Lakehouse or Warehouse |
-| `table_name` | string | Yes | Name of the table |
-| `columns` | array[string] | No | Columns to return (default: all) |
-| `filter` | string | No | SQL WHERE clause expression |
-| `order_by` | string | No | SQL ORDER BY expression |
-| `limit` | integer | No | Maximum rows (default: 100, max: 10000) |
-| `offset` | integer | No | Row offset for pagination (default: 0) |
+An agent can do only what its Entra identity (user or service principal) is allowed to do under Fabric RBAC. The Fabric IQ MCP server uses delegated `Item.Read.All` and `Item.Execute.All` permissions and is not available in sovereign clouds. Tool names and parameters are defined by each server; read the server's tools reference rather than assuming names. Microsoft's guidance applies to all of them: enable Entra authentication, apply least-privilege RBAC, and review any client or model that may process data outside Fabric's compliance boundary.
 
 ---
 
 ## 🔌 Integration Patterns
 
-### Pattern 1: Claude Desktop Configuration
+### Pattern 1: Desktop or editor MCP client
 
-Connect Claude Desktop to Fabric MCP Server using the `claude_desktop_config.json` configuration file.
+Connect a client that supports Streamable HTTP and Microsoft Entra sign-in (for example VS Code with GitHub Copilot) to a hosted server:
 
-```json
-{
-    "mcpServers": {
-        "fabric": {
-            "url": "https://<tenant-id>.fabric.microsoft.com/mcp/v1",
-            "headers": {
-                "Authorization": "Bearer <entra-id-token>"
-            },
-            "transport": "streamable-http"
-        }
-    }
-}
-```
+1. In the client, add an **HTTP** MCP server.
+2. Paste the server URL from the catalogue above (for example the Fabric Core server `https://api.fabric.microsoft.com/v1/mcp/core`).
+3. Sign in with an Entra account when prompted; the agent then acts with that account's Fabric permissions.
+4. Ask a question; the client chooses which tool to call from the list the server advertises.
 
-Once configured, Claude Desktop can invoke Fabric MCP tools directly in conversation:
+### Pattern 2: Copilot Studio or Foundry agent
 
-```
-User: "What were the top 10 slot machines by revenue last week?"
+Remote servers are intended for cloud agent platforms. In Copilot Studio or Microsoft Foundry add the remote server URL as an MCP tool, authenticate with Entra, and restrict the allowed tools to the minimum the scenario needs. For ontology and data agents, follow the Foundry integration documentation for the selected item because authentication and capacity requirements differ per server.
 
-Claude: Let me query the Lakehouse for that data.
-[Invokes query_lakehouse with SQL against gold_slot_performance]
+### Pattern 3: Custom Python MCP client
 
-Here are the top 10 slot machines by revenue for the last 7 days:
-
-| Machine ID | Denomination | Total Coin-In   | Hold % |
-|-----------|-------------|-----------------|--------|
-| SL-4421   | $5.00       | $312,450.00     | 8.2%   |
-| SL-7833   | $1.00       | $245,830.00     | 7.8%   |
-| ...       | ...         | ...             | ...    |
-```
-
-### Pattern 2: Copilot Studio Agent
-
-Build a Copilot Studio agent that connects to the Fabric MCP Server as an action. This enables no-code agent creation with Fabric data access.
-
-```
-Copilot Studio → Create Agent
-  ├── Name: Casino Floor Assistant
-  ├── Description: Answers questions about slot performance and compliance
-  ├── Actions → + Add Action → MCP Server
-  │     URL: https://<tenant-id>.fabric.microsoft.com/mcp/v1
-  │     Authentication: Entra ID (delegated)
-  │     Allowed Tools: query_lakehouse, get_schema, discover_items
-  └── Instructions:
-        "You are a casino floor operations assistant. Use the Fabric MCP tools
-         to query slot machine performance, player analytics, and compliance
-         data. Always check sensitivity labels before sharing results.
-         Never share raw PII (SSN, credit card numbers)."
-```
-
-### Pattern 3: Custom Python MCP Client
-
-Build a custom Python application that connects to the Fabric MCP Server programmatically.
+The pattern below follows the official data agent sample (MCP Python SDK plus `azure-identity`); the same approach works for any server above. Request a token for `https://api.fabric.microsoft.com/.default`, discover the tools the server advertises, and call the one you need.
 
 ```python
+import asyncio
+
+from azure.identity import AzureCliCredential
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
-from azure.identity import DefaultAzureCredential
 
-# Authenticate via Entra ID
-credential = DefaultAzureCredential()
-token = credential.get_token("https://analysis.windows.net/powerbi/api/.default")
+mcp_url = "https://api.fabric.microsoft.com/v1/mcp/core"  # or another server URL from the catalogue
+credential = AzureCliCredential()
 
-# Connect to Fabric MCP Server
-async with streamablehttp_client(
-    url="https://<tenant-id>.fabric.microsoft.com/mcp/v1",
-    headers={"Authorization": f"Bearer {token.token}"}
-) as (read, write, _):
-    async with ClientSession(read, write) as session:
-        await session.initialize()
+async def list_server_tools():
+    token = credential.get_token("https://api.fabric.microsoft.com/.default")
+    headers = {"Authorization": f"Bearer {token.token}"}
+    async with streamablehttp_client(mcp_url, headers=headers) as (read, write, _):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = await session.list_tools()
+            for tool in tools.tools:
+                print(tool.name, "-", tool.description)
 
-        # Discover available items
-        items = await session.call_tool("discover_items", {
-            "workspace_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-            "item_type": "Lakehouse"
-        })
-        print(f"Found {items['total_count']} Lakehouses")
-
-        # Query for compliance data
-        result = await session.call_tool("query_lakehouse", {
-            "workspace_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-            "lakehouse_name": "lh_gold",
-            "query": """
-                SELECT player_id, COUNT(*) as transaction_count,
-                       SUM(amount) as total_amount
-                FROM gold_compliance_ctr
-                WHERE filing_date >= DATEADD(DAY, -30, GETDATE())
-                GROUP BY player_id
-                ORDER BY total_amount DESC
-            """,
-            "max_rows": 100
-        })
-
-        for row in result["rows"]:
-            print(f"Player {row['player_id']}: "
-                  f"${row['total_amount']:,.2f} "
-                  f"({row['transaction_count']} transactions)")
+asyncio.run(list_server_tools())
 ```
 
+> Note: the token is a credential. Keep it out of source control and logs. Some servers (for example the data agent MCP server) do not support dynamic client registration, so the client must obtain and attach a Fabric token itself.
+
 ### Pattern 4: Azure AI Foundry Agent
+
+!!! warning "Illustrative tool names"
+    Tool names such as `query_lakehouse`, `evaluate_dax`, `discover_items` and `get_schema` in the scenarios below are **illustrative placeholders** from an earlier design draft. They are not tool names published by Microsoft. Use them only to follow the conversational flow and look up the real tool names in each server's tools reference.
+
 
 Create an Azure AI Foundry agent that uses the Fabric MCP Server as a grounding tool alongside Azure OpenAI models.
 
@@ -614,11 +377,12 @@ flowchart LR
 
 ### Required Permissions
 
-| Permission Scope | Purpose | Required For |
-|-----------------|---------|-------------|
-| `Fabric.Read.All` | Read Fabric items and metadata | `discover_items`, `get_schema` |
-| `Dataset.Read.All` | Read data from Lakehouses and Warehouses | `query_lakehouse`, `query_warehouse`, `read_table` |
-| `Dataset.ReadWrite.All` | Evaluate DAX against Semantic Models | `evaluate_dax` |
+| Server | Permission model |
+|---|---|
+| Fabric Core MCP Server | Fabric RBAC of the signed-in user or service principal; see [Authentication and permissions](https://learn.microsoft.com/rest/api/fabric/articles/mcp-servers/core-remote/permissions-core-mcp-server) |
+| Fabric IQ MCP server | Delegated `Item.Read.All` and `Item.Execute.All`; Entra work or school account |
+| Data agent MCP server | Access to the workspace and published data agent, plus read access to each data source |
+| RTI remote servers | The user's Fabric RBAC on the Eventhouse, Activator or operations agent items |
 
 ### Governance Enforcement
 
@@ -686,6 +450,10 @@ FabricAuditLogs
 ---
 
 ## 🎰 Casino Implementation
+
+!!! warning "Illustrative tool names"
+    Tool names such as `query_lakehouse`, `evaluate_dax`, `discover_items` and `get_schema` in the scenarios below are **illustrative placeholders** from an earlier design draft. They are not tool names published by Microsoft. Use them only to follow the conversational flow and look up the real tool names in each server's tools reference.
+
 
 Casino operators can deploy AI agents that use the Fabric MCP Server to answer natural language questions about gaming floor performance, player analytics, and compliance status.
 
@@ -786,6 +554,10 @@ maintenance = await session.call_tool("query_lakehouse", {
 ---
 
 ## 🏛️ Federal Agency Implementation
+
+!!! warning "Illustrative tool names"
+    Tool names such as `query_lakehouse`, `evaluate_dax`, `discover_items` and `get_schema` in the scenarios below are **illustrative placeholders** from an earlier design draft. They are not tool names published by Microsoft. Use them only to follow the conversational flow and look up the real tool names in each server's tools reference.
+
 
 Federal agencies can deploy a cross-agency data assistant that uses the Fabric MCP Server to query multiple agency Lakehouses while respecting sensitivity labels and Purview data policies.
 
@@ -960,6 +732,10 @@ FabricAuditLogs
 
 ## 📊 Advanced Scenarios
 
+!!! warning "Illustrative tool names"
+    Tool names such as `query_lakehouse`, `evaluate_dax`, `discover_items` and `get_schema` in the scenarios below are **illustrative placeholders** from an earlier design draft. They are not tool names published by Microsoft. Use them only to follow the conversational flow and look up the real tool names in each server's tools reference.
+
+
 ### Real-Time Intelligence via MCP
 
 Agents can query Eventhouse KQL databases through the MCP Server for real-time operational insights. This extends the six core tools with KQL execution capability when an Eventhouse is available.
@@ -1024,43 +800,17 @@ for item in all_items["items"]:
 
 ## ⚠️ Limitations
 
-### Current Limitations (Preview)
+### Current Limitations
 
 | Limitation | Details | Workaround |
 |-----------|---------|-----------|
-| **Read-Only Operations** | MCP Server supports only SELECT queries; no INSERT, UPDATE, DELETE, or DDL | Use notebooks or pipelines for write operations |
-| **Preview Status** | Feature is in Public Preview; not covered by production SLAs | Avoid production-critical automation during preview |
-| **Rate Limits** | 60 tool calls per minute per user session | Batch queries; use aggregated views for dashboards |
-| **Max Result Size** | 10,000 rows per query response; 10 MB payload limit | Use pagination (OFFSET/FETCH) for large result sets |
-| **Supported Item Types** | Lakehouse, Warehouse, Semantic Model, Eventhouse only | Notebooks, Pipelines, Reports are not queryable |
-| **No Streaming** | MCP responses are request-response; no real-time subscriptions | Use Data Activator for continuous monitoring |
-| **KQL Support** | KQL execution via MCP requires Eventhouse item in the workspace | N/A if Eventhouse is not provisioned |
-| **Token Lifetime** | Delegated OAuth tokens expire per Entra ID policy (default 1 hour) | Implement token refresh in client applications |
-| **Regional Availability** | Available in commercial Azure regions; Microsoft does not list Fabric MCP availability in GCC High as of December 2026 ([Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)) | Verify availability for your environment; use direct API access if it is not offered |
+| **Stage differs by server** | Core, Fabric IQ and data agent MCP are GA; RTI remote servers, the Warehouse server, the Ontology server and the DataFactory server are preview | Check the catalogue before promising production use |
+| **Compliance boundary** | The MCP client or model may process data outside Fabric's compliance boundary | Review the client's data handling terms |
+| **Autonomous clients** | A misconfigured client can run destructive operations that its identity is allowed to run | Least-privilege RBAC; restrict allowed tools |
+| **Sovereign clouds** | The Fabric IQ MCP server is not available in sovereign clouds; Fabric IQ items are not supported in GCC High. Commercial docs do not establish GCC or FedRAMP availability | Verify for your environment |
+| **Data agent MCP** | Single tool; published agent required; no dynamic client registration | Attach a Fabric bearer token in the client |
 
-### Unsupported Operations
-
-The following operations are explicitly blocked by the MCP Server governance engine:
-
-| Operation | Reason | Alternative |
-|-----------|--------|-------------|
-| `CREATE TABLE` | Write operations not permitted | Use notebooks or Fabric UI |
-| `INSERT INTO` | Write operations not permitted | Use pipelines or Eventstreams |
-| `DROP TABLE` | Destructive operations blocked | Admin action only via Fabric UI |
-| `GRANT / REVOKE` | Security changes not permitted via MCP | Workspace admin settings |
-| `ALTER TABLE` | Schema changes blocked | Use Fabric UI or REST API |
-| Cross-tenant queries | Security boundary enforcement | Each tenant has its own MCP Server |
-
-### Expected GA Enhancements
-
-| Enhancement | Expected Timeline | Description |
-|------------|------------------|-------------|
-| Write Operations (opt-in) | H2 2026 | Controlled INSERT/UPDATE with approval workflow |
-| Custom Tool Registration | 2027 | Register custom tools alongside built-in tools |
-| Streaming Subscriptions | 2027 | Real-time event subscriptions via MCP |
-| Multi-tenant Federation | 2027 | Cross-tenant queries with B2B trust |
-
-> 📝 **Note**: Preview features may change or be retired before general availability. Design agent architectures to gracefully degrade if MCP tools become temporarily unavailable.
+> 📝 **Note**: Earlier revisions of this page described a single "Fabric MCP Server" with six built-in tools, a per-tenant endpoint, rate limits of 60 calls per minute, 10,000-row limits and an "Expected GA" roadmap. None of those details appear in Microsoft Learn and they were removed on 2026-12-04.
 
 ---
 

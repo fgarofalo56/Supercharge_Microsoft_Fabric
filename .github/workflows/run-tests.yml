@@ -48,6 +48,11 @@ jobs:
               - 'requirements*.txt'
               - 'pyproject.toml'
               - '.github/workflows/run-tests.yml'
+              - 'docs/validation/**'
+              - 'docs/tutorials/capability-refresh/**'
+              - 'scripts/demos/fabric-capability-refresh/**'
+              - 'tests/test_fabric_capability_coverage.py'
+              - 'tests/test_fabric_capability_demos.py'
 
       - name: Set up Python for repository path checks
         uses: actions/setup-python@v7
@@ -59,6 +64,10 @@ jobs:
           python -m pip install pytest pandas numpy PyYAML faker tqdm
           python -m pytest tests/test_sample_data_paths.py --noconftest -q
           python -m pytest tests/test_documentation_contracts.py tests/test_gx_connector_contracts.py tests/test_ci_workflow_contracts.py --noconftest -q
+
+      - name: Validate Fabric capability coverage and demo contracts
+        run: |
+          python -m pytest tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --noconftest -q
 
   lint-and-typecheck:
     name: Lint & Type Check
@@ -82,10 +91,10 @@ jobs:
           pip install 'ruff>=0.2.0' 'mypy>=2.1.0' 'pandas-stubs>=2.3.3.260113' 'types-python-dateutil>=2.9.0.20260408'
 
       - name: Run ruff linter
-        run: python -m ruff check data_generation/ validation/ --config pyproject.toml --output-format=github
+        run: python -m ruff check data_generation/ validation/ scripts/demos/fabric-capability-refresh/ tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --config pyproject.toml --output-format=github
 
       - name: Run ruff formatter check
-        run: python -m ruff format --check --diff data_generation/ validation/
+        run: python -m ruff format --check --diff data_generation/ validation/ scripts/demos/fabric-capability-refresh/ tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py
 
       # MYPYPATH must NOT include data_generation: with --explicit-package-bases
       # from the repo root it makes mypy resolve the same file as both
@@ -94,11 +103,9 @@ jobs:
       # names") that blocked every PR touching Python since the setting was added.
       # Match the target to this job's interpreter and installed dependency stubs.
       # pyproject.toml retains the Python 3.10 baseline for minimum-version checks.
-      # Advisory, not blocking (same as main today): 124 pre-existing type errors in
-      # 17 generator files. Item 9 of PRP fabric-capability-refresh fixes them and
-      # removes continue-on-error to make this a blocking gate.
+      # Blocking: the pre-existing generator type errors were fixed in Item 9 of
+      # PRP fabric-capability-refresh, so any new type error fails this job.
       - name: Run mypy type checking
-        continue-on-error: true
         run: python -m mypy --python-version 3.11 data_generation/generators/ --ignore-missing-imports --namespace-packages --explicit-package-bases
 
   security-scan:

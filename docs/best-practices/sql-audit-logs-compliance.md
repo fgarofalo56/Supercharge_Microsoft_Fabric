@@ -11,144 +11,150 @@ type: deep-dive
 
 ![Category](https://img.shields.io/badge/Category-Compliance-red?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0 (audit flow corrected against Microsoft Learn)
 
 ---
 
 ## 🎯 Overview
 
-SQL Audit Logs, generally available since March 2026, provide an immutable record of all database activities within Microsoft Fabric Warehouses and SQL Database endpoints. Every T-SQL statement executed against these resources is captured with full context, enabling compliance teams to answer the fundamental audit question: **who did what, when, and how**.
+> **Correction (2026-12-04).** Earlier versions of this page described a flow in which diagnostic settings on the Fabric capacity route SQL audit events to Azure Log Analytics (`FabricSQLAuditLogs` table, capacity-level enablement, 2-5 minute latency, 730-day native retention). That flow is not documented. Microsoft Learn describes SQL audit logs as **encrypted files stored in OneLake**, turned **off by default** and enabled **per item**, queried with T-SQL. The sections below were rewritten to the documented flow. The KQL examples are retained as patterns over an **Eventhouse table that you load yourself** from the audit files; they no longer claim a built-in Log Analytics table.
+
+SQL audit logs are generally available for the Fabric Data Warehouse and its SQL analytics endpoint ([SQL audit logs in Fabric Data Warehouse](https://learn.microsoft.com/fabric/data-warehouse/sql-audit-logs)) and for SQL database in Fabric ([Auditing for SQL database in Fabric](https://learn.microsoft.com/fabric/database/sql/auditing)). They record database events such as authentication attempts, access-control and permission changes, data access and modification, and schema changes, so compliance teams can answer **who did what, when, and how**.
 
 ### What Gets Captured
 
-| Field | Description |
-|-------|-------------|
-| **Timestamp** | UTC time the statement was executed |
-| **User/Process Identity** | Service principal, user UPN, or managed identity |
-| **Executed Statement** | The full T-SQL statement text |
-| **Object Name** | Table, view, or stored procedure accessed |
-| **Action Type** | SELECT, INSERT, UPDATE, DELETE, DDL, LOGIN |
-| **Duration** | Execution time in milliseconds |
-| **Rows Affected** | Number of rows returned or modified |
-| **Client IP** | Source IP address of the connection |
-| **Application Name** | Client application that issued the query |
-| **Workspace** | Fabric workspace where the activity occurred |
+Audit records are written for the **action groups you select**, not for every statement by default. The Warehouse portal maps friendly names to SQL audit action groups, for example Object Was Accessed (`DATABASE_OBJECT_ACCESS_GROUP`), Object Was Changed (`DATABASE_OBJECT_CHANGE_GROUP`), Object Permission Was Changed (`DATABASE_OBJECT_PERMISSION_CHANGE_GROUP`), User Failed To Log In (`FAILED_DATABASE_AUTHENTICATION_GROUP`), User Logged In (`SUCCESSFUL_DATABASE_AUTHENTICATION_GROUP`), Batch Was Completed (`BATCH_COMPLETED_GROUP`) and Audit Was Changed (`AUDIT_CHANGE_GROUP`). SQL database in Fabric offers *Audit everything* (the default), preconfigured scenarios (Permission Changes and Login Attempts, Data Reads and Writes, Schema Changes), custom action groups, and a T-SQL predicate to exclude events (for example `WHERE statement NOT LIKE '%select%'`).
+
+| Field returned by `sys.fn_get_audit_file_v2` (selection) | Meaning |
+|---|---|
+| `event_time` | UTC time of the event |
+| `action_id`, `succeeded` | What happened and whether it succeeded |
+| `server_principal_name`, `database_principal_name` | Who did it |
+| `schema_name`, `object_name`, `statement` | What it touched, with the statement text |
+| `client_ip`, `application_name` | Where it came from |
+| `affected_rows`, `duration_milliseconds` | Size and cost of the operation |
+
+Statement text can contain sensitive literals when dynamic SQL concatenates values into the statement; avoid building sensitive statements that way, and restrict access to the audit files.
 
 ### Why It Matters
 
-Regulated industries face strict audit requirements. Casino gaming operations must demonstrate who accessed CTR, SAR, and W-2G data and when. Federal agencies operating under FISMA and FedRAMP need continuous audit logging with defined retention periods. Healthcare workloads governed by HIPAA require six-year log retention with PHI access tracking. SQL Audit Logs provide the foundational telemetry to satisfy all of these requirements without custom logging infrastructure.
+Regulated industries face strict audit requirements. Casino gaming operations must demonstrate who accessed CTR, SAR, and W-2G data and when. Federal agencies operating under FISMA and FedRAMP need continuous audit logging with defined retention periods. Healthcare workloads governed by HIPAA require six-year log retention with PHI access tracking. SQL audit logs supply the telemetry; you still own retention beyond the item lifecycle, review procedures and access control.
 
-> **Note:** SQL Audit Logs complement, but do not replace, Microsoft Purview governance and sensitivity labels. Use both together for defense-in-depth compliance.
+> **Note:** SQL audit logs complement, but do not replace, Microsoft Purview governance and sensitivity labels. Use both together for defense-in-depth compliance. This page describes controls, not a compliance certification.
 
 ---
 
 ## 🏗️ Architecture
 
-SQL Audit Logs flow from Fabric compute resources into Azure Log Analytics, where they become queryable via KQL. From there, alerts and dashboards consume the log data in near real time.
+Warehouse and SQL analytics endpoint audit events are written as `.XEL` files to the **Audit folder of the item in OneLake**; SQL database in Fabric writes to `Audit/sqldbauditlogs/` under the item. You can read them with T-SQL, open or copy them with SSMS, OneLake file explorer or Azure Storage Explorer, and (by your own pipeline) load them into an Eventhouse or lakehouse for KQL, alerting and dashboards.
 
 ```mermaid
 flowchart LR
     subgraph Fabric["Microsoft Fabric"]
         A[Warehouse]
-        B[SQL Database Endpoint]
-        C[Lakehouse SQL Endpoint]
+        B[SQL database]
+        C[Lakehouse SQL endpoint]
     end
 
-    subgraph Logging["Audit Log Pipeline"]
-        D[Diagnostic Settings]
-        E[Azure Log Analytics Workspace]
+    subgraph Store["OneLake Audit folder (.XEL)"]
+        D[Encrypted audit files]
     end
 
-    subgraph Analysis["Monitoring & Compliance"]
-        F[KQL Queries]
-        G[Data Activator Alerts]
-        H[Power BI Dashboards]
-        I[Compliance Reports]
+    subgraph Analysis["Your monitoring layer"]
+        E[sys.fn_get_audit_file_v2 T-SQL]
+        F[Scheduled load to Eventhouse table]
+        G[KQL queries and Activator alerts]
+        H[Power BI dashboards]
     end
 
-    A -->|Audit Events| D
-    B -->|Audit Events| D
-    C -->|Audit Events| D
-    D -->|Stream| E
+    A --> D
+    B --> D
+    C --> D
+    D --> E
     E --> F
-    E --> G
-    F --> H
-    F --> I
-    G -->|Triggers| H
+    F --> G
+    G --> H
 ```
 
 ### Log Flow Detail
 
-1. **Generation** -- Every T-SQL statement executed against a Fabric Warehouse or SQL Database endpoint generates an audit event. Events are created synchronously at query execution time and cannot be suppressed by the user.
-2. **Collection** -- Diagnostic settings on the Fabric capacity route audit events to an Azure Log Analytics workspace. Events arrive with a typical latency of 2-5 minutes.
-3. **Storage** -- Log Analytics stores events in the `FabricSQLAuditLogs` table. Retention is configurable per-workspace, up to 730 days natively, with long-term export to Storage Account for extended retention.
-4. **Analysis** -- KQL queries run against the `FabricSQLAuditLogs` table for ad-hoc investigation, scheduled compliance reports, and real-time alerting via Data Activator.
+1. **Enable** -- Auditing is **off by default** and is turned on per item by someone with the **Audit queries** permission (Warehouse; workspace Admins have it by default and others can be granted it in the share dialog) or the workspace Contributor role or `ALTER ANY DATABASE AUDIT` (SQL database).
+2. **Generation and storage** -- Events for the selected action groups are written to the item's Audit folder in OneLake, encrypted at rest. For the SQL analytics endpoint, DML statements are not captured and the folder is not accessible; audit is not available for the default workspace item or warehouse snapshots. Under very high load the feature may let transactions proceed without recording every event.
+3. **Access** -- Workspace Admins, Members, Contributors and Viewers with Read All can browse the Warehouse Audit folder. Grant `VIEW DATABASE SECURITY AUDIT` to let a person query the logs with T-SQL without workspace admin roles; it does not give file access or the ability to change the audit configuration.
+4. **Retention** -- SQL database audit data is retained indefinitely unless you set a retention period, and it is scoped to the item lifecycle: deleting the item deletes its audit logs. Copy the files (AzCopy, SSDT, a pipeline) to a separate lakehouse or storage account when you need retention independent of the item. After a restore the settings remain but auditing must be re-enabled (Manage SQL auditing > Save).
+5. **Cost** -- Warehouse audit logging can increase storage cost depending on the events recorded, so enable only the required action groups. Writing SQL database audit logs to OneLake currently carries no extra charge and counts toward the capacity's OneLake storage.
 
 ---
 
 ## ⚙️ Configuration
 
-### Step 1: Enable Diagnostic Settings
+Walkthrough (not executed in Fabric): [Monitoring and audit](../tutorials/capability-refresh/operations/05-monitoring-and-audit/README.md). Coverage rows: `ops-sql-audit-logs-warehouse`, `ops-sql-database-auditing`.
 
-Navigate to the Fabric capacity in the Azure portal and configure diagnostic settings to route SQL audit logs to your Log Analytics workspace.
+### Step 1: Enable auditing on the item
 
-```bash
-# Azure CLI: Enable diagnostic settings on Fabric capacity
-az monitor diagnostic-settings create \
-  --name "fabric-sql-audit" \
-  --resource "/subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.Fabric/capacities/{capacity-name}" \
-  --workspace "/subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.OperationalInsights/workspaces/{law-name}" \
-  --logs '[{"category": "SQLAuditLogs", "enabled": true, "retentionPolicy": {"enabled": true, "days": 365}}]'
+- **Warehouse or SQL analytics endpoint:** follow [How to configure SQL audit logs in Fabric Data Warehouse](https://learn.microsoft.com/fabric/data-warehouse/configure-sql-audit-logs) with a user who has the Audit queries permission; pick only the action groups the control requires.
+- **SQL database in Fabric:** open the database, **Security** tab > **Manage SQL auditing** > **Save Events to SQL Audit Logs**, choose *Audit everything* or a narrower scenario, optionally set retention and a predicate, then **Save**. The REST API can manage the same settings across a workspace.
+
+### Step 2: Plan retention outside the item
+
+| Tier | Retention | Purpose | Where it lives |
+|------|-----------|---------|----------------|
+| **Hot** | 90 days | Active investigation, alerting | Audit folder plus an Eventhouse table you load |
+| **Warm** | 365 days | Quarterly compliance reviews, trend analysis | Lakehouse or Eventhouse copy |
+| **Cold** | 7-10 years | Regulatory archive (CTR/SAR/HIPAA) | Copy to a Storage Account (Cool/Archive tier) that outlives the item |
+
+The retention periods are design targets taken from the regulatory references below; Fabric itself offers only an optional retention period on the audit configuration (Warehouse: years, months and days, default unlimited; SQL database: retained indefinitely by default) and keeps the logs for the life of the item.
+
+### Step 3: Verify auditing is active
+
+Run a test statement as a non-admin test user, then query the Audit folder:
+
+```sql
+-- Warehouse and SQL database in Fabric both use this folder shape
+-- (workspace and item GUIDs come from the portal URL).
+SELECT TOP 10 event_time, server_principal_name, action_id, succeeded, object_name, statement
+FROM sys.fn_get_audit_file_v2(
+    'https://onelake.blob.fabric.microsoft.com/<workspace-id>/<item-id>/Audit/sqldbauditlogs/',
+    DEFAULT, DEFAULT, DEFAULT, DEFAULT)
+ORDER BY event_time DESC;
 ```
 
-### Step 2: Configure Retention Policies
+Role-negative checks: a user **without** the Audit queries permission cannot enable or query audit logs; a user with only `VIEW DATABASE SECURITY AUDIT` can query but cannot open the files or change the configuration.
 
-Set retention at two levels to satisfy different regulatory requirements:
+### Optional: shape audit rows for KQL
 
-| Tier | Retention | Purpose | Configuration |
-|------|-----------|---------|---------------|
-| **Hot** | 90 days | Active investigation, real-time alerting | Log Analytics interactive retention |
-| **Warm** | 365 days | Quarterly compliance reviews, trend analysis | Log Analytics total retention |
-| **Cold** | 7-10 years | Regulatory archive (CTR/SAR/HIPAA) | Export to Storage Account (Cool/Archive tier) |
-
-```bash
-# Set Log Analytics workspace retention
-az monitor log-analytics workspace update \
-  --resource-group {rg} \
-  --workspace-name {law-name} \
-  --retention-time 365
-
-# Configure data export rule for long-term archive
-az monitor log-analytics workspace data-export create \
-  --resource-group {rg} \
-  --workspace-name {law-name} \
-  --name "sql-audit-archive" \
-  --table-names "FabricSQLAuditLogs" \
-  --destination "/subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.Storage/storageAccounts/{storage-name}"
-```
-
-### Step 3: Verify Audit Logging Is Active
-
-Run a test query against your Fabric Warehouse, then verify the event appears in Log Analytics:
+To reuse the KQL patterns below, load the T-SQL result into an Eventhouse table (here `SqlAuditRaw`, a name you choose) with a scheduled pipeline, then expose it through a function that renames the columns and derives an action type:
 
 ```kql
-FabricSQLAuditLogs
-| where TimeGenerated > ago(1h)
-| take 10
-| project TimeGenerated, UserName, Statement, ActionType, ObjectName
+.create-or-alter function SqlAuditEvents() {
+    SqlAuditRaw
+    | extend TimeGenerated = event_time,
+             UserName = server_principal_name,
+             ObjectName = object_name,
+             Statement = statement,
+             ClientIp = client_ip,
+             ApplicationName = application_name,
+             RowsAffected = affected_rows,
+             DurationMs = duration_milliseconds,
+             ActionType = case(
+                 action_id == "LGIF", "LOGIN_FAILED",
+                 toupper(extract(@"^\s*(\w+)", 1, statement)))
+}
 ```
 
-> **Important:** Audit logging is enabled at the capacity level. All warehouses and SQL endpoints within that capacity will generate audit events once diagnostic settings are configured.
+`LGIF` is the SQL Server audit code for a failed login; confirm the codes your audit groups emit in your own tenant before relying on the classification. The queries that follow use `SqlAuditEvents()`.
 
 ---
 
 ## 🔍 KQL Audit Queries
+
+These patterns run against the `SqlAuditEvents()` function defined in the Configuration section, which sits over an Eventhouse table that you load from the OneLake audit files. Column names (`TimeGenerated`, `UserName`, `ActionType`, ...) come from that function, not from a built-in Fabric table.
 
 ### Failed Login Attempts
 
@@ -156,7 +162,7 @@ Detect brute-force attempts or misconfigured service principals by monitoring fa
 
 ```kql
 // Failed logins in the last 24 hours, grouped by user and source IP
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(24h)
 | where ActionType == "LOGIN_FAILED"
 | summarize
@@ -175,7 +181,7 @@ Track all structural changes to tables, views, and stored procedures for change 
 
 ```kql
 // All DDL statements in the last 7 days
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(7d)
 | where ActionType in ("CREATE", "ALTER", "DROP", "RENAME")
 | project
@@ -195,7 +201,7 @@ Identify large SELECT queries that may indicate unauthorized data exfiltration.
 
 ```kql
 // Queries returning more than 10,000 rows in the last 24 hours
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(24h)
 | where ActionType == "SELECT"
 | where RowsAffected > 10000
@@ -217,7 +223,7 @@ Monitor GRANT, REVOKE, and DENY statements that alter access control.
 
 ```kql
 // Permission modifications in the last 30 days
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(30d)
 | where ActionType in ("GRANT", "REVOKE", "DENY")
 | project
@@ -236,7 +242,7 @@ Flag queries executed outside normal business hours, which may indicate unauthor
 
 ```kql
 // Queries executed between 10 PM and 6 AM UTC on weekdays, or anytime on weekends
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(7d)
 | extend HourOfDay = datetime_part("hour", TimeGenerated)
 | extend DayOfWeek = dayofweek(TimeGenerated) / 1d
@@ -262,7 +268,7 @@ Currency Transaction Reports and Suspicious Activity Reports contain highly sens
 
 ```kql
 // All access to CTR and SAR tables in the last 24 hours
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(24h)
 | where ObjectName has_any ("ctr_", "sar_", "currency_transaction", "suspicious_activity")
 | project
@@ -284,7 +290,7 @@ W-2G forms contain player SSN and payout information. Track who accesses this da
 ```kql
 // W-2G table access by non-compliance users
 let compliance_users = dynamic(["svc-compliance@", "compliance-analyst@", "bsa-officer@"]);
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(7d)
 | where ObjectName has_any ("w2g", "jackpot_report", "tax_form")
 | where not(UserName has_any (compliance_users))
@@ -305,7 +311,7 @@ Detect queries that SELECT columns containing personally identifiable informatio
 
 ```kql
 // Queries accessing PII columns in the last 7 days
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(7d)
 | where ActionType == "SELECT"
 | where Statement has_any ("ssn", "social_security", "date_of_birth", "dob", "full_name", "player_name", "card_number")
@@ -327,7 +333,7 @@ Aggregate query for a daily compliance review dashboard.
 
 ```kql
 // Daily compliance access summary
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(24h)
 | where ObjectName has_any ("ctr_", "sar_", "w2g", "player_exclusion", "mics_audit")
 | summarize
@@ -355,11 +361,11 @@ HIPAA requires covered entities to maintain audit logs for **six years** with co
 | §164.308(a)(1)(ii)(D) | Review audit logs regularly | KQL scheduled queries + dashboards |
 | §164.312(c)(1) | Integrity -- protect data from improper alteration | DDL change tracking, DML audit |
 | §164.312(d) | Person or entity authentication | User identity captured per event |
-| §164.530(j) | Retain documentation for 6 years | Cold-tier export with 6-year retention |
+| §164.530(j) | Retain documentation for 6 years | Archive copy with 6-year retention outside the item lifecycle |
 
 ```kql
 // PHI access audit for HIPAA compliance
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(24h)
 | where ObjectName has_any ("patient", "clinical", "diagnosis", "prescription", "phi_", "healthcare")
 | extend AccessCategory = case(
@@ -389,11 +395,11 @@ FedRAMP Moderate and High baselines define specific audit logging requirements u
 |----------------|-------------|----------------|
 | **AU-2** | Auditable events defined | All T-SQL actions captured by default |
 | **AU-3** | Content of audit records | Timestamp, user, action, object, statement, IP |
-| **AU-4** | Audit storage capacity | Log Analytics + cold-tier export for capacity planning |
+| **AU-4** | Audit storage capacity | Audit folder size in OneLake + cold-tier archive copy for capacity planning |
 | **AU-5** | Response to audit processing failures | Data Activator alert on log ingestion gaps |
 | **AU-6** | Audit review, analysis, reporting | Scheduled KQL queries + Power BI dashboards |
 | **AU-7** | Audit reduction and report generation | KQL summarize/project for focused reports |
-| **AU-9** | Protection of audit information | Log Analytics RBAC, immutable storage for archive |
+| **AU-9** | Protection of audit information | OneLake permissions on the Audit folder, immutable storage for the archive copy |
 | **AU-11** | Audit record retention | Minimum 90 days hot, 1 year total, 3+ years archive |
 | **AU-12** | Audit generation | Automatic, non-suppressible at the capacity level |
 
@@ -403,7 +409,7 @@ FISMA requires federal information systems to generate, protect, and retain audi
 
 ```kql
 // FISMA-compliant security event summary (weekly report)
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(7d)
 | extend EventCategory = case(
     ActionType == "LOGIN_FAILED", "Authentication Failure",
@@ -429,15 +435,15 @@ FabricSQLAuditLogs
 
 | Data Type | Hot Retention | Warm Retention | Cold Archive | Regulatory Basis | Storage Tier |
 |-----------|--------------|----------------|--------------|-----------------|--------------|
-| General query logs | 30 days | 90 days | 1 year | Internal policy | Log Analytics → Cool |
-| Casino compliance (CTR/SAR) | 90 days | 1 year | **10 years** | 31 CFR 1010.306 (BSA) | Log Analytics → Archive |
-| W-2G tax records | 90 days | 1 year | **7 years** | IRS record retention | Log Analytics → Archive |
-| Casino gaming (NIGC MICS) | 90 days | 1 year | **5 years** | NIGC MICS standards | Log Analytics → Cool |
-| HIPAA/PHI access | 90 days | 1 year | **6 years** | 45 CFR §164.530(j) | Log Analytics → Archive |
-| FedRAMP (Moderate) | 90 days | 1 year | **3 years** | FedRAMP AU-11 | Log Analytics → Cool |
-| FedRAMP (High) | 90 days | 1 year | **7 years** | FedRAMP AU-11 (High) | Log Analytics → Archive |
-| FISMA (Moderate) | 90 days | 1 year | **3 years** | NIST SP 800-53 AU-11 | Log Analytics → Cool |
-| 42 CFR Part 2 (SUD) | 90 days | 1 year | **6 years** | 42 CFR Part 2 | Log Analytics → Archive |
+| General query logs | 30 days | 90 days | 1 year | Internal policy | Copied archive → Cool |
+| Casino compliance (CTR/SAR) | 90 days | 1 year | **10 years** | 31 CFR 1010.306 (BSA) | Copied archive → Archive |
+| W-2G tax records | 90 days | 1 year | **7 years** | IRS record retention | Copied archive → Archive |
+| Casino gaming (NIGC MICS) | 90 days | 1 year | **5 years** | NIGC MICS standards | Copied archive → Cool |
+| HIPAA/PHI access | 90 days | 1 year | **6 years** | 45 CFR §164.530(j) | Copied archive → Archive |
+| FedRAMP (Moderate) | 90 days | 1 year | **3 years** | FedRAMP AU-11 | Copied archive → Cool |
+| FedRAMP (High) | 90 days | 1 year | **7 years** | FedRAMP AU-11 (High) | Copied archive → Archive |
+| FISMA (Moderate) | 90 days | 1 year | **3 years** | NIST SP 800-53 AU-11 | Copied archive → Cool |
+| 42 CFR Part 2 (SUD) | 90 days | 1 year | **6 years** | 42 CFR Part 2 | Copied archive → Archive |
 
 ### Lifecycle Management Policy
 
@@ -505,7 +511,7 @@ Configure Data Activator Reflex items to trigger automated responses when audit 
 
 ```mermaid
 flowchart TD
-    A[FabricSQLAuditLogs] --> B[Scheduled KQL Query]
+    A[SqlAuditEvents] --> B[Scheduled KQL Query]
     B --> C{Condition Met?}
 
     C -->|"Failed Logins > 10"| D[Reflex: Account Lockout Warning]
@@ -561,7 +567,7 @@ Dashboard:
 
 For complex multi-step workflows, route audit alerts through Power Automate:
 
-1. **Trigger:** Scheduled KQL query detects condition in Log Analytics
+1. **Trigger:** Scheduled KQL query detects condition in the Eventhouse audit table
 2. **Parse:** Extract alert fields from query results
 3. **Route:** Send Teams Adaptive Card to the appropriate channel based on domain (casino, federal, healthcare)
 4. **Ticket:** Create incident in ServiceNow or Jira for CRITICAL alerts
@@ -573,7 +579,7 @@ For complex multi-step workflows, route audit alerts through Power Automate:
 
 ### Power BI Report Structure
 
-Build a dedicated Power BI report connected to Log Analytics via the Azure Monitor connector for near-real-time audit visibility.
+Build a dedicated Power BI report over the Eventhouse audit table you load (or a Direct Lake model on the same data) for near-real-time audit visibility.
 
 | Page | Visuals | Audience |
 |------|---------|----------|
@@ -589,21 +595,21 @@ Build a dedicated Power BI report connected to Log Analytics via the Azure Monit
 // Total Audit Events (Last 24 Hours)
 Audit Events 24h =
 CALCULATE(
-    COUNTROWS(FabricSQLAuditLogs),
-    FabricSQLAuditLogs[TimeGenerated] >= NOW() - 1
+    COUNTROWS(SqlAuditEvents),
+    SqlAuditEvents[TimeGenerated] >= NOW() - 1
 )
 
 // Compliance Table Access Rate
 Compliance Access Pct =
 DIVIDE(
     CALCULATE(
-        COUNTROWS(FabricSQLAuditLogs),
-        CONTAINSSTRING(FabricSQLAuditLogs[ObjectName], "ctr_")
-            || CONTAINSSTRING(FabricSQLAuditLogs[ObjectName], "sar_")
-            || CONTAINSSTRING(FabricSQLAuditLogs[ObjectName], "w2g")
-            || CONTAINSSTRING(FabricSQLAuditLogs[ObjectName], "phi_")
+        COUNTROWS(SqlAuditEvents),
+        CONTAINSSTRING(SqlAuditEvents[ObjectName], "ctr_")
+            || CONTAINSSTRING(SqlAuditEvents[ObjectName], "sar_")
+            || CONTAINSSTRING(SqlAuditEvents[ObjectName], "w2g")
+            || CONTAINSSTRING(SqlAuditEvents[ObjectName], "phi_")
     ),
-    COUNTROWS(FabricSQLAuditLogs),
+    COUNTROWS(SqlAuditEvents),
     0
 )
 
@@ -611,19 +617,19 @@ DIVIDE(
 Off Hours Pct =
 VAR OffHoursCount =
     CALCULATE(
-        COUNTROWS(FabricSQLAuditLogs),
-        HOUR(FabricSQLAuditLogs[TimeGenerated]) < 6
-            || HOUR(FabricSQLAuditLogs[TimeGenerated]) >= 22
+        COUNTROWS(SqlAuditEvents),
+        HOUR(SqlAuditEvents[TimeGenerated]) < 6
+            || HOUR(SqlAuditEvents[TimeGenerated]) >= 22
     )
 RETURN
-    DIVIDE(OffHoursCount, COUNTROWS(FabricSQLAuditLogs), 0)
+    DIVIDE(OffHoursCount, COUNTROWS(SqlAuditEvents), 0)
 ```
 
 ### KQL Dashboard Queries (Real-Time Dashboard)
 
 ```kql
 // Audit activity heatmap: hour of day vs. day of week
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(30d)
 | extend HourOfDay = datetime_part("hour", TimeGenerated)
 | extend DayOfWeek = dayofweek(TimeGenerated) / 1d
@@ -633,7 +639,7 @@ FabricSQLAuditLogs
 
 ```kql
 // Top 10 users by query volume (last 7 days)
-FabricSQLAuditLogs
+SqlAuditEvents()
 | where TimeGenerated > ago(7d)
 | summarize
     query_count = count(),
@@ -649,12 +655,12 @@ FabricSQLAuditLogs
 
 | Limitation | Impact | Workaround |
 |-----------|--------|------------|
-| **Latency** | Audit events arrive in Log Analytics 2-5 minutes after execution | Accept near-real-time; do not rely on sub-second detection |
-| **Statement truncation** | Very long T-SQL statements may be truncated in the log | Capture full statements via application-level logging for critical workloads |
-| **Capacity-level only** | Cannot enable/disable per individual warehouse | Use Log Analytics query filters to isolate specific workspaces |
-| **No real-time stream** | Cannot send audit events directly to Eventstream (yet) | Use scheduled KQL queries at 5-15 minute intervals for near-real-time |
-| **Storage costs** | High-volume workloads generate significant log volume | Apply retention policies aggressively; use archive tier for cold data |
-| **Cross-capacity gaps** | Each capacity requires its own diagnostic setting | Centralize all capacities into a single Log Analytics workspace |
+| **Off by default, per item** | Auditing is off until someone with the Audit queries permission enables it on each Warehouse or SQL database | Include enabling and verifying audit in the workspace provisioning checklist |
+| **Possible dropped events** | Under very high activity or network load the feature may let transactions proceed without recording every event | Do not treat the audit files as a lossless guarantee for forensic completeness |
+| **SQL analytics endpoint scope** | DML is not captured for the SQL analytics endpoint and the audit folder is not accessible there; not supported for the default workspace item or warehouse snapshots | Audit the Warehouse or the underlying lakehouse access path separately |
+| **Item lifecycle** | Deleting the item deletes its audit logs; after a restore, SQL database auditing must be re-enabled | Copy audit files to separate storage on a schedule |
+| **No built-in stream** | This guide documents no built-in Eventstream or Log Analytics feed; you load the files yourself | Use a scheduled load and scheduled KQL at 5-15 minute intervals |
+| **Storage costs** | Warehouse audit logging can raise storage cost with the action groups chosen | Enable only the required action groups; archive cold copies |
 | **Spark/notebook queries** | Spark SQL queries via notebooks are not captured in SQL audit logs | Use Spark event logs and notebook activity logs separately |
 | **No masking in logs** | Sensitive values in WHERE clauses appear in the statement text | Use parameterized queries; avoid literals with PII in predicates |
 
@@ -666,9 +672,9 @@ FabricSQLAuditLogs
 
 | Resource | URL |
 |----------|-----|
-| Microsoft Fabric SQL Audit Logs (GA Announcement) | [Fabric Blog - March 2026](https://blog.fabric.microsoft.com/en-us/blog/) |
-| Azure Monitor Diagnostic Settings | [Microsoft Learn](https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/diagnostic-settings) |
-| Log Analytics Workspace Retention | [Microsoft Learn](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/data-retention-configure) |
+| SQL audit logs in Fabric Data Warehouse | [Microsoft Learn](https://learn.microsoft.com/fabric/data-warehouse/sql-audit-logs) |
+| Configure SQL audit logs in Fabric Data Warehouse | [Microsoft Learn](https://learn.microsoft.com/fabric/data-warehouse/configure-sql-audit-logs) |
+| Auditing for SQL database in Fabric | [Microsoft Learn](https://learn.microsoft.com/fabric/database/sql/auditing) |
 | KQL Query Language Reference | [Microsoft Learn](https://learn.microsoft.com/en-us/kusto/query/) |
 | HIPAA Security Rule - §164.312 | [HHS.gov](https://www.hhs.gov/hipaa/for-professionals/security/) |
 | BSA/AML Record Retention (31 CFR 1010.306) | [FinCEN](https://www.fincen.gov/) |

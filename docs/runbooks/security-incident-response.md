@@ -135,6 +135,8 @@ Search-UnifiedAuditLog -StartDate (Get-Date).AddDays(-7) -EndDate (Get-Date) `
    3. Delete the old secret.
    4. Verify all dependent workloads still function.
 
+   > **Workspace identity has no secret to rotate.** A [workspace identity](https://learn.microsoft.com/fabric/security/workspace-identity) is a service principal whose credentials Fabric manages. If it is suspected of misuse, limit who can configure it in connections (Admin, Member and Contributor can), review the resources it was granted access to and remove those role assignments, and review create/delete events in Microsoft Purview Audit. Deleting it is a last resort: it cannot be restored, and every item relying on it for authentication or trusted workspace access (firewalled ADLS Gen2 shortcuts, pipelines, semantic models) stops working.
+
    ```powershell
    # Generate new secret
    $newSecret = Add-MgApplicationPassword -ApplicationId "<app-id>" `
@@ -157,6 +159,31 @@ Search-UnifiedAuditLog -StartDate (Get-Date).AddDays(-7) -EndDate (Get-Date) `
    3. Determine whether the access was legitimate (false positive) or unauthorized.
    4. If unauthorized, identify all copies of the sensitive data and revoke access.
    5. If a false positive, tune the DLP policy to reduce noise.
+
+### Phase 2b — OneLake Data Access and Network Containment (verified 2026-12-04)
+
+Use when the exposure is a **data-plane** question (who could read which table, row or column?) or an **exfiltration path** question (could the workspace send data out?). Sources: [OneLake security](https://learn.microsoft.com/fabric/onelake/security/get-started-security), [Workspace outbound access protection](https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview). Not executed in Fabric; run read-only steps first and obtain approval before any change. Canonical pages: [OneLake security](../features/onelake-security.md), [Network isolation, OAP and keys](../features/network-isolation-oap-and-keys.md); walkthroughs: [OneLake data security](../tutorials/capability-refresh/operations/03-onelake-data-security/README.md), [Network isolation and keys](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md).
+
+**Step 7a. Establish effective data access (read-only).** Fabric access is evaluated at three levels (Entra, Fabric workspace and item, then data). For the compromised principal, record:
+   - Workspace role: Admin, Member and Contributor are **not restricted** by OneLake security roles; a Viewer reads through the SQL endpoint (ReadData) but not OneLake files (ReadAll) unless a OneLake security role grants it.
+   - OneLake security roles (GA): in the OneLake catalog **Secure** tab, or the lakehouse Manage OneLake security, list the data access roles that include the principal, their scope (tables, folders, schemas), and any row-level or column-level rules. Roles combine as a union (SQL endpoint CLS intersects).
+   - SQL analytics endpoint mode: in **user identity mode** OneLake roles govern and SQL `GRANT/REVOKE` is ignored; in **delegated mode** SQL-native permissions govern and the item owner's identity is used. Record which mode the endpoint was in at the time of the incident because it changes who could read what.
+   - Third parties: authorized third-party engines are **public preview**; an engine not registered as authorized is blocked from RLS/CLS tables. List any registered engines.
+
+**Step 7b. Contain at the data plane, narrowly.** Prefer the smallest change that closes the exposure: remove the principal from the specific data access role, or tighten the role scope or its RLS/CLS rule, rather than deleting the workspace role assignment of unrelated people. Roles can take a short time to propagate, so re-test rather than assume.
+
+**Step 7c. Check the outbound path (read-only first).**
+   - List the workspace's network communication policy (tenant admins can use the **List Networking Communication Policies** admin API, `Tenant.Read.All`) to see whether outbound public access is blocked.
+   - If outbound access protection (OAP) is on, review the managed private endpoints and data connection rules; any allowed connector or endpoint is a possible exfiltration route. Eventstream, Activator, data agent, operations agent, mirrored catalog and Data Science OAP support is **public preview**, so do not assume those item types are covered.
+   - If OAP is off and containment is warranted, the change is: Workspace settings > Network Security > **Block outbound public access** (or the communication policy API with `outbound.publicAccessRules.defaultAction` of `Deny`; send the inbound value as well). It takes up to **15 minutes**, blocks every outbound connection that is not allow-listed, and cannot be enabled while unsupported items exist, so it can break legitimate pipelines. Treat it as a deliberate, approved containment step with the incident commander.
+   - OAP does not cover everything: it is incompatible with OneLake Diagnostics (unless the lakehouse is in the same workspace) and Fabric external data sharing, and it is not available in GCC High.
+
+**Step 7d. Verify with negative tests.** As a test principal with the same role as the compromised one, confirm the restricted table, rows and columns are not returned in Spark and on the SQL endpoint (`SELECT *` over a table with hidden columns errors, which is expected). From an item in the contained workspace, attempt a connection to a destination that is not allow-listed and confirm it fails.
+
+**Rollback for 7b-7c:** restore the previous role membership and scope, or PUT back the saved communication policy (allow 15 minutes). Never restore access for a principal whose compromise is unresolved (see Rollback below). **Escalate** to the data owner and compliance officer when the exposed table carries PHI, CUI or other regulated data, and to the tenant admin if the Secure tab or admin API is unavailable. These steps are controls, not a compliance determination.
+
+Coverage rows: `ops-onelake-security-data-access-roles`, `ops-onelake-security-rls-cls`, `ops-onelake-security-sql-endpoint-modes`, `ops-onelake-security-authorized-third-party-engines`, `ops-oap-data-connection-rules`, `ops-oap-list-networking-policies-admin-api`, `ops-oap-realtime-intelligence`, `ops-oap-agents`, `ops-oap-mirrored-catalogs-snowflake`, `ops-oap-data-science`.
+
 
 ### Phase 3 — Remediate (1–4 hr)
 

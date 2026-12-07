@@ -1,0 +1,17 @@
+# Gitleaks configuration: the default rules, plus narrowly scoped false-positive allowlists.
+# Picked up automatically by gitleaks (local runs and gitleaks/gitleaks-action in
+# .github/workflows/secret-scan.yml). Keep every entry exact; never allowlist a path wholesale.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives (PRP fabric-capability-refresh)"
+regexTarget = "line"
+regexes = [
+  # Deliberately fake credential used by tests/test_fabric_capability_demos.py to prove
+  # its secret detector fires on a hard-coded API key. Not a real key.
+  '''abcd1234efgh5678ijkl''',
+  # Demo TEST_PLAN expected-output lines such as "duplicate_keys=0 null_keys=0" (row counts).
+  '''duplicate_keys=\d+''',
+]

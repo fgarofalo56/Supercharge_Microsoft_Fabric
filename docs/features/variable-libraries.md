@@ -11,13 +11,13 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-DevOps-orange?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-September_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-09-07` | **Version:** 2.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.1.0
 
 > ⚠️ **Version 2.0.0 corrects significant inaccuracies in v1.0.0.** The previous version described a "Secret" variable type with Azure Key Vault binding that is **not part of the official variable library specification**, and omitted **value sets** — the actual GA mechanism for environment-specific configuration. This version aligns with the [official Microsoft Learn documentation](https://learn.microsoft.com/fabric/cicd/variable-library/variable-library-overview).
 
@@ -26,6 +26,22 @@ type: feature
 ## Overview
 
 A **variable library** is a Fabric workspace item that defines a set of variables other workspace items — pipelines, notebooks, copy jobs, dataflows, lakehouse shortcuts — read at runtime. Instead of hardcoding connection strings, thresholds, file paths, or environment flags into individual items, you externalize them into a variable library so the **same item definition works in every environment**.
+
+### Availability (verified 2026-12-04)
+
+| Capability | Availability | Official source | Restrictions |
+|---|---|---|---|
+| Variable libraries (variables, value sets, active value set per workspace, item reference types) | **GA** | [What is a variable library?](https://learn.microsoft.com/fabric/cicd/variable-library/variable-library-overview) | Up to 1,000 variables and 1,000 value sets, with fewer than 10,000 cells across alternative value sets and an item size under 1 MB (checked on save); consumers must be in the same workspace; the notebook route (`NotebookUtils`) is read-only and does not support service principals per the capability matrix; the active value set is not stored in Git per the capability matrix |
+| Variable library as a deployment plan action parameter | **Public preview** (deployment plans are preview) | [Deployment plan overview](https://learn.microsoft.com/fabric/cicd/deployment-plan/deployment-plan-overview) | A value set named in a plan is applied in the target workspace and cannot be overridden during that deployment |
+| Dataflow Gen2 integration | **Preview in earlier documentation; confirm in the Dataflow Gen2 article before relying on it** | [Variable libraries in Dataflow Gen2](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-variable-library-integration) | Not re-verified in this lane |
+
+Items that read variable libraries per the official article: Pipeline, lakehouse Shortcut, Notebook (through NotebookUtils and `%%configure`), Dataflow Gen2, Copy job, User data functions, Eventstream, deployment plan action parameters, Plan, Catalog mirroring and Map.
+
+**Verified 2026-12-04.** The core row was verified against the fetched article; the notebook, Git and Dataflow details rely on the capability matrix and the earlier page. Commercial documentation does not establish GCC or FedRAMP availability.
+
+**Hands-on walkthrough:** [DevOps lifecycle](../tutorials/capability-refresh/operations/06-devops-lifecycle/README.md) (created by a later lane of this refresh; the link resolves once that tutorial lands).
+
+**Prerequisites and permissions:** workspace Contributor or higher to create and edit the library; consumers resolve values from the library's **active value set** in their own workspace. **Rollback:** switch the active value set back to the previous one (you cannot delete a value set while it is active), or revert the library definition through Git.
 
 ### Key Capabilities
 
@@ -120,8 +136,9 @@ Notebooks read variable library values through the notebook's variable library b
 database_server = '<server-name>.database.windows.net'
 database_name = 'ProductSalesDev'
 
-# GOOD — read from the variable library bound to the notebook
-# (variable names resolve from the active value set of the workspace)
+# GOOD — read the value from the variable library through NotebookUtils or %%configure.
+# See the official NotebookUtils variable library article for the exact calls:
+# https://learn.microsoft.com/fabric/data-engineering/notebookutils/notebookutils-variable-library
 ```
 
 ---
@@ -245,6 +262,7 @@ The following JSON is a **conceptual configuration sketch, not an importable Fab
 - [Git Integration](git-integration.md) — Source control for variable library definitions
 - [Deployment Pipelines](deployment-pipelines.md) — Stage-based promotion with value sets
 - [Fabric CI/CD Deployment](../best-practices/fabric-cicd-deployment.md) — fabric-cicd automation
+- [Fabric REST APIs](fabric-rest-apis.md) — Bulk item definitions
 - [Notebook Resources & Environments](notebook-resources-environments.md) — Complementary dependency management
 
 ---
