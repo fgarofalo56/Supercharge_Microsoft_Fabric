@@ -71,3 +71,42 @@ def test_docs_keep_link_checking_without_unused_package() -> None:
         step.get("uses", "").startswith("lycheeverse/lychee-action@") for step in steps
     )
     assert any("mkdocs build" in step.get("run", "") for step in steps)
+
+
+def test_deploy_demo_hub_workflow_shape() -> None:
+    workflow = load_workflow("deploy-demo-hub.yml")
+    assert list(workflow["on"]) == ["workflow_dispatch"]
+    assert workflow["permissions"]["id-token"] == "write"
+    assert workflow["concurrency"]["group"]
+    job = workflow["jobs"]["deploy"]
+    assert job["environment"] == "demo-hub"
+    steps = job["steps"]
+    login = next(s for s in steps if s.get("uses", "").startswith("azure/login@"))
+    assert login["uses"] == "azure/login@v3"
+    assert login["with"]["allow-no-subscriptions"] is True
+    uploads = [
+        s for s in steps if s.get("uses", "").startswith("actions/upload-artifact@")
+    ]
+    assert uploads, "fallback artifact upload step is missing"
+    for upload in uploads:
+        assert upload["with"]["retention-days"] == 1
+        assert "known-limitation" in upload["if"]
+    for step in steps:
+        assert "${{ inputs." not in step.get("run", ""), step.get("name")
+        assert "${{ secrets." not in step.get("run", ""), step.get("name")
+
+
+def test_demo_hub_ci_workflow_shape() -> None:
+    workflow = load_workflow("demo-hub-ci.yml")
+    assert workflow["permissions"] == {"contents": "read"}
+    for trigger in ("pull_request", "push"):
+        assert "demo-hub/**" in workflow["on"][trigger]["paths"]
+    job = workflow["jobs"]["hub"]
+    assert job["defaults"]["run"]["working-directory"] == "demo-hub"
+    steps = job["steps"]
+    node = next(s for s in steps if s.get("uses", "").startswith("actions/setup-node@"))
+    assert str(node["with"]["node-version"]) == "22"
+    assert node["with"]["cache-dependency-path"] == "demo-hub/package-lock.json"
+    runs = [s.get("run", "") for s in steps]
+    for cmd in ("npm ci", "npm run lint", "npm test", "npm run build"):
+        assert cmd in runs

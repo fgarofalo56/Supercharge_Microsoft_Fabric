@@ -47,7 +47,9 @@ def ensure_image() -> str:
     tag = image_tag()
     if image_exists(tag):
         return tag
-    print(f"building {tag} (first build downloads ~1-2 GB, a few minutes)...", flush=True)
+    print(
+        f"building {tag} (first build downloads ~1-2 GB, a few minutes)...", flush=True
+    )
     subprocess.run(build_command(tag), check=True)
     return tag
 
@@ -76,16 +78,28 @@ def docker_run_command(
     on a command line.
     """
     cmd = [
-        "docker", "run", "--rm", "--network", "none",
-        "-v", f"{repo.as_posix()}:/repo:ro",
-        "-v", f"{work.as_posix()}:/scratch",
-        "-e", ENV_SALT,
-        "-e", "PYTHONDONTWRITEBYTECODE=1",
-        "-e", "SPARK_LOCAL_IP=127.0.0.1",  # no network: skip hostname resolution
-        "-e", "SPARK_LOCAL_HOSTNAME=localhost",
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "-v",
+        f"{repo.as_posix()}:/repo:ro",
+        "-v",
+        f"{work.as_posix()}:/scratch",
+        "-e",
+        ENV_SALT,
+        "-e",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "-e",
+        "SPARK_LOCAL_IP=127.0.0.1",  # no network: skip hostname resolution
+        "-e",
+        "SPARK_LOCAL_HOSTNAME=localhost",
         tag,
-        "--plan", "/scratch/plan.json",
-        "--scratch", f"/scratch/{LAKEHOUSE_DIR}",
+        "--plan",
+        "/scratch/plan.json",
+        "--scratch",
+        f"/scratch/{LAKEHOUSE_DIR}",
     ]
     if rerun:
         cmd.append("--rerun")
@@ -112,7 +126,9 @@ def run_local(
     rerun: bool = False,
 ) -> int:
     if rerun and only:
-        raise SystemExit("error: --rerun runs the whole chain; it cannot be combined with --only")
+        raise SystemExit(
+            "error: --rerun runs the whole chain; it cannot be combined with --only"
+        )
     if not os.environ.get(ENV_SALT):
         raise SystemExit(f"error: set environment variable(s): {ENV_SALT}")
     if shutil.which("docker") is None:

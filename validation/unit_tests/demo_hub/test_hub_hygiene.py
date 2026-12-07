@@ -15,7 +15,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 HUB = REPO_ROOT / "demo-hub"
 
 PLACEHOLDER_PREFIX = "00000000-0000-0000-0000-"
-GUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+GUID_RE = re.compile(
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+)
 # Fabric appends a dash-less item GUID to auto-generated item names (e.g. ``*_ontology_eh_<32 hex>``).
 DASHLESS_GUID_RE = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{32}(?![0-9a-fA-F])")
 DASHLESS_PLACEHOLDER_PREFIX = "0" * 24
@@ -47,14 +49,23 @@ def scan_text(text: str) -> list[tuple[int, str]]:
     """Return (line number, category) for every violation; never the matched value."""
     found: list[tuple[int, str]] = []
     for number, line in enumerate(text.splitlines(), start=1):
-        if any(not m.group(0).lower().startswith(PLACEHOLDER_PREFIX) for m in GUID_RE.finditer(line)):
+        if any(
+            not m.group(0).lower().startswith(PLACEHOLDER_PREFIX)
+            for m in GUID_RE.finditer(line)
+        ):
             found.append((number, "non-placeholder GUID"))
-        if any(not m.group(0).startswith(DASHLESS_PLACEHOLDER_PREFIX) for m in DASHLESS_GUID_RE.finditer(line)):
+        if any(
+            not m.group(0).startswith(DASHLESS_PLACEHOLDER_PREFIX)
+            for m in DASHLESS_GUID_RE.finditer(line)
+        ):
             found.append((number, "non-placeholder dashless GUID"))
         if HOST in line.lower():
             found.append((number, "Fabric Apps host"))
         # A `${...}` interpolation is code, not a literal tenant id.
-        if any(not m.group(1).startswith(("$", PLACEHOLDER_PREFIX)) for m in CTID_RE.finditer(line)):
+        if any(
+            not m.group(1).startswith(("$", PLACEHOLDER_PREFIX))
+            for m in CTID_RE.finditer(line)
+        ):
             found.append((number, "non-placeholder ctid"))
         lowered = line.lower()
         if any(term.lower() in lowered for term in BANNED_TERMS):
@@ -67,24 +78,44 @@ def scan_text(text: str) -> list[tuple[int, str]]:
 def hub_files() -> list[Path]:
     """Tracked files under demo-hub/; falls back to a walk when nothing is tracked yet."""
     result = subprocess.run(
-        ["git", "ls-files", "-z", "--", "demo-hub"], cwd=REPO_ROOT, capture_output=True, check=False
+        ["git", "ls-files", "-z", "--", "demo-hub"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        check=False,
     )
-    tracked = [REPO_ROOT / p for p in result.stdout.decode("utf-8").split("\0") if p] if result.returncode == 0 else []
+    tracked = (
+        [REPO_ROOT / p for p in result.stdout.decode("utf-8").split("\0") if p]
+        if result.returncode == 0
+        else []
+    )
     if tracked:
         return [p for p in tracked if p.is_file()]
     if not HUB.is_dir():
         return []
     ignored = subprocess.run(
-        ["git", "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", "demo-hub"],
+        [
+            "git",
+            "ls-files",
+            "-z",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--",
+            "demo-hub",
+        ],
         cwd=REPO_ROOT,
         capture_output=True,
         check=False,
     )
-    ignored_paths = {REPO_ROOT / p for p in ignored.stdout.decode("utf-8").split("\0") if p}
+    ignored_paths = {
+        REPO_ROOT / p for p in ignored.stdout.decode("utf-8").split("\0") if p
+    }
     return [
         p
         for p in HUB.rglob("*")
-        if p.is_file() and not (set(p.relative_to(HUB).parts) & SKIP_DIRS) and p not in ignored_paths
+        if p.is_file()
+        and not (set(p.relative_to(HUB).parts) & SKIP_DIRS)
+        and p not in ignored_paths
     ]
 
 
@@ -134,5 +165,9 @@ def test_demo_hub_tracked_files_are_scrubbed() -> None:
         if text is None:
             continue
         rel = path.relative_to(REPO_ROOT).as_posix()
-        violations.extend(f"{rel}:{line}: {category}" for line, category in scan_text(text))
-    assert not violations, "demo-hub hygiene violations (values withheld):\n" + "\n".join(violations)
+        violations.extend(
+            f"{rel}:{line}: {category}" for line, category in scan_text(text)
+        )
+    assert not violations, (
+        "demo-hub hygiene violations (values withheld):\n" + "\n".join(violations)
+    )

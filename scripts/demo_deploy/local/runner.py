@@ -202,7 +202,9 @@ def build_stub(
     return mod
 
 
-def install_stubs(workspace: str = "local", lakehouse: str = "lh_bronze") -> types.ModuleType:
+def install_stubs(
+    workspace: str = "local", lakehouse: str = "lh_bronze"
+) -> types.ModuleType:
     stub = build_stub("notebookutils", workspace, lakehouse)
     sys.modules["notebookutils"] = stub
     sys.modules["mssparkutils"] = stub
@@ -298,7 +300,9 @@ class CellFailureError(Exception):
         self.notebook, self.plan, self.tb = notebook, plan, tb
 
 
-def run_notebook(spark: Any, scratch: Path, layer: str, rel_path: str, repo: Path) -> None:
+def run_notebook(
+    spark: Any, scratch: Path, layer: str, rel_path: str, repo: Path
+) -> None:
     lh = f"lh_{layer}"
     name = Path(rel_path).stem
     text = (repo / rel_path).read_text(encoding="utf-8")
@@ -330,14 +334,19 @@ def run_notebook(spark: Any, scratch: Path, layer: str, rel_path: str, repo: Pat
             else:
                 fname = f"<{name}:cell{plan.index}>"
                 linecache.cache[fname] = (
-                    len(plan.source), None, plan.source.splitlines(True), fname,
+                    len(plan.source),
+                    None,
+                    plan.source.splitlines(True),
+                    fname,
                 )
                 exec(compile(plan.source, fname, "exec"), ns)
         except NotebookExit as ex:
             print(f"  notebook.exit({ex.value!r}) at cell {plan.index}")
             break
         except Exception:
-            raise CellFailureError(f"{layer}/{name}", plan, traceback.format_exc()) from None
+            raise CellFailureError(
+                f"{layer}/{name}", plan, traceback.format_exc()
+            ) from None
     print(f"  ok: {layer}/{name} in {time.time() - t0:.1f}s", flush=True)
 
 
@@ -360,7 +369,11 @@ def gold_counts(spark: Any, tables: list[str]) -> bool:
         try:
             n = spark.sql(f"SELECT COUNT(*) FROM lh_gold.{t}").collect()[0][0]
         except Exception as exc:  # missing table
-            first = str(exc).strip().splitlines()[0][:120] if str(exc).strip() else type(exc).__name__
+            first = (
+                str(exc).strip().splitlines()[0][:120]
+                if str(exc).strip()
+                else type(exc).__name__
+            )
             print(f"  {t}: MISSING ({first})")
             ok = False
             continue
@@ -370,7 +383,9 @@ def gold_counts(spark: Any, tables: list[str]) -> bool:
 
 
 def count_tables(spark: Any, lh: str, tables: list[str]) -> dict[str, int]:
-    return {t: spark.sql(f"SELECT COUNT(*) FROM {lh}.{t}").collect()[0][0] for t in tables}
+    return {
+        t: spark.sql(f"SELECT COUNT(*) FROM {lh}.{t}").collect()[0][0] for t in tables
+    }
 
 
 def make_layout_stale(spark: Any) -> list[str]:
@@ -433,7 +448,9 @@ def run(
     if rerun:
         first = count_tables(spark, "lh_gold", plan["gold_tables"])
         stale = make_layout_stale(spark)
-        print(f"\n=== rerun: {len(stale)} tables given a stale layout; running again ===")
+        print(
+            f"\n=== rerun: {len(stale)} tables given a stale layout; running again ==="
+        )
         if run_chain(spark, scratch, repo, plan, None):
             print("\nFAILED: rerun over a stale table layout")
             return 1

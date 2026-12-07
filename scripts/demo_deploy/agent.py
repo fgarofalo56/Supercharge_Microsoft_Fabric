@@ -62,7 +62,9 @@ def elements(tables: list[str], columns: Columns) -> list[dict[str, Any]]:
             t,
             "lakehouse_tables.table",
             [
-                _node(c, "lakehouse_tables.column", data_type=_DT.get(d.lower(), "string"))
+                _node(
+                    c, "lakehouse_tables.column", data_type=_DT.get(d.lower(), "string")
+                )
                 for c, d in columns.get(t, [])
             ],
         )
@@ -185,7 +187,10 @@ def deploy_agent(
 def get_selected_tables(ws: str, agent_id: str) -> list[str]:
     """Round-trip ``getDefinition`` and list selected table names (AC5 check)."""
     res = f.lro(
-        "POST", f"workspaces/{ws}/items/{agent_id}/getDefinition", {}, label="getDefinition"
+        "POST",
+        f"workspaces/{ws}/items/{agent_id}/getDefinition",
+        {},
+        label="getDefinition",
     )
     import base64
 
