@@ -24,7 +24,9 @@ from .manifest import (
     list_ids,
     load_all,
     load_by_id,
+    with_prefix,
 )
+from .state import DeployState, default_path
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -109,7 +111,8 @@ def _generate(uc: UseCase) -> Path:
     return out
 
 
-def deploy(uc: UseCase, dry_run: bool = False) -> int:
+def deploy(uc: UseCase, dry_run: bool = False, state: DeployState | None = None) -> int:
+    """Deploy one use case; every workspace/item ensured is recorded into ``state``."""
     if dry_run:
         print("DRY RUN - no Azure or subprocess calls will be made")
         for i, step in enumerate(plan(uc), 1):
@@ -120,7 +123,35 @@ def deploy(uc: UseCase, dry_run: bool = False) -> int:
     out_dir = _generate(uc)
 
     ws = f.ensure_workspace(uc.workspace_name, env[ENV_CAPACITY])
+    if state is None:
+        state = DeployState(default_path())
+    kind = "va" if uc.id.startswith("va-") else "usecase"
+    state.record_workspace(
+        uc.workspace_name, ws, kind, f"usecase:{uc.id}", description=uc.description
+    )
+    try:
+        return _deploy_items(uc, ws, out_dir, state)
+    finally:
+        _record_live_items(state, uc.workspace_name, ws)
+        state.save()
+
+
+def _record_live_items(state: DeployState, ws_name: str, ws: str) -> None:
+    """Record every item now in the workspace (covers model/report/agent helpers)."""
+    try:
+        live = f.items(ws)
+    except Exception as exc:  # recording must never mask the deploy result
+        print(f"warning: could not list items for state: {type(exc).__name__}")
+        return
+    for it in live:
+        if it.get("type") != "SQLEndpoint":
+            state.record_item(ws_name, it["type"], it["displayName"], it["id"])
+
+
+def _deploy_items(uc: UseCase, ws: str, out_dir: Path, state: DeployState) -> int:
     lh = {layer: f.ensure_lakehouse(ws, f"lh_{layer}") for layer in LAYERS}
+    for layer in LAYERS:
+        state.record_item(uc.workspace_name, "Lakehouse", f"lh_{layer}", lh[layer])
     for u in uc.uploads:
         n = onelake.upload_file(ws, lh["bronze"], out_dir / u.source, u.target)
         print(f"  uploaded {u.source} ({n:,} bytes)")
@@ -139,12 +170,14 @@ def deploy(uc: UseCase, dry_run: bool = False) -> int:
             definition = notebook_definition(text, lakehouses[layer], known[layer])
             nb_id = f.ensure_item(ws, name, "Notebook", definition)
             ordered.append((layer, name, nb_id))
+            state.record_item(uc.workspace_name, "Notebook", name, nb_id)
 
     content = pipeline.build_pipeline(ws, ordered)
     pl_name = f"{uc.id}_pipeline"
     pl_id = f.ensure_item(
         ws, pl_name, "DataPipeline", pipeline.pipeline_definition(content)
     )
+    state.record_item(uc.workspace_name, "DataPipeline", pl_name, pl_id)
     job = f.run_job(ws, pl_id, "Pipeline")
     doc = f.wait_job(ws, pl_id, job)
     print(f"  pipeline: {doc.get('status')}")
@@ -261,9 +294,14 @@ def format_table(rows: list[list[str]]) -> str:
     return "\n".join([line(HEADERS), sep, *[line(r) for r in rows]])
 
 
-def _report_collisions() -> bool:
+def _report_collisions(prefix: str = "") -> bool:
     """Check ALL manifests for shared-workspace collisions; print and return True if any."""
-    problems = check_workspace_collisions(load_all())
+    manifests = load_all()
+    problems = (
+        check_workspace_collisions(manifests, prefix)
+        if prefix
+        else check_workspace_collisions(manifests)
+    )
     for msg in problems:
         print(f"error: collision: {msg}", file=sys.stderr)
     return bool(problems)
@@ -334,13 +372,24 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("deploy", help="deploy a use case as a Fabric demo")
     d.add_argument("use_case")
     d.add_argument("--dry-run", action="store_true", help="print the plan only")
+    d.add_argument(
+        "--prefix", default="", help="prepend to workspace names (in memory)"
+    )
+    d.add_argument("--state", help="deployed-state JSON path (default per prefix)")
     v = sub.add_parser("validate", help="print the validation table")
     v.add_argument("use_case", nargs="?")
     v.add_argument("--all", action="store_true")
+    v.add_argument("--prefix", default="", help="workspace-name prefix used at deploy")
     v.add_argument(
         "--workspace", help="validate every use case deployed to this workspace"
     )
     sub.add_parser("list", help="list known use cases")
+    c = sub.add_parser("catalog", help="generate the demo-hub catalog from state")
+    c.add_argument("--prefix", default="", help="selects the default state file")
+    c.add_argument("--state", help="deployed-state JSON path (default per prefix)")
+    c.add_argument(
+        "--out", help="output path (default demo-hub/src/data/demo-catalog.json)"
+    )
     lr = sub.add_parser(
         "local-run", help="run the notebooks locally in Docker Spark+Delta"
     )
@@ -371,25 +420,36 @@ def main(argv: list[str] | None = None) -> int:
                 args.only,
                 rerun=args.rerun,
             )
+        if args.cmd == "catalog":
+            from .hub_catalog import DEFAULT_OUT, write_catalog
+
+            st = DeployState.load(args.state or default_path(args.prefix))
+            return write_catalog(st, Path(args.out) if args.out else DEFAULT_OUT)
         if args.cmd == "deploy":
-            uc = load_by_id(args.use_case)
-            if _report_collisions():
+            uc = with_prefix(load_by_id(args.use_case), args.prefix)
+            if _report_collisions(args.prefix):
                 return 2
             if args.dry_run:
                 return deploy(uc, True)
+            st = DeployState.load(args.state or default_path(args.prefix))
+            st.prefix = args.prefix
             with deploy_lock(uc.id):
-                return deploy(uc, False)
+                return deploy(uc, False, st)
         if args.workspace:
-            ids = [m.id for m in load_all() if m.workspace_name == args.workspace]
+            ids = [
+                m.id
+                for m in load_all()
+                if args.prefix + m.workspace_name == args.workspace
+            ]
             if not ids:
                 p.error(f"no use case has workspace '{args.workspace}'")
         else:
             ids = list_ids() if args.all else ([args.use_case] if args.use_case else [])
         if not ids:
             p.error("validate needs a use case id, --all or --workspace")
-        if _report_collisions():
+        if _report_collisions(args.prefix):
             return 2
-        rows = [validate_one(load_by_id(i)) for i in ids]
+        rows = [validate_one(with_prefix(load_by_id(i), args.prefix)) for i in ids]
         print(format_table(rows))
         return 0 if all(c.startswith("OK") for r in rows for c in r[1:]) else 1
     except ManifestError as exc:
