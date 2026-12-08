@@ -103,6 +103,9 @@ jobs:
         id: deploy
         env:
           CAPACITY_ID: ${{ secrets.FABRIC_CAPACITY_ID }}
+          # For re-login with a fresh OIDC token mid-run (the first one expires in minutes).
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           PREFIX: ${{ inputs.prefix }}
           PROFILE: ${{ inputs.profile }}
           WITH_OPENFDA: ${{ inputs.with_openfda }}
