@@ -37,7 +37,7 @@ Enable each for a security group that contains your service principal.
     repo:<you>/<fork>:environment:demo-hub
     ```
 
-3. In your fork, create the GitHub environment `demo-hub` and add secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and optionally `AZURE_SUBSCRIPTION_ID`. The workflow logs in with OIDC and `allow-no-subscriptions: true`, so no subscription is required.
+3. In your fork, create the GitHub environment `demo-hub` and add secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `FABRIC_CAPACITY_ID` (the Fabric capacity id to deploy onto; a secret so it is masked in public run logs) and optionally `AZURE_SUBSCRIPTION_ID`. The workflow logs in with OIDC and `allow-no-subscriptions: true`, so no subscription is required.
 
 !!! note
     Publishing the hub from a service principal is documented as unsupported by Fabric Apps ([CLI reference](https://learn.microsoft.com/en-us/fabric/apps/cli-reference)). See the fallback in [Deploy with GitHub Actions](deploy-github-actions.md).
