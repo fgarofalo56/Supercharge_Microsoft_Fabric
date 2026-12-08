@@ -7,7 +7,7 @@ the fields. Validation is done here with plain dataclasses.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -497,16 +497,24 @@ def _claims(uc: UseCase) -> dict[tuple[str, str], str]:
     return claims
 
 
-def check_workspace_collisions(manifests: list[UseCase]) -> list[str]:
+def with_prefix(uc: UseCase, prefix: str = "") -> UseCase:
+    """Copy of ``uc`` whose workspace name is prefixed (in memory; YAML untouched)."""
+    if not prefix:
+        return uc
+    return replace(uc, workspace=prefix + uc.workspace_name)
+
+
+def check_workspace_collisions(manifests: list[UseCase], prefix: str = "") -> list[str]:
     """Report names claimed by two different manifests in the same workspace.
 
     Checks table names (bronze/silver/gold), ``Files/`` upload targets and notebook
-    stems. Returns one readable message per collision; empty when clean.
+    stems. Prefixed workspace names are what collide. Returns one readable message
+    per collision; empty when clean.
     """
     problems: list[str] = []
     by_ws: dict[str, list[UseCase]] = {}
     for uc in manifests:
-        by_ws.setdefault(uc.workspace_name, []).append(uc)
+        by_ws.setdefault(prefix + uc.workspace_name, []).append(uc)
     for ws, members in sorted(by_ws.items()):
         seen: dict[tuple[str, str], str] = {}
         for uc in sorted(members, key=lambda m: m.id):

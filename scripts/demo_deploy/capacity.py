@@ -41,7 +41,14 @@ def resume(rid: str | None = None) -> None:
 
 def scale(sku: str, rid: str | None = None) -> None:
     f.az_json(
-        ["resource", "update", "--ids", rid or resource_id(), "--set", f"sku.name={sku}"]
+        [
+            "resource",
+            "update",
+            "--ids",
+            rid or resource_id(),
+            "--set",
+            f"sku.name={sku}",
+        ]
     )
 
 

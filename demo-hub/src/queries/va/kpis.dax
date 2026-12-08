@@ -1,0 +1,8 @@
+EVALUATE
+ROW(
+    "Pending Claims", CONVERT([Pending Claims], DOUBLE),
+    "Backlog Claims", CONVERT([Backlog Claims], DOUBLE),
+    "Backlog %", CONVERT([Backlog %], DOUBLE),
+    "Claims Completed", CONVERT([Claims Completed], DOUBLE),
+    "Avg Days to Complete", CONVERT([Avg Days to Complete], DOUBLE)
+)

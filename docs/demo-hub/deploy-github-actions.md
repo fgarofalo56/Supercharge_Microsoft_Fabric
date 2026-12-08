@@ -1,0 +1,47 @@
+# ⚙️ Deploy with GitHub Actions
+
+!!! info "Source of truth"
+    `.github/workflows/deploy-demo-hub.yml` defines the inputs. This page summarises it.
+
+Complete the service principal and environment setup in [Prerequisites](prerequisites.md) first.
+
+## ▶️ Run it
+
+In your fork: **Actions** -> **Deploy Demo Hub** -> **Run workflow**, then fill in:
+
+| Input | Meaning |
+|---|---|
+| `capacity_id` | Fabric capacity id |
+| `prefix` | workspace-name prefix, for example `Demo - ` |
+| `profile` | `smoke` or `default` |
+| `with_openfda` | opt in to openFDA (multi-hour, about 400 GB) |
+| `publish_hub` | publish the hub app after deploying |
+
+The job uses the `demo-hub` environment (so you can add required reviewers), logs in with `azure/login@v3` over OIDC (`allow-no-subscriptions: true`) using secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and optional `AZURE_SUBSCRIPTION_ID`, and runs `hub up --non-interactive`.
+
+## 🧱 Known limitation: publishing as a service principal
+
+Fabric Apps documents service-principal login as unsupported ([CLI reference](https://learn.microsoft.com/en-us/fabric/apps/cli-reference)). The workflow still tries a `RAYFIN_TOKEN` publish; if Rayfin refuses it, `hub up` prints `known-limitation: ...` and exits with code **3**. On exit code 3 the workflow:
+
+1. uploads `demo-hub/dist/` and the catalog as an artifact kept for 1 day, and
+2. writes the fallback commands to the job summary.
+
+The workspaces are already deployed. Finish the publish as a user from a checkout:
+
+```bash
+cd demo-hub
+npx rayfin login
+npx rayfin up --workspace-id "$(cd .. && python -m scripts.demo_deploy hub status --prefix '<prefix>' --hub-id)" --yes
+```
+
+(You can also download the artifact into `demo-hub/dist/` and the catalog into `demo-hub/src/data/demo-catalog.json`.)
+
+!!! warning "Takeover"
+    A user `rayfin up` on an app a service principal deployed takes the app over. `--allow-takeover` reverses it; never use it by default.
+
+!!! danger "Public forks: the artifact is public"
+    On a public repository anyone can download workflow artifacts. The fallback artifact contains the catalog, which has your workspace names and ids. Use a private fork for real tenants, or delete the artifact once you have published.
+
+## 🔎 Skipped under a service principal
+
+Item types that need a user identity are skipped; see [what is skipped](index.md#what-is-skipped-or-optional).

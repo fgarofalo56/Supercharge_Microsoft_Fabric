@@ -561,6 +561,12 @@ See the [Phase 14 regression report](validation/phase14_regression_report.md) an
 
 ---
 
+## Demo Hub (push-button)
+
+Deploy a set of demo workspaces plus a hub app that links them with one command or one workflow run: see the [Demo Hub walkthrough](docs/demo-hub/index.md).
+
+---
+
 ## Capability Coverage and Refresh (2026-12-05)
 
 A dated audit compares this repo with the Microsoft Fabric release tracker and Power BI monthly updates (cutoff 2026-12-05):

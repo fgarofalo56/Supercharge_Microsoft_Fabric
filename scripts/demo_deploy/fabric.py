@@ -287,9 +287,7 @@ def pipeline_activity_runs(ws: str, job: str) -> list[dict[str, Any]]:
 
 
 # ----------------------------------------------------------------- Power BI
-def pbi(
-    method: str, path: str, body: dict[str, Any] | None = None
-) -> tuple[int, Any]:
+def pbi(method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, Any]:
     status, _, text = _request(method, PBI_API + path, body, RES_PBI, 300)
     try:
         return status, json.loads(text) if text.strip() else {}

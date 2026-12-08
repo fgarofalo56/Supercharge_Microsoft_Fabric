@@ -4,7 +4,9 @@
 
 ## Active
 
-_none_
+| PRP | Priority | Progress | Items | Models | Review |
+|---|---|---|---|---|---|
+| [demo-hub-publication](active/demo-hub-publication.md) | P1 | 7/9 (77%) | todo 1, merged 7, blocked 1 | opus / sonnet | required |
 
 ## Backlog
 
