@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Demo Hub: push-button `python -m scripts.demo_deploy hub up/down/status` deployment of demo workspaces and a catalog-driven Fabric App hub, a `deploy-demo-hub` GitHub Actions workflow, and a Pages walkthrough under `docs/demo-hub/`. The workflow takes the capacity id from the `FABRIC_CAPACITY_ID` environment secret (not a dispatch input), and `hub up` masks every recorded workspace and item id, the tenant id and the hub host in Actions logs, which are public on public forks.
+- Demo Hub: push-button `python -m scripts.demo_deploy hub up/down/status` deployment of demo workspaces and a catalog-driven Fabric App hub, a `deploy-demo-hub` GitHub Actions workflow, and a Pages walkthrough under `docs/demo-hub/`. The workflow takes the capacity id from the `FABRIC_CAPACITY_ID` environment secret (not a dispatch input), and `hub up` masks every recorded workspace and item id, the tenant id and the hub host in Actions logs, which are public on public forks. In Actions, `hub up` signs in again with a fresh GitHub OIDC token during long runs (the first one expires within minutes), and the walkthrough covers immutable OIDC subject claims and the service principal's capacity role.
 - Fabric capability refresh (PRP `fabric-capability-refresh`, PR #184):
   - A dated coverage matrix `docs/validation/fabric-capability-coverage.yaml` (457 rows, cutoff 2026-12-05), with audit, ownership and results pages under `docs/validation/`.
   - 27 new and 61 reconciled feature pages.
