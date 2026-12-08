@@ -21,7 +21,7 @@ import yaml
 from . import fabric as f
 from .hub_catalog import write_catalog
 from .manifest import REPO_ROOT, list_ids, load_by_id, with_prefix
-from .state import DeployState, default_path
+from .state import DeployState, ci_mask, default_path
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -160,8 +160,10 @@ def preflight(args: Any, hub_name: str) -> bool:
         ) from exc
     try:
         sp = is_service_principal(tok)
+        ci_mask(str(token_claims(tok).get("tid") or ""))
     except Exception as exc:
         raise PreflightError("Fabric token is not a readable JWT") from exc
+    ci_mask(args.capacity_id)
     status, _, res = f.call("GET", "capacities")
     if status != 200:
         raise PreflightError(f"capacity list failed: HTTP {status}")

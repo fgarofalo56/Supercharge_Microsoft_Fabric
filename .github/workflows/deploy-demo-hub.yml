@@ -14,11 +14,10 @@ name: Deploy Demo Hub
 
 on:
   workflow_dispatch:
+    # The capacity ID is deliberately NOT an input: dispatch inputs and step env
+    # values appear in run logs, which are public on a public repo or fork. It
+    # comes from the `demo-hub` environment secret FABRIC_CAPACITY_ID (masked).
     inputs:
-      capacity_id:
-        description: 'Fabric capacity ID to deploy onto'
-        required: true
-        type: string
       prefix:
         description: 'Workspace name prefix'
         required: false
@@ -103,7 +102,7 @@ jobs:
       - name: Deploy hub
         id: deploy
         env:
-          CAPACITY_ID: ${{ inputs.capacity_id }}
+          CAPACITY_ID: ${{ secrets.FABRIC_CAPACITY_ID }}
           PREFIX: ${{ inputs.prefix }}
           PROFILE: ${{ inputs.profile }}
           WITH_OPENFDA: ${{ inputs.with_openfda }}
@@ -111,6 +110,12 @@ jobs:
         run: |
           # hub.py reads the Fabric token itself (az account get-access-token)
           # and sets RAYFIN_TOKEN / RAYFIN_ENCRYPTION_FALLBACK_ENABLED for rayfin.
+          # hub up also add-masks every workspace/item id it records, the tenant
+          # and the hub host, so deploy errors cannot print them in this log.
+          if [ -z "$CAPACITY_ID" ]; then
+            echo "::error::Set the demo-hub environment secret FABRIC_CAPACITY_ID (the Fabric capacity id)."
+            exit 1
+          fi
           # Synthetic-data hashing needs a salt; generate a throwaway one, masked.
           FABRIC_POC_HASH_SALT="$(python -c 'import secrets; print(secrets.token_hex(16))')"
           echo "::add-mask::$FABRIC_POC_HASH_SALT"
@@ -131,6 +136,17 @@ jobs:
             echo "outcome=failed" >> "$GITHUB_OUTPUT"
             exit "$rc"
           fi
+
+      - name: Write outcome (published)
+        if: ${{ steps.deploy.outputs.outcome == 'ok' && inputs.publish_hub }}
+        env:
+          PREFIX: ${{ inputs.prefix }}
+        run: |
+          {
+            echo "## Outcome: published"
+            echo
+            echo "The hub URL is masked in this log. Open it from Fabric: workspace \`${PREFIX}Hub\` -> the Fabric App item -> Run and interact."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload hub build (known-limitation only)
         if: ${{ steps.deploy.outputs.outcome == 'known-limitation' }}

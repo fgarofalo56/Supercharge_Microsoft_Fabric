@@ -94,6 +94,16 @@ def test_deploy_demo_hub_workflow_shape() -> None:
     for step in steps:
         assert "${{ inputs." not in step.get("run", ""), step.get("name")
         assert "${{ secrets." not in step.get("run", ""), step.get("name")
+    # Dispatch inputs and step env values are printed in (public) run logs, so the
+    # capacity id must come from a masked environment secret, never an input.
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert "capacity_id" not in inputs
+    deploy = next(s for s in steps if s.get("id") == "deploy")
+    assert deploy["env"]["CAPACITY_ID"] == "${{ secrets.FABRIC_CAPACITY_ID }}"
+    for step in steps:
+        for key, value in (step.get("env") or {}).items():
+            if "${{ inputs." in str(value):
+                assert key in {"PREFIX", "PROFILE", "WITH_OPENFDA", "PUBLISH_HUB"}, key
 
 
 def test_demo_hub_ci_workflow_shape() -> None:

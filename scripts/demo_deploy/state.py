@@ -13,10 +13,26 @@ import re
 import tempfile
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATE_DIR = REPO_ROOT / "temp" / "demo_deploy" / "state"
 KINDS = ("usecase", "va", "jumpstart", "showcase", "hub")
+
+
+def ci_mask(value: str | None) -> None:
+    """In GitHub Actions, register ``value`` as a secret so the runner masks it in logs.
+
+    Workflow logs of a public repo (and of its public forks) are world-readable, and
+    deploy errors can echo workspace, item, capacity or tenant IDs and the hub host.
+    Outside Actions this is a no-op, so local runs print nothing extra.
+    """
+    if not value or os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    # Masks match exact strings: also cover the dash-less and case variants of an id.
+    variants = {value, value.lower(), value.upper(), value.replace("-", "")}
+    for v in sorted(v for v in variants if v):
+        print(f"::add-mask::{v}", flush=True)
 
 
 def prefix_slug(prefix: str) -> str:
@@ -76,6 +92,7 @@ class DeployState:
     ) -> None:
         if kind not in KINDS:
             raise ValueError(f"unknown workspace kind {kind!r} (known: {KINDS})")
+        ci_mask(id)
         ws = self.data["workspaces"].setdefault(name, {"items": [], "skipped": []})
         ws.update(id=id, kind=kind, source=source)
         if description:
@@ -86,6 +103,7 @@ class DeployState:
         ws.setdefault("jumpstart", None)
 
     def record_item(self, ws_name: str, type: str, name: str, id: str) -> None:
+        ci_mask(id)
         items = self._ws(ws_name)["items"]
         for it in items:
             if it["type"] == type and it["name"] == name:
@@ -102,6 +120,8 @@ class DeployState:
         skipped.append({"name": name, "reason": reason})
 
     def record_app(self, hosting_url: str, item_id: str, workspace_id: str) -> None:
+        for value in (hosting_url, urlparse(hosting_url).netloc, item_id, workspace_id):
+            ci_mask(value)
         self.data["app"] = {
             "hosting_url": hosting_url,
             "item_id": item_id,

@@ -5,9 +5,13 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from scripts.demo_deploy import manifest
 from scripts.demo_deploy.state import DeployState, default_path, prefix_slug
+
+if TYPE_CHECKING:
+    import pytest
 
 WS = "00000000-0000-0000-0000-000000000001"
 ITEM = "00000000-0000-0000-0000-000000000002"
@@ -72,3 +76,27 @@ def test_prefix_round_trip_and_collisions() -> None:
     assert all("T - Shared" in m for m in msgs)
     apart = replace(b, workspace="Other")
     assert manifest.check_workspace_collisions([a, apart], "T - ") == []
+
+
+def test_ci_masks_recorded_ids_only_in_github_actions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Public run logs must never show workspace/item ids or the hub host."""
+    host = "example-0000.invalid"
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    st = DeployState(tmp_path / "s.json")
+    st.record_workspace("Demo - A", WS, "usecase", "usecase:a")
+    assert capsys.readouterr().out == ""  # local runs print nothing extra
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    st.record_workspace("Demo - A", WS, "usecase", "usecase:a")
+    st.record_item("Demo - A", "Lakehouse", "lh", ITEM)
+    st.record_app(f"https://{host}", ITEM, WS)
+    masked = {
+        line.removeprefix("::add-mask::")
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith("::add-mask::")
+    }
+    assert {WS, ITEM, host, f"https://{host}"} <= masked
+    assert WS.replace("-", "") in masked  # Fabric appends dash-less ids to item names
+    assert WS.upper() in masked

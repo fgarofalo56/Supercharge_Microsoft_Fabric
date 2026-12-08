@@ -11,13 +11,15 @@ In your fork: **Actions** -> **Deploy Demo Hub** -> **Run workflow**, then fill 
 
 | Input | Meaning |
 |---|---|
-| `capacity_id` | Fabric capacity id |
 | `prefix` | workspace-name prefix, for example `Demo - ` |
 | `profile` | `smoke` or `default` |
 | `with_openfda` | opt in to openFDA (multi-hour, about 400 GB) |
 | `publish_hub` | publish the hub app after deploying |
 
-The job uses the `demo-hub` environment (so you can add required reviewers), logs in with `azure/login@v3` over OIDC (`allow-no-subscriptions: true`) using secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and optional `AZURE_SUBSCRIPTION_ID`, and runs `hub up --non-interactive`.
+The job uses the `demo-hub` environment (so you can add required reviewers), logs in with `azure/login@v3` over OIDC (`allow-no-subscriptions: true`) using secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and optional `AZURE_SUBSCRIPTION_ID`, and runs `hub up --non-interactive` on the capacity in the `FABRIC_CAPACITY_ID` secret.
+
+!!! warning "Your fork's run logs are public"
+    A fork of a public repository is public, and so are its Actions logs. That is why the capacity id is a secret rather than a dispatch input (inputs and step environment values are printed in the log), and why `hub up` masks every workspace and item id it records, your tenant id and the hub host. On success the hub URL shows as `***`: open the hub from Fabric instead (workspace `<prefix>Hub` -> the Fabric App item -> **Run and interact**), or run `python -m scripts.demo_deploy hub status --prefix '<prefix>'` locally after a local deploy.
 
 ## 🧱 Known limitation: publishing as a service principal
 

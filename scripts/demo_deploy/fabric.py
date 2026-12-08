@@ -16,6 +16,8 @@ import urllib.error
 import urllib.request
 from typing import Any
 
+from .state import ci_mask
+
 API = "https://api.fabric.microsoft.com/v1/"
 PBI_API = "https://api.powerbi.com/v1.0/myorg/"
 
@@ -151,6 +153,7 @@ def ensure_workspace(name: str, capacity_id: str) -> str:
         if status not in (200, 201):
             raise RuntimeError(f"create workspace {name}: HTTP {status} {res}")
         ws = str(res["id"])
+    ci_mask(ws)  # before any error below can echo it into a public CI log
     status, _, res = call(
         "POST", f"workspaces/{ws}/assignToCapacity", {"capacityId": capacity_id}
     )
