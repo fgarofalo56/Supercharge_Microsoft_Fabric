@@ -26,7 +26,9 @@ Enable each for a security group that contains your service principal.
 ## 👤 Roles
 
 - Local: your user must be able to create workspaces and assign them to the capacity (capacity admin or contributor).
-- CI: the service principal needs the same, via the tenant settings above.
+- CI: the service principal needs two things.
+    - **Tenant settings.** It must be in a security group allowed by "Service principals can call Fabric public APIs" and "Service principals can create workspaces, connections, and deployment pipelines". Without that, preflight fails with `capacity list failed: HTTP 401`.
+    - **A capacity role.** Without one, preflight fails with `capacity not found or not visible to this identity`. Either add it under **Capacity settings -> Contributor permissions** in the Fabric admin portal (least privilege), or make it a capacity admin through Azure, using the service principal's object id: `az fabric capacity update --resource-group <rg> --capacity-name <name> --administration "{members:[<you@domain>,<sp-object-id>]}"`. That call replaces the admin list, so include every existing admin.
 
 ## 🤖 Service principal and GitHub setup (Actions path only)
 
