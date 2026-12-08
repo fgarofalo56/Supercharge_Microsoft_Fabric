@@ -162,6 +162,9 @@ def install_jumpstarts(
                     description=f"Fabric Jumpstart '{lid}'",
                     jumpstart={"logical_id": lid},
                 )
+                # AzureCliCredential shells out to az itself: give it a fresh
+                # OIDC login in GitHub Actions (no-op elsewhere).
+                fabric.refresh_oidc_login(force=True)
                 js.install(
                     lid,
                     workspace_id=ws_id,
