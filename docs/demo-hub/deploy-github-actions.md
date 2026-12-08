@@ -23,7 +23,7 @@ The job uses the `demo-hub` environment (so you can add required reviewers), log
 
 ## 🧱 Known limitation: publishing as a service principal
 
-Fabric Apps documents service-principal login as unsupported ([CLI reference](https://learn.microsoft.com/en-us/fabric/apps/cli-reference)). The workflow still tries a `RAYFIN_TOKEN` publish; if Rayfin refuses it, `hub up` prints `known-limitation: ...` and exits with code **3**. On exit code 3 the workflow:
+Fabric Apps documents service-principal login as unsupported ([CLI reference](https://learn.microsoft.com/en-us/fabric/apps/cli-reference)). The workflow still tries a `RAYFIN_TOKEN` publish. In this project's own test run (December 2026, Rayfin CLI 2.0.0) that publish succeeded, but treat it as best effort. If Rayfin refuses it, `hub up` prints `known-limitation: ...` and exits with code **3**. On exit code 3 the workflow:
 
 1. uploads `demo-hub/dist/` and the catalog as an artifact kept for 1 day, and
 2. writes the fallback commands to the job summary.
@@ -47,3 +47,5 @@ npx rayfin up --workspace-id "$(cd .. && python -m scripts.demo_deploy hub statu
 ## 🔎 Skipped under a service principal
 
 Item types that need a user identity are skipped; see [what is skipped](index.md#what-is-skipped-or-optional).
+
+The DAX smoke query after each model refresh is skipped too, and the log says `DAX smoke skipped: ...`. The [Execute Queries API](https://learn.microsoft.com/en-us/rest/api/power-bi/datasets/execute-queries-in-group) does not support service principals on semantic models with SSO enabled, which Direct Lake models are by default. The model, report and data agent still deploy. To check the measures, open the report as a user.
