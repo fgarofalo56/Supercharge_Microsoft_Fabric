@@ -138,7 +138,7 @@ jobs:
           fi
 
       - name: Write outcome (published)
-        if: ${{ steps.deploy.outputs.outcome == 'ok' }}
+        if: ${{ steps.deploy.outputs.outcome == 'ok' && inputs.publish_hub }}
         env:
           PREFIX: ${{ inputs.prefix }}
         run: |

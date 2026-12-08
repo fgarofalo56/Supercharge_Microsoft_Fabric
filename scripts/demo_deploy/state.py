@@ -27,8 +27,12 @@ def ci_mask(value: str | None) -> None:
     deploy errors can echo workspace, item, capacity or tenant IDs and the hub host.
     Outside Actions this is a no-op, so local runs print nothing extra.
     """
-    if value and os.environ.get("GITHUB_ACTIONS") == "true":
-        print(f"::add-mask::{value}", flush=True)
+    if not value or os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    # Masks match exact strings: also cover the dash-less and case variants of an id.
+    variants = {value, value.lower(), value.upper(), value.replace("-", "")}
+    for v in sorted(v for v in variants if v):
+        print(f"::add-mask::{v}", flush=True)
 
 
 def prefix_slug(prefix: str) -> str:

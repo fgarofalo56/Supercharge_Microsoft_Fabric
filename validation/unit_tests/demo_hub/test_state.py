@@ -98,3 +98,5 @@ def test_ci_masks_recorded_ids_only_in_github_actions(
         if line.startswith("::add-mask::")
     }
     assert {WS, ITEM, host, f"https://{host}"} <= masked
+    assert WS.replace("-", "") in masked  # Fabric appends dash-less ids to item names
+    assert WS.upper() in masked
