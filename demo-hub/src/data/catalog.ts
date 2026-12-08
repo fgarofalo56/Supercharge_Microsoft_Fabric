@@ -93,12 +93,12 @@ function tail(tenant: string): string {
     return `ctid=${tenant}&experience=fabric-developer`;
 }
 
-/** The tenant id of the bundled catalog. */
 /** The deployment's workspace-name prefix ("" when none was used). */
 export function catalogPrefix(source: Catalog = catalog): string {
     return source.prefix ?? "";
 }
 
+/** The tenant id of the bundled catalog. */
 export function catalogTenant(source: Catalog = catalog): string {
     return source.tenant;
 }
