@@ -536,7 +536,7 @@ Item 0 was a republish of the production hub from the operator's local hub repo;
 - [x] Rayfin SP outcome recorded (published via SP, or known-limitation + fallback verified)
 - [x] CI green, with evidence (required `CI Gate` green on #189, #195 and #196; the only red check is the pre-existing Playwright test, #190)
 - [x] `Hub Verify*` workspaces read back as zero; production hub unchanged
-- [ ] Claim released; worktrees removed (`/prp:prp-cleanup`)
+- [x] Claim released; worktrees removed (`/prp:prp-cleanup`)
 - [x] CHANGELOG line under Unreleased
 - [x] Follow-up issue: `tests/test_demo_deploy_*.py` in CI; mypy over `scripts/demo_deploy` (#198)
-- [ ] #182 closed with a link to the walkthrough
+- [x] #182 closed with a link to the walkthrough
