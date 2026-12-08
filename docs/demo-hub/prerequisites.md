@@ -31,11 +31,13 @@ Enable each for a security group that contains your service principal.
 ## 🤖 Service principal and GitHub setup (Actions path only)
 
 1. Create an Entra app registration and service principal; add it to the security groups above.
-2. Add a federated credential ([how-to](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust)) with subject:
+2. Add a federated credential ([how-to](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust)) with issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, and subject `<prefix>:environment:demo-hub`. Read `<prefix>` from your fork rather than assuming it:
 
-    ```text
-    repo:<you>/<fork>:environment:demo-hub
+    ```bash
+    gh api repos/<you>/<fork>/actions/oidc/customization/sub --jq .sub_claim_prefix
     ```
+
+    With immutable subject claims (`use_immutable_subject: true`) the prefix is `repo:<you>@<owner-id>/<fork>@<repo-id>`; otherwise it is the classic `repo:<you>/<fork>`. A mismatch fails the **Azure Login** step with `AADSTS700213: No matching federated identity record found`, and that step's log prints the exact subject GitHub presented.
 
 3. In your fork, create the GitHub environment `demo-hub` and add secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `FABRIC_CAPACITY_ID` (the Fabric capacity id to deploy onto; a secret so it is masked in public run logs) and optionally `AZURE_SUBSCRIPTION_ID`. The workflow logs in with OIDC and `allow-no-subscriptions: true`, so no subscription is required.
 
