@@ -106,7 +106,7 @@ def build_catalog(state: DeployState) -> dict[str, Any]:
                 "items": items,
             }
         )
-    return {"tenant": tenant, "workspaces": out}
+    return {"tenant": tenant, "prefix": state.prefix, "workspaces": out}
 
 
 def write_catalog(state: DeployState, out: Path = DEFAULT_OUT) -> int:

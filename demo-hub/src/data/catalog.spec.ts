@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { appLink, catalogTenant, itemLink, workspaceLink, type Catalog } from "./catalog";
+import { appLink, catalogPrefix, catalogTenant, findWorkspace, itemLink, workspaceLink, type Catalog } from "./catalog";
 import { buildVaItemRecords, vaItemMeta } from "./va-items";
 import { connectorConfigured } from "@/lib/connector-config";
 
@@ -48,6 +48,34 @@ describe("catalog link helpers", () => {
         expect(workspaceLink("Nope", test)).toBeNull();
         expect(appLink("prescriber-explorer", test)).toBeNull();
         expect(appLink("x", { ...test, apps: { x: "https://example.test/app" } })).toBe("https://example.test/app");
+    });
+});
+
+describe("prefixed deployments (hub up --prefix)", () => {
+    const P = "Hub Verify - ";
+    const prefixed: Catalog = {
+        ...test,
+        prefix: P,
+        workspaces: test.workspaces.map((w) => ({ ...w, name: `${P}${w.name}` })),
+    };
+
+    it("resolve curated (unprefixed) workspace names to the prefixed catalog entry", () => {
+        expect(catalogPrefix(prefixed)).toBe(P);
+        expect(catalogPrefix(test)).toBe("");
+        expect(findWorkspace("Demo WS", prefixed)?.id).toBe("00000000-0000-0000-0000-0000000000b1");
+        expect(findWorkspace(`${P}Demo WS`, prefixed)?.id).toBe("00000000-0000-0000-0000-0000000000b1");
+        expect(workspaceLink("Demo WS", prefixed)).toBe(workspaceLink("Demo WS", test));
+        expect(itemLink("Demo WS", "r1", "Report", prefixed)).toBe(itemLink("Demo WS", "r1", "Report", test));
+    });
+
+    it("never match a prefixed workspace without the recorded prefix", () => {
+        expect(findWorkspace("Demo WS", { ...prefixed, prefix: undefined })).toBeUndefined();
+    });
+
+    it("join VA items through the prefix", () => {
+        const recs = buildVaItemRecords(prefixed.workspaces, vaItemMeta, P);
+        expect(recs.map((r) => r.itemName)).toEqual(["va-disability-claims-backlog_model"]);
+        expect(buildVaItemRecords(prefixed.workspaces, vaItemMeta)).toEqual([]);
     });
 });
 

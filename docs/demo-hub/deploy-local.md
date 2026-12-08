@@ -19,8 +19,14 @@ npx rayfin login        # interactive user sign-in, run from demo-hub/ after npm
 python -m scripts.demo_deploy hub up --capacity-id <capacity-id> --prefix "Demo - " --profile smoke
 ```
 
-!!! tip "Use bare `python`"
-    Run with plain `python` rather than under `uv run`; the model-deployment step needs `pyodbc` from the system interpreter.
+!!! tip "Interpreter: `pyodbc` and `fabric-jumpstart`"
+    The model-deployment step needs `pyodbc`, and every profile installs a Jumpstart, which needs `fabric-jumpstart`. Plain `uv run` has neither, so either run under uv with both layered in:
+
+    ```bash
+    uv run --group demo-hub --with pyodbc python -m scripts.demo_deploy hub up ...
+    ```
+
+    or install them into the interpreter you use: `python -m pip install pyodbc "fabric-jumpstart==0.1.12"`.
 
 Preflight checks run first: Fabric token, capacity visibility, Node 22+, `npx`, `rayfin`, and the hash salt. On failure it prints `preflight failed: ...` and exits 1.
 

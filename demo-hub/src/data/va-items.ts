@@ -2,7 +2,7 @@
 // Ids and deep links are NOT stored here: they come from the tenant catalog (see catalog.ts),
 // so an item that is not deployed in this tenant simply does not appear. Synthetic data only.
 
-import { workspaces } from "./catalog";
+import { catalogPrefix, workspaces } from "./catalog";
 
 export type VaItemType = "Lakehouse" | "SemanticModel" | "DataAgent" | "Report" | "Eventhouse" | "KQLDashboard" | "Reflex";
 
@@ -72,10 +72,13 @@ export const vaItemMeta: VaItemMeta[] = [
 export function buildVaItemRecords(
     workspaces: ReadonlyArray<{ name: string; id: string; items: ReadonlyArray<{ type: string; name: string; id: string; url?: string | null }> }>,
     meta: VaItemMeta[] = vaItemMeta,
+    prefix = "",
 ): VaItemRecord[] {
     const out: VaItemRecord[] = [];
     for (const entry of meta) {
-        const ws = workspaces.find((w) => w.name === entry.workspace);
+        const ws =
+            workspaces.find((w) => w.name === entry.workspace) ??
+            (prefix ? workspaces.find((w) => w.name === `${prefix}${entry.workspace}`) : undefined);
         const item = ws?.items.find((i) => i.type === entry.type && i.name === entry.itemName);
         if (ws && item) out.push({ ...entry, workspaceId: ws.id, id: item.id, url: item.url });
     }
@@ -83,4 +86,4 @@ export function buildVaItemRecords(
 }
 
 /** The curated items that exist in the bundled tenant catalog. */
-export const vaItemRecords: VaItemRecord[] = buildVaItemRecords(workspaces);
+export const vaItemRecords: VaItemRecord[] = buildVaItemRecords(workspaces, vaItemMeta, catalogPrefix());

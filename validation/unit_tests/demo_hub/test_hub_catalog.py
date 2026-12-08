@@ -75,6 +75,7 @@ def test_unrecorded_workspace_excluded(monkeypatch: Any, tmp_path: Path) -> None
     calls = _patch(monkeypatch, live)
     cat = hc.build_catalog(st)
     assert cat["tenant"] == TID
+    assert cat["prefix"] == ""
     assert [w["id"] for w in cat["workspaces"]] == [WS1]
     assert WS_PRIVATE not in json.dumps(cat)
     assert "workspaces" not in calls  # no discovery listing
@@ -111,3 +112,14 @@ def test_write_catalog_prints_counts_only(
     assert WS1 not in capsys.readouterr().out
     written = json.loads(out.read_text(encoding="utf-8"))
     assert written["workspaces"][0]["jumpstart"] == {"k": 1}
+
+
+def test_catalog_records_prefix(monkeypatch: Any, tmp_path: Path) -> None:
+    """The hub resolves curated (unprefixed) names through this field."""
+    st = DeployState(tmp_path / "s.json")
+    st.prefix = "Hub Verify - "
+    st.record_workspace("Hub Verify - A", WS1, "usecase", "usecase:a")
+    _patch(monkeypatch, {WS1: [_item("Lakehouse", "lh", "i1")]})
+    cat = hc.build_catalog(st)
+    assert cat["prefix"] == "Hub Verify - "
+    assert [w["name"] for w in cat["workspaces"]] == ["Hub Verify - A"]
