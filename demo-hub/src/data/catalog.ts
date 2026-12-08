@@ -34,6 +34,11 @@ export interface CatalogWorkspace {
 
 export interface Catalog {
     tenant: string;
+    /**
+     * Workspace-name prefix the deployment used (`hub up --prefix`). Curated cards name
+     * workspaces without it, so lookups try `<prefix><name>` as well. Absent or "" = no prefix.
+     */
+    prefix?: string;
     workspaces: CatalogWorkspace[];
     /**
      * OPTIONAL map of app key to external URL, e.g. `{"prescriber-explorer": "https://..."}`.
@@ -47,7 +52,8 @@ const catalog = raw as unknown as Catalog;
 export const workspaces: CatalogWorkspace[] = catalog.workspaces;
 
 export function findWorkspace(name: string, source: Catalog = catalog): CatalogWorkspace | undefined {
-    return source.workspaces.find((w) => w.name === name);
+    const prefixed = source.prefix ? `${source.prefix}${name}` : null;
+    return source.workspaces.find((w) => w.name === name) ?? (prefixed ? source.workspaces.find((w) => w.name === prefixed) : undefined);
 }
 
 export const totalItems = workspaces.reduce((n, w) => n + w.items.length, 0);
@@ -88,6 +94,11 @@ function tail(tenant: string): string {
 }
 
 /** The tenant id of the bundled catalog. */
+/** The deployment's workspace-name prefix ("" when none was used). */
+export function catalogPrefix(source: Catalog = catalog): string {
+    return source.prefix ?? "";
+}
+
 export function catalogTenant(source: Catalog = catalog): string {
     return source.tenant;
 }

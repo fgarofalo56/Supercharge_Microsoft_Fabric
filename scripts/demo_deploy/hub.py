@@ -140,6 +140,9 @@ def _run(
         [exe, *cmd[1:]],
         capture_output=True,
         text=True,
+        # npm/rayfin print UTF-8; the Windows default (cp1252) crashes the reader thread.
+        encoding="utf-8",
+        errors="replace",
         cwd=cwd,
         env=env,
         check=False,
