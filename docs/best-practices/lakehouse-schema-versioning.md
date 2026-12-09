@@ -585,6 +585,26 @@ spark.sql("ALTER TABLE silver.player DROP COLUMN legacy_field")
 
 ---
 
+## 🗂️ Lakehouse Schemas and Delta Column Mapping (verified 2026-12-04)
+
+Two platform features change how you apply the risk matrix above. Both are documented on the canonical page [Lakehouse schemas, transformations and maintenance](../features/lakehouse-schemas-transformations-maintenance.md); the runnable walkthrough is [analytics walkthrough 01](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md). Nothing here was executed in Fabric.
+
+**Lakehouse schemas (GA).** A schema-enabled lakehouse adds a namespace level (`lakehouse.schema.table`), schema shortcuts and cross-workspace four-part names, which gives you a place to put versioned contract schemas such as `silver_v1` and `silver_v2` side by side. Operational rules:
+
+- Schemas are on by default in the portal but **off by default through the REST API**; pass `enableSchemas` in the creation payload or the lakehouse is created without them.
+- There is **no in-place migration** of an existing lakehouse to a schema-enabled one. Plan a new lakehouse and a copy, not a toggle.
+- A schema-enabled lakehouse cannot be shared directly by workspace sharing, and the Lakehouse Maintenance pipeline activity does not cover schema-enabled lakehouses yet. Schedule `OPTIMIZE` and `VACUUM` from a notebook for those.
+
+**Delta column mapping (GA) makes rename and drop cheap.** The risk matrix rates rename and drop as high because the physical Parquet files must be rewritten. With column mapping mode `name` (or `id`, which can only be set when the table is created) Delta stores a logical-to-physical mapping, so `ALTER TABLE ... RENAME COLUMN` and `DROP COLUMN` become metadata-only operations. The trade-offs:
+
+- Enabling it upgrades the table protocol (writer version 5, reader version 2) and the upgrade is **irreversible**. Clients that do not understand the protocol can no longer read the table.
+- The SQL analytics endpoint supports name mapping (preview) but not by-ID mapping. Test the endpoint and Direct Lake consumers on a copy before enabling it on a Gold table.
+- A rename that is metadata-only is still a breaking change for downstream queries, so the dual-write and deprecation workflow above still applies to consumers; column mapping removes the rewrite cost, not the contract risk.
+
+Coverage rows: `analytics-lakehouse-schemas`, `analytics-lakehouse-delta-column-mapping`.
+
+---
+
 ## 📚 References
 
 - [Delta Lake Schema Evolution](https://docs.delta.io/latest/delta-update.html#schema-evolution)

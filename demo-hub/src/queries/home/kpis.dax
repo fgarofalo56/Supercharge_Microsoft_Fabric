@@ -1,0 +1,8 @@
+EVALUATE
+ROW(
+    "Row Count", CONVERT([Row Count], DOUBLE),
+    "Total Drug Cost", CONVERT([Total Drug Cost], DOUBLE),
+    "Total Claims", CONVERT([Total Claims], DOUBLE),
+    "Cost per Claim", CONVERT([Cost per Claim], DOUBLE),
+    "Total Beneficiaries", CONVERT([Total Beneficiaries], DOUBLE)
+)

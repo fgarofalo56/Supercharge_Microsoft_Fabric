@@ -17,12 +17,26 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-12-02` | **Version:** 2.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.1.0
 
 ---
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source |
+|---|---|---|---|
+| Commercial Fabric for GCC customers | **GA** (documented service) | Signed amendment required; Fabric runs in the **commercial** cloud and is FedRAMP High authorized there; GCC commitments (data residency, personnel screening), CJIS, DFARS and CMMC do not apply; GCC licenses and capacity do not work in Commercial and vice versa | [Fabric for GCC](https://learn.microsoft.com/fabric/enterprise/us-government-community-cloud-medium) |
+| Fabric REST API | Commercial endpoint only | **Not available to Power BI in GCC** (`api.powerbigov.us` is the Power BI REST API only). A previous row of the endpoint table showed it as available in GCC; corrected on 2026-12-04 | [Fabric for GCC](https://learn.microsoft.com/fabric/enterprise/us-government-community-cloud-medium) |
+| Warehouse T-SQL enhancements (`QUALIFY`, `GROUP BY ALL`, expanded analytical functions) | Stage label unconfirmed in commercial Fabric (see the T-SQL page); commercial feature parity applies to Commercial Fabric for GCC | The GCC article states the same functionality as public Fabric. This is a statement about Commercial Fabric only, not about GCC High | [Warehouse T-SQL enhancements](warehouse-t-sql-enhancements.md) |
+
+**Verified 2026-12-04.** Commercial documentation does not establish GCC High or FedRAMP availability; see [Fabric for US Government](fabric-us-government.md) for the GCC High feature list. The Fabric REST API and Fabric items are reachable only through the commercial environment for GCC organizations.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/operations/08-resilience-and-government-clouds/README.md) (created by a later lane).
 
 ## Overview
 
@@ -76,7 +90,7 @@ flowchart LR
 | Item | Power BI in GCC | Fabric in Commercial |
 |------|-----------------|----------------------|
 | **Portal** | `app.powerbigov.us` | `app.fabric.microsoft.com` |
-| **API** | `api.powerbigov.us` | `api.fabric.microsoft.com` |
+| **Fabric REST API** | Not available in Power BI GCC | `api.fabric.microsoft.com` |
 | **Power BI REST API** | `api.powerbigov.us` | `api.powerbi.com` |
 | **Capacity** | GCC Premium capacity | F SKU capacity in a commercial Azure subscription |
 | **Licences** | GCC licences | Commercial entitlements (see below) |

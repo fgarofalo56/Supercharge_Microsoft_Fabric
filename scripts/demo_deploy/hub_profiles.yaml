@@ -1,0 +1,16 @@
+# Deployment profiles for `python -m scripts.demo_deploy hub up --profile <name>`.
+# usecases: list of demo_deploy manifest ids, or "all" (resolved at runtime from the manifests).
+# extras:   cms (lakehouse variant). openFDA is in no profile: it needs `--with openfda`.
+# jumpstarts: ids from the English-only allow-list, or "all".
+smoke:
+  usecases:
+    - small-business-lending-analytics
+    - agricultural-analytics
+    - antitrust-analytics
+    - va-disability-claims-backlog # the VA KPI connector resolves against this model
+  extras: [cms]
+  jumpstarts: [getting-started-data-agents]
+default:
+  usecases: all
+  extras: [cms]
+  jumpstarts: all

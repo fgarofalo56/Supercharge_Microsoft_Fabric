@@ -561,6 +561,25 @@ See the [Phase 14 regression report](validation/phase14_regression_report.md) an
 
 ---
 
+## Demo Hub (push-button)
+
+Deploy a set of demo workspaces plus a hub app that links them with one command or one workflow run: see the [Demo Hub walkthrough](docs/demo-hub/index.md).
+
+---
+
+## Capability Coverage and Refresh (2026-12-05)
+
+A dated audit compares this repo with the Microsoft Fabric release tracker and Power BI monthly updates (cutoff 2026-12-05):
+
+- [Capability coverage matrix](docs/validation/fabric-capability-coverage.yaml) — 455 rows with official source, GA/preview status and the page or walkthrough that covers each one — and the [capability audit](docs/validation/fabric-capability-audit.md).
+- [Release highlights](docs/features/whats-new.md) — Database Hub GA, Copy job CDC GA, Business Events publisher/consumer status, workspace-level surge protection GA.
+- Capability-refresh walkthroughs: [data movement](docs/tutorials/capability-refresh/data-movement/index.md), [analytics](docs/tutorials/capability-refresh/analytics/index.md), [intelligence](docs/tutorials/capability-refresh/intelligence/index.md) and [operations](docs/tutorials/capability-refresh/operations/index.md) (32 demo groups).
+
+> [!NOTE]
+> The walkthroughs have local validation only. **Not executed in Fabric** and not yet published to the documentation site.
+
+---
+
 ## 🐳 Docker Support
 
 Run the data generators and validation tools without installing any dependencies.

@@ -1,0 +1,239 @@
+@layer fabric-visual-tokens, theme, base, fabric-visuals, components, utilities;
+
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* These tokens are consumed directly as CSS variables, so emit them
+   even when no Tailwind utility references them. */
+@theme static {
+  --grid-gap: calc(var(--spacing) * 4);
+  --radius-scale: 1;
+  --color-brand:            #0b63b8;  /* branded surfaces */
+  --color-brand-foreground: #0a5aa8;  /* brand-colored content on standard surfaces */
+  --color-hover:            rgba(11, 30, 56, 0.05);  /* row/cell hover surface in DataGrid + visuals */
+  --color-emphasis-foreground: #0b1727;  /* page and visual titles, KPI values */
+
+  /* Signal accent (OneLake teal) and raised surfaces */
+  --color-signal:            #0a7f76;  /* accent surfaces and strokes */
+  --color-signal-foreground: #0a6f67;  /* accent text on standard surfaces */
+  --color-surface-2:         #eef3f9;  /* inset / raised panels */
+  --color-grid-line:         rgba(11, 60, 110, 0.07);  /* blueprint grid */
+  --color-glow:              rgba(11, 99, 184, 0.16);  /* soft radial glow */
+
+  /* Semantic status triples: bg / fg / border (readiness, link state, callouts) */
+  --color-ok-bg: #dcf5e3;     --color-ok-fg: #0b6b2a;     --color-ok-border: #9bd8ad;
+  --color-info-bg: #e1effd;   --color-info-fg: #0b4f94;   --color-info-border: #9cc7f2;
+  --color-warn-bg: #fff1c9;   --color-warn-fg: #7a4e00;   --color-warn-border: #f0cc66;
+  --color-bad-bg: #fde4e6;    --color-bad-fg: #9a1f2a;    --color-bad-border: #efa9b0;
+  --color-learn-bg: #efe5fb;  --color-learn-fg: #5f2a96;  --color-learn-border: #cdb0f0;
+
+  --font-mono-ui: ui-monospace, 'Cascadia Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace;
+  --font-page-title: var(--font-heading);
+  --font-page-subtitle: var(--font-base);
+  --font-visual-title: var(--font-heading);
+  --font-visual-subtitle: var(--font-base);
+  --font-data-label: var(--font-base);
+  --text-page-title: var(--text-600);
+  --text-page-title--font-weight: var(--font-weight-semibold);
+  --text-page-subtitle: var(--text-300);
+  --text-page-subtitle--font-weight: var(--font-weight-regular);
+  --text-visual-title: var(--text-400);
+  --text-visual-title--font-weight: var(--font-weight-semibold);
+  --text-visual-subtitle: var(--text-300);
+  --text-visual-subtitle--font-weight: var(--font-weight-regular);
+  --text-data-label: 11px;
+  --text-data-label--font-weight: var(--font-weight-regular);
+  --text-kpi-value: var(--text-600);
+  --text-kpi-value--font-weight: var(--font-weight-bold);
+}
+
+@theme {
+  /* Color tokens — light theme
+     Usage: bg-*, text-*, border-* (e.g. bg-brand text-on-brand). */
+  --color-background: #f5f8fc;                                       /* page background */
+  --color-foreground: #16263a;                                       /* default text */
+
+  --color-card: #ffffff;                                             /* card and elevated surfaces */
+
+  --color-on-brand: #ffffff;                                         /* text/icons on brand surfaces */
+
+  --color-muted: #e7edf5;                                            /* subtle backgrounds */
+  --color-muted-foreground: #475a70;                                 /* subdued text */
+
+  --color-accent: #e8eff8;                                           /* accent highlights */
+
+  --color-destructive: #b10e1c;                                      /* errors & destructive actions */
+  --color-destructive-foreground: #ffffff;
+
+  --color-success: #0e700e;                                          /* success surfaces */
+  --color-success-foreground: #ffffff;
+
+  --color-border: #d3dce8;                                           /* default border */
+  --color-ring: #0b63b8;                                             /* focus rings */
+
+  --shadow-container-2:  var(--shadow-xs);
+  --shadow-container-4:  var(--shadow-sm);
+  --shadow-container-8:  var(--shadow-md);
+  --shadow-container-16: var(--shadow-lg);
+
+  --radius-none: 0;
+  --radius-sm: calc(2px * var(--radius-scale));
+  --radius-md: calc(4px * var(--radius-scale));
+  --radius-lg: calc(6px * var(--radius-scale));
+  --radius-xl: calc(8px * var(--radius-scale));
+  --radius-2xl: calc(12px * var(--radius-scale));
+  --radius-3xl: calc(16px * var(--radius-scale));
+  --radius-4xl: calc(24px * var(--radius-scale));
+  --radius-5xl: calc(32px * var(--radius-scale));
+  --radius-6xl: calc(40px * var(--radius-scale));
+  --radius-full: calc(9999px * var(--radius-scale));
+  --radius: calc(6px * var(--radius-scale));
+
+  /* Spacing base unit
+     Usage: p-*, m-*, gap-* (e.g. p-4 gap-3) */
+  --spacing: 4px;
+
+  /* Font Sizes — 100-based scale
+     Usage: text-* (e.g. text-300, text-hero-900) */
+  --text-100: 10px;
+  --text-200: 12px;
+  --text-300: 14px;
+  --text-400: 16px;
+  --text-500: 20px;
+  --text-600: 24px;
+  --text-hero-700: 28px;
+  --text-hero-800: 32px;
+  --text-hero-900: 40px;
+  --text-hero-1000: 68px;
+
+  /* Line Heights — paired with font sizes
+     Usage: leading-* (e.g. leading-300) */
+  --leading-100: 14px;
+  --leading-200: 16px;
+  --leading-300: 20px;
+  --leading-400: 22px;
+  --leading-500: 28px;
+  --leading-600: 32px;
+  --leading-hero-700: 36px;
+  --leading-hero-800: 40px;
+  --leading-hero-900: 52px;
+  --leading-hero-1000: 92px;
+
+  /* Font Weights
+     Usage: font-* (e.g. font-semibold) */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Font Families
+     Usage: font-* (e.g. font-heading, font-base) */
+  --font-heading: 'Segoe UI Variable Display', 'Segoe UI', 'Segoe UI Web (West European)',  /* headings, titles, display text */
+    -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+  --font-base: 'Segoe UI', 'Segoe UI Web (West European)',          /* body text, labels, UI controls */
+    -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+  --font-monospace: Consolas, 'Courier New', Courier, monospace;     /* code, pre-formatted text */
+  --font-numeric: Bahnschrift, 'Segoe UI', 'Segoe UI Web (West European)',  /* KPI values, numeric displays */
+    -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
+
+  /* Icon Sizes — 100-based scale
+     Usage: icon-size-* custom utility (e.g. icon-size-200) */
+  --icon-size-100: 12px;
+  --icon-size-200: 16px;
+  --icon-size-300: 20px;
+  --icon-size-400: 24px;
+  --icon-size-500: 28px;
+  --icon-size-600: 32px;
+  --icon-size-700: 48px;
+}
+
+@utility icon-size-* {
+  width: --value(--icon-size-*);
+  height: --value(--icon-size-*);
+}
+
+@layer base {
+  .dark {
+    /* Color tokens — dark theme */
+    --color-background: #090f19;
+    --color-foreground: #e6edf6;
+
+    --color-card: #0f1826;
+
+    --color-on-brand: #ffffff;
+
+    --color-muted: #16233a;
+    --color-muted-foreground: #98a9bf;
+
+    --color-accent: #19283f;
+
+    --color-destructive: #ff8f9a;
+    --color-destructive-foreground: #0b1018;
+
+    --color-success: #6ee09a;
+    --color-success-foreground: #0b1018;
+
+    --color-border: #22334c;
+    --color-ring: #6db3ff;
+
+    --color-brand:            #1d6bcb;
+    --color-brand-foreground: #7bbcff;
+    --color-hover:            rgba(255, 255, 255, 0.07);
+    --color-emphasis-foreground: #ffffff;
+
+    --color-signal:            #17b3a5;
+    --color-signal-foreground: #3fe0d0;
+    --color-surface-2:         #132036;
+    --color-grid-line:         rgba(120, 170, 230, 0.07);
+    --color-glow:              rgba(43, 212, 196, 0.14);
+
+    --color-ok-bg: #0f2d1d;     --color-ok-fg: #6ee09a;     --color-ok-border: #1d5a38;
+    --color-info-bg: #0e2744;   --color-info-fg: #7bbcff;   --color-info-border: #1e4a7c;
+    --color-warn-bg: #33270a;   --color-warn-fg: #f2c14e;   --color-warn-border: #6b5217;
+    --color-bad-bg: #3a1219;    --color-bad-fg: #ff8f9a;    --color-bad-border: #75252f;
+    --color-learn-bg: #261840;  --color-learn-fg: #c5a3ff;  --color-learn-border: #54398a;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Technical backdrop: fine blueprint grid under a soft signal glow. */
+.bg-blueprint {
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(60rem 28rem at 85% -10%, var(--color-glow), transparent 70%),
+    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

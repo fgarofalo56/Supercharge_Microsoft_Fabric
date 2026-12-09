@@ -44,7 +44,7 @@ Business Continuity and Disaster Recovery (BCDR) for Microsoft Fabric ensures th
 | Workspace corruption | Low | High | Restore from git + re-deploy |
 | Regional outage (full region down) | Very low | Critical | Failover to paired region |
 | Tenant-level outage | Extremely rare | Critical | Microsoft-managed recovery |
-| Data corruption (user error) | Medium | Variable | Point-in-time restore, Delta time travel |
+| Data corruption (user error) | Medium | Variable | Delta table restore, warehouse restore points and restore in place, clone, time travel |
 | Security breach | Low | Critical | Isolate, forensic copy, rebuild |
 
 ---
@@ -904,45 +904,39 @@ union backup_freshness, keyvault_health
 
 ---
 
-## 🆕 FabCon 2026: Fabric Data Warehouse Recovery (Preview)
+## Fabric Data Warehouse recovery (GA; verified 2026-12-04)
 
-Announced at FabCon Atlanta March 2026, **Fabric Data Warehouse Recovery** introduces point-in-time restore capabilities for Fabric Data Warehouses:
+An earlier revision of this section described a single "Warehouse Recovery" preview with schema-level and cross-workspace restore, a 7-day default retention, nearest-minute granularity and a one-minute RPO. None of that matches the documented interfaces, so it was replaced. The warehouse keeps Delta history in OneLake and four recovery features sit on top of it. The canonical page is [Warehouse recovery, clone and time travel](../features/warehouse-recovery-clone-time-travel.md), and the runnable walkthrough is [analytics walkthrough 06](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md). Nothing here was executed in Fabric.
 
-### Key Capabilities
+### What each capability gives you
 
-| Feature | Description |
-|---------|-------------|
-| **Point-in-Time Restore** | Restore a warehouse to any point within the retention window |
-| **Retention Window** | Configurable retention period (default 7 days, up to 30 days) |
-| **Granularity** | Restore to the nearest minute |
-| **Scope** | Full warehouse or individual schemas |
-| **Target** | Restore to same or different workspace |
+| Capability | Status | Use it for | Documented limits |
+|---|---|---|---|
+| Time travel (`OPTION (FOR TIMESTAMP AS OF ...)`) | GA | Reproduce a report as of a past instant, compare before and after | UTC only; one `FOR TIMESTAMP AS OF` per `SELECT`; not allowed inside view definitions; the SQL analytics endpoint variant is preview |
+| Table clone (`CREATE TABLE ... AS CLONE OF`) | GA | Zero-copy dev/test copy or a pre-change safety copy, optionally at a past point in time | Warehouse only, same warehouse (no cross-warehouse or cross-workspace clone, no schema or warehouse clone); point-in-time only within retention |
+| Restore points and restore in place | GA | Roll the whole warehouse back after a bad deployment or an erroneous `TRUNCATE` | System points about every 8 hours while the warehouse is active and capacity is not paused (an 8-hour RPO, not 1 minute); a user-defined point is how you get a tighter recovery point; restore overwrites the same warehouse (no new name, no other workspace, no single-schema restore); only a workspace Admin restores |
+| Warehouse snapshot | GA | Read-only, stable point-in-time view for audit or month-end reporting | Child item of a warehouse; Import/DirectQuery only (no Direct Lake); not a shortcut source |
+| Dropped-warehouse recovery | GA | Recover a warehouse deleted by mistake from the workspace Recycle bin | Needs the Item Recovery tenant setting (default on, 3 to 90 days); Contributor and above can restore, only Admin can permanently delete |
 
-### Recovery Procedure
+Retention is configurable from 1 to 120 days (default 30), and Fabric guarantees at least 20 restore points even if some fall outside the window. Longer retention raises OneLake storage cost. A retention decrease is blocked if it would invalidate an existing snapshot.
 
-1. Navigate to **Warehouse Settings** → **Recovery**
-2. Select the restore point (timestamp or named checkpoint)
-3. Choose target workspace and warehouse name
-4. Initiate recovery — progress visible in Monitoring Hub
-5. Validate recovered data against source checksums
+### Recovery procedure (restore in place)
 
-### Casino Application
+1. Confirm the warehouse is the target. Restore cannot create a copy, so to keep the current state first create a user-defined restore point and clone the critical tables.
+2. In the portal open the warehouse Settings, choose Restore points, pick a system or user-defined point, and restore. A workspace Admin performs this step.
+3. Validate row counts and checksums against the pre-incident baseline; time travel on the restored warehouse is the quickest comparison.
+4. Record the restore point, who restored, and the validation result for the post-incident review.
 
-Gaming compliance audits may require reconstructing warehouse state as of a specific date. Point-in-time restore enables:
+For a deleted warehouse, use the workspace Recycle bin and Restore (a Contributor or higher can do this, within the Item Recovery window). The REST `Recover Item` call returns `409 ItemDisplayNameAlreadyInUse` if the name is taken.
 
-- Reproduce regulatory reports exactly as they were generated
-- Recover from accidental data deletion (e.g., erroneous TRUNCATE on a compliance table)
-- Support NIGC audit investigations with historical data snapshots
-- Meet MICS requirements for data retention and recoverability
+### Casino and federal application
 
-### Federal Application
+- Reconstruct warehouse state at a past date to reproduce a regulatory report exactly as generated, using a snapshot or time travel.
+- Recover from accidental deletion on a compliance table with a clone taken before a risky change, or restore in place.
+- Document the recovery objective honestly. The system restore-point cadence gives an 8-hour RPO, and anything tighter needs user-defined points around changes. These are recovery controls that support audit evidence; they do not by themselves demonstrate compliance with a framework such as NIST SP 800-53 CP-10.
+- Run recovery drills as a scheduled exercise against a non-production warehouse; do not describe a drill as automated unless you have built it.
 
-FedRAMP continuous monitoring requires the ability to demonstrate data recovery capabilities. Warehouse Recovery provides:
-
-- Documented RTO/RPO for warehouse-tier data (RPO ≤ 1 minute, RTO dependent on warehouse size)
-- Automated recovery testing via REST API for quarterly DR drills
-- Compliance evidence for NIST SP 800-53 CP-10 (System Recovery and Reconstitution)
-- Cross-workspace restore enables isolated recovery validation without impacting production
+Coverage rows: `analytics-warehouse-clone-table`, `analytics-warehouse-restore-in-place`, `analytics-warehouse-dropped-warehouse-recovery`, plus snapshots and time travel as supporting rows. OneLake geo-replication guidance stays in the OneLake sections of this page.
 
 ---
 

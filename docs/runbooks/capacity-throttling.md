@@ -34,6 +34,7 @@ Use this runbook when any of the following conditions are observed:
 | 6 | Queued requests `> 0` for `≥ 5 min` | Workspace Monitoring → `system.capacity_metrics` |
 | 7 | Eventhouse ingestion lag growing with `LimitExceeded` errors | Real-Time Hub → ingestion metrics |
 | 8 | Data Activator / Azure Monitor alert for capacity threshold breach | Alert notification channel |
+| 9 | Operations rejected with `RejectedSurgeProtection`, capacity state `SurgeProtectionActive`, or a workspace in the **Blocked** state | Capacity Metrics App → Compute → System events; Workspace Blocked Details page |
 
 ---
 
@@ -150,6 +151,21 @@ Invoke-PowerBIRestMethod -Method Patch `
 
 > **Maintenance note:** Resizing across the F256/F512 boundary can briefly interrupt the capacity and cancel in-flight operations. Schedule that change during a maintenance window and rerun canceled jobs.
 
+### Phase 3C — Mitigate by Surge Protection Controls (capacity admin, F SKUs only)
+
+Use when operations are refused with `RejectedSurgeProtection`, the capacity state shows `SurgeProtectionActive`, or one workspace rejects everything because it is **Blocked**. Source: [Manage surge protection](https://learn.microsoft.com/fabric/enterprise/surge-protection) (GA at both levels; email notifications are preview). Not executed in Fabric. A longer procedure is in [Capacity Throttling Response, step 4.7](capacity-throttling-response.md#47-surge-protection-states-block-and-unblock-verified-2026-12-04).
+
+**Step 13a.** Identify the control: Capacity Metrics app **Compute > System events** for the capacity state, and the **Workspace Blocked Details** page (last 14 days, drill through from Health) for blocked workspaces.
+
+**Step 13b.** Find and stop the cause first. A workspace that is unblocked while its runaway job still runs will be blocked again, because the 24-hour window is rolling and does not reset when a block ends.
+
+**Step 13c.** Unblock or exempt as needed: Admin portal > **Capacity settings** > capacity > **Workspaces** table > **Unblock** (optionally forgive recorded consumption), or set the workspace to **Mission critical** (also unblocks; still subject to capacity throttling). If a limit rule keeps re-blocking a workspace, change the limit first, then unblock; deleting the rule does not unblock it.
+
+**Step 13d.** Confirm the capacity state returns to `NotOverloaded` and new background operations are accepted. Unblocking does not cancel or restart operations already in progress.
+
+Coverage rows: `ops-surge-workspace-level`, `ops-surge-workspace-states-block-unblock`, `ops-surge-protection-capacity-level`, `ops-surge-notifications`, `ops-surge-metrics-app-workspace-blocked-details`.
+
+
 ### Phase 4 — Verify and Close
 
 **Step 14.** Verify all affected workloads have resumed:
@@ -163,11 +179,11 @@ Invoke-PowerBIRestMethod -Method Patch `
 
 ## Verification
 
-Before closing the incident, confirm the capacity is active, interactive requests complete within the normal service window, rejected background work has been rescheduled, and the affected pipelines, reports, and Eventhouse ingestion have recovered. Record the capacity SKU and the Capacity Metrics App utilization and throttling state.
+Before closing the incident, confirm the capacity is active, interactive requests complete within the normal service window, rejected background work has been rescheduled, and the affected pipelines, reports, and Eventhouse ingestion have recovered. Record the capacity SKU and the Capacity Metrics App utilization and throttling state. If surge protection was involved, also confirm the capacity state is `NotOverloaded`, no workspace is Blocked unintentionally, and no new `RejectedSurgeProtection` operations appear.
 
 ## Rollback
 
-If you scaled the capacity up only for incident response, return it to its prior SKU only after the load is stable and the affected workloads have recovered. Use **Scale → Change size** in the Azure portal; do not scale down while throttling or rejected work continues. If throttling returns after the change, restore the previous effective SKU and escalate to the capacity owner.
+If you scaled the capacity up only for incident response, return it to its prior SKU only after the load is stable and the affected workloads have recovered. Use **Scale → Change size** in the Azure portal; do not scale down while throttling or rejected work continues. If throttling returns after the change, restore the previous effective SKU and escalate to the capacity owner. If you changed surge protection (unblocked a workspace, marked it Mission critical, or changed thresholds), restore the workspace's previous availability state and the thresholds you recorded before the change; disabling the surge protection toggles returns the capacity to its previous behaviour.
 
 Microsoft's guidance describes optimizing workloads, scaling up, and scaling out as responses to high compute usage: [Evaluate and optimize your Microsoft Fabric capacity](https://learn.microsoft.com/fabric/enterprise/optimize-capacity#manage-high-compute-usage).
 
@@ -201,7 +217,9 @@ After resolving the immediate incident, apply these optimizations to prevent rec
 | 4 | Move dev/test workspaces to a separate capacity | Isolates non-prod CU from prod |
 | 5 | Stagger scheduled refreshes across the hour instead of all at `:00` | Reduces peak burst by 40–60% |
 | 6 | Set **Spark autoscale max nodes** to prevent runaway cluster growth | Caps per-job CU ceiling |
-| 7 | Apply query folding in Dataflow Gen2 to push compute to source | Reduces Fabric CU by offloading |
+| 7 | Set **workspace-level surge protection** limits on development workspaces and mark production compliance workspaces **Mission critical** | Stops one workspace consuming the shared capacity; limits are soft and exclude autoscale compute |
+| 8 | Evaluate **On-demand Billing for Spark** (serverless, maximum-CU cap) or **capacity overage** (GA, rolling 24-hour threshold, billed at 3x pay-as-you-go) for predictable peaks | Moves or buffers spike cost; see [Capacity planning](../best-practices/capacity-planning-cost-optimization.md) |
+| 9 | Apply query folding in Dataflow Gen2 to push compute to source | Reduces Fabric CU by offloading |
 
 ---
 

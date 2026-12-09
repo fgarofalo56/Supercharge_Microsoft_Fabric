@@ -11,17 +11,44 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-AI_%26_ML-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-September_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-09-11` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 > **Validation scope:** Reviewed against Microsoft Learn; SQL examples have not been executed against a Fabric capacity.
 
 ---
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source |
+|---|---|---|---|
+| AI functions in Fabric Data Warehouse and SQL analytics endpoint (`AI_ANALYZE_SENTIMENT`, `AI_CLASSIFY`, `AI_EXTRACT`, `AI_SUMMARIZE`, `AI_GENERATE_RESPONSE`, `AI_TRANSLATE`, `AI_FIX_GRAMMAR`) | **Public preview** (article: "This feature is in preview") | Paid capacity F2 or higher (or any P edition); Copilot / Azure OpenAI tenant switch; cross-geo setting where required; supported Azure OpenAI regions only | [Use AI functions (preview)](https://learn.microsoft.com/fabric/data-warehouse/ai-functions) |
+
+**Verified 2026-12-04** against the article above. Commercial-cloud documentation does not establish availability in GCC, GCC High or FedRAMP boundaries; see [Fabric for US Government](fabric-us-government.md).
+
+### Error handling with `ON ERROR`
+
+By default the functions use a best-effort model and return `NULL` for a value they cannot process (safety block, input over the limit, transient failure). Each call can override this with an `ON ERROR` clause, as shown in the official article:
+
+```sql
+SELECT
+    *,
+    AI_FIX_GRAMMAR(review_text NULL ON ERROR) AS fixed_text,
+    AI_EXTRACT(review_text, 'sentiment', 'problem' ERROR ON ERROR) AS info,
+    AI_CLASSIFY(review_text, 'service', 'dirt', 'food' DEFAULT 'Other' ON ERROR) AS classification
+FROM hotel_reviews;
+```
+
+`NULL ON ERROR` is the default; `ERROR ON ERROR` fails the whole query on any failure; `DEFAULT <value> ON ERROR` substitutes a value. (The Learn sample has a stray `*` after the `AI_EXTRACT` alias; it is a typo and is corrected above.)
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md) (created by a later lane).
 
 ## 🎯 Overview
 

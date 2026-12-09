@@ -21,9 +21,23 @@ type: feature
 
 ---
 
+!!! info "Third-party references — publicly sourced, good-faith comparison"
+    This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+## ✅ Availability and Verification (2026-12-04)
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| DeltaFlow output transformation (analytics-ready CDC output) | Public preview | [DeltaFlow](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/delta-flow-output-transformation) | Azure SQL, PostgreSQL, SQL Server on VM and SQL Managed Instance CDC sources; creates Eventhouse tables automatically |
+| The CDC source connectors themselves | **GA** (unlabelled in the sources index); Oracle CDC is public preview | [Supported sources](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-manage-eventstream-sources) | Per-connector prerequisites |
+
+Verified **2026-12-04**. Hands-on walkthrough: [Eventstream sources, processing and destinations](../tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md) (created by the tutorial lanes). Commercial documentation does not establish GCC or FedRAMP availability.
+
+---
+
 ## 🎯 Overview
 
-**DeltaFlow** is a capability within Fabric Eventstreams (preview, announced March 2026) that transforms raw **Change Data Capture (CDC)** events from operational databases into **analytics-ready streaming data**. Instead of working with deeply nested Debezium JSON envelopes, you get **tabular rows that closely mirror the source table structure** — enriched with metadata columns describing each change.
+**DeltaFlow** is a capability within Fabric Eventstreams (public preview) that transforms raw **Change Data Capture (CDC)** events from operational databases into **analytics-ready streaming data**. Instead of working with deeply nested Debezium JSON envelopes, you get **tabular rows that closely mirror the source table structure** — enriched with metadata columns describing each change.
 
 ### Key Capabilities
 

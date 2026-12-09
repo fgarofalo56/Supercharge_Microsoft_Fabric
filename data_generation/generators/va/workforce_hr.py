@@ -98,11 +98,13 @@ def _employees(seed: int, n: int) -> pd.DataFrame:
     sep_days = np.floor(sep_month * 30.4375).astype(int)
     sep_ts = start + pd.to_timedelta(sep_days, unit="D")
     separated = (sep_ts <= end) & (sep_ts >= hire_ts)
-    sep_str = np.where(separated, sep_ts.strftime("%Y-%m-%d"), None)
+    sep_str = np.where(
+        separated, sep_ts.strftime("%Y-%m-%d"), np.array(None, dtype=object)
+    )
     reason = np.where(
         separated,
         rng.choice(SEPARATION_REASONS, size=n, p=_REASON_P),
-        None,
+        np.array(None, dtype=object),
     )
 
     grade = np.empty(n, dtype=object)
@@ -137,7 +139,7 @@ def _vacancies(seed: int) -> pd.DataFrame:
     strain = rng.normal(0.0, 0.03, size=len(fac))
     rows = []
     for fi, f in enumerate(fac.itertuples(index=False)):
-        base_auth = _AUTH_PER_FACILITY[f.facility_type]
+        base_auth = _AUTH_PER_FACILITY[str(f.facility_type)]
         for oi, occ in enumerate(OCCUPATIONS):
             authorized = max(1, round(base_auth * _OCC_AUTH_WEIGHT[oi] * 2.0))
             for qi, q in enumerate(quarters):

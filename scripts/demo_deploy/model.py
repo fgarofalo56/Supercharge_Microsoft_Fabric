@@ -227,3 +227,30 @@ def execute_dax(ws: str, model_id: str, query: str) -> list[dict[str, Any]]:
     if status != 200:
         raise RuntimeError(f"DAX failed: {status} {res}")
     return list(res["results"][0]["tables"][0]["rows"])
+
+
+SP_DAX_SKIP = (
+    "skipped: executeQueries does not support service principals on "
+    "SSO-enabled (Direct Lake) models"
+)
+
+
+def smoke_dax(ws: str, model_id: str, query: str) -> str:
+    """Run the DAX smoke query and describe the outcome in one line.
+
+    Power BI documents that service principals cannot call executeQueries on
+    semantic models with SSO enabled, which Direct Lake models are by default.
+    So under an app-only token a 401 is a known limit, not a failed deploy: it is
+    reported as skipped and the steps after it (report, data agent) still run.
+    Any other failure, or any failure as a user, still raises.
+    """
+    try:
+        return f"rows: {len(execute_dax(ws, model_id, query))}"
+    except RuntimeError as err:
+        from .hub import is_service_principal
+
+        if str(err).startswith("DAX failed: 401") and is_service_principal(
+            f.token(f.RES_PBI)
+        ):
+            return SP_DAX_SKIP
+        raise

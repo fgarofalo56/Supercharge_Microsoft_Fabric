@@ -1,0 +1,9 @@
+{
+  "snapshot_rows": 300,
+  "feed_events": 53,
+  "inserts": 20,
+  "updates": 25,
+  "deletes": 8,
+  "schema_change_after_lsn": 40,
+  "tables": 12
+}

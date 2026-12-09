@@ -7,954 +7,401 @@ type: feature
 
 <div align="center" markdown>
 
-**Queryable System Tables for Spark, SQL, Pipeline, and Dataflow Activity**
+**Eventhouse-Backed Logs and Metrics for Supported Fabric Items, Plus OneLake Diagnostics**
 
 ![Category](https://img.shields.io/badge/Category-Monitoring-orange?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-12-02` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
 !!! warning "Not available in GCC High"
     Workspace monitoring is **not supported** in Microsoft Fabric for US Government GCC High (as of December 2026; see [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)). It **is** available in Commercial Microsoft Fabric, including Commercial Fabric for eligible GCC customers (Azure public regions). See [Microsoft Fabric for US Government](fabric-us-government.md) for the environment comparison.
 
+!!! note "Correction (2026-12-04)"
+    Earlier versions of this page described workspace monitoring as Spark SQL system tables in a "Monitoring Lakehouse" with columns such as CU seconds per execution. That is not how the feature works and the tables and queries were removed. Workspace monitoring writes to an **Eventhouse (KQL database)** inside a **monitoring item**, and you query it with KQL.
+
 ## 🎯 Overview
 
-Workspace Monitoring is a Fabric workspace item (Preview) that provides **queryable system tables** containing operational metadata about every workload execution within a workspace. Rather than navigating scattered monitoring UIs for Spark, SQL, pipelines, and dataflows, Workspace Monitoring consolidates execution history, performance metrics, resource consumption, and failure details into a single Lakehouse that you can query with Spark SQL, KQL, or any SQL-compatible tool.
+Workspace monitoring collects logs and metrics from supported Fabric items in a workspace into an Eventhouse. Contributors can query the monitoring database with KQL, build Real-Time Dashboards or Power BI reports, and create alerts. **OneLake diagnostics** is a separate feature that records data-plane access events as JSON in a lakehouse.
 
-Think of it as an observability layer purpose-built for Microsoft Fabric -- comparable to `sys.dm_exec_query_stats` in SQL Server, but covering the full spectrum of Fabric workloads (Spark notebooks, SQL queries, Data Factory pipelines, Dataflow Gen2 activities, and capacity utilization) in one place.
+### Availability (verified 2026-12-04)
 
-### Key Capabilities
+| Capability | Availability | Official source | Restrictions |
+|---|---|---|---|
+| Workspace monitoring (monitoring item, Eventhouse logs, KQL) | **Public preview** | [What is workspace monitoring (preview)?](https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview) | Tenant setting for admins to turn on monitoring; workspace admin role; one monitoring item per workspace; same Azure region when sharing a destination; 30-day default retention; read-only database; consumes capacity; not in GCC High; logs can contain customer data |
+| Item job event logs (`ItemJobEventLogs`) | **Public preview** (part of workspace monitoring) | [Item job event logs](https://learn.microsoft.com/fabric/fundamentals/item-job-event-logs) | Requires workspace monitoring |
+| Eventhouse monitoring tables (capacity throttling, sub-optimal size, scale-out events) | **Public preview** (part of workspace monitoring) | [Monitor Eventhouse](https://learn.microsoft.com/fabric/real-time-intelligence/monitor-eventhouse) | Requires workspace monitoring |
+| OneLake diagnostics | **GA** per [capability audit](../validation/fabric-capability-audit.md) (the full article carries no stage banner) | [OneLake diagnostics](https://learn.microsoft.com/fabric/onelake/onelake-diagnostics-overview) | See limitations below |
+| Legacy workspace monitoring (single-Eventhouse model) | **Superseded** by the monitoring-item model | same overview article, "Legacy workspace monitoring" | Private links unsupported for legacy |
 
-| Capability | Description |
-|-----------|-------------|
-| **Unified Execution History** | Track every Spark session, SQL query, pipeline run, and dataflow activity in one location |
-| **Performance Metrics** | Duration, resource consumption (CU seconds), rows processed, bytes scanned |
-| **Failure Analysis** | Error messages, stack traces, and failure root cause for debugging failed executions |
-| **Capacity Monitoring** | Track compute unit (CU) consumption by workload type and time period |
-| **Cross-Workload Correlation** | Join system tables to trace end-to-end data pipeline execution |
-| **Self-Service Querying** | Use standard Spark SQL to query system tables -- no admin portal access required |
-| **Automated Alerting** | Combine with Data Activator or Power Automate for threshold-based alerts |
+**Verified 2026-12-04.** Commercial documentation does not establish GCC or FedRAMP availability.
 
-### How Workspace Monitoring Fits in the Fabric Ecosystem
-
-```mermaid
-flowchart TB
-    subgraph Workloads["🔷 Fabric Workloads"]
-        NB["📓 Notebooks<br/>(Spark Sessions)"]
-        SQL["🏢 SQL Queries<br/>(Warehouse/Lakehouse)"]
-        PL["🔄 Pipelines<br/>(Data Factory)"]
-        DF["💧 Dataflows<br/>(Dataflow Gen2)"]
-        CP["⚡ Capacity<br/>(CU Consumption)"]
-    end
-
-    subgraph Monitoring["📊 Workspace Monitoring"]
-        ST["System Tables<br/>(Monitoring Lakehouse)"]
-    end
-
-    subgraph Consumers["👤 Consumers"]
-        SPK["Spark SQL Queries"]
-        RTD["Real-Time Dashboards"]
-        PBI["Power BI Reports"]
-        DA["Data Activator<br/>Alerts"]
-        PA["Power Automate<br/>Workflows"]
-    end
-
-    Workloads -->|"Automatic logging"| Monitoring
-    Monitoring --> Consumers
-
-    style Workloads fill:#6C3483,stroke:#4A235A,color:#fff
-    style Monitoring fill:#E67E22,stroke:#CA6F1E,color:#fff
-    style Consumers fill:#27AE60,stroke:#1E8449,color:#fff
-```
-
-### Workspace Monitoring vs. Other Monitoring Approaches
-
-| Approach | Scope | Query Method | Granularity | Latency |
-|----------|-------|-------------|-------------|---------|
-| **Workspace Monitoring** | Full workspace workload history | Spark SQL, KQL | Per-session, per-query, per-run | Minutes (near real-time) |
-| **Admin Monitoring Portal** | Tenant-level capacity overview | Web UI only | Per-capacity | Minutes |
-| **Fabric Capacity Metrics App** | Capacity consumption analytics | Power BI report | Per-hour, per-day | Hours |
-| **Azure Monitor Integration** | Infrastructure and platform events | KQL (Log Analytics) | Per-event | Minutes |
-| **Custom Notebook Logging** | Application-level telemetry | Custom implementation | Developer-defined | Real-time |
+**Hands-on walkthrough:** [Monitoring and audit](../tutorials/capability-refresh/operations/05-monitoring-and-audit/README.md) (created by a later lane of this refresh; the link resolves once that tutorial lands).
 
 ---
 
-## 🏗️ Architecture
+## 🔐 Prerequisites and permissions
 
-Workspace Monitoring operates by automatically capturing execution metadata from all Fabric workloads within a workspace and writing it to system tables in a dedicated Monitoring Lakehouse.
+| Need | Minimum |
+|---|---|
+| Enable workspace monitoring | Workspace **admin**; the tenant setting that lets workspace admins turn on monitoring must be enabled by a Fabric admin |
+| Query the monitoring database | Workspace **Contributor** or higher |
+| Enable OneLake diagnostics | Workspace **admin** on the source workspace and **Contributor** on the destination lakehouse, which must be in the **same capacity** |
+| Redact user identifiers in OneLake diagnostics | Tenant admin: disable **Include end-user identifiers in OneLake diagnostic logs** |
 
-### Component Architecture
+---
+
+## 🏗️ How workspace monitoring works
+
+You manage workspace monitoring through a **monitoring item**. The item holds an Eventhouse (or points to the Eventhouse of another monitoring item, which centralizes telemetry from several workspaces), plus an activator, the Operations Agent and related items you opt into. Data collection is off when the item is created, and nothing is backfilled.
 
 ```mermaid
 flowchart LR
-    subgraph Sources["🔷 Workload Engines"]
-        SP["Spark Engine<br/>notebook sessions"]
-        SQ["SQL Engine<br/>warehouse queries"]
-        PL["Pipeline Engine<br/>orchestration runs"]
-        DF["Dataflow Engine<br/>dataflow activities"]
-        CAP["Capacity Manager<br/>CU allocation"]
-    end
-
-    subgraph Collector["📡 Monitoring Collector"]
-        EVT["Event Capture"]
-        ENR["Metadata Enrichment"]
-        BUF["Write Buffer"]
-    end
-
-    subgraph Storage["📊 Monitoring Lakehouse"]
-        T1["spark_sessions"]
-        T2["sql_queries"]
-        T3["pipeline_runs"]
-        T4["dataflow_activities"]
-        T5["capacity_metrics"]
-    end
-
-    subgraph Output["📈 Analytics"]
-        QRY["Spark SQL Queries"]
-        DSH["Monitoring Dashboard"]
-        ALR["Alert Rules"]
-    end
-
-    Sources --> Collector --> Storage --> Output
-
-    style Sources fill:#6C3483,stroke:#4A235A,color:#fff
-    style Collector fill:#E67E22,stroke:#CA6F1E,color:#fff
-    style Storage fill:#2471A3,stroke:#1A5276,color:#fff
-    style Output fill:#27AE60,stroke:#1E8449,color:#fff
+    W[Supported items<br/>in workspace] -->|logs and metrics| E[(Monitoring Eventhouse<br/>KQL database, read-only)]
+    E --> Q[KQL queries / Queryset]
+    E --> D[Real-Time Dashboard<br/>Power BI report]
+    E --> A[Activator alerts]
+    E --> O[Operations Agent investigation]
 ```
 
-### Data Flow
+### Supported telemetry (from the official overview)
 
-```mermaid
-sequenceDiagram
-    participant WL as Fabric Workload
-    participant MC as Monitoring Collector
-    participant ML as Monitoring Lakehouse
-    participant USR as Analyst
+| Workload | Items |
+|---|---|
+| Databases | SQL database in Fabric |
+| Data Engineering | GraphQL API |
+| Data Factory | Copy job, Dataflow Gen2, Pipeline activity |
+| Data Warehouse | Warehouse, SQL analytics endpoint, warehouse snapshot |
+| Mirroring | Mirrored database |
+| Power BI | Semantic models |
+| Fabric IQ | Graph model |
+| Real-Time hub | Job events, Event schema set |
+| Real-Time Intelligence | Activator, Eventhouse (metrics, command, data operation, query, ingestion results, capacity throttling, sub-optimal size and scale-out logs), Eventstream, Map, KQL Queryset, Real-Time Dashboards |
 
-    WL->>MC: Execution event (start/complete/fail)
-    MC->>MC: Enrich with workspace, item, user metadata
-    MC->>ML: Write to system table (Delta format)
-    Note over MC,ML: 2-5 minute freshness lag
-    USR->>ML: SELECT * FROM system.spark_sessions
-    ML-->>USR: Execution history results
-
-    Note over WL,USR: All workloads logged automatically
-```
-
-### Enabling Workspace Monitoring
-
-```
-Workspace Settings → Monitoring (Preview)
-  ├── Enable Workspace Monitoring → On
-  ├── Monitoring Lakehouse → Auto-created (or select existing)
-  ├── Retention Period → 30 days (default, configurable to 90 days)
-  └── System Tables → Auto-provisioned
-```
-
-> 📝 **Note**: Enabling Workspace Monitoring creates a dedicated Monitoring Lakehouse in the workspace. This Lakehouse consumes OneLake storage and capacity CU for the system table writes. The overhead is typically less than 1% of total workspace CU consumption.
+Sample queries are in the [Fabric samples repository](https://github.com/microsoft/fabric-samples/tree/main/workspace-monitoring); dashboard templates are in the [fabric-toolbox repository](https://github.com/microsoft/fabric-toolbox/tree/main/monitoring/workspace-monitoring-dashboards).
 
 ---
 
-## ⚙️ Available System Tables
+## ⚙️ Configuration
 
-Workspace Monitoring provisions five system tables in the Monitoring Lakehouse. Each table captures a different workload type with its specific execution metadata.
+### Enable workspace monitoring
 
-### System Table Summary
+1. Ask a Fabric admin to confirm the tenant setting allowing workspace admins to turn on monitoring is enabled (see [Tenant Settings Reference](tenant-settings-reference.md)).
+2. In the workspace, open **Workspace settings** > **Monitoring** and select **Enable**. Review the optional capabilities (diagnostic data, telemetry, AI-powered investigation); all are on by default and can be deselected.
+3. Choose whether data goes to the Eventhouse in this monitoring item or to another monitoring item. **This choice cannot be changed later.**
+4. Save, then turn on collection.
 
-| Table | Workload | Key Metrics | Granularity |
-|-------|----------|-------------|-------------|
-| `spark_sessions` | Notebook and Spark Job executions | Duration, CU consumption, row/byte counts, status | Per Spark session |
-| `sql_queries` | Warehouse and Lakehouse SQL queries | Duration, rows scanned, bytes processed, query text | Per SQL statement |
-| `pipeline_runs` | Data Factory pipeline executions | Duration, activity count, status, error messages | Per pipeline run |
-| `dataflow_activities` | Dataflow Gen2 refresh operations | Duration, rows processed, partition count, status | Per dataflow refresh |
-| `capacity_metrics` | Workspace-level compute consumption | CU seconds by workload type, throttling events | Per 30-second interval |
+Retention and caching are changed on the monitoring KQL database under **Manage** > **Data policies** (cache period must be less than or equal to retention).
 
-### Table Schemas
+**Rollback:** delete the monitoring item to stop collection and cost; the database is read-only so it cannot be edited in place. Recreating a deleted legacy monitoring database requires waiting about 15 minutes.
 
-#### `spark_sessions`
+### Enable OneLake diagnostics
 
-Captures every Spark session initiated by notebooks, Spark Job Definitions, or Lakehouse scheduled jobs.
+1. Create a lakehouse in the same capacity as the workspace.
+2. Workspace settings > **OneLake** tab > turn on **Add diagnostic events to a lakehouse** and pick the lakehouse. Events begin to appear within about one hour.
+3. Optional: set an **immutability period** on the workspace that holds the diagnostic lakehouse. It cannot be shortened or removed once applied; plan a cleanup job for files after the period ends.
 
-| Column | Type | Description |
-|--------|------|-------------|
-| `session_id` | string | Unique Spark session identifier |
-| `workspace_id` | string | Workspace GUID |
-| `workspace_name` | string | Workspace display name |
-| `item_id` | string | Notebook or Spark Job item GUID |
-| `item_name` | string | Item display name (notebook name) |
-| `user_id` | string | Entra ID of the user who initiated the session |
-| `user_email` | string | Email of the initiating user |
-| `start_time` | timestamp | Session start timestamp (UTC) |
-| `end_time` | timestamp | Session end timestamp (UTC) |
-| `duration_seconds` | long | Total session duration in seconds |
-| `status` | string | Session status: `Succeeded`, `Failed`, `Cancelled`, `Running` |
-| `error_message` | string | Error details if status = Failed |
-| `spark_pool` | string | Starter pool or custom pool name |
-| `executor_count` | int | Number of Spark executors allocated |
-| `cu_seconds` | decimal | Total compute unit seconds consumed |
-| `rows_read` | long | Total rows read across all stages |
-| `rows_written` | long | Total rows written across all stages |
-| `bytes_read` | long | Total bytes read from storage |
-| `bytes_written` | long | Total bytes written to storage |
-| `shuffle_bytes` | long | Total bytes shuffled between executors |
-| `trigger_type` | string | `Interactive`, `Scheduled`, `Pipeline`, `API` |
+Events land as JSON at `Files/DiagnosticLogs/OneLake/Workspaces/<WorkspaceId>/y=YYYY/m=MM/d=DD/h=HH/m=00/PT1H.json`.
 
-#### `sql_queries`
-
-Captures every SQL query executed against Warehouse or Lakehouse SQL analytics endpoints.
-
-| Column | Type | Description |
-|--------|------|-------------|
-| `query_id` | string | Unique query execution identifier |
-| `workspace_id` | string | Workspace GUID |
-| `item_id` | string | Warehouse or Lakehouse item GUID |
-| `item_name` | string | Warehouse or Lakehouse name |
-| `item_type` | string | `Warehouse` or `Lakehouse` |
-| `user_id` | string | Entra ID of the user who executed the query |
-| `user_email` | string | Email of the executing user |
-| `query_text` | string | Full SQL query text (up to 64 KB) |
-| `query_hash` | string | Hash of the query text for deduplication |
-| `start_time` | timestamp | Query start timestamp (UTC) |
-| `end_time` | timestamp | Query end timestamp (UTC) |
-| `duration_ms` | long | Query duration in milliseconds |
-| `status` | string | `Succeeded`, `Failed`, `Cancelled` |
-| `error_message` | string | Error details if status = Failed |
-| `rows_returned` | long | Number of rows in the result set |
-| `rows_scanned` | long | Total rows scanned from storage |
-| `bytes_scanned` | long | Total bytes scanned from storage |
-| `cu_seconds` | decimal | Compute unit seconds consumed |
-| `source` | string | `SSMS`, `Notebook`, `PowerBI`, `ThirdParty`, `FabricPortal` |
-
-#### `pipeline_runs`
-
-Captures every Data Factory pipeline execution, including scheduled, triggered, and manual runs.
-
-| Column | Type | Description |
-|--------|------|-------------|
-| `run_id` | string | Unique pipeline run identifier |
-| `workspace_id` | string | Workspace GUID |
-| `pipeline_id` | string | Pipeline item GUID |
-| `pipeline_name` | string | Pipeline display name |
-| `start_time` | timestamp | Pipeline run start timestamp (UTC) |
-| `end_time` | timestamp | Pipeline run end timestamp (UTC) |
-| `duration_seconds` | long | Total pipeline duration in seconds |
-| `status` | string | `Succeeded`, `Failed`, `Cancelled`, `InProgress` |
-| `error_message` | string | Error details for failed activities |
-| `activity_count` | int | Total number of activities in the pipeline |
-| `activities_succeeded` | int | Count of activities that succeeded |
-| `activities_failed` | int | Count of activities that failed |
-| `trigger_type` | string | `Scheduled`, `Manual`, `Tumbling`, `Event` |
-| `trigger_name` | string | Name of the trigger (for scheduled/event runs) |
-| `parameters` | string | JSON string of pipeline parameters |
-| `cu_seconds` | decimal | Total CU seconds consumed by all activities |
-
-#### `dataflow_activities`
-
-Captures Dataflow Gen2 refresh operations.
-
-| Column | Type | Description |
-|--------|------|-------------|
-| `activity_id` | string | Unique dataflow activity identifier |
-| `workspace_id` | string | Workspace GUID |
-| `dataflow_id` | string | Dataflow item GUID |
-| `dataflow_name` | string | Dataflow display name |
-| `start_time` | timestamp | Refresh start timestamp (UTC) |
-| `end_time` | timestamp | Refresh end timestamp (UTC) |
-| `duration_seconds` | long | Total refresh duration in seconds |
-| `status` | string | `Succeeded`, `Failed`, `Cancelled` |
-| `error_message` | string | Error details if status = Failed |
-| `rows_processed` | long | Total rows processed during refresh |
-| `partition_count` | int | Number of partitions refreshed |
-| `refresh_type` | string | `Full`, `Incremental` |
-| `cu_seconds` | decimal | Compute unit seconds consumed |
-
-#### `capacity_metrics`
-
-Provides 30-second interval snapshots of capacity utilization across the workspace.
-
-| Column | Type | Description |
-|--------|------|-------------|
-| `timestamp` | timestamp | Metric collection timestamp (UTC) |
-| `workspace_id` | string | Workspace GUID |
-| `workload_type` | string | `Spark`, `SQL`, `Pipeline`, `Dataflow`, `Other` |
-| `cu_allocated` | decimal | CU allocated for the workload at this interval |
-| `cu_consumed` | decimal | CU actually consumed at this interval |
-| `cu_throttled` | decimal | CU requested but throttled due to capacity limits |
-| `active_sessions` | int | Number of active sessions/queries for this workload |
-| `queued_requests` | int | Number of requests waiting for capacity |
-| `throttle_event` | boolean | Whether a throttle event occurred in this interval |
+**Rollback:** toggle **Add diagnostic events to a lakehouse** off, or use **Replace lakehouse** to redirect new events. Already captured events stay where they are. Changes are audited as `ModifyOneLakeDiagnosticSettings`.
 
 ---
 
-## 📊 Querying Patterns
+## 🧪 Documented tables used in this page
 
-### Basic Monitoring Queries
+KQL below uses only tables and columns from the official articles. Workspace monitoring tables appear when the source items emit telemetry, so a table can be missing until it has data. If `ItemJobEventLogs` is missing from an Eventhouse created before the feature existed, turn **Log workspace activity** off and on again in the workspace **Monitoring** settings, as the item job event logs article describes.
 
-#### Spark Session History
-
-```sql
--- Last 24 hours of Spark notebook executions
-SELECT
-    item_name AS notebook,
-    user_email,
-    start_time,
-    duration_seconds,
-    status,
-    cu_seconds,
-    rows_written,
-    ROUND(bytes_written / 1048576.0, 2) AS mb_written
-FROM system.spark_sessions
-WHERE start_time >= DATEADD(HOUR, -24, CURRENT_TIMESTAMP)
-ORDER BY start_time DESC;
-```
-
-#### Slow Query Detection
-
-```sql
--- SQL queries exceeding 60 seconds in the last 7 days
-SELECT
-    item_name AS data_source,
-    user_email,
-    SUBSTRING(query_text, 1, 200) AS query_preview,
-    duration_ms / 1000.0 AS duration_seconds,
-    rows_scanned,
-    ROUND(bytes_scanned / 1073741824.0, 2) AS gb_scanned,
-    cu_seconds
-FROM system.sql_queries
-WHERE start_time >= DATEADD(DAY, -7, CURRENT_TIMESTAMP)
-  AND duration_ms > 60000
-  AND status = 'Succeeded'
-ORDER BY duration_ms DESC;
-```
-
-#### Pipeline Failure Trends
-
-```sql
--- Daily pipeline failure rate over the last 30 days
-SELECT
-    CAST(start_time AS DATE) AS run_date,
-    COUNT(*) AS total_runs,
-    SUM(CASE WHEN status = 'Succeeded' THEN 1 ELSE 0 END) AS succeeded,
-    SUM(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END) AS failed,
-    ROUND(
-        SUM(CASE WHEN status = 'Failed' THEN 1.0 ELSE 0 END) /
-        COUNT(*) * 100, 2
-    ) AS failure_rate_pct
-FROM system.pipeline_runs
-WHERE start_time >= DATEADD(DAY, -30, CURRENT_TIMESTAMP)
-GROUP BY CAST(start_time AS DATE)
-ORDER BY run_date DESC;
-```
-
-### Advanced Analysis Patterns
-
-#### Capacity Consumption by Workload
-
-```sql
--- Hourly CU consumption breakdown by workload type (last 7 days)
-SELECT
-    DATE_TRUNC('hour', timestamp) AS hour,
-    workload_type,
-    ROUND(SUM(cu_consumed), 2) AS total_cu,
-    MAX(active_sessions) AS peak_sessions,
-    SUM(CASE WHEN throttle_event THEN 1 ELSE 0 END) AS throttle_count
-FROM system.capacity_metrics
-WHERE timestamp >= DATEADD(DAY, -7, CURRENT_TIMESTAMP)
-GROUP BY DATE_TRUNC('hour', timestamp), workload_type
-ORDER BY hour DESC, total_cu DESC;
-```
-
-#### Top CU Consumers
-
-```sql
--- Top 10 notebooks by total CU consumption this month
-SELECT
-    item_name AS notebook,
-    user_email,
-    COUNT(*) AS run_count,
-    ROUND(SUM(cu_seconds), 2) AS total_cu_seconds,
-    ROUND(AVG(cu_seconds), 2) AS avg_cu_per_run,
-    ROUND(AVG(duration_seconds), 0) AS avg_duration_sec
-FROM system.spark_sessions
-WHERE start_time >= DATE_TRUNC('month', CURRENT_TIMESTAMP)
-  AND status = 'Succeeded'
-GROUP BY item_name, user_email
-ORDER BY total_cu_seconds DESC
-LIMIT 10;
-```
-
-#### End-to-End Pipeline Tracing
-
-```sql
--- Correlate pipeline runs with the Spark sessions they triggered
-SELECT
-    pr.pipeline_name,
-    pr.run_id,
-    pr.start_time AS pipeline_start,
-    pr.duration_seconds AS pipeline_duration,
-    ss.item_name AS notebook_triggered,
-    ss.start_time AS notebook_start,
-    ss.duration_seconds AS notebook_duration,
-    ss.status AS notebook_status,
-    ss.cu_seconds AS notebook_cu
-FROM system.pipeline_runs pr
-LEFT JOIN system.spark_sessions ss
-    ON ss.trigger_type = 'Pipeline'
-    AND ss.start_time BETWEEN pr.start_time AND pr.end_time
-    AND ss.workspace_id = pr.workspace_id
-WHERE pr.start_time >= DATEADD(DAY, -7, CURRENT_TIMESTAMP)
-ORDER BY pr.start_time DESC;
-```
-
-#### Query Pattern Analysis
-
-```sql
--- Identify the most frequently executed query patterns
-SELECT
-    query_hash,
-    SUBSTRING(MIN(query_text), 1, 150) AS query_pattern,
-    COUNT(*) AS execution_count,
-    ROUND(AVG(duration_ms), 0) AS avg_duration_ms,
-    ROUND(AVG(rows_scanned), 0) AS avg_rows_scanned,
-    ROUND(SUM(cu_seconds), 2) AS total_cu_seconds,
-    MIN(source) AS primary_source
-FROM system.sql_queries
-WHERE start_time >= DATEADD(DAY, -7, CURRENT_TIMESTAMP)
-  AND status = 'Succeeded'
-GROUP BY query_hash
-HAVING COUNT(*) >= 5
-ORDER BY total_cu_seconds DESC;
-```
-
-### KQL Querying (via Eventhouse Shortcut)
-
-If you create an Eventhouse shortcut to the Monitoring Lakehouse, you can use KQL for more advanced time-series analysis:
-
-```kql
-// Spark session duration anomaly detection
-spark_sessions
-| where start_time > ago(30d)
-| where status == "Succeeded"
-| summarize AvgDuration = avg(duration_seconds), StdDuration = stdev(duration_seconds) by item_name
-| join kind=inner (
-    spark_sessions
-    | where start_time > ago(1d)
-    | where status == "Succeeded"
-) on item_name
-| extend ZScore = (duration_seconds - AvgDuration) / StdDuration
-| where abs(ZScore) > 3
-| project item_name, start_time, duration_seconds, AvgDuration, ZScore
-| order by abs(ZScore) desc
-```
-
----
-
-## 🔔 Alerting and Automation
-
-### Data Activator Integration
-
-Combine Workspace Monitoring with Data Activator to create automated alerts for operational issues:
-
-```mermaid
-flowchart LR
-    subgraph Monitoring["📊 Monitoring Lakehouse"]
-        ST["System Tables"]
-    end
-
-    subgraph Activator["🔔 Data Activator"]
-        R1["Rule: Pipeline Failure"]
-        R2["Rule: Slow Query"]
-        R3["Rule: CU Throttling"]
-        R4["Rule: Notebook Error"]
-    end
-
-    subgraph Actions["🎯 Actions"]
-        EM["📧 Email Alert"]
-        TM["💬 Teams Message"]
-        PA["⚡ Power Automate"]
-    end
-
-    ST --> Activator --> Actions
-
-    style Monitoring fill:#2471A3,stroke:#1A5276,color:#fff
-    style Activator fill:#E67E22,stroke:#CA6F1E,color:#fff
-    style Actions fill:#27AE60,stroke:#1E8449,color:#fff
-```
-
-### Alert Rule Examples
-
-| Alert | System Table | Condition | Action |
-|-------|-------------|-----------|--------|
-| Pipeline Failure | `pipeline_runs` | `status = 'Failed'` | Email data engineering team |
-| Slow Query | `sql_queries` | `duration_ms > 300000` (5 min) | Teams notification to DBA |
-| CU Throttling | `capacity_metrics` | `throttle_event = true` for 3+ consecutive intervals | Alert capacity admin |
-| Notebook Error | `spark_sessions` | `status = 'Failed' AND item_name LIKE '%compliance%'` | Page on-call compliance engineer |
-| Capacity Spike | `capacity_metrics` | `cu_consumed > 0.8 * cu_allocated` for 30+ minutes | Email workspace admin |
-
-### Power Automate Webhook Pattern
-
-```json
-{
-    "trigger": "data_activator",
-    "rule": "pipeline_failure",
-    "flow_actions": [
-        {
-            "action": "teams_post",
-            "channel": "#data-engineering-alerts",
-            "message": "🔴 Pipeline '{pipeline_name}' FAILED\nRun ID: {run_id}\nError: {error_message}\nDuration: {duration_seconds}s\nWorkspace: {workspace_name}"
-        },
-        {
-            "action": "create_devops_work_item",
-            "title": "Pipeline failure: {pipeline_name}",
-            "description": "Automated work item from Workspace Monitoring alert",
-            "priority": 2
-        }
-    ]
-}
-```
-
----
-
-## 🎰 Casino Implementation
-
-Casino gaming workloads have strict execution requirements -- compliance batch processing must complete within regulatory windows, and failures during peak hours require immediate attention.
-
-### Compliance Batch Monitoring
-
-The casino domain runs nightly compliance batch notebooks that process CTR filings, SAR detections, and W-2G calculations. Workspace Monitoring tracks these critical executions.
-
-```mermaid
-flowchart TB
-    subgraph Compliance["🎰 Compliance Pipelines"]
-        PL1["pl-nightly-ctr<br/>CTR batch processing"]
-        PL2["pl-nightly-sar<br/>SAR pattern detection"]
-        PL3["pl-nightly-w2g<br/>W-2G generation"]
-        PL4["pl-daily-audit<br/>Audit trail compilation"]
-    end
-
-    subgraph Monitoring["📊 Workspace Monitoring"]
-        PR["pipeline_runs"]
-        SS["spark_sessions"]
-    end
-
-    subgraph Alerts["🔔 Alerts"]
-        A1["Compliance batch failed"]
-        A2["Batch exceeded SLA window"]
-        A3["Data quality check failed"]
-    end
-
-    Compliance -->|"Execution metadata"| Monitoring --> Alerts
-
-    style Compliance fill:#6C3483,stroke:#4A235A,color:#fff
-    style Monitoring fill:#E67E22,stroke:#CA6F1E,color:#fff
-    style Alerts fill:#C0392B,stroke:#922B21,color:#fff
-```
-
-#### Compliance SLA Monitoring
-
-```sql
--- Check if nightly compliance pipelines completed within SLA
--- SLA: All compliance pipelines must complete before 6:00 AM local time
-SELECT
-    pipeline_name,
-    start_time,
-    end_time,
-    duration_seconds,
-    status,
-    CASE
-        WHEN end_time > CAST(CAST(start_time AS DATE) AS TIMESTAMP) + INTERVAL '6' HOUR
-        THEN 'SLA BREACH'
-        ELSE 'WITHIN SLA'
-    END AS sla_status,
-    error_message
-FROM system.pipeline_runs
-WHERE pipeline_name LIKE 'pl-nightly-%'
-  AND start_time >= DATEADD(DAY, -7, CURRENT_TIMESTAMP)
-ORDER BY start_time DESC;
-```
-
-#### Peak Hour Error Detection
-
-```sql
--- Notebooks that failed during casino peak hours (6 PM - 2 AM)
-SELECT
-    item_name AS notebook,
-    user_email,
-    start_time,
-    status,
-    error_message,
-    CASE
-        WHEN HOUR(start_time) >= 18 OR HOUR(start_time) < 2
-        THEN 'PEAK HOURS'
-        ELSE 'OFF-PEAK'
-    END AS period
-FROM system.spark_sessions
-WHERE status = 'Failed'
-  AND start_time >= DATEADD(DAY, -1, CURRENT_TIMESTAMP)
-  AND (HOUR(start_time) >= 18 OR HOUR(start_time) < 2)
-ORDER BY start_time DESC;
-```
-
-#### Slot Performance Notebook Tracking
-
-```sql
--- Track execution history of the slot performance Gold notebook
-SELECT
-    start_time,
-    duration_seconds,
-    cu_seconds,
-    rows_written,
-    status,
-    ROUND(bytes_written / 1048576.0, 2) AS mb_written
-FROM system.spark_sessions
-WHERE item_name = '01_gold_slot_performance'
-  AND start_time >= DATEADD(DAY, -30, CURRENT_TIMESTAMP)
-ORDER BY start_time DESC;
-```
-
-### Cost Attribution by Gaming Domain
-
-```sql
--- Monthly CU consumption breakdown for casino workloads
-SELECT
-    CASE
-        WHEN item_name LIKE '%slot%' THEN 'Slot Analytics'
-        WHEN item_name LIKE '%player%' THEN 'Player Analytics'
-        WHEN item_name LIKE '%compliance%' OR item_name LIKE '%ctr%' OR item_name LIKE '%sar%' THEN 'Compliance'
-        WHEN item_name LIKE '%gold%' THEN 'Gold Layer'
-        WHEN item_name LIKE '%silver%' THEN 'Silver Layer'
-        WHEN item_name LIKE '%bronze%' THEN 'Bronze Layer'
-        ELSE 'Other'
-    END AS domain,
-    COUNT(*) AS execution_count,
-    ROUND(SUM(cu_seconds), 2) AS total_cu_seconds,
-    ROUND(AVG(duration_seconds), 0) AS avg_duration,
-    SUM(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END) AS failures
-FROM system.spark_sessions
-WHERE start_time >= DATE_TRUNC('month', CURRENT_TIMESTAMP)
-GROUP BY
-    CASE
-        WHEN item_name LIKE '%slot%' THEN 'Slot Analytics'
-        WHEN item_name LIKE '%player%' THEN 'Player Analytics'
-        WHEN item_name LIKE '%compliance%' OR item_name LIKE '%ctr%' OR item_name LIKE '%sar%' THEN 'Compliance'
-        WHEN item_name LIKE '%gold%' THEN 'Gold Layer'
-        WHEN item_name LIKE '%silver%' THEN 'Silver Layer'
-        WHEN item_name LIKE '%bronze%' THEN 'Bronze Layer'
-        ELSE 'Other'
-    END
-ORDER BY total_cu_seconds DESC;
-```
-
----
-
-## 🏛️ Federal Agency Implementation
-
-Federal agencies require comprehensive audit trails for FISMA compliance, capacity dashboards per agency workspace, and execution monitoring that supports continuous Authority to Operate (ATO) evidence collection.
-
-### FISMA Execution Audit
-
-Federal information systems must maintain audit records of all data processing activities. Workspace Monitoring system tables serve as a primary evidence source for FISMA audit requirements.
-
-```mermaid
-flowchart TB
-    subgraph Agencies["🏛️ Federal Agency Workspaces"]
-        W1["ws-usda<br/>USDA workloads"]
-        W2["ws-sba<br/>SBA workloads"]
-        W3["ws-noaa<br/>NOAA workloads"]
-        W4["ws-epa<br/>EPA workloads"]
-        W5["ws-doi<br/>DOI workloads"]
-    end
-
-    subgraph Monitoring["📊 Per-Workspace Monitoring"]
-        M1["Monitoring Lakehouse<br/>ws-usda"]
-        M2["Monitoring Lakehouse<br/>ws-sba"]
-        M3["Monitoring Lakehouse<br/>ws-noaa"]
-        M4["Monitoring Lakehouse<br/>ws-epa"]
-        M5["Monitoring Lakehouse<br/>ws-doi"]
-    end
-
-    subgraph Central["📋 Central Audit"]
-        CL["Consolidated<br/>Audit Dashboard"]
-        RPT["FISMA Evidence<br/>Report"]
-    end
-
-    Agencies --> Monitoring --> Central
-
-    style Agencies fill:#6C3483,stroke:#4A235A,color:#fff
-    style Monitoring fill:#E67E22,stroke:#CA6F1E,color:#fff
-    style Central fill:#27AE60,stroke:#1E8449,color:#fff
-```
-
-#### FISMA Audit Report
-
-```sql
--- FISMA-aligned execution audit report
--- Requirement: Log all data access and processing activities
-SELECT
-    'SPARK' AS workload_type,
-    item_name AS resource,
-    user_email AS principal,
-    start_time AS event_time,
-    status AS outcome,
-    CONCAT('Duration: ', duration_seconds, 's, CU: ', ROUND(cu_seconds, 2)) AS details
-FROM system.spark_sessions
-WHERE start_time >= DATEADD(DAY, -30, CURRENT_TIMESTAMP)
-
-UNION ALL
-
-SELECT
-    'SQL' AS workload_type,
-    item_name AS resource,
-    user_email AS principal,
-    start_time AS event_time,
-    status AS outcome,
-    CONCAT('Rows scanned: ', rows_scanned, ', Duration: ', duration_ms, 'ms') AS details
-FROM system.sql_queries
-WHERE start_time >= DATEADD(DAY, -30, CURRENT_TIMESTAMP)
-
-UNION ALL
-
-SELECT
-    'PIPELINE' AS workload_type,
-    pipeline_name AS resource,
-    'system' AS principal,
-    start_time AS event_time,
-    status AS outcome,
-    CONCAT('Activities: ', activity_count, ', Duration: ', duration_seconds, 's') AS details
-FROM system.pipeline_runs
-WHERE start_time >= DATEADD(DAY, -30, CURRENT_TIMESTAMP)
-
-ORDER BY event_time DESC;
-```
-
-### Capacity Dashboard Per Agency
-
-```sql
--- Agency workspace capacity utilization summary
-SELECT
-    workload_type,
-    DATE_TRUNC('day', timestamp) AS day,
-    ROUND(SUM(cu_consumed), 2) AS daily_cu_consumed,
-    ROUND(AVG(cu_consumed), 4) AS avg_cu_per_interval,
-    MAX(active_sessions) AS peak_active_sessions,
-    SUM(CASE WHEN throttle_event THEN 1 ELSE 0 END) AS throttle_events
-FROM system.capacity_metrics
-WHERE timestamp >= DATEADD(DAY, -30, CURRENT_TIMESTAMP)
-GROUP BY workload_type, DATE_TRUNC('day', timestamp)
-ORDER BY day DESC, daily_cu_consumed DESC;
-```
-
-### Federal Data Pipeline Health
-
-```sql
--- Health check for federal agency bronze/silver/gold pipelines
-SELECT
-    pipeline_name,
-    COUNT(*) AS total_runs,
-    SUM(CASE WHEN status = 'Succeeded' THEN 1 ELSE 0 END) AS succeeded,
-    SUM(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END) AS failed,
-    ROUND(
-        SUM(CASE WHEN status = 'Succeeded' THEN 1.0 ELSE 0 END) / COUNT(*) * 100, 2
-    ) AS success_rate_pct,
-    ROUND(AVG(duration_seconds), 0) AS avg_duration_sec,
-    MAX(end_time) AS last_run
-FROM system.pipeline_runs
-WHERE start_time >= DATEADD(DAY, -30, CURRENT_TIMESTAMP)
-GROUP BY pipeline_name
-ORDER BY success_rate_pct ASC;
-```
-
-### Cross-Agency Comparison
-
-If each agency workspace has Monitoring enabled, an authorized admin can create shortcuts across workspaces to build a consolidated view:
-
-```sql
--- Compare notebook execution patterns across agency workspaces
--- (requires shortcuts from each workspace's monitoring lakehouse)
-SELECT
-    'USDA' AS agency,
-    COUNT(*) AS notebook_runs,
-    ROUND(SUM(cu_seconds), 2) AS total_cu,
-    SUM(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END) AS failures
-FROM usda_monitoring.spark_sessions
-WHERE start_time >= DATE_TRUNC('month', CURRENT_TIMESTAMP)
-
-UNION ALL
-
-SELECT 'EPA', COUNT(*), ROUND(SUM(cu_seconds), 2),
-    SUM(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END)
-FROM epa_monitoring.spark_sessions
-WHERE start_time >= DATE_TRUNC('month', CURRENT_TIMESTAMP)
-
-UNION ALL
-
-SELECT 'NOAA', COUNT(*), ROUND(SUM(cu_seconds), 2),
-    SUM(CASE WHEN status = 'Failed' THEN 1 ELSE 0 END)
-FROM noaa_monitoring.spark_sessions
-WHERE start_time >= DATE_TRUNC('month', CURRENT_TIMESTAMP)
-
-ORDER BY total_cu DESC;
-```
-
----
-
-## 📐 Dashboard Templates
-
-### Operations Dashboard Layout
-
-> **Dashboard:** Workspace Monitoring — Operations
-> **Filters:** Time Range · Workload Type · Status
-
-**Top-row KPI cards:**
-
-| Total Runs | Success Rate | Avg Duration | CU Used |
+| Table | Source | Columns used here | Official source |
 |---|---|---|---|
-| **1,247** ↑ 12% vs LW | **96.3%** ↓ 0.5% | **4.2 min** ↓ 8% | **15,230 CU** ↑ 5% |
+| `ItemJobEventLogs` | Job results for pipelines, notebooks, lakehouse operations, copy jobs, Dataflow Gen2 and others | `Timestamp`, `ItemId`, `ItemKind`, `ItemName`, `WorkspaceId`, `WorkspaceName`, `CapacityId`, `DurationMs`, `ExecutingPrincipalId`, `ExecutingPrincipalType`, `JobInstanceId`, `JobInvokeType`, `JobType`, `JobStatus`, `JobScheduleTime`, `JobStartTime`, `JobEndTime` | [Item job event logs](https://learn.microsoft.com/fabric/fundamentals/item-job-event-logs) |
+| `EventhouseQueryLogs` | Queries run against Eventhouse databases | `Timestamp`, `DatabaseName`, `DurationMs`, `FailureReason`, `ScannedRowsCount`, `SourceApplication`, `Status`, `OperationId`, `QueryText` | [Query logs](https://learn.microsoft.com/fabric/real-time-intelligence/monitor-logs-query) |
+| `EventhouseDataOperationsLogs` | Batch ingestion, update policies, materialized views | `Timestamp`, `DatabaseName`, `TableName`, `DataOperationKind`, `DurationMs`, `TotalRowsCount`, `OriginalSizeInBytes` | [Data operation logs](https://learn.microsoft.com/fabric/real-time-intelligence/monitor-logs-data-operation) |
+| `QuerysetOperationLogs` | KQL queryset operations | `Timestamp`, `OperationName`, `ItemName`, `Status`, `ExecutingPrincipalId`, `FailureReason` | [Monitor KQL querysets](https://learn.microsoft.com/fabric/real-time-intelligence/monitor-kql-querysets-with-workspace-monitoring) |
+| `FabricDataPipelinesActivityRunsLogs` | Pipeline activity (L2) runs | table name only; see its article for the schema | [Monitor pipeline runs](https://learn.microsoft.com/fabric/data-factory/workspace-monitoring) |
 
-**Visualizations (in order, top to bottom):**
+Documented `JobStatus` values are `Not started`, `In progress`, `Completed` and `Failed`. `JobInvokeType` distinguishes on-demand from scheduled runs; check the exact strings in your own data before filtering on them, because the article does not list the literal values.
 
-1. 📈 **CU Consumption by Workload Type** — stacked area chart across Spark · SQL · Pipeline · Dataflow over last 7 days
-2. 🔴 **Recent Failures** *(left)* — table sorted by most recent, columns: name, time, error
-3. 🐢 **Slowest Executions** *(right)* — table sorted by duration DESC, columns: name, duration, CU
-4. 📊 **Daily Execution Volume** — stacked bar chart of Succeeded · Failed · Cancelled over 30 days
+First check, taken from the official pipeline monitoring article:
 
-### Compliance Operations Dashboard (Casino)
-
-> **Dashboard:** 🎰 Compliance Pipeline Monitoring
-> **Filters:** Date Range · Pipeline
-
-**Top-row pipeline status cards:**
-
-| CTR Pipeline | SAR Pipeline | W-2G Pipeline | Audit |
-|---|---|---|---|
-| ✅ Last: 2 h<br/>Avg: 45 min | ✅ Last: 3 h<br/>Avg: 1.2 hr | ✅ Last: 1 h<br/>Avg: 20 min | ✅ Last: 4 h<br/>Avg: 35 min |
-
-**Visualizations (in order, top to bottom):**
-
-1. 📈 **Compliance Pipeline Duration Trend** — line chart of execution time per pipeline over 7 days
-2. ⚠️ **SLA Breaches (Last 30 days)** *(left)* — table columns: pipeline, date, actual vs SLA
-3. 🔴 **Pipeline Failures** *(right)* — table columns: pipeline, time, error, impact
+```kusto
+ItemJobEventLogs
+| where ItemKind == "Pipeline"
+| summarize count() by JobStatus
+```
 
 ---
 
-## ⚡ Performance and Retention
+## 🎰 Casino implementation
 
-### Retention Configuration
+!!! info "Illustrative design"
+    Item names, the `nb_`/`pl_` naming convention, gaming-domain classification and deadlines below are an example design. The tables and columns are the documented ones. Item job event logs record **duration, status, principal and timing**; they do not contain capacity-unit consumption, so cost views here are duration-based proxies. Use the Capacity Metrics app for CU numbers (see [Fabric Unified Admin Monitoring](fabric-unified-admin-monitoring.md)).
 
-| Setting | Default | Maximum | Recommendation |
-|---------|---------|---------|----------------|
-| **System table retention** | 30 days | 90 days | 30 days for operational monitoring; archive to separate Lakehouse for longer retention |
-| **Query text retention** | 30 days | 90 days | Store query text for debugging; be aware of storage impact for high-volume workloads |
-| **Capacity metrics retention** | 30 days | 90 days | 90 days recommended for trend analysis and capacity planning |
-| **Freshness lag** | 2-5 minutes | N/A | System tables are near-real-time, not live; expect 2-5 minute delay |
+### Naming convention that makes the logs queryable
 
-### Storage Impact
+Name items so the domain is machine-readable, for example `pl_silver_cash_txn` (pipeline), `nb_gold_slot_performance` (notebook), `cj_bronze_player_cdc` (copy job). The queries classify by `ItemName`. No such convention is required by Fabric; it is a repo practice that makes the monitoring queries short.
 
-| Workspace Profile | Events/Day | Storage/Month | CU Overhead |
-|------------------|-----------|---------------|-------------|
-| **Small** (< 50 executions/day) | 50 | < 100 MB | < 0.1% |
-| **Medium** (50-500 executions/day) | 250 | 500 MB - 2 GB | 0.1-0.5% |
-| **Large** (500-5000 executions/day) | 2,500 | 2-10 GB | 0.5-1.0% |
-| **Very Large** (5000+ executions/day) | 10,000+ | 10-50 GB | 1.0-2.0% |
+### Compliance batch monitoring (illustrative design)
 
-### Long-Term Archival
+The nightly compliance chain builds the Silver cash-transaction table that feeds CTR (above $10,000), SAR structuring (repeated $8,000 to $9,900 cash-ins) and W-2G ($1,200 slots, $600 keno, $5,000 poker) checks. If it fails or finishes late, compliance staff work from stale data, so the chain gets its own health view.
 
-For FISMA compliance and audit requirements exceeding the 90-day system table retention:
+```kusto
+// Run health of the compliance chain over the last 7 days
+ItemJobEventLogs
+| where Timestamp >= ago(7d)
+| where ItemName startswith "pl_silver_cash" or ItemName startswith "nb_silver_compliance" or ItemName startswith "nb_gold_ctr"
+| summarize Runs = count(),
+            Failed = countif(JobStatus == "Failed"),
+            P95Minutes = round(percentile(DurationMs, 95) / 60000.0, 1),
+            LastEnd = max(JobEndTime)
+          by ItemName, ItemKind, JobType
+| order by Failed desc, P95Minutes desc
+```
+
+```kusto
+// SLA check: completed compliance jobs that ended after 11:00 UTC (example deadline)
+ItemJobEventLogs
+| where Timestamp >= ago(14d)
+| where ItemName startswith "nb_silver_compliance" or ItemName startswith "pl_silver_cash"
+| where JobStatus == "Completed"
+| extend EndHourUtc = hourofday(JobEndTime)
+| where EndHourUtc >= 11
+| project JobEndTime, WorkspaceName, ItemName, DurationMs, JobInvokeType, JobInstanceId
+| order by JobEndTime desc
+```
+
+```kusto
+// Failed runs with the trigger type, newest first
+ItemJobEventLogs
+| where Timestamp >= ago(3d)
+| where JobStatus == "Failed"
+| where ItemName has "compliance" or ItemName has "cash"
+| project Timestamp, WorkspaceName, ItemKind, ItemName, JobType, JobInvokeType, DurationMs, JobInstanceId
+| order by Timestamp desc
+```
+
+Turn the failure query into an alert: from the monitoring item, create an Activator alert on query results (the overview lists alerts as a supported use of the data). Send it to the compliance on-call group, not to the whole workspace.
+
+### Real-time floor telemetry ingestion (illustrative design)
+
+When slot telemetry lands in an Eventhouse in the monitored workspace, the data operation logs show whether ingestion keeps up. `SlotTelemetry` and `JackpotEvents` are example table names.
+
+```kusto
+EventhouseDataOperationsLogs
+| where Timestamp >= ago(24h)
+| where TableName in ("SlotTelemetry", "JackpotEvents")
+| summarize Operations = count(),
+            RowsIngested = sum(TotalRowsCount),
+            P95DurationMs = percentile(DurationMs, 95)
+          by TableName, DataOperationKind, bin(Timestamp, 1h)
+| order by Timestamp desc
+```
+
+```kusto
+// Dashboard queries against the floor database that failed or scanned a lot
+EventhouseQueryLogs
+| where Timestamp >= ago(24h)
+| where DatabaseName == "FloorTelemetry"
+| where isnotempty(FailureReason) or ScannedRowsCount > 100000000
+| project Timestamp, SourceApplication, DurationMs, ScannedRowsCount, FailureReason, OperationId
+| order by DurationMs desc
+```
+
+Peak-hour error detection is the same query bucketed by `bin(Timestamp, 15m)` over the busiest gaming hours of your property; the 100 million row threshold is an example to tune.
+
+### Cost attribution by gaming domain (duration proxy, illustrative design)
+
+```kusto
+ItemJobEventLogs
+| where Timestamp >= ago(30d)
+| extend Domain = case(
+    ItemName has "slot",       "Slot operations",
+    ItemName has "player",     "Player analytics",
+    ItemName has "compliance" or ItemName has "cash" or ItemName has "ctr", "Compliance",
+    ItemName has "table",      "Table games",
+    "Unclassified")
+| summarize Runs = count(),
+            FailedRuns = countif(JobStatus == "Failed"),
+            ComputeHours = round(sum(DurationMs) / 3600000.0, 1)
+          by Domain, CapacityId
+| order by ComputeHours desc
+```
+
+Duration is not CU. Parallel Spark sessions, different SKUs and idle time make hours a poor billing basis. Use this view to find which domain's jobs run longest or fail most, and use the Capacity Metrics app for chargeback numbers.
+
+### Who accessed which data: OneLake diagnostics (documented events)
+
+OneLake diagnostics writes JSON events to the lakehouse you chose. The documented properties include `executingPrincipalId`, `executingPrincipalType`, `operationName`, `operationCategory`, `accessStartTime`, `originatingApp`, `serviceEndpoint`, `Resource`, `httpStatusCode`, `isShortcut`, `accessedViaResource` and `capacityId`. `executingUPN` and `callerIPAddress` are present only if the tenant setting **Include end-user identifiers in OneLake diagnostic logs** is on.
+
+Run this in a notebook attached to the diagnostics lakehouse. It is an illustrative design: sample a file first to confirm the exact JSON layout in your tenant, because the article specifies properties, not the line format.
 
 ```python
-# Archive monitoring data to a long-term retention Lakehouse
-# Run as a scheduled notebook monthly
-from pyspark.sql import SparkSession
+from pyspark.sql import functions as F
 
-spark = SparkSession.builder.getOrCreate()
+workspace_id = "<diagnosed-workspace-guid>"
+base = f"Files/DiagnosticLogs/OneLake/Workspaces/{workspace_id}"
 
-# Read current month's data from monitoring system tables
-current_month = spark.sql("""
-    SELECT *, current_timestamp() AS archived_at
-    FROM system.spark_sessions
-    WHERE start_time >= DATE_TRUNC('month', DATEADD(MONTH, -1, CURRENT_TIMESTAMP))
-      AND start_time < DATE_TRUNC('month', CURRENT_TIMESTAMP)
-""")
+events = (
+    spark.read.option("recursiveFileLookup", "true")
+    .option("pathGlobFilter", "*.json")
+    .json(base)
+)
 
-# Write to long-term archive Lakehouse
-current_month.write \
-    .format("delta") \
-    .mode("append") \
-    .partitionBy("status") \
-    .save("Tables/archive_spark_sessions")
+player_reads = (
+    events
+    .where(F.col("operationCategory") == "Read")
+    .where(F.col("Resource").contains("casino/player_value"))      # example path filter
+    .groupBy("executingPrincipalId", "executingPrincipalType", "originatingApp", "isShortcut")
+    .agg(F.count("*").alias("reads"), F.max("accessStartTime").alias("last_access"))
+    .orderBy(F.desc("reads"))
+)
+player_reads.show(50, truncate=False)
 ```
 
-> 💡 **Tip**: For federal workloads requiring 7-year retention (per NARA records schedules), implement a monthly archival pipeline that copies system table data to a dedicated retention Lakehouse with appropriate sensitivity labels and Purview governance.
+`FabricWorkloadAccess` events record that temporary access was granted to a Fabric workload; look in the engine-specific logs for the detail. Retention of these files is your job: schedule a cleanup, and keep the retention longer than any immutability period you set.
+
+---
+
+## 🏛️ Federal implementation
+
+!!! info "Illustrative design"
+    Workspace names, agency codes and the audit report shape are examples. Workspace monitoring is **not available in GCC High**, and commercial documentation does not establish availability for other sovereign environments (see the warning at the top of this page and [Fabric for US Government](fabric-us-government.md)). These queries produce operational evidence; they do not by themselves satisfy FISMA, FedRAMP or NIST 800-53 audit requirements.
+
+### One workspace per agency, central monitoring (illustrative design)
+
+Each agency's workspace (`ws-usda-prod`, `ws-sba-prod`, `ws-noaa-prod`, `ws-epa-prod`, `ws-doi-prod`) enables workspace monitoring and points its data at the Eventhouse of **one central monitoring item**, which is the documented way to centralize telemetry from several workspaces. Constraints from the official overview: the destination choice cannot be changed later, source and destination must be in the same Azure region, and each source workspace adds a KQL database to the destination workspace. Anyone with Contributor or higher on the monitoring workspace can query it, so keep that workspace's membership to the platform team.
+
+### Pipeline health per agency
+
+```kusto
+ItemJobEventLogs
+| where Timestamp >= ago(7d)
+| extend Agency = toupper(tostring(split(WorkspaceName, "-")[1]))      // ws-usda-prod -> USDA
+| summarize Runs = count(),
+            Failed = countif(JobStatus == "Failed"),
+            FailureRatePct = round(100.0 * countif(JobStatus == "Failed") / count(), 1),
+            P95Minutes = round(percentile(DurationMs, 95) / 60000.0, 1)
+          by Agency
+| order by FailureRatePct desc
+```
+
+### Execution audit: who or what ran each job (illustrative design)
+
+Item job event logs record the executing principal, its type, and whether the run was scheduled or on demand. That answers "which identity executed this agency job" for operational review.
+
+```kusto
+ItemJobEventLogs
+| where Timestamp >= ago(30d)
+| extend Agency = toupper(tostring(split(WorkspaceName, "-")[1]))
+| summarize Runs = count(),
+            LastRun = max(JobStartTime)
+          by Agency, ExecutingPrincipalType, ExecutingPrincipalId, JobInvokeType
+| order by Agency asc, Runs desc
+```
+
+```kusto
+// Manual runs only: review anything not started by a schedule (check the literal JobInvokeType strings first)
+ItemJobEventLogs
+| where Timestamp >= ago(30d)
+| summarize Runs = count() by JobInvokeType
+```
+
+Then filter the main query on the literal value you see. Expected steady state for production pipelines is scheduled runs under a service principal or workspace identity; a user principal running a production job on demand is the finding worth following up. Map `ExecutingPrincipalId` to a display name in Entra or the audit log; the monitoring table holds the identifier.
+
+### Agency data-access evidence from OneLake diagnostics
+
+Use the same notebook pattern as the casino section, filtered to an agency path, and add the cross-workspace case: diagnostics capture events from the source workspace of a shortcut, so reads that arrive through a shortcut show `isShortcut` true and `accessedViaResource` set to the shortcut location.
+
+```python
+from pyspark.sql import functions as F
+
+events = (
+    spark.read.option("recursiveFileLookup", "true")
+    .option("pathGlobFilter", "*.json")
+    .json("Files/DiagnosticLogs/OneLake/Workspaces/<epa-workspace-guid>")
+)
+
+(events
+ .where(F.col("Resource").contains("Tables/epa"))
+ .where(F.col("operationCategory").isin("Read", "Write", "Delete"))
+ .groupBy("operationCategory", "executingPrincipalType", "originatingApp", "isShortcut", "httpStatusCode")
+ .count()
+ .orderBy(F.desc("count"))
+ .show(50, truncate=False))
+```
+
+If the audit requirement is tamper evidence, set an immutability period on the diagnostics workspace (documented; it cannot be shortened once applied), restrict who is admin there, and remember immutability does not stop someone deleting the workspace or lakehouse itself.
+
+### Cross-agency comparison
+
+```kusto
+ItemJobEventLogs
+| where Timestamp >= ago(30d)
+| extend Agency = toupper(tostring(split(WorkspaceName, "-")[1]))
+| summarize Runs = count(), ComputeHours = round(sum(DurationMs) / 3600000.0, 1) by Agency, bin(Timestamp, 1d)
+| render timechart
+```
+
+Share a Real-Time Dashboard built on the monitoring database (or the dashboard templates from the fabric-toolbox repository) with oversight staff. Dashboard viewers still query through the monitoring item, so grant access deliberately.
+
+### Evidence checklist (illustrative design)
+
+| Question | Source | Documented table or event |
+|---|---|---|
+| Did the nightly federal pipelines run, and did they succeed? | Workspace monitoring | `ItemJobEventLogs` (`JobStatus`) |
+| Which identity executed a production job? | Workspace monitoring | `ItemJobEventLogs` (`ExecutingPrincipalType`, `ExecutingPrincipalId`) |
+| Who read a given agency path? | OneLake diagnostics | `executingPrincipalId`, `Resource`, `operationName` |
+| Were diagnostics settings changed? | Microsoft 365 security logs | `ModifyOneLakeDiagnosticSettings` |
+| Were OneLake security roles changed? | Fabric audit log | `CreateOrUpdateDataAccessRoles`, `UpdateArtifactRoles` |
 
 ---
 
 ## ⚠️ Limitations
 
-### Current Limitations (Preview)
+| Area | Limitation |
+|---|---|
+| Monitoring item | One item per workspace; destination choice immutable; cross-workspace destination needs the same Azure region; a workspace holds at most 1,000 items and each source workspace adds a KQL database to the destination |
+| Data | Read-only database; 30-day default retention; no backfill; tables appear after the item emits telemetry |
+| Sensitivity | Logs can include customer-provided values (parameters, inputs, outputs). Restrict access and avoid secrets in item inputs |
+| Private links | Supported for the new model; if enabling fails, disable the private link, enable monitoring, then re-enable the link |
+| OneLake diagnostics | Moving the workspace to another capacity disables it; not compatible with workspace OAP across workspaces (use a lakehouse in the same workspace); destination lakehouse deletion disables diagnostics on pointing workspaces |
+| Sovereign clouds | Not in GCC High |
 
-| Limitation | Details | Workaround |
-|-----------|---------|-----------|
-| **Preview Status** | Feature is in Public Preview; schema may change before GA | Avoid building production-critical alerting during preview |
-| **Freshness Lag** | System tables have 2-5 minute delay | Use real-time dashboards with Data Activator for sub-minute alerting |
-| **Single Workspace Scope** | Each Monitoring Lakehouse covers one workspace only | Use shortcuts to consolidate across workspaces |
-| **No Cross-Workspace Joins** | Cannot natively join system tables across workspaces | Create shortcuts in a central workspace for cross-workspace analysis |
-| **Query Text Truncation** | `query_text` column is truncated at 64 KB | Sufficient for most queries; very large dynamic SQL may be truncated |
-| **Dataflow V1 Not Covered** | Only Dataflow Gen2 is captured; legacy Dataflow V1 is excluded | Migrate to Dataflow Gen2 for monitoring coverage |
-| **No Event-Level Granularity** | Pipeline monitoring is per-run, not per-activity | Use Data Factory monitoring API for per-activity detail |
-| **Storage Consumption** | System tables consume OneLake storage and CU for writes | Monitor overhead via `capacity_metrics` table; adjust retention if needed |
-| **Read-Only** | Cannot modify or delete system table records | By design -- ensures audit integrity |
+---
 
-### Supported vs. Unsupported Workloads
+## 💰 Cost considerations
 
-| Workload | Supported | Notes |
-|----------|-----------|-------|
-| Spark Notebooks | ✅ | Full session metadata and resource consumption |
-| Spark Job Definitions | ✅ | Same schema as notebook sessions |
-| SQL Warehouse Queries | ✅ | Query text, duration, rows, CU |
-| Lakehouse SQL Endpoint | ✅ | Same schema as warehouse queries |
-| Data Factory Pipelines | ✅ | Pipeline-level (not activity-level) |
-| Dataflow Gen2 | ✅ | Refresh-level metadata |
-| Dataflow V1 | ❌ | Legacy workload not supported |
-| Power BI Report Renders | ❌ | Use Power BI activity log instead |
-| Eventstream Processing | ❌ | Use RTI monitoring in Eventhouse |
-| Data Activator | ❌ | Use Activator's built-in history |
+Workspace monitoring consumes Fabric capacity (Eventhouse, KQL database and Eventstream consumption). Monitoring ingestion, Eventhouse queries and Real-Time Dashboards continue during capacity throttling, while Power BI reports and Activator alerts on the data respect the capacity state. OneLake diagnostics costs are comparable to Azure Storage diagnostics; immutability adds no charge but delays deletion so storage grows. Both can generate large logs in busy workspaces, so enable selectively.
 
 ---
 
 ## 📚 References
 
 | Resource | URL |
-|----------|-----|
-| Workspace Monitoring Overview | https://learn.microsoft.com/fabric/admin/monitoring-workspace |
-| Fabric Capacity Metrics | https://learn.microsoft.com/fabric/enterprise/metrics-app |
-| System Tables Reference | https://learn.microsoft.com/fabric/admin/monitoring-workspace-system-tables |
-| Data Activator Alerts | https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/data-activator-introduction |
-| FISMA Compliance Requirements | https://www.cisa.gov/topics/cyber-threats-and-advisories/federal-information-security-modernization-act |
-| Fabric CU Consumption | https://learn.microsoft.com/fabric/enterprise/fabric-operations |
+|---|---|
+| What is workspace monitoring (preview)? | https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview |
+| Item job event logs | https://learn.microsoft.com/fabric/fundamentals/item-job-event-logs |
+| Monitor Eventhouse | https://learn.microsoft.com/fabric/real-time-intelligence/monitor-eventhouse |
+| OneLake diagnostics | https://learn.microsoft.com/fabric/onelake/onelake-diagnostics-overview |
+| Capacity Metrics app | https://learn.microsoft.com/fabric/enterprise/metrics-app |
 
 ---
 
 ## 🔗 Related Documents
 
-- [Real-Time Intelligence](real-time-intelligence.md) -- RTI-specific monitoring via Eventhouse
-- [Fabric IQ](fabric-iq.md) -- Natural language queries against monitoring data
-- [Data Governance Deep Dive](../best-practices/data-governance-deep-dive.md) -- Governance and audit trail architecture
-- [SQL Audit Logs Compliance](../best-practices/sql-audit-logs-compliance.md) -- SQL-level audit logging
-- [Performance Best Practices](../best-practices/performance-parallelism.md) -- Optimizing workload performance
-- [Architecture](../architecture.md) -- System architecture overview
-
----
-
-> 📝 **Document Metadata**
-> - **Author**: Documentation Team
-> - **Reviewers**: Data Engineering, Platform Operations, Security, Compliance
-> - **Classification**: Internal
-> - **Next Review**: 2026-07-13
+- [Fabric Unified Admin Monitoring](fabric-unified-admin-monitoring.md) -- tenant-wide monitoring, audit log and Monitor hub
+- [Capacity Surge Protection and Billing](capacity-surge-and-billing.md) -- capacity-side monitoring
+- [Tenant Settings Reference](tenant-settings-reference.md)
+- [Network Isolation, OAP and Keys](network-isolation-oap-and-keys.md) -- OAP and private link interactions
+- [Real-Time Intelligence](real-time-intelligence.md) -- Eventhouse background
+- [Fabric IQ](fabric-iq.md)
+- [Data Governance Deep Dive](../best-practices/data-governance-deep-dive.md)
+- [SQL Audit Logs Compliance](../best-practices/sql-audit-logs-compliance.md)
+- [Performance Best Practices](../best-practices/performance-parallelism.md)
+- [Architecture](../architecture.md)

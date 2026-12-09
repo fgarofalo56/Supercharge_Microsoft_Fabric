@@ -123,7 +123,9 @@ def build(
             "product": np.array(PRODUCTS)[prod_idx[pick]],
             "state": state[pick],
             "claim_date": cdate.strftime("%Y-%m-%d"),
-            "paid_date": np.where(paid, pdate.strftime("%Y-%m-%d"), None),
+            "paid_date": np.where(
+                paid, pdate.strftime("%Y-%m-%d"), np.array(None, dtype=object)
+            ),
             "amount_paid": np.where(paid, cov[pick], np.nan),
             "days_to_pay": np.where(paid, days, np.nan),
             "claim_status": np.array(CLAIM_STATUSES)[status_idx],

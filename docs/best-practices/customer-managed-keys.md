@@ -40,15 +40,22 @@ Customer-Managed Keys (CMK) give organizations full control over the encryption 
 
 ### What CMK Covers
 
+Corrected 2026-12-04: earlier versions of this table said OneLake/Lakehouse and Eventhouse support only Microsoft-managed keys. [Customer-managed keys for Fabric workspaces](https://learn.microsoft.com/fabric/security/workspace-customer-managed-keys) is generally available per the capability matrix and lists Lakehouse, Warehouse, Notebook, Environment, Spark Job Definition, API for GraphQL, ML model, Experiment, Pipeline, Dataflow, Copy job, Industry solutions, SQL Database, Mirrored Database, Graph and Activator as supported items. **Eventhouse is listed as "(preview)"** in that article, and the Eventhouse CMK article is titled "(Preview)".
+
 | Component | CMK Support | Encryption Method |
 |-----------|-------------|-------------------|
-| Fabric SQL Database | ✅ GA (March 2026) | Transparent Data Encryption (TDE) with CMK |
-| ADLS Gen2 Storage Account | ✅ GA | Storage Service Encryption (SSE) with CMK |
-| Fabric Lakehouse (OneLake) | ⚠️ Platform-managed | Microsoft-managed keys (MMK) only |
-| Eventhouse | ⚠️ Platform-managed | Microsoft-managed keys (MMK) only |
-| Power BI Semantic Models | ⚠️ Platform-managed | Microsoft-managed keys (MMK) only |
+| Workspace items in the supported-items list (Lakehouse and its OneLake data, Warehouse, Notebook, Pipeline, Dataflow, Copy job, Mirrored Database, ...) | GA at workspace level | Workspace CMK: envelope encryption, your key wraps a Microsoft-managed data key |
+| Fabric SQL Database | Supported through the workspace key | 4,096-bit keys are not supported for SQL database; the key is not automatically revalidated, so revalidate manually after restoring access |
+| Eventhouse | **Preview** | Workspace CMK; needs a 16 CU minimum Eventhouse per the capability matrix; queries are not encrypted with CMK |
+| ADLS Gen2 Storage Account | GA | Storage Service Encryption (SSE) with CMK (Azure Storage feature, separate from Fabric workspace CMK) |
+| Items outside the supported list | Not supported | A workspace containing unsupported items cannot enable CMK; create those items in a different workspace |
+| Power BI semantic models on a BYOK capacity | Preview | CMK for workspaces hosted in BYOK capacities is labelled preview |
 
-> **Note:** CMK for Fabric SQL Database uses the same TDE architecture as Azure SQL Database. Storage Account CMK uses the standard Azure Storage SSE with Key Vault integration.
+> **Note:** Fabric supports only **versionless RSA/RSA-HSM keys** (2,048, 3,072 or 4,096 bit) in Key Vault or Managed HSM (including EKM through Managed HSM), with soft delete and purge protection on. CMK needs a purchased F SKU (trial capacities cannot use it) and the tenant setting **Apply customer-managed keys**. The matrix records CMK as not supported in GCC High. Storage Account CMK uses standard Azure Storage SSE with Key Vault integration.
+
+**Not protected by workspace CMK (per Learn):** Spark cluster temporary data (shuffle, spills, caches), libraries attached through environments or session magic commands, metadata generated when creating a pipeline or copy job (DB, table and schema names), ML model and experiment metadata, Warehouse queries in Object Explorer and the backend cache, and policy set items. Mirrored Dataverse and Mirrored Azure Databricks Catalog are not supported in CMK-enabled workspaces.
+
+**Operate it:** enable it from Workspace settings > Encryption (or the Assign, Get and Reset Workspace Encryption APIs; tenant admins use List Workspaces for status). Audit operations are `ApplyWorkspaceEncryption`, `DisableWorkspaceEncryption` and `GetWorkspaceEncryption`. Revoking the key makes workspace reads and writes fail within about 60 minutes; restoring Key Vault access reinstates them. Walkthrough: [Network isolation and keys](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md); feature page: [Network isolation, OAP and keys](../features/network-isolation-oap-and-keys.md). Coverage rows: `ops-workspace-customer-managed-keys`, `ops-workspace-cmk-apis`, `ops-workspace-cmk-eventhouse-and-byok`, `intel-eventhouse-security-opp-cmk-private-link`. The Eventhouse and BYOK-capacity rows are `unconfirmed` in the matrix; do not demonstrate them as GA.
 
 ---
 
@@ -528,14 +535,14 @@ AzureDiagnostics
 
 | Limitation | Details | Workaround |
 |-----------|---------|------------|
-| **OneLake encryption** | OneLake does not support CMK; Microsoft-managed keys only | Use CMK on the ADLS Gen2 landing zone for data before OneLake ingestion |
-| **Eventhouse** | Eventhouse uses platform-managed encryption | Encrypt sensitive data at the application layer before Eventhouse ingestion |
+| **OneLake encryption** | Data of supported items in a CMK-enabled workspace is covered through workspace CMK (GA); Spark temp data, libraries and pipeline/copy-job metadata are not | Enable workspace CMK on the Lakehouse workspace; keep ADLS Gen2 CMK for landing-zone data |
+| **Eventhouse** | Eventhouse CMK is preview (16 CU minimum Eventhouse; queries are not encrypted with CMK) | Treat as preview; encrypt especially sensitive fields at the application layer until it is GA |
 | **Key Vault region** | Key Vault must be in the same region as the encrypted resource for optimal latency | Deploy Key Vault in the same region as Fabric capacity and storage |
 | **Cross-tenant** | CMK does not support cross-tenant Key Vault access | Key Vault and Fabric must be in the same Azure AD/Entra ID tenant |
 | **Key deletion impact** | Deleting or disabling the CMK renders encrypted data inaccessible | Always enable purge protection; use soft delete |
 | **Performance** | Negligible overhead (~1-3ms per wrap/unwrap operation) | Monitor Key Vault latency metrics |
 | **Managed HSM cost** | Managed HSM is significantly more expensive than Premium vaults | Use Premium SKU unless FIPS 140-2 Level 3 is required |
-| **Power BI** | Semantic models and reports use platform-managed encryption | Not applicable for CMK |
+| **Power BI** | Semantic models on a BYOK capacity can be protected in a CMK-enabled workspace (preview); other cases follow platform-managed encryption | Confirm the item type against the supported-items list before relying on it |
 
 ---
 

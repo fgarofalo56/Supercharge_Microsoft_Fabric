@@ -152,6 +152,10 @@ dev = [
     "nbformat>=5.9.0",
     "pip-tools>=7.0.0",
 ]
+# Optional: Fabric Jumpstart installs for scripts/demo_deploy/extras (uv sync --group demo-hub)
+demo-hub = [
+    "fabric-jumpstart==0.1.12",
+]
 
 [tool.uv]
 default-groups = ["dev"]

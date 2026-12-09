@@ -71,7 +71,7 @@ class VaAccessGenerator(BaseGenerator):
 
     def generate_record(self) -> dict[str, Any]:
         """Return one metric record (first facility, first month)."""
-        return self.generate_metrics().iloc[0].to_dict()
+        return {str(k): v for k, v in self.generate_metrics().iloc[0].to_dict().items()}
 
     def generate_metrics(self) -> pd.DataFrame:
         rng = self.rng

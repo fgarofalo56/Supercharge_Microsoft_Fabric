@@ -21,11 +21,11 @@ type: deep-dive
 
 ## 🎯 Overview
 
-Microsoft Fabric Runtime 2.0 (Preview) introduces a major platform upgrade centered on **Apache Spark 4.0**, bringing updated OS, Java, Scala, and Python versions alongside **Delta Lake 4.0** support. This migration guide covers what changed, what breaks, and how to systematically upgrade the notebooks, data generators, and test suites in this POC.
+Microsoft Fabric Runtime 2.0 (**GA**, and the default for new workspaces and environment items) is a major platform upgrade centered on **Apache Spark 4.1**, with Azure Linux 3.0, Java 21, Scala 2.13, Python 3.13, R 4.5.2 and **Delta Lake 4.2**. An earlier revision of this page called it a preview on Spark 4.0 and Delta 4.0; that was reconciled with Microsoft Learn on 2026-12-04 (see the [breaking changes matrix](spark-runtime-breaking-changes-matrix.md) for the dated lifecycle). This migration guide covers what changed, what breaks, and how to systematically upgrade the notebooks, data generators, and test suites in this POC.
 
 Runtime 2.0 is designed for workloads that need the latest Spark engine improvements -- adaptive query execution enhancements, ANSI SQL compliance by default, and Delta Lake 4.0 features such as liquid clustering, row-level tracking, and domain types. For this casino gaming and federal agency POC, the upgrade unlocks measurable performance gains on large Delta tables and simplifies maintenance of the medallion architecture.
 
-> 💡 **Key Takeaway**: Runtime 2.0 is a **Preview** release. Test thoroughly in a non-production workspace before promoting to production. Fabric allows workspace-level runtime selection, so migration can be incremental.
+> 💡 **Key Takeaway**: Runtime 2.0 is **GA** and the documented target for production. Runtime 1.3 (Spark 3.5) reached end of support announced on 2026-09-30 and is in Long Term Support from 2026-10-01 through March 2027, so plan the move. Still validate in a non-production workspace first: Fabric allows workspace- and environment-level runtime selection (an environment's runtime overrides the workspace default), so migration can be incremental. Delta Lake 4.x specific features are experimental and work only in Spark experiences, so do not enable them on tables read by other workloads.
 
 ```mermaid
 flowchart LR
@@ -36,11 +36,11 @@ flowchart LR
         P310["Python 3.10"]
     end
 
-    subgraph Target["Runtime 2.0 (Preview)"]
-        S4["Spark 4.0"]
-        D4["Delta Lake 4.0"]
-        J17["Java 17"]
-        P311["Python 3.11"]
+    subgraph Target["Runtime 2.0 (GA)"]
+        S4["Spark 4.1"]
+        D4["Delta Lake 4.2"]
+        J17["Java 21"]
+        P311["Python 3.13"]
     end
 
     Current -->|Migration| Target
@@ -57,16 +57,18 @@ flowchart LR
 
 | Component | Runtime 1.x | Runtime 2.0 | Impact |
 |-----------|-------------|-------------|--------|
-| **Apache Spark** | 3.5.x | 4.0.x | Major API changes, ANSI SQL default |
-| **Delta Lake** | 2.4.x | 4.0.x | Liquid clustering, row tracking, domain types |
-| **Java** | 11 (LTS) | 17 (LTS) | Module system enforcement, removed APIs |
+| **Apache Spark** | 3.5.x | 4.1 | Major API changes, ANSI SQL default |
+| **Delta Lake** | 2.4.x | 4.2 | Liquid clustering, row tracking, domain types |
+| **Java** | 11 | 21 | Module system enforcement, removed APIs |
 | **Scala** | 2.12 | 2.13 | Collection library rewrite, syntax changes |
-| **Python** | 3.10 | 3.11 | Performance improvements, exception groups |
+| **Python** | 3.11 | 3.13 | Performance improvements, exception groups |
 | **Operating System** | Mariner 2.0 | Mariner 3.0 | Updated system libraries |
-| **R** | 4.2.x | 4.3.x | Minor package compatibility changes |
+| **R** | 4.3 | 4.5.2 | Minor package compatibility changes |
 | **Pandas** | 1.5.x | 2.1.x | Copy-on-write default, dtype changes |
 
 ### Major Spark 4.0 API Changes
+
+The behavior changes below were introduced in Spark 4.0 and carry into Spark 4.1, the version Runtime 2.0 runs. Also read the Apache Spark 4.1 migration guides linked from the [Runtime 2.0 article](https://learn.microsoft.com/fabric/data-engineering/runtime-2-0), and treat the performance figures in this page as illustrative estimates, not measurements.
 
 | Area | Change | Details |
 |------|--------|---------|
@@ -227,7 +229,7 @@ Use this step-by-step checklist to migrate workloads to Runtime 2.0:
 - [ ] **Identify deprecated APIs** -- Search for `unionAll`, `registerTempTable`, `toPandas` without Arrow, RDD-based MLlib
 - [ ] **Audit timestamp usage** -- Identify notebooks that create TIMESTAMP columns or parse timestamp strings
 - [ ] **Review UDF definitions** -- Check all UDFs for null handling assumptions
-- [ ] **Check third-party libraries** -- Verify compatibility of any custom wheel files or pip packages with Python 3.11
+- [ ] **Check third-party libraries** -- Verify compatibility of any custom wheel files or pip packages with Python 3.13
 - [ ] **Document current OPTIMIZE commands** -- List all ZORDER operations for potential liquid clustering migration
 
 ### Phase 2: Code Updates
@@ -504,9 +506,26 @@ All running Spark sessions must be restarted after the runtime change. Scheduled
 
 | Environment | Recommended Runtime | Rationale |
 |-------------|-------------------|-----------|
-| Development | Runtime 2.0 (Preview) | Test new features, catch breaking changes early |
-| Staging | Runtime 2.0 (Preview) | Validate full pipeline before production |
-| Production | Runtime 1.x (Stable) | Wait for Runtime 2.0 GA or full validation |
+| Development | Runtime 2.0 (GA) | Test new features, catch breaking changes early |
+| Staging | Runtime 2.0 (GA) | Validate full pipeline before production |
+| Production | Runtime 2.0 once validated; Runtime 1.3 only inside its LTS window (to March 2027) | Runtime 2.0 is GA; keep 1.3 only until the validation checklist passes |
+
+### Related Spark compute and storage capabilities (verified 2026-12-04)
+
+These capabilities interact with a Runtime 2.0 move. Stage is per capability; the canonical pages are [Spark compute and drivers](../features/spark-compute-and-drivers.md) and [Spark environments and job definitions](../features/spark-environments-job-definitions.md), and the runnable walkthroughs are [analytics walkthrough 01](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md) and [02](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md). None was executed in Fabric.
+
+| Capability | Stage | What to know before upgrading |
+|---|---|---|
+| Runtime 2.0 itself | GA | Default for new workspaces and environments; SparkR is deprecated; Scala artifacts are not binary compatible with 2.0, so rebuild JARs against Scala 2.13 |
+| Native Execution Engine | GA | Runs on Runtime 1.3 and 2.0; operators it cannot run fall back to the JVM and the Fabric Spark Advisor shows fallback alerts. Measure comparable runs instead of assuming a speed-up |
+| Deletion vectors and adaptive target file size | GA | On by default from Runtime 2.0; deletion vectors need Delta reader 3 and writer 7, so older readers fail; `OPTIMIZE` purges files with more than 5 percent of rows in deletion vectors; adaptive size scales from 128 MB to 1 GB |
+| Resource profiles | Public preview | `readHeavyForPBI` (V-Order on), `readHeavyForSpark`, `writeHeavy` (default for new workspaces, V-Order off) and custom; set `spark.fabric.resourceProfile` in an environment or at runtime (runtime wins) |
+| Maven libraries in environments | Public preview | `pom.xml` import only on Spark 4.0 and later and in Full publish mode; not supported in workspaces with outbound access protection (upload JARs as custom libraries) |
+| JobInsight library | Public preview | Spark job diagnostics from a notebook; confirm availability on your runtime |
+| Efficient scale-down | Public preview | Needs the Native Execution Engine and Runtime 1.3 or later; remote shuffle store must be standard BlockBlobStorage with HNS disabled; not supported with Azure Private Link |
+| Custom live pools | GA (Runtime 2.0 note: Learn marks custom live pools preview for Runtime 2.0 workloads) | Notebook sessions only; paid capacity only; needs a custom pool and a schedule; cannot be managed through environment public APIs or CI/CD; falls back to on-demand start (3 to 5 minutes) when all clusters are busy |
+
+The custom live pools row records a stage conflict: the September 2026 What's new item says GA, while the Runtime 2.0 article describes them as preview for Runtime 2.0 workloads. Treat Runtime 2.0 live pools as preview until the two sources agree.
 
 ### Rollback Decision Matrix
 

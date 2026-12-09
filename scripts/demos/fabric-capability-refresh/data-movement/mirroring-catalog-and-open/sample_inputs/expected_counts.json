@@ -1,0 +1,6 @@
+{
+  "initial_rows": 100,
+  "landing_files": 3,
+  "log_rows": 200,
+  "expected_final_rows": 104
+}

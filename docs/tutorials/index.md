@@ -577,6 +577,46 @@ End-to-end industry implementations on Fabric — from sources to gold-layer das
 
 </div>
 
+## Capability Refresh Bundles (2026-12)
+
+Grouped walkthroughs, test plans and local simulations for the December 2026 capability refresh. Nothing in these bundles has been executed in a Fabric tenant; each bundle index states the status and labels preview capabilities.
+
+<div class="grid cards" markdown>
+
+-   :material-chart-box:{ .lg .middle } __Analytics__
+
+    ---
+
+    Lakehouse, Spark, notebooks, materialized lake views, OneLake open formats, warehouse and semantic models (8 groups).
+
+    [:octicons-arrow-right-24: Analytics bundle](capability-refresh/analytics/index.md)
+
+-   :material-database-sync:{ .lg .middle } __Data Movement__
+
+    ---
+
+    Copy job CDC, mirroring, Dataflow Gen2, migration assessment, pipelines and operational databases (8 groups).
+
+    [:octicons-arrow-right-24: Data movement bundle](capability-refresh/data-movement/index.md)
+
+-   :material-brain:{ .lg .middle } __Intelligence__
+
+    ---
+
+    Eventstream, business events, Eventhouse, Activator, data agents, IQ, AI functions and Copilot (8 groups).
+
+    [:octicons-arrow-right-24: Intelligence bundle](capability-refresh/intelligence/index.md)
+
+-   :material-shield-check:{ .lg .middle } __Operations__
+
+    ---
+
+    Capacity surge, governance, OneLake security, network isolation, monitoring, DevOps and resilience (8 groups).
+
+    [:octicons-arrow-right-24: Operations bundle](capability-refresh/operations/index.md)
+
+</div>
+
 ## Quick Reference
 
 <div class="grid cards" markdown>

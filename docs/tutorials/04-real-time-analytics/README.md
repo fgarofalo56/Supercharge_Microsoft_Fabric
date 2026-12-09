@@ -1,6 +1,6 @@
 # ⚡ Tutorial 04: Real-Time Analytics
 
-> **Last Updated**: 2026-04-15 | **Version**: 2.0
+> **Last Updated**: 2026-12-04 | **Version**: 2.1
 > **Status**: ✅ Final | **Maintainer**: Documentation Team
 
 > **🏠 [Home](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/README.md)** > **📖 [Tutorials](../index.md)** > **⚡ Real-Time Analytics**
@@ -50,6 +50,13 @@
 ---
 
 > **📸 Note**: This tutorial contains screenshot placeholders with detailed descriptions of what should be captured. When running through this tutorial in your environment, we encourage you to capture your own screenshots at the indicated locations to document your specific implementation.
+
+!!! warning "Currency note (reconciled 2026-12-04; not executed in Fabric)"
+    This tutorial was reconciled against the Fabric capability audit. The steps below were **not executed in Fabric** as part of that reconciliation; stage labels come from the cited Microsoft Learn pages as recorded in the [Eventstream feature page](../../features/eventstream-connectors-and-processing.md).
+
+    - **Eventstream source stages differ by source.** The Custom endpoint source used here is GA. The Eventstream MQTT connector shows a conflict in Learn: the supported-sources index still labels it "(preview)" while the August 2026 What's new lists it as GA. The HTTP connector is labeled preview. Check the source's own article before relying on either in a demo.
+    - **Alerts are Activator rules.** Step 7 uses Activator ("Set alert") rather than a database-level alert rule.
+    - **Newer capabilities live in the refresh walkthroughs:** [Eventstream sources, processing and destinations](../capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md), [Business events](../capability-refresh/intelligence/02-business-events/README.md) (publish from a notebook with `notebookutils.businessEvents.publish(...)`, see the [Learn article](https://learn.microsoft.com/fabric/data-engineering/notebookutils/notebookutils-business-events)), [Eventhouse operations and security](../capability-refresh/intelligence/03-eventhouse-operations-security/README.md) (the Eventhouse customer-managed key article is titled "(Preview)" while the capability matrix says GA; this repo follows the article), and [Activator, dashboards and maps](../capability-refresh/intelligence/04-activator-dashboards-maps/README.md).
 
 ## 📋 Overview
 
@@ -143,7 +150,7 @@ sequenceDiagram
     Note over SLOT,ALERT: End-to-end latency: 500ms - 2 seconds
     
     rect rgb(255, 107, 53, 0.1)
-        Note right of DASH: Real-Time Benefits:<br/>✓ Instant jackpot alerts<br/>✓ Live floor monitoring<br/>✓ Immediate anomaly detection<br/>✓ Sub-second latency
+        Note right of DASH: Real-Time Benefits:<br/>✓ Instant jackpot alerts<br/>✓ Live floor monitoring<br/>✓ Immediate anomaly detection<br/>✓ Low-latency dashboards
     end
     
     %% Continuous Loop
@@ -166,7 +173,7 @@ sequenceDiagram
 **Performance Characteristics:**
 - **Ingestion Rate**: 100,000+ events/second per Eventstream
 - **End-to-End Latency**: 500ms - 2 seconds from event to dashboard
-- **Query Performance**: Sub-second response for billions of events
+- **Query Performance**: Optimized for fast queries over large event volumes (latency depends on data volume, caching and capacity; measure it in your workspace)
 - **Hot Cache**: Last 24 hours in-memory for instant queries
 - **Auto-Refresh**: Configurable dashboard refresh (default: 10 seconds)
 
@@ -441,11 +448,11 @@ For production environments connecting to real slot systems:
 
 3. Click **Add**
 
-#### Option B: Custom App (Development/Testing)
+#### Option B: Custom endpoint (Development/Testing)
 
 For testing with simulated data:
 
-1. Click **Add source** > **Custom app**
+1. Click **Add source** > **Custom endpoint** (the source was previously named *Custom app*; it accepts Event Hubs, Kafka and AMQP clients)
 2. Copy the **Connection string** - you'll need this for the Python producer (Step 6)
 3. Click **Add**
 
@@ -459,7 +466,7 @@ Add a transformation to enrich or filter events:
 
 1. Click **Add transformation** > **Manage fields**
 2. Configure:
-   - Add computed column: `processing_time = now()`
+   - Add computed column: `processing_time = now()` (confirm the functions your **Manage fields** operator offers; the exact list is not reproduced here)
    - Filter: `event_type != 'HEARTBEAT'` (exclude heartbeat events)
 
 ### 3.4 Add Eventhouse Destination
@@ -484,7 +491,7 @@ Add a transformation to enrich or filter events:
 
 ```mermaid
 flowchart LR
-    A[📡 Source<br/>Event Hub/Custom App] --> B[🔄 Transform<br/>Add Fields/Filter]
+    A[📡 Source<br/>Event Hub/Custom endpoint] --> B[🔄 Transform<br/>Add Fields/Filter]
     B --> C[🏠 Destination<br/>Eventhouse]
 
     style A fill:#e3f2fd
@@ -970,10 +977,12 @@ python data_generation/generators/streaming/event_producer.py
 
 Set up alerts to notify floor staff of critical events.
 
-### 7.1 Create Alert Rule in Eventhouse
+### 7.1 Create an Activator Alert from the Query
 
-1. In your KQL database, click **Alerts** > **New alert rule**
-2. Configure:
+Fabric alerts on Real-Time Intelligence data are **Activator** rules. You can create one from a Real-Time Dashboard tile or a KQL queryset (**Set alert**); see [Data Activator](../../features/data-activator.md) and the [Activator, dashboards and maps walkthrough](../capability-refresh/intelligence/04-activator-dashboards-maps/README.md).
+
+1. Run the alert query below in a KQL queryset or add it as a dashboard tile
+2. Select **Set alert** and configure the rule (field names can differ by UI version):
 
 | Setting | Value |
 |---------|-------|
@@ -994,10 +1003,10 @@ SlotEvents
 ### 7.2 Configure Alert Actions
 
 1. Add action: **Email notification**
-   - Recipients: floor-supervisors@casino.com
+   - Recipients: your floor-supervisor distribution list (use a placeholder address in demos)
 
-2. Add action: **Teams webhook** (optional)
-   - Webhook URL: Your Teams incoming webhook
+2. Add action: **Teams message** (optional)
+   - Choose a Teams chat or channel the rule is allowed to post to
 
 ### 7.3 Additional Alert Ideas
 
@@ -1190,7 +1199,7 @@ If you configured Activator alerts:
 | Symptom | Cause | Solution |
 |---------|-------|----------|
 | Tables empty | Eventstream not running | Check Eventstream status, click **Publish** |
-| Tables empty | Source not connected | Verify Event Hub connection or Custom App |
+| Tables empty | Source not connected | Verify Event Hub connection or Custom endpoint |
 | Partial data | Mapping mismatch | Verify JSON paths match incoming data structure |
 
 **Debug Steps:**
@@ -1236,7 +1245,7 @@ Congratulations! You have successfully implemented real-time analytics for casin
 | **Eventhouse** | High-performance store optimized for time-series and streaming data |
 | **Eventstream** | Captures, transforms, and routes streaming data to multiple destinations |
 | **KQL** | Powerful query language for real-time analytics with time-based operations |
-| **Real-Time Dashboard** | Auto-refreshing visualizations with sub-second latency |
+| **Real-Time Dashboard** | Auto-refreshing visualizations over Eventhouse queries (refresh interval is configurable) |
 
 ---
 
@@ -1247,6 +1256,9 @@ Continue your learning journey:
 **Next Tutorial:** [Tutorial 05: Direct Lake & Power BI](../05-direct-lake-powerbi/README.md) - Build executive dashboards using Direct Lake semantic models
 
 **Optional Deep Dives:**
+- [Eventstream connectors, processing and private networking](../../features/eventstream-connectors-and-processing.md)
+- [Real-Time Hub](../../features/real-time-hub.md) and [Eventhouse ingestion and security](../../features/eventhouse-ingestion-and-security.md)
+- [Capability refresh: Intelligence walkthroughs](../capability-refresh/intelligence/index.md)
 - Add more sophisticated alerting rules
 - Create materialized views for common aggregations
 - Integrate real-time data with Gold layer batch analytics
@@ -1261,6 +1273,7 @@ Continue your learning journey:
 | KQL Quick Reference | [KQL Docs](https://learn.microsoft.com/azure/data-explorer/kusto/query/) |
 | Eventstreams Documentation | [Eventstreams Guide](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/) |
 | Real-Time Dashboard | [Dashboard Docs](https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-real-time-create) |
+| Eventstream supported sources (stage labels per source) | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-manage-eventstream-sources) |
 
 ---
 

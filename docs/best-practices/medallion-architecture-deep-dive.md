@@ -685,9 +685,18 @@ VACUUM lh_gold.fact_slot_daily_kpi RETAIN 168 HOURS;
 |-----------|---------|-------------|--------|
 | **Z-ORDER** | Co-locates related data for filter pushdown | Tables filtered by 1-3 columns | `OPTIMIZE ... ZORDER BY (col)` |
 | **V-Order** | Columnar encoding optimized for Direct Lake | All Gold tables consumed by Power BI | Enabled via Spark config |
-| **Liquid Clustering** | Automatic, incremental clustering (preview) | Tables with evolving query patterns | `CREATE TABLE ... CLUSTER BY (col)` |
+| **Liquid Clustering** | Incremental clustering on 1-4 columns (GA; no stage banner on Learn, verified 2026-12-04) | Tables with evolving query patterns | `CREATE TABLE ... CLUSTER BY (col)` |
 
-### Liquid Clustering (Preview)
+### Liquid Clustering (GA, runtime-dependent)
+
+An earlier revision labelled liquid clustering preview. Learn shows no stage banner and it is not on the release tracker's preview list, so treat it as GA, with runtime caveats:
+
+- **Runtime 2.0 (Spark 4.1, Delta 4.2)** is where incremental clustering, `clusteringQuality()` and complex-type clustering keys work. Prefer it for new Gold tables.
+- **Runtime 1.3 (Delta 3.2)** rewrites the full Z-Cube on each clustering run, which causes write amplification. Avoid enabling auto compaction on clustered tables there.
+- It is incompatible with partitioning and Z-ORDER on the same table and takes 1 to 4 clustering columns. Do not migrate a table that already relies on `ZORDER BY` without a measured before/after comparison.
+- Delta 4.x specific features are experimental and work only in Spark experiences. Keep them off tables that other Fabric workloads (SQL endpoint, Direct Lake) must read until you have checked interoperability.
+
+Walkthrough: [analytics walkthrough 01](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md). Coverage row: `analytics-lakehouse-liquid-clustering`.
 
 ```sql
 -- Create table with liquid clustering (replaces ZORDER)

@@ -654,6 +654,31 @@ Before publication, execute fixtures for duplicate acquisition, revised events, 
 
 Version source manifests, baselines, quality policies, and report releases together. During failed acquisition or transformation, retain the last accepted publication with a freshness indicator rather than substituting partial data. Exercise a source outage, delayed interval, and historical correction through the publication workflow. Check historical reporting and operational alerting separately, including delivery acknowledgment and recovery ownership. Documentation checks can validate text structure and references; they cannot certify forecasting skill, emergency readiness, or a deployed warning service. Record those operating limitations alongside the release evidence.
 
+## Fabric capability refresh (verified 2026-12-04)
+
+This section records one Spark capability that matters to the weather and climate scenario, because NOAA station observations and storm-event records are frequently delivered as JSON. It is a proposed design: nothing here was executed in Fabric, and the status below is deliberately labelled unconfirmed where Microsoft's own pages disagree.
+
+### Native Execution Engine JSON acceleration (public preview, unconfirmed behaviour)
+
+**Outcome.** If JSON parsing is accelerated, the Bronze step that reads raw NOAA JSON responses and the Silver step that flattens them could run faster at the same capacity. For a pipeline that re-reads years of station observations, parse time is a visible share of the run.
+
+**Why this is marked unconfirmed.** The release tracker lists "Native Execution Engine JSON acceleration" as a **preview** feature. Two Microsoft Learn pages say otherwise or are silent: the Native Execution Engine overview still lists, under limitations, that the engine "doesn't accelerate queries against JSON and XML", and the Runtime 2.0 article says vectorized JSON parsing is "planned for future updates". Both articles pre-date the preview announcement, so the most likely reading is that the preview supersedes them, but that has not been confirmed in the documentation. Until the pages agree, treat JSON acceleration as a preview whose behaviour you must verify yourself, and do not quote a speed-up for it. The conflict is recorded in the capability matrix rather than resolved here.
+
+**Prerequisites.** The Native Execution Engine runs on Runtime 1.3 and Runtime 2.0. It is enabled at the environment level or per session (`spark.native.enabled`). Operators the engine cannot run fall back to the JVM, and the Fabric Spark Advisor shows fallback alerts, so a query that appears to benefit may in fact be falling back. Preview features carry no production service level; use a non-production workspace and synthetic or public-domain NOAA samples only. Related NEE capabilities such as user-defined functions and complex types are covered on the [Spark compute and drivers](../features/spark-compute-and-drivers.md) page.
+
+**Walkthrough.** [Spark runtime, compute and performance](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md). The walkthrough compares two comparable runs of the same JSON read, with and without the engine, and records row counts and elapsed time instead of claiming acceleration from configuration alone.
+
+**How to verify.**
+
+1. Run the same JSON parse and flatten twice on identical sample data, once with `spark.native.enabled` off and once on, and confirm the output row counts and a checksum are identical.
+2. Compare elapsed time over several repetitions; a difference inside run-to-run noise is not acceleration.
+3. Open the Spark Advisor or the query plan and check whether the JSON scan ran natively or fell back.
+4. Record the result with the runtime version, because the answer can change between runtimes.
+
+Coverage rows: `analytics-spark-nee-json-acceleration`.
+
+---
+
 ## Microsoft Published Resources
 
 | Resource | URL | Relevance |

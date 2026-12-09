@@ -21,6 +21,20 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The page's **Preview** badge describes the detector. Verified **2026-12-04** against [Anomaly detection in Real-Time Intelligence](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection).
+
+| Capability | Stage | Restrictions |
+|---|---|---|
+| No-code anomaly detector on Eventhouse tables | Public preview | Tenant setting "Detect anomalies in Real-Time Intelligence (Preview)"; billing started December 2025 |
+| Set alerts from Anomaly Detector (Activator) | **Public preview** | The release tracker lists the alert action as GA (August 2026), but it runs only on the Public preview anomaly detector and the anomaly-detection article is titled (Preview), so the matrix treats it as preview |
+| Anomaly Detection events as an Eventstream source | Public preview | See [Eventstream connectors](eventstream-connectors-and-processing.md) |
+
+Hands-on walkthrough: [Activator, dashboards and maps](../tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md) (created by the tutorial lanes). Commercial documentation does not establish GCC or FedRAMP availability.
+
+---
+
 ## 🎯 Overview
 
 The **Anomaly Detector** in Real-Time Intelligence automatically identifies unusual patterns and outliers in streaming or time-series data. Detection runs **natively against live Eventhouse tables and incoming streaming data** — no copying or exporting — supporting both real-time detection and evaluation over historical windows.

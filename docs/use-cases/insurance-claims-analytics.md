@@ -422,6 +422,52 @@ Each extension reuses the existing medallion notebooks and conformed dimensions 
 
 ---
 
+## Fabric capability refresh (verified 2026-12-04)
+
+This section adds the newly covered migration and warehouse capabilities to the claims scenario. It describes a proposed design on synthetic claims data: nothing here was executed in Fabric, and status labels come from Microsoft Learn and the release tracker as of 2026-12-04. Insurers rarely start on a blank page, so the first half is about moving an existing claims estate (mapping data flows, Data Factory pipelines, Synapse, Teradata) into Fabric safely, and the second half is about the warehouse features that make the claims mart easier to evolve.
+
+### 1. Move the legacy claims estate: assess first, then migrate
+
+**Outcome.** The claims-ingest and loss-run pipelines usually live in Azure Data Factory or Synapse, with transformation logic in mapping data flows. The goal is to move them with a readiness assessment first and a staged upgrade second, so that reserving and regulatory reports keep working during the move.
+
+| Step | Capability | Status | What to know |
+|---|---|---|---|
+| View | View in Fabric on the ADF canvas (Azure Data Factory item in a Fabric workspace) | Public preview | Needs a Fabric license and capacity; viewing consumes no capacity and execution and billing stay in ADF |
+| Assess | Fabric Migration Assessment for Data Factory | Public preview | Read-only readiness report for the whole estate; pipelines come back Ready or Review (for example Synapse notebooks and Spark job definitions need Fabric-native replacements) |
+| Plan | AI-assisted Synapse migration skills (Skills for Fabric) | Public preview | Command line plus REST; a read-only assessment step, then lift-and-shift versus modernize; skills are static instructions that an AI tool follows, so review everything it generates |
+| Transform | Mapping data flow transforms in Dataflow Gen2 | GA | Spark-based; MDF transform networking limitations apply; Dataflow Gen2 pricing |
+| Upgrade | Built-in mapping data flow migration experience for ADF and Synapse pipelines | GA | Only eligible pipelines; unsupported transformations need redesign, so run the assessment before migrating |
+| Upgrade | Upgrade Dataflow Gen1 to Gen2 with the Upgrade Wizard | Public preview | In place; retains IDs, names, schedules and connections |
+| Warehouse | Fabric Migration Assistant for Data Warehouse | Teradata source is public preview | Converts schema, copies metadata and data, AI-assisted fixes; accepts a DACPAC, a zip of `.sql` or `.bteq` files, or a direct connection |
+
+Known limits to plan for. The ADF upgrade does not move self-hosted integration runtimes, managed virtual network integration runtimes or SSIS integration runtimes, tumbling-window or custom event triggers, or long-tail connectors; schedule and storage-event triggers upgrade disabled. Teradata is named only as a migration source, and the third-party notice at the top of this page applies. Earlier repository text said mapping data flows must be rebuilt by hand in Power Query; that is superseded by the two GA options above.
+
+**Walkthrough.** [Migration assessment](../tutorials/capability-refresh/data-movement/05-migration-assessment/README.md); canonical page [Dataflow Gen2 migration and upgrade](../features/dataflow-gen2-migration-and-upgrade.md); guidance in [Migration patterns](../best-practices/migration-patterns.md).
+
+**Verify.** The assessment report lists every pipeline with a Ready or Review category and no pipeline is modified; after an upgrade of one test pipeline, row counts for a synthetic claims batch match the legacy output and the upgraded folder is separate from existing items.
+
+Coverage rows: `dm-dataflow-mdf-transforms`, `dm-dataflow-mdf-upgrade`, `dm-dataflow-gen1-upgrade-wizard`, `dm-adf-migration-assessment`, `dm-synapse-ai-migration-skills`, `dm-warehouse-migration-assistant-teradata`, `dm-adf-factory-item-view-in-fabric`.
+
+### 2. Evolve the claims mart without breaking adjusters' reports
+
+**Outcome.** Claim codes, coverage fields and loss-cause taxonomies change every year. These features reduce the cost and risk of a schema change.
+
+- **Delta column mapping (GA)** makes rename and drop column metadata-only on lakehouse tables. Enabling it upgrades the table protocol (writer 5, reader 2), and that upgrade is irreversible; `id` mode can only be set when the table is created. Test every consumer, including the SQL analytics endpoint (which supports name mapping in preview), before enabling it on a Gold table.
+- **`ALTER TABLE ... ALTER COLUMN` in the warehouse (public preview)** changes a column's definition as a metadata-only operation, so widening a claim-reference column no longer needs a table rebuild.
+- **IDENTITY columns in the warehouse (GA)** give surrogate keys for dimension tables, with `IDENTITY_INSERT` and reseed for controlled loads.
+- **Warehouse AI functions in T-SQL (public preview)** classify, extract and translate text such as adjuster notes. They call a model, so use synthetic notes only and expect a cost per call.
+- **User data function integration (public preview)** lets T-SQL call an external function, for example a coverage-rule check kept in code.
+- **T-SQL regular expression scalar functions (public preview)** help validate policy and claim number formats; scalar functions only, no table-valued regular expression functions.
+- **Scalar user-defined functions (status unconfirmed).** The documentation for scalar UDFs in the warehouse and SQL analytics endpoint was retrieved, but a stage label could not be confirmed. Documented limits: `INLINE = AUTO` is the only inline value, a UDF that cannot be inlined cannot be used in queries over user tables, nesting is limited to 4 levels when tables are accessed (32 otherwise), inlined queries fail above 10 UDF calls, and `ENCRYPTION`, `EXECUTE AS` and `NATIVE_COMPILATION` are unsupported. There is no repository walkthrough for it; treat it as unconfirmed until the official page states a stage.
+
+**Walkthrough.** [Warehouse development and recovery](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md) and [lakehouse schemas, shortcuts and maintenance](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md); canonical pages [Warehouse ALTER COLUMN](../features/warehouse-alter-column.md), [Warehouse AI functions](../features/warehouse-ai-functions.md), [Warehouse T-SQL enhancements](../features/warehouse-t-sql-enhancements.md) and [User data functions](../features/user-data-functions.md); schema-change policy in [Lakehouse schema versioning](../best-practices/lakehouse-schema-versioning.md).
+
+**Verify.** A rename on a column-mapped test table leaves the Parquet files untouched and the old name stops resolving; an `ALTER COLUMN` leaves row counts unchanged; an IDENTITY load produces unique keys; AI function output is checked for schema and bounded values, not for exact text.
+
+Coverage rows: `analytics-lakehouse-delta-column-mapping`, `analytics-warehouse-alter-column`, `analytics-warehouse-ai-functions`, `analytics-warehouse-scalar-udfs`, `analytics-warehouse-identity-columns`, `analytics-warehouse-user-data-function-integration`, `analytics-warehouse-tsql-regex-functions`.
+
+---
+
 ## Data Pipeline Notebooks
 
 | Notebook | Layer | Purpose |

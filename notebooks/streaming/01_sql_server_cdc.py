@@ -14,12 +14,39 @@
 # MAGIC | CDC Method | SQL Server native CDC + Debezium |
 # MAGIC | Sink | `lh_bronze.bronze_cdc_sql_server` |
 # MAGIC | Trigger | Continuous micro-batch (2s) |
+# MAGIC
+# MAGIC > **Status and validation (reconciled 2026-12-04; lane candidate, rows below).**
+# MAGIC > **Not executed in Fabric.** The architecture above (SHIR + Debezium feeding an Eventstream) is this repo's
+# MAGIC > original design and was **not confirmed** against Microsoft Learn: Learn describes the integration runtime
+# MAGIC > for pipelines and Copy job, and describes Eventstream database CDC as native source connectors. Treat the
+# MAGIC > Debezium envelope parsed below as an assumption about the payload your stream actually emits and check
+# MAGIC > the real schema before relying on these field names.
+# MAGIC >
+# MAGIC > **Native options now available (matrix rows, verified 2026-12-04), prefer these before hand-rolling CDC:**
+# MAGIC > - **Mirroring for SQL Server 2016-2022** (`dm-mirror-sql-server-2016-2022`, GA): CDC required, sysadmin for CDC
+# MAGIC >   setup, primary database of an availability group, tables need a primary key, up to 1000 tables, reached
+# MAGIC >   through an on-premises data gateway or VNet data gateway. Source:
+# MAGIC >   [Mirroring SQL Server](https://learn.microsoft.com/fabric/mirroring/sql-server). SQL Server 2025 has its own
+# MAGIC >   row (`dm-mirror-sql-server-2025`). Walkthrough: `docs/tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md`.
+# MAGIC > - **Copy job CDC** (`dm-copyjob-cdc-azure-sql-sqlserver`, GA): net-change capture only, and mixing CDC and
+# MAGIC >   non-CDC tables makes all tables fall back to watermark. Source:
+# MAGIC >   [CDC in Copy job](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job). Walkthrough:
+# MAGIC >   `docs/tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md`.
+# MAGIC > - **Eventstream database CDC sources** (`intel-eventstream-source-database-cdc`, GA for Azure SQL DB, SQL MI and
+# MAGIC >   SQL Server on VM; per-connector status should be re-checked) with the DeltaFlow transformation
+# MAGIC >   (`intel-eventstream-processing-deltaflow`, **public preview**). Walkthrough:
+# MAGIC >   `docs/tutorials/capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md`.
+# MAGIC >
+# MAGIC > Keep this notebook only when you need raw change events and custom Bronze handling that those options do not give you.
 
 # MAGIC ## Related Docs
 # MAGIC
 # MAGIC - `docs/features/real-time-intelligence.md`
 # MAGIC - `docs/features/copy-job-cdc.md`
+# MAGIC - `docs/features/mirroring.md`
 # MAGIC - `docs/best-practices/incremental-refresh-cdc.md`
+# MAGIC - `docs/tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md`
+# MAGIC - `docs/tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md`
 # MAGIC
 # COMMAND ----------
 # MAGIC %md

@@ -945,33 +945,59 @@ flowchart TD
 
 ---
 
-## 🆕 FabCon 2026: Capacity Billing Enhancements
+## 🆕 Capacity Billing and Load-Protection Controls (verified 2026-12-04)
 
-### Capacity Overage Billing (Preview)
+This section replaces an earlier FabCon-era description that mislabelled capacity overage as preview and attributed to surge protection features that the product does not have (priority tiers, burst windows, per-workspace overage caps). The behaviour below is taken from the Microsoft Learn articles linked in each subsection. Nothing here was executed in Fabric; the matching walkthrough is [Capacity, surge and cost](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md) and the canonical feature page is [Capacity surge and billing](../features/capacity-surge-and-billing.md).
 
-Previously, when a Fabric capacity hit its CU limit, workloads were **throttled** — queries slowed, refreshes delayed, and notebooks queued. Starting with the FabCon 2026 announcement, **Capacity Overage Billing** introduces a pay-as-you-go overflow model:
+### Capacity overage (GA; email notifications are preview)
 
-- Workloads **continue running** when capacity limits are exceeded
-- Overage consumption is billed at **on-demand rates** (typically 1.5-2x reserved pricing)
-- Admins set **overage caps** to prevent runaway costs (e.g., "allow up to 20% overage")
-- Billing reports break down reserved vs. overage consumption with hourly granularity
-- Overage events are surfaced in the **Capacity Metrics app** and via Real-Time Hub capacity events
+[Enable capacity overage](https://learn.microsoft.com/fabric/enterprise/enable-capacity-overage) describes a feature that **pays for eligible excess usage up to a rolling 24-hour threshold that the capacity admin sets**, instead of throttling immediately.
 
-**Casino Impact**: During peak gaming hours, slot telemetry ingestion and real-time dashboards no longer risk throttling. Overage billing absorbs the spike, ensuring compliance reporting (CTR, SAR) is never delayed. Post-event analysis shows exact overage cost vs. the business impact of delayed reporting.
+- **Status:** capacity overage is generally available; the *capacity overage email notifications* are labelled preview.
+- **Scope:** F SKUs with provisioned capacity only. It does not apply to F0 and is not available on P, trial or other SKU types.
+- **Default:** it is **on by default for newly created Fabric capacities**. The default threshold is 25%; set it by slider (5% increments of the base SKU's CUs) or as an absolute CU-hour value. Opting out restores normal throttling above the provisioned SKU.
+- **Role and quota:** capacity admin; the capacity needs enough quota or capacity units for the threshold you pick.
+- **Cost:** no standing charge, you pay only for overage CU-hours consumed. Learn states overage is charged at **3 times the pay-as-you-go rate** and gives a rough estimate of 3 x your per-CU-hour rate x the threshold in CU-hours; use the Azure Pricing Calculator for your region. The earlier "1.5-2x" figure on this page was wrong.
+- **Limits:** charges can exceed the threshold because evaluation is periodic and in-flight operations keep running. Lowering the threshold below overage already used, or disabling overage, can resume throttling immediately and does not refund charges. Changes take up to five minutes.
+- **Where to set it:** OneLake catalog > Govern > Capacities > capacity > Settings > Capacity overage, or Admin portal > Capacity settings > Capacity overage.
 
-**Federal Impact**: End-of-fiscal-year reporting surges no longer require pre-provisioned capacity headroom. Agencies pay only for actual overage, aligning cloud costs with the government's consumption-based budgeting model.
+Recommendation: treat overage as a cost-bounded buffer for predictable peaks (a gaming weekend, a fiscal year-end close), not as a substitute for right-sizing. Start from the 25% default, review the Capacity Metrics app after the first peak, and set an Azure budget alert for the capacity before relying on it for compliance reporting windows. Use the Chargeback app to attribute overage to the workspaces that caused it.
 
-### Workspace-Level Surge Protection (Preview)
+**Casino impact:** during a peak gaming weekend, overage can absorb a bounded spike so slot telemetry and CTR/SAR reporting are less likely to throttle. The post-event Metrics app view shows what the spike cost against what delayed reporting would have cost.
 
-Complementing overage billing, **Workspace-Level Surge Protection** gives admins fine-grained controls to prevent individual workspaces from monopolizing shared capacity:
+**Federal impact:** end-of-fiscal-year reporting surges can be covered by a bounded, pre-approved overage threshold, but agencies must still confirm the cost model with their contracting officer because overage is a variable charge.
 
-- Set **per-workspace CU ceilings** (e.g., "Dev workspace max 20% of capacity")
-- Configure **priority tiers** for workspaces (Production > Staging > Dev)
-- Enable **automatic throttling** at workspace level without affecting other workspaces
-- View per-workspace consumption in the Capacity Metrics app with drill-down by item type
-- Define **burst windows** allowing temporary ceiling overrides during scheduled operations
+### Surge protection (GA) and how it differs from overage
 
-This is critical for multi-tenant deployments where casino gaming workloads, hotel analytics, and restaurant reporting share a single F64 capacity. Surge protection ensures a runaway development notebook never impacts production compliance dashboards.
+[Manage surge protection](https://learn.microsoft.com/fabric/enterprise/surge-protection) is generally available at both levels. It limits compute rather than paying for more, and it is **not** a networking feature.
+
+| Control | What it does | Key limits |
+|---|---|---|
+| Capacity-level background rejection | Rejects **new background operations** when the 24-hour background percentage reaches the rejection threshold, until it drops below the recovery threshold | F SKUs only; does not stop in-progress jobs; does not block autoscale-billed operations; OneLake activity unaffected; some UI actions billed as background are rejected too |
+| Workspace-level limit | A percentage cap on one workspace's CU use over a rolling 24 hours; the workspace becomes **Blocked** indefinitely or for set hours | Soft limit evaluated every 5 minutes; excludes autoscale compute; not applied to Dataflow Gen1, paginated reports, scorecards, graph model, new Activators or Dataflow Gen2 editing |
+| Workspace states | **Available** (default), **Mission critical** (exempt from surge rules, still subject to capacity throttling), **Blocked** (rejects interactive and background operations) | Marking a blocked workspace Mission critical also unblocks it |
+| Notifications | Banner, plus email to workspace or capacity contacts | The email options are labelled preview |
+
+What the earlier text called "priority tiers" are the three workspace states above, not a Production > Staging > Dev ranking. There are no "burst windows"; the 24-hour window is rolling and **does not reset when a block ends**, so a workspace can be blocked again immediately. If a rule blocks a workspace, deleting the rule or raising the limit does not unblock it: change the limit first, then unblock (with optional forgiveness of recorded consumption).
+
+This is still the right control for a shared F64 where casino gaming, hotel analytics and restaurant reporting compete: give production compliance workspaces Mission critical, cap development workspaces, and isolate genuinely critical solutions on their own capacity because capacity-level rejection affects everyone not marked Mission critical.
+
+### Autoscale billing and on-demand billing
+
+- **On-demand Billing for Spark** (formerly Autoscale Billing for Spark, GA per the capability matrix): Spark jobs run on a serverless maximum-CU cap instead of consuming capacity CUs, billed on the *Autoscale for Spark Capacity Usage CU* meter; surge limits exclude autoscale compute. Changing the maximum cancels running on-demand Spark jobs, so change it outside job windows. See [On-demand billing in Microsoft Fabric](https://learn.microsoft.com/fabric/enterprise/on-demand-billing).
+- **On-demand billing for Fabric and the F0 capacity** are **public preview**, with per-category spend limits that are rolling 24-hour soft caps and quotas that can default to 0 CU-hours. Do not size a production plan on it.
+- **Fabric SKU estimator** is a preview public tool; validate its output against Capacity Metrics app history.
+
+### Cost governance additions
+
+| Practice | Why | Rows (coverage) |
+|---|---|---|
+| Install the Capacity Metrics app and review the Compute page (Background rejection, Interactive rejection, Utilization) before setting any threshold | Learn bases the threshold examples on those charts | capacity metrics, Workspace Blocked Details, preview report |
+| Use the Chargeback app for workspace, item and domain attribution | Refreshes daily, not real time; service principal operations show as "Power BI Service" | chargeback |
+| Subscribe to capacity events or alert templates in Real-Time hub | Metrics app has no alerting | capacity alert templates |
+| Use OneLake catalog Govern > Capacities for pause, resize, reassign | Single place for capacity settings | capacity management |
+
+Coverage rows: `ops-surge-workspace-level`, `ops-surge-workspace-states-block-unblock`, `ops-surge-protection-capacity-level`, `ops-surge-notifications`, `ops-surge-metrics-app-workspace-blocked-details`, `ops-capacity-metrics-app`, `ops-chargeback-app`, `ops-sku-estimator`, `ops-autoscale-billing-spark`, `ops-on-demand-billing-f0`.
 
 ---
 

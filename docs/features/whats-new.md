@@ -12,18 +12,19 @@ type: feature
 ![Category](https://img.shields.io/badge/Category-Release_Tracking-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Active-success?style=for-the-badge)
 ![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
+![Cutoff](https://img.shields.io/badge/Cutoff-2026--12--05-informational?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-12-02` | **Version:** 1.1.0
+**Last Updated:** `2026-12-05` | **Release-tracker cutoff:** `2026-12-05` | **Version:** 1.2.0
 
 ---
 
 ## 🎯 Purpose
 
-This page tracks the **latest Microsoft Fabric releases that matter to this POC**, distilled from the official [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) and the [Fabric Updates Blog](https://blog.fabric.microsoft.com/). It is a **point-in-time snapshot** — Microsoft Learn is the live source of truth. Each entry notes whether this repo already covers the capability or links to where it does.
+This page tracks the **latest Microsoft Fabric releases that matter to this POC**, distilled from the official [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) and the [Fabric Updates Blog](https://blog.fabric.microsoft.com/). It is a **point-in-time snapshot with a release-tracker cutoff of 2026-12-05** — Microsoft Learn is the live source of truth. Per-capability availability for this repo is recorded row by row in the [capability coverage matrix](../validation/fabric-capability-coverage.yaml) and explained in the [capability audit](../validation/fabric-capability-audit.md); where this page and the matrix differ, the matrix is the reconciled record. Nothing listed here has been **executed in Fabric** by this repo; the capability-refresh walkthroughs give local simulations and portal checklists. Each entry notes whether this repo already covers the capability or links to where it does.
 
 > **Rule of thumb:** Fabric ships fast. Before relying on any entry here, confirm current GA/preview status on Microsoft Learn.
 
@@ -40,7 +41,37 @@ DoD (IL5/IL6) and air-gapped environments: not announced as of December 2026.
 
 ---
 
-## 🗓️ September 2026
+## 🗓️ November 2026
+
+| Feature | Status | POC relevance |
+|---------|--------|---------------|
+| **Database Hub** | ✅ GA (Database agents: 🔵 Preview) | Unified operational view of database estates across Azure, Fabric, on-premises and supported multicloud sources. Replaces the earlier Early Access description. See [Database Hub](database-hub.md) and the [operational databases and hub walkthrough](../tutorials/capability-refresh/data-movement/07-operational-databases-hub/README.md). |
+| **Publish and consume Business Events from Eventstream** | ✅ GA | Eventstream publishes business events and consumes them as a source in Real-Time hub. **Status differs by item:** the Activator publisher stays 🔵 Preview. See [Business Events in Real-Time Intelligence](real-time-intelligence.md) and the [business events walkthrough](../tutorials/capability-refresh/intelligence/02-business-events/README.md). |
+| **Workspace-level surge protection** | ✅ GA | Capacity admins cap a workspace's compute, block excessive consumers and exempt mission-critical workspaces. Capacity-level protection is a separate, earlier feature. See [Capacity surge and billing](capacity-surge-and-billing.md) and the [capacity, surge and cost walkthrough](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md). |
+| **Mapping Data Flow transforms in Dataflow Gen2** | ✅ GA | Author and run Spark-based transforms, and use the built-in migration experience for eligible Azure Data Factory and Synapse pipelines. Check networking limitations first. See [Dataflow Gen2 migration and upgrade](dataflow-gen2-migration-and-upgrade.md) and the [migration assessment walkthrough](../tutorials/capability-refresh/data-movement/05-migration-assessment/README.md). |
+| **SQL analytics endpoint metadata sync** | ✅ Released (tracker gives no stage label) | Improved data freshness and performance. See the [warehouse performance and SQL endpoint walkthrough](../tutorials/capability-refresh/analytics/07-warehouse-performance-sql-endpoint/README.md). |
+| **Power BI November 2026 update** | Mixed | OneDrive/SharePoint integration for PBIX files and visual style presets are ✅ GA; card trend charts, Gantt chart updates and Power BI Desktop for Apps are 🔵 Preview. Standalone and app-scoped Power BI Copilot retirement is announced for January 2027. See the [Power BI monthly update](https://learn.microsoft.com/power-bi/fundamentals/desktop-latest-update) and the [semantic models and reports walkthrough](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md). |
+
+The release tracker lists no separate October 2026 entries.
+
+---
+
+## 🗓️ September 2026 — Copy job, Dataflows and platform GA wave
+
+The September GA wave is large; these are the entries this POC covers. Walkthroughs live under [Capability Refresh](../tutorials/capability-refresh/data-movement/index.md).
+
+| Feature | Status | POC relevance |
+|---------|--------|---------------|
+| **Copy job CDC** (inserts, updates, deletes) | ✅ GA for Azure SQL and SQL Server sources | Distinct from watermark incremental copy. The Oracle, Snowflake and BigQuery CDC connectors are 🔵 Preview per their Learn articles (the tracker lists Snowflake read-only CDC and Oracle initial-load improvements as GA; the specific articles win). SQL CDC custom capture names are ⚠️ unconfirmed (the Learn articles contradict each other). Custom staging, audit columns and workspace monitoring are GA. See [Copy job CDC](copy-job-cdc.md) and the [Copy job CDC walkthrough](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md). |
+| **Copy job SCD Type 2** | 🔵 Preview | The release tracker lists it GA, but the Copy job CDC article still labels SCD Type 2 Preview and the matrix follows the article. Confirm on Learn before relying on it. |
+| **Copy job connectors** (PostgreSQL, multi-folder, SharePoint folders) | ✅ GA | Same [Copy job walkthrough](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md). |
+| **Materialized lake views** | ✅ GA | Refresh activity in pipelines and event-driven refresh remain 🔵 Preview. See [Materialized lake views](materialized-lake-views.md) and the [walkthrough](../tutorials/capability-refresh/analytics/04-materialized-lake-views/README.md). |
+| **Custom Live Pools** and high-concurrency Livy, JDBC, ODBC and ADO.NET drivers | ✅ GA (🔵 preview on Runtime 2.0) | Custom Live Pools are GA per the release tracker; the Runtime 2.0 article lists them as preview for Runtime 2.0 workloads. See the [Spark runtime and compute walkthrough](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md). |
+| **Fabric IQ in Microsoft 365 Copilot** | ✅ GA | Governed Power BI answers in Copilot Chat. Ontology integrations and the ontology MCP server stay 🔵 Preview. See [Fabric IQ conversational analytics](fabric-iq-conversational-analytics.md) and the [Copilot and MCP walkthrough](../tutorials/capability-refresh/intelligence/08-copilot-mcp-industry/README.md). |
+| **Fabric Core MCP Server** and **Fabric IQ MCP Server** | ✅ GA | Other Fabric MCP servers (Data Warehouse, OneLake, Data Factory, Eventhouse and Activator remote) are 🔵 Preview. See [Fabric MCP](fabric-mcp.md). |
+| **OneLake catalog Govern experience** and **OneLake outbound access protection** | ✅ GA | See the [governance and catalog walkthrough](../tutorials/capability-refresh/operations/02-governance-catalog-policies/README.md). |
+
+### September 2026 — earlier snapshot (retained)
 
 | Feature | Status | POC relevance |
 |---------|--------|---------------|
@@ -91,7 +122,9 @@ The DR guidance this repo captures in `docs/best-practices/fabric-dr-authoritati
 
 - [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) — live release tracker
 - [Microsoft Fabric Updates Blog](https://blog.fabric.microsoft.com/) — monthly feature summaries
-- [Microsoft Fabric release plan / roadmap](https://learn.microsoft.com/fabric/release-plan/) — upcoming features
+- [Power BI monthly updates](https://learn.microsoft.com/power-bi/fundamentals/desktop-latest-update) — Power BI release inventory
+- [Microsoft Fabric release plan / roadmap](https://learn.microsoft.com/fabric/release-plan/) — upcoming features (roadmap items are not available features)
+- [Capability coverage matrix](../validation/fabric-capability-coverage.yaml) and [capability audit](../validation/fabric-capability-audit.md) — per-capability status for this repo
 
 ---
 
@@ -99,5 +132,5 @@ The DR guidance this repo captures in `docs/best-practices/fabric-dr-authoritati
 > - **Author**: Documentation Team
 > - **Reviewers**: Platform Engineering
 > - **Classification**: Internal
-> - **Next Review**: 2026-10-15
-> - **Maintenance**: Reconcile against Microsoft Learn monthly; this is a snapshot, not the live tracker
+> - **Next Review**: 2027-01-15
+> - **Maintenance**: Reconcile against Microsoft Learn monthly; this is a snapshot, not the live tracker. Monthly recheck: fetch the release tracker and the Power BI monthly update, diff against the coverage matrix, then run `uv run pytest tests/test_fabric_capability_coverage.py tests/test_documentation_contracts.py --noconftest -q`.

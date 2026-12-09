@@ -11,19 +11,34 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Power_BI-yellow?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
 
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability. Direct Lake is two storage modes; they behave differently in composite models.
+
+| Capability | Availability | Restrictions | Official source (verified 2026-12-04) |
+|---|---|---|---|
+| Composite models (Import + DirectQuery + Dual) | **GA** | Standard Power BI behaviour | [Semantic model modes](https://learn.microsoft.com/power-bi/connect-data/service-dataset-modes-understand) |
+| Composite models with **Direct Lake on OneLake** | **GA** (no preview marking in the Direct Lake overview) | Combine with Import tables in Power BI web modeling, and with DirectQuery tables through XMLA tools; no DirectQuery fallback; no gateways; no user-defined aggregations; calculated columns and tables on Direct Lake on OneLake are preview | [Direct Lake overview](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
+| Composite models with **Direct Lake on SQL analytics endpoint** | **Not supported in the same model** as DirectQuery or Dual tables | You can still build a composite model on top of a published Direct Lake semantic model in Power BI Desktop and extend it with Import, DirectQuery or Dual tables | [Direct Lake overview (composite models)](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview#comparison-of-storage-modes) |
+| `COPY INTO` with workspace identity (warehouse ingestion used to load the Delta tables behind these models) | **GA** (What's new, Aug 2026) | See [Warehouse T-SQL enhancements](warehouse-t-sql-enhancements.md); the Bulk Copy API is a separate **preview** capability | [Ingest data into the warehouse](https://learn.microsoft.com/fabric/data-warehouse/ingest-data) |
+
+**Verified 2026-12-04.** The earlier wording on this page ("Direct Lake can be mixed with Import and DirectQuery") did not distinguish the two Direct Lake modes and has been corrected in the body and availability table. Direct Lake on SQL fallback behaviour is covered in [Direct Lake](direct-lake.md).
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md) (created by a later lane). Warehouse ingestion: [warehouse development walkthrough](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md).
+
 ## 🎯 Overview
 
-Composite Models in Power BI allow a single semantic model to contain tables with different storage modes — **Import**, **DirectQuery**, and **Direct Lake** — in the same model. This enables architects to optimize each table's storage independently: import small reference data for maximum performance, use Direct Lake for large fact tables that need freshness, and connect via DirectQuery to external sources that cannot be copied into OneLake.
+Composite Models in Power BI allow a single semantic model to contain tables with different storage modes — **Import**, **DirectQuery**, and **Direct Lake on OneLake** — in the same model. (**Direct Lake on SQL analytics endpoint** tables cannot be combined with DirectQuery or Dual tables in the same model; see the availability section.) This enables architects to optimize each table's storage independently: import small reference data for maximum performance, use Direct Lake for large fact tables that need freshness, and connect via DirectQuery to external sources that cannot be copied into OneLake.
 
 ### Why Composite Models Matter
 
@@ -33,7 +48,7 @@ Real-world analytics rarely fit a single storage mode. A casino dashboard might 
 
 | Capability | Description |
 |-----------|-------------|
-| **Mixed Storage Modes** | Combine Import, DirectQuery, and Direct Lake tables in one model |
+| **Mixed Storage Modes** | Combine Import, DirectQuery, and **Direct Lake on OneLake** tables in one model (Import in web modeling; DirectQuery through XMLA tools) |
 | **Per-Table Control** | Set storage mode independently for each table |
 | **Aggregation Tables** | Pre-aggregated Import tables that accelerate DirectQuery fact tables |
 | **Query Delegation** | Engine decides whether to query in-memory or push to source |
@@ -269,7 +284,7 @@ When a DAX query spans multiple storage modes, the engine:
 
 ### What Are Aggregation Tables?
 
-Aggregation tables are pre-summarized Import-mode tables that the engine automatically uses when a query can be answered at a higher grain. They sit "in front of" a DirectQuery or Direct Lake detail table and intercept compatible queries.
+Aggregation tables are pre-summarized Import-mode tables that the engine automatically uses when a query can be answered at a higher grain. They sit "in front of" a DirectQuery detail table (user-defined aggregations are not supported on Direct Lake tables) and intercept compatible queries.
 
 ### Aggregation Flow
 
@@ -561,7 +576,7 @@ RLS applies independently per storage mode:
 |----------|-------------|
 | **Unified RLS roles** | Define the same role names and logic across all source models |
 | **Test per storage mode** | Verify RLS produces correct results for Import, DL, and DQ tables separately |
-| **Workspace Identity for DL** | Use Workspace Identity for Direct Lake; avoids per-user delegation |
+| **Fixed identity for DL** | The Direct Lake overview recommends a fixed-identity cloud connection for semantic-model RLS and requires one for service principals; a workspace-identity statement previously here was not found in the official article |
 | **SSO for DirectQuery** | Enable Azure AD SSO for DirectQuery sources to enforce source-level security |
 | **Audit cross-source queries** | Monitor queries that span storage modes for unexpected data exposure |
 
@@ -577,7 +592,7 @@ RLS applies independently per storage mode:
 | **Chained model depth** | Maximum one level of chaining (model A → model B, not A → B → C) | Flatten chain; merge sources into fewer models |
 | **Storage mode change irreversible** | Cannot revert Import → DirectQuery in the same session | Save backup .pbix before changing |
 | **Mixed refresh semantics** | Import tables need scheduled refresh; DL tables auto-sync; DQ is always live | Document refresh schedule; align Import refresh with DL pipeline completion |
-| **Composite + Direct Lake constraints** | Adding DQ tables to a Direct Lake model may trigger guardrail re-evaluation | Monitor DirectLakeBehavior setting; test fallback scenarios |
+| **Composite + Direct Lake constraints** | Direct Lake on SQL cannot be mixed with DirectQuery or Dual tables in one model. Direct Lake on OneLake can, and it never falls back to DirectQuery (guardrail breaches fail the refresh). User-defined aggregations are not supported on Direct Lake tables | Use Direct Lake on OneLake for composite designs; see [Direct Lake](direct-lake.md) |
 | **Performance variability** | Queries crossing storage modes have variable latency depending on source responsiveness | Use aggregation tables for frequently-accessed cross-mode measures; monitor with Performance Analyzer |
 
 ### Feature Availability
@@ -585,9 +600,9 @@ RLS applies independently per storage mode:
 | Feature | Status |
 |---------|--------|
 | Composite models (Import + DQ) | ✅ GA |
-| Composite models with Direct Lake | ✅ GA (April 2025) |
+| Composite models with **Direct Lake on OneLake** | ✅ Not marked preview in the Direct Lake overview (verified 2026-12-04); Direct Lake on SQL: ❌ not supported in the same model |
 | Aggregation tables (Import + DQ) | ✅ GA |
-| Aggregation tables (Import + DL) | ✅ GA |
+| Aggregation tables over Direct Lake tables | ❌ User-defined aggregations are not supported for Direct Lake (official comparison table, 2026-12-04) |
 | Chained models (DQ to published model) | ✅ GA |
 | Dual storage mode | ✅ GA |
 | Composite models on Eventhouse | ✅ GA |

@@ -324,7 +324,7 @@ Fabric **smooths CU consumption over 24 hours** for background operations. If yo
 
 | Tactic | When to Use | How |
 |--------|-------------|-----|
-| **Idle window pause** | Throttle event resolved, but smoothing buffer still drained | Pause capacity for 1–2 hr to "reset" the 24h window — incoming work resumes with full burst credit |
+| **Idle window pause** | Throttle event resolved, but smoothing buffer still drained | Pause capacity for 1–2 hr to stop throttling immediately. **Cost caution:** per [Pause and resume](https://learn.microsoft.com/fabric/enterprise/pause-resume), the remaining cumulative overages and smoothed operations are summed and added to your Azure bill when you pause, so a pause ends throttling but does not erase the cost; running work stops while paused |
 | **Throttle deferral** | Smoothing nearly full, jobs still queueing | Defer all non-critical batch by 4–6 hr — gives smoothing window time to roll forward |
 | **Workload move** | Single workload (e.g., RTI) saturating | Move workload to a sibling capacity with available headroom (assignToCapacity) |
 | **Temp scale + defer** | Aggressive burst expected (month-end close) | Scale up 2 hr before peak, defer batch from peak hour, scale down 2 hr after |
@@ -332,6 +332,40 @@ Fabric **smooths CU consumption over 24 hours** for background operations. If yo
 ### 4.6 Bulk-Kill Long-Running Queries (SEV1 only)
 
 For SEV1 only, after notifying the workspace owner channel, iterate `sys.dm_exec_sessions` and `KILL` sessions running `> 5 min` (excluding your own). Use sparingly — kills may cause transaction rollback.
+
+### 4.7 Surge Protection States, Block and Unblock (verified 2026-12-04)
+
+Use this step when rejected work or a blocked workspace points at **surge protection** rather than raw capacity saturation. Source: [Manage surge protection for Fabric capacities](https://learn.microsoft.com/fabric/enterprise/surge-protection) (GA at both levels; the email notification options are preview). Not executed in Fabric. Requires **capacity admin**; surge protection applies to Fabric F SKUs only, not F0, P or trial capacities. Canonical page: [Capacity surge and billing](../features/capacity-surge-and-billing.md); walkthrough: [Capacity, surge and cost](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md).
+
+**Identify which control fired.**
+
+| Observation | Meaning | Where to look |
+|---|---|---|
+| Capacity state `SurgeProtectionActive`, `InteractiveDelayAndSurgeProtectionActive` or `InteractiveRejectedAndSurgeProtectionActive` | Capacity-level protection is rejecting **new background operations** because the 24-hour background percentage reached the rejection threshold; it clears when it falls below the recovery threshold | Capacity Metrics app > Compute > System events; Real-Time hub capacity events |
+| Operation status `RejectedSurgeProtection` | A background request was refused by capacity-level protection | Capacity Metrics app Timepoint page |
+| State `AllRejected` | Standard background rejection limit exceeded, which surge protection did not prevent | Compute page, Throttling charts |
+| A single workspace rejects every interactive and background operation | That workspace is **Blocked** (automatically by its CU limit, or manually) | Capacity Metrics app **Workspace Blocked Details** page (last 14 days, drill through from the Health page); Admin portal > Capacity settings > Workspaces table |
+
+**Respond.**
+
+1. **Confirm the cause before unblocking.** Review the blocked workspace's consumption in the Workspaces table and the Metrics app. If a runaway job caused it, cancel the job first (4.1) or the workspace will be blocked again.
+2. **Unblock.** Admin portal > **Capacity settings** > capacity > **Workspaces** table > **Unblock**, review consumption, confirm. Optionally forgive the recorded consumption so the workspace is less likely to be blocked again soon. Unblocking lets supported **new** operations start; it does not cancel, restart or re-bill operations already in progress.
+3. **If a rule keeps blocking the workspace**, deleting the rule or raising the limit does **not** unblock it: change the limit first, then unblock. The 24-hour window is rolling and does not reset when a block ends, so the workspace can be blocked again immediately.
+4. **Protect a critical workspace.** Set its availability to **Mission critical** (also unblocks it). It is exempt from workspace-level and capacity-level surge rules but **still subject to overall capacity throttling**, so it is not a substitute for headroom.
+5. **Contain an offender manually.** Set the offending workspace to **Blocked** (indefinitely or for a number of hours) from the same Workspaces table gear icon.
+6. **Capacity-level rejection is hurting production.** Because it rejects UI actions billed as background too, consider raising the rejection threshold slightly (using the Compute page charts) rather than disabling it, or isolate critical solutions on their own capacity. In-progress jobs are not stopped and operations billed to autoscale are not blocked; OneLake activity is unaffected.
+7. **Check capacity overage.** If the capacity has overage enabled, confirm the rolling 24-hour overage threshold and remaining overage CUs; lowering the threshold below overage already used, or disabling overage, can resume throttling immediately and does not refund charges. See [Capacity planning](../best-practices/capacity-planning-cost-optimization.md).
+8. **Notifications.** Confirm the banner and recipient settings (OneLake catalog > Govern > Capacities > Capacity Notifications, or Admin portal > Capacity settings > Throttling notifications) so the next event reaches the on-call. The email options are labelled preview.
+
+**Verify:** the capacity state returns to `NotOverloaded`; new background operations are accepted (no `RejectedSurgeProtection` after the change); the unblocked workspace runs a representative job; Workspace Blocked Details shows no new block for the workspace after 30 minutes. Do not declare recovery until at least one rolling-window evaluation has passed, because Fabric checks workspace usage every five minutes and the limit is soft.
+
+**Rollback:** re-block or restore the workspace's previous availability state, and restore the previous thresholds you recorded before changing them (Admin portal > Capacity settings > Surge protection). Disabling the toggles returns the capacity to its previous behaviour.
+
+**Escalate** to the capacity owner and FinOps when a Mission critical exemption or a threshold change is needed beyond the incident, and to the tenant admin if the Workspaces table or Govern > Capacities is unavailable to you.
+
+Coverage rows: `ops-surge-workspace-level`, `ops-surge-workspace-states-block-unblock`, `ops-surge-protection-capacity-level`, `ops-surge-notifications`, `ops-surge-metrics-app-workspace-blocked-details`.
+
+Limitations to state in the incident record: workspace-level protection is not applied to Dataflow Gen1, paginated reports, scorecards, graph model, new Activator items or Dataflow Gen2 editing (refreshes are blocked), and workspace limit calculations exclude autoscale compute.
 
 ---
 
@@ -350,6 +384,7 @@ After mitigation, confirm recovery before declaring resolved.
 - [ ] **Spark session** new session start time `< 30 sec`
 - [ ] **Pipeline runs** scheduled batch completes within normal SLA
 - [ ] **No new alerts** firing from Capacity / Throttling alert rules
+- [ ] **Surge protection** state is `NotOverloaded`, no workspace remains Blocked unintentionally (Workspace Blocked Details), and no new `RejectedSurgeProtection` operations appear (see [4.7](#47-surge-protection-states-block-and-unblock-verified-2026-12-04))
 - [ ] **Monitor for 2× incident duration** before declaring resolved (per [anchor template §3.3](incident-response-template.md#33-verify-resolution))
 
 ### Verification KQL
@@ -457,6 +492,7 @@ For each top consumer:
 
 - [ ] Decide: manual escalation (page) vs. programmatic auto-scale
 - [ ] If auto-scale: define guardrails — max SKU ceiling, scale-cooldown, business-hour window
+- [ ] Decide whether **capacity overage** (GA, on by default for new F SKU capacities, rolling 24-hour threshold, billed at 3x the pay-as-you-go rate) or **On-demand Billing for Spark** (serverless Spark with a maximum-CU cap) is the cheaper buffer for this pattern, and whether workspace-level surge limits (which exclude autoscale compute) should cap the offenders
 - [ ] Reference auto-scale pattern in [Capacity Planning doc §Strategy 1](../best-practices/capacity-planning-cost-optimization.md#strategy-1-auto-scale-capacity)
 
 ### Postmortem

@@ -1,0 +1,49 @@
+# Rayfin config template. `node scripts/prepare-local.mjs` renders it to rayfin/rayfin.yml (gitignored).
+# ${...} values come from the environment; unset values fall back to all-zero placeholder ids.
+id: fabric-demo-hub
+name: fabric-demo-hub
+version: 1.0.0
+services:
+  auth:
+    enabled: true
+    fabric:
+      enabled: true
+    allowedRedirectUris:
+      - http://localhost:5173
+      - http://localhost:5174
+      - http://127.0.0.1:5174
+  data:
+    enabled: false
+  storage:
+    enabled: false
+  staticHosting:
+    enabled: true
+    assetAccess: protected
+    folder: dist
+    buildCommand: npm run build:fabric
+    indexDocument: index.html
+  functions:
+    enabled: false
+connectors:
+  - name: cms
+    config:
+      workspaceId: ${CMS_WORKSPACE_ID}
+      itemId: ${CMS_MODEL_ID}
+    auth:
+      type: delegated
+    version: "1"
+    operations:
+      - name: executeQuery
+    type: fabric-semanticmodel
+  # VA Mission KPI strip (src/components/va.tsx, connector "va"): va-disability-claims-backlog_model
+  # in the "VA - Benefits" workspace.
+  - name: va
+    type: fabric-semanticmodel
+    config:
+      workspaceId: ${VA_WORKSPACE_ID}
+      itemId: ${VA_MODEL_ID}
+    auth:
+      type: delegated
+    version: "1"
+    operations:
+      - name: executeQuery

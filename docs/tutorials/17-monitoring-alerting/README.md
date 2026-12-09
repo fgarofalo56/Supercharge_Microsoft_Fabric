@@ -1668,6 +1668,12 @@ Effective monitoring ensures your casino analytics platform operates reliably, m
 
 ---
 
+## Workspace Monitoring (Preview) - Currency Note
+
+> **Checked against Microsoft Learn 2026-12-04; documentation only, not executed in Fabric.** The Azure Monitor and Capacity Metrics steps above remain valid. Fabric also offers **workspace monitoring**, which Learn titles "What is workspace monitoring (preview)?". A workspace admin creates a **monitoring item** (it contains an Eventhouse/KQL database, plus an activator and an Operations Agent); data collection is **off** until turned on, and it does not backfill earlier activity. Workspace users with at least Contributor can query the monitoring database with KQL, build a real-time dashboard or Power BI report, and create alerts from query results. Learn states the default retention is 30 days. Prerequisites the capability matrix records: the tenant setting **Workspace admins can turn on monitoring**, one monitoring item per workspace, same-region rule when sending to another workspace's monitoring item, and it consumes capacity. Because it is preview, keep the Log Analytics path as the production baseline. See [Workspace monitoring](../../features/workspace-monitoring.md) and the [monitoring and audit walkthrough](../capability-refresh/operations/05-monitoring-and-audit/README.md). Source: [Workspace monitoring overview](https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview).
+
+---
+
 ## Next Steps
 
 Continue to **[Tutorial 18: Data Sharing and Collaboration](../18-data-sharing/README.md)** to learn how to securely share data across teams and external partners using Fabric's collaboration features.
@@ -1677,6 +1683,8 @@ Continue to **[Tutorial 18: Data Sharing and Collaboration](../18-data-sharing/R
 ## Additional Resources
 
 - [Microsoft Fabric Monitoring Documentation](https://learn.microsoft.com/fabric/admin/monitoring-workspace)
+- [Workspace monitoring overview (preview)](https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview)
+- [Monitoring and audit walkthrough (capability refresh)](../capability-refresh/operations/05-monitoring-and-audit/README.md)
 - [Azure Monitor Overview](https://learn.microsoft.com/azure/azure-monitor/overview)
 - [Log Analytics Workspace](https://learn.microsoft.com/azure/azure-monitor/logs/log-analytics-workspace-overview)
 - [KQL Reference](https://learn.microsoft.com/azure/data-explorer/kusto/query/)
