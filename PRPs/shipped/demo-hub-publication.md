@@ -1,6 +1,6 @@
 ---
 name: demo-hub-publication
-status: active
+status: shipped
 priority: P1
 order: 100
 depends_on: [fabric-capability-refresh]
@@ -9,6 +9,9 @@ orchestrator_model: opus
 implementer_model: sonnet
 created: 2026-12-07
 started: 2026-12-07
+shipped: 2026-12-08
+pr: 189
+ac_not_met: [AC11]
 execution: session
 max_lanes: 4
 branch: prp/demo-hub-publication
@@ -34,35 +37,35 @@ First, as a quick win, the live hub's VA doc links move from the merged-and-gone
 - Issue #182 recorded the scope and mechanism on 2026-12-04. `fabric-capability-refresh` (which also edits `mkdocs.yml` and `docs/**`) shipped on 2026-12-07 as PR #184, so this PRP is unblocked.
 
 ## Acceptance criteria
-- [ ] **AC1, VA hotfix.** In the live hub, every VA "Use-case doc" button opens `https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/use-cases/va/<slug>/` and returns HTTP 200. All 14 slugs are checked by `curl`. The hub is republished, and the live page shows the new links.
-- [ ] **AC2, hub in the repo.**
+- [x] **AC1, VA hotfix.** In the live hub, every VA "Use-case doc" button opens `https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/use-cases/va/<slug>/` and returns HTTP 200. All 14 slugs are checked by `curl`. The hub is republished, and the live page shows the new links.
+- [x] **AC2, hub in the repo.**
   - `demo-hub/` holds the hub source as a fresh copy with no imported git history.
   - The private-content drop list is gone.
   - The `program-command-center`, `pbi-usage-adoption` and `veteran-access-explorer` cards sit in the Use cases section with no "Innovation" or "pilot" wording.
   - The uncommitted benefits-assistant edits (Fabric IQ question) are carried over.
-- [ ] **AC3, no tenant identifiers in the tree.**
+- [x] **AC3, no tenant identifiers in the tree.**
   - `validation/unit_tests/demo_hub/test_hub_hygiene.py` passes in CI. It asserts zero non-placeholder GUIDs, zero `*.fabricapps.net` hosts, zero `ctid=` values and zero banned private terms in tracked `demo-hub/**` files.
   - `gitleaks detect` over full history is clean on the PR branch.
   - The CI secret-scan job is green.
-- [ ] **AC4, generated catalog.**
+- [x] **AC4, generated catalog.**
   - `python -m scripts.demo_deploy catalog` builds `demo-hub/src/data/demo-catalog.json` from the deployed-state record plus live REST listing.
   - Only workspaces recorded in that state appear: an allow-list, never a name-prefix sweep.
   - The generated file is gitignored. The hub builds and tests against the committed `demo-catalog.example.json`, which uses placeholder IDs.
   - Every deep link, tenant constant and `ctid` in the hub derives from the catalog.
-- [ ] **AC5, one command.**
+- [x] **AC5, one command.**
   - `python -m scripts.demo_deploy hub up --capacity-id <id> [--prefix "<P> - "] [--profile smoke|default] [--with openfda]` runs preflight, then creates workspaces, deploys the profile's demos (CMS Part D and English Jumpstarts included in `default`), writes state, generates the catalog, renders `demo-hub/rayfin/rayfin.yml` with only the deployed connectors, builds the hub and runs `rayfin up`.
   - It prints the hosting URL and records it in state.
   - A second run is idempotent.
   - `hub down --prefix "<P> - "` deletes only the workspaces recorded in state that carry that prefix.
-- [ ] **AC6, openFDA is opt-in.** It is off unless `--with openfda` is passed. That flag prints an hours/storage/CU warning and asks for confirmation; `--yes` skips the prompt. Asserted by a test.
-- [ ] **AC7, Azure-dependent demos degrade.** Cards needing resources outside Fabric (Foundry agent, Azure AI Search, Document Intelligence) render as "Optional — needs Azure resources" with a doc link, and push-button never tries to create them.
-- [ ] **AC8, OIDC workflow.**
+- [x] **AC6, openFDA is opt-in.** It is off unless `--with openfda` is passed. That flag prints an hours/storage/CU warning and asks for confirmation; `--yes` skips the prompt. Asserted by a test.
+- [x] **AC7, Azure-dependent demos degrade.** Cards needing resources outside Fabric (Foundry agent, Azure AI Search, Document Intelligence) render as "Optional — needs Azure resources" with a doc link, and push-button never tries to create them.
+- [x] **AC8, OIDC workflow.**
   - `.github/workflows/deploy-demo-hub.yml` (`workflow_dispatch`, `environment: demo-hub`, `azure/login@v3` with `id-token: write`) runs `hub up --non-interactive`.
   - It attempts `rayfin up` with `RAYFIN_TOKEN` from the OIDC session.
   - If the service refuses app-only tokens, the step ends `known-limitation`, the workflow uploads the built hub and catalog as a 1-day-retention artifact, and the job summary prints the user-run fallback command.
   - The live smoke records which outcome happened.
-- [ ] **AC9, hub CI.** A `demo-hub/**` path-filtered job runs `npm ci && npm run lint && npm test && npm run build` on Node 22 and is green. The pre-existing `main.spec` failure is fixed, not skipped.
-- [ ] **AC10, Pages walkthrough.**
+- [x] **AC9, hub CI.** A `demo-hub/**` path-filtered job runs `npm ci && npm run lint && npm test && npm run build` on Node 22 and is green. The pre-existing `main.spec` failure is fixed, not skipped.
+- [x] **AC10, Pages walkthrough.**
   - It lives at `docs/demo-hub/` and is in nav under Get Started.
   - It covers prerequisites: capacity SKU and region (Fabric Apps preview regions); tenant settings ("Service principals can use Fabric APIs", "…can create workspaces, connections, and deployment pipelines", "Fabric Apps"); roles; the SP plus federated-credential subject format.
   - It also covers the local run, the GitHub Actions run, verification, cost/pause and teardown.
@@ -73,7 +76,7 @@ First, as a quick win, the live hub's VA doc links move from the merged-and-gone
   - The hub renders, deep links open, and KPIs are live.
   - Teardown leaves zero `Hub Verify - *` workspaces.
   - The operator's existing production hub and demo workspaces are untouched (read-back).
-- [ ] **AC12, CI coverage of new code.** The new Python is in CI ruff and ruff format, and its tests live under `validation/unit_tests/demo_hub/` so CI collects them. Snyk Code reports 0 new issues on new Python and TS.
+- [x] **AC12, CI coverage of new code.** The new Python is in CI ruff and ruff format, and its tests live under `validation/unit_tests/demo_hub/` so CI collects them. Snyk Code reports 0 new issues on new Python and TS.
 
 ## Clarifications (decided)
 | # | Question | Options offered | Decision |
@@ -462,16 +465,78 @@ Snyk Code (MCP `snyk_code_scan`) on all new Python under `scripts/demo_deploy/` 
 | 5 | merged | worktree-agent-ac3900eddcdd0ba89 | sonnet | 76d6ba6 cherry-picked as 358d7c0 (branch was cut from pre-scrub tip; cherry-pick keeps leak out); demo_hub 41 pass (17 hub CLI), demo_deploy 28 pass, ruff clean, smoke dry-run 12-step plan ok, Snyk 0 new; EXIT_KNOWN_LIMITATION=3 | 2026-12-07 |
 | 6 | merged | worktree-agent-a2a528e626aeae936 | sonnet | 54af930 + orchestrator fix 005bf55 (pip install -r requirements.txt: generators run locally); actionlint clean (2 new files), workflow contracts 7 pass, ruff check+format scripts/demo_deploy/ validation/ clean (format-only fixes in 7 files), demo_hub 41 pass, demo_deploy 106 pass. Reviewer (opus) APPROVED -> merge 20bd8df. Reviewer follow-up fixed forward in 891a8d7 (failed deploy step outranks known-limitation exit; +1 test) | 2026-12-07 |
 | 7 | merged | worktree-agent-ac8c7762f0561da04 | sonnet | 7cb0a6d -> merge 64b8386; 6 pages under docs/demo-hub/ + Get Started nav; mkdocs warnings 2 before / 2 after (0 demo-hub); doc+maintenance+workflow contracts 192 pass; every documented CLI flag matches --help (1 checker false positive: rayfin --yes); 0 GUIDs. Pre-push: validation/unit_tests 1369 pass/1 skip; demo_hub 42 pass on py3.10 and 3.13; gitleaks origin/main..HEAD clean | 2026-12-07 |
-| 8 | in-progress | prp/demo-hub-publication | opus | LOCAL SMOKE PASSED (s-dee3bb; capacity resumed F64, paused again after). Run 1 `hub up --prefix "Hub Verify - " --profile smoke`: exit 0; 4 use cases pipeline+refresh Completed, DAX smoke 1 row each; CMS items + pipeline Completed (30 min); Jumpstart installed; catalog 7 ws / 55 items, all prefixed, no openFDA; hub published as a separate app. DEFECT found live: hub matched cards to unprefixed names, so every card read "Not deployed", 0 deep links (45/45 pages). Fixed c16603e+a9b2a27 (catalog `prefix`, prefix-aware findWorkspace + VA items, UTF-8 subprocess decode, local-interpreter doc), reviewer (opus) APPROVED, merge 31fde62; vitest 316 pass/1 skip, demo_hub pytest 43 pass, Snyk 0 new. Run 2 (same prefix): exit 0, same 7 ws ids, 0 duplicate items (idempotent). Browser: 67 demo pages, 36 deep links -> 5 ws all in catalog (hash match), 1 tenant, 0 placeholder; 8 demos deployed, 3 Azure-optional; live VA KPIs (4,619 pending / 979 backlog). `hub down`: 7 deleted, read-back 0 Hub Verify; other 72 ws and VA/UC 25 ws / 390 items hash-identical before/after; production hub item present. gitleaks origin/main..HEAD clean, 0 non-placeholder GUIDs. Local-run note: needs `uv run --group demo-hub --with pyodbc` (or pip pyodbc + fabric-jumpstart); doc fixed. OIDC SMOKE (2026-12-08, `Hub Verify CI - `, smoke profile, from fix/demo-hub-odbc-install): #189 merged 8df277f; public-log hardening #195 merged 0477f88 (capacity id -> env secret, ci_mask on every recorded id/host). Six dispatches surfaced and fixed, in order: gpg needs --batch (7c55781); repo uses GitHub immutable OIDC subjects -> AADSTS700213 (credential re-created from the API prefix; doc 4cf50eb); SP outside the tenant-setting group -> HTTP 401 (operator-approved add to the group); SP had no capacity role -> 'capacity not found' (operator-approved capacity admin; doc 1cb2c50); azure/login assertion expires in minutes -> token fetches failed after use case 1 (OIDC re-login, 51ec8b4, 4 tests). Run 6 (48112692587): preflight ok as SP; 4 use cases pipeline+refresh Completed; CMS deployed; Jumpstart installed; catalog 7 ws / 47 items; **hub published under the service principal (AC8: published, not known-limitation)**; exit 1 only because the post-refresh DAX smoke returned 401 PowerBINotAuthorizedException on all 4 models: documented limit, executeQueries does not support SPs on SSO-enabled models (Direct Lake default). Log scan: capacity/tenant/client ids, 7 CI ws ids, all CI item ids, hub host and 32-hex: 0 hits. Teardown: operator-approved admin add + delete of the 7 CI ws; admin read-back 0; production 72 ws and VA/UC 25 ws / 390 items hash-identical; capacity paused. Because the DAX smoke raised, run 6 also skipped each use case's report and data agent. Operator decision: under an SP, report the DAX smoke as skipped and continue (`model.smoke_dax`, 4 tests, doc), with no OIDC rerun. SP grants: keep FabricDataGov, capacity admin -> contributor. REMAINING: merge #196; close. | 2026-12-08 |
+| 8 | merged | fix/demo-hub-odbc-install (#196, c625991) | opus | LOCAL SMOKE PASSED (s-dee3bb; capacity resumed F64, paused again after). Run 1 `hub up --prefix "Hub Verify - " --profile smoke`: exit 0; 4 use cases pipeline+refresh Completed, DAX smoke 1 row each; CMS items + pipeline Completed (30 min); Jumpstart installed; catalog 7 ws / 55 items, all prefixed, no openFDA; hub published as a separate app. DEFECT found live: hub matched cards to unprefixed names, so every card read "Not deployed", 0 deep links (45/45 pages). Fixed c16603e+a9b2a27 (catalog `prefix`, prefix-aware findWorkspace + VA items, UTF-8 subprocess decode, local-interpreter doc), reviewer (opus) APPROVED, merge 31fde62; vitest 316 pass/1 skip, demo_hub pytest 43 pass, Snyk 0 new. Run 2 (same prefix): exit 0, same 7 ws ids, 0 duplicate items (idempotent). Browser: 67 demo pages, 36 deep links -> 5 ws all in catalog (hash match), 1 tenant, 0 placeholder; 8 demos deployed, 3 Azure-optional; live VA KPIs (4,619 pending / 979 backlog). `hub down`: 7 deleted, read-back 0 Hub Verify; other 72 ws and VA/UC 25 ws / 390 items hash-identical before/after; production hub item present. gitleaks origin/main..HEAD clean, 0 non-placeholder GUIDs. Local-run note: needs `uv run --group demo-hub --with pyodbc` (or pip pyodbc + fabric-jumpstart); doc fixed. OIDC SMOKE (2026-12-08, `Hub Verify CI - `, smoke profile, from fix/demo-hub-odbc-install): #189 merged 8df277f; public-log hardening #195 merged 0477f88 (capacity id -> env secret, ci_mask on every recorded id/host). Six dispatches surfaced and fixed, in order: gpg needs --batch (7c55781); repo uses GitHub immutable OIDC subjects -> AADSTS700213 (credential re-created from the API prefix; doc 4cf50eb); SP outside the tenant-setting group -> HTTP 401 (operator-approved add to the group); SP had no capacity role -> 'capacity not found' (operator-approved capacity admin; doc 1cb2c50); azure/login assertion expires in minutes -> token fetches failed after use case 1 (OIDC re-login, 51ec8b4, 4 tests). Run 6 (48112692587): preflight ok as SP; 4 use cases pipeline+refresh Completed; CMS deployed; Jumpstart installed; catalog 7 ws / 47 items; **hub published under the service principal (AC8: published, not known-limitation)**; exit 1 only because the post-refresh DAX smoke returned 401 PowerBINotAuthorizedException on all 4 models: documented limit, executeQueries does not support SPs on SSO-enabled models (Direct Lake default). Log scan: capacity/tenant/client ids, 7 CI ws ids, all CI item ids, hub host and 32-hex: 0 hits. Teardown: operator-approved admin add + delete of the 7 CI ws; admin read-back 0; production 72 ws and VA/UC 25 ws / 390 items hash-identical; capacity paused. Because the DAX smoke raised, run 6 also skipped each use case's report and data agent. Operator decision: under an SP, report the DAX smoke as skipped and continue (`model.smoke_dax`, 4 tests, doc), with no OIDC rerun. SP grants: keep the tenant-setting group membership; capacity admin -> contributor (#197). #196 merged c625991 (operator script; enforce_admins restored). AC11 OIDC half partly met -> #199. | 2026-12-08 |
 
 ## Completion note (filled at ship)
 
+**Shipped 2026-12-08** (sessions s-a149be and s-dee3bb).
+
+### PRs and merge commits
+
+| PR | What it carried | Merge commit |
+|----|-----------------|--------------|
+| #189 | Items 1-7, plus the Item 8 prefix-lookup fix | 8df277f |
+| #195 | Public-log hardening: capacity id from an environment secret, `ci_mask` on every recorded id and on the hub host | 0477f88 |
+| #196 | OIDC-path fixes: gpg `--batch`, OIDC re-login, DAX smoke skipped under an SP, subject and SP-role docs | c625991 |
+
+Item 0 was a republish of the production hub from the operator's local hub repo; it has no commit in this repo.
+
+### AC evidence
+
+| AC | Met | Evidence |
+|----|-----|----------|
+| AC1 | yes | Row 0: republished, 14/14 VA Pages slugs return curl 200, 0 old links on the live pages |
+| AC2 | yes | Rows 2-3: fresh copy squashed to 503e110, scrubbed, cards re-homed |
+| AC3 | yes | `test_hub_hygiene.py` collected by CI Unit Tests (green on #196); gitleaks clean origin/main..HEAD; secret-scan green on main c625991 |
+| AC4 | yes | Rows 1 and 3; the live catalog held 7 recorded workspaces, all prefixed, allow-list only |
+| AC5 | yes | Row 8 local runs: run 1 exit 0, run 2 idempotent (same ids, 0 duplicate items), `hub down` read back 0 |
+| AC6 | yes | `test_hub_cli.py::test_openfda_absent_by_default_and_refused_noninteractive`, `test_openfda_typed_confirmation`, `test_extras.py::test_openfda_build_refuses_without_confirmation` |
+| AC7 | yes | Row 3 `requires: "azure"`; browser check: 3 Azure-optional cards, never deployed |
+| AC8 | yes | Run 6 (48112692587): **hub published under the service principal**, so the known-limitation path was not needed |
+| AC9 | yes | `demo-hub-ci.yml` green (for example 219965e); main.spec fixed in Item 2 |
+| AC10 | yes | Row 7; the subject and SP-role sections were corrected in #196 after the live run |
+| AC11 | partly | Local half met; the OIDC half is below |
+| AC12 | yes | `run-tests.yml` ruff covers `scripts/demo_deploy/` and `validation/`; tests under `validation/unit_tests/demo_hub/` (52); Snyk 0 new on changed files |
+
+### Acceptance criteria not met
+
+- **AC11, live smoke (OIDC half).**
+  - **Measured:** OIDC run 6 deployed every demo and published a separate hub under the SP, but exited 1 because the post-refresh DAX smoke returned 401. That is the documented executeQueries limit for SPs on SSO / Direct Lake models. The SP-published hub was not rendered in a browser.
+  - **Target:** one OIDC workflow run from zero to a working, rendered hub, with zero `Hub Verify - *` workspaces after teardown and production unchanged.
+  - **Met parts:** teardown read back 0, production was hash-identical, and the log scan found 0 leaked ids or hosts.
+  - **Operator decision, 2026-12-08:** fix forward in #196, so the DAX smoke is reported as skipped under an SP and the use case continues. No OIDC rerun now, to save capacity time.
+  - **Follow-up:** #199.
+
+### Deviations from the blueprint
+
+- Item 8's live OIDC smoke surfaced six defects. Each was fixed forward in a small PR rather than inside Item 8's branch:
+  - a public-log leak, fixed before the first dispatch (#195);
+  - gpg needing `--batch`;
+  - GitHub's immutable OIDC subject format;
+  - the SP outside the tenant-setting group (operator granted);
+  - the SP with no capacity role (operator made it capacity admin);
+  - OIDC assertion expiry mid-run.
+- The prefix-aware catalog lookup was not in the blueprint. The local smoke found it, every card read "Not deployed", and it was fixed in #189.
+- The DAX smoke behaves differently under an SP: it is skipped, not fatal. Decided 2026-12-08.
+- The deploy SP is a capacity **admin**, not a contributor. Contributor can be granted only in the portal, and the portal hides a paused capacity. Tracked in #197.
+
+### Descoped
+
+- None. openFDA was never run live, as Clarification 8 planned.
+
+### Follow-ups
+
+- #197: downgrade the SP to capacity contributor.
+- #198: run `tests/test_demo_deploy_*.py` in CI, and mypy over `scripts/demo_deploy`.
+- #199: rerun the OIDC smoke to green and render the SP-published hub.
+- #190: the Playwright keno test, which already failed on main before this PRP.
+
 ## Close-out checklist
-- [ ] AC table: each AC met or not met, with the decision for every not-met one
-- [ ] Rayfin SP outcome recorded (published via SP, or known-limitation + fallback verified)
-- [ ] CI green, with evidence
-- [ ] `Hub Verify*` workspaces read back as zero; production hub unchanged
-- [ ] Claim released; worktrees removed (`/prp:prp-cleanup`)
-- [ ] CHANGELOG line under Unreleased
-- [ ] Follow-up issue: `tests/test_demo_deploy_*.py` in CI; mypy over `scripts/demo_deploy`
-- [ ] #182 closed with a link to the walkthrough
+- [x] AC table: each AC met or not met, with the decision for every not-met one
+- [x] Rayfin SP outcome recorded (published via SP, or known-limitation + fallback verified)
+- [x] CI green, with evidence (required `CI Gate` green on #189, #195 and #196; the only red check is the pre-existing Playwright test, #190)
+- [x] `Hub Verify*` workspaces read back as zero; production hub unchanged
+- [x] Claim released; worktrees removed (`/prp:prp-cleanup`)
+- [x] CHANGELOG line under Unreleased
+- [x] Follow-up issue: `tests/test_demo_deploy_*.py` in CI; mypy over `scripts/demo_deploy` (#198)
+- [x] #182 closed with a link to the walkthrough

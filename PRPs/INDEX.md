@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [demo-hub-publication](active/demo-hub-publication.md) | P1 | 7/9 (77%) | todo 1, merged 7, blocked 1 | opus / sonnet | required |
+_none_
 
 ## Backlog
 
@@ -23,6 +21,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [demo-hub-publication](shipped/demo-hub-publication.md) | 2026-12-08 | #189 |
 | [fabric-capability-refresh](shipped/fabric-capability-refresh.md) | 2026-12-06 | #184 |
 | [va-mission-showcase](shipped/va-mission-showcase.md) | 2026-12-03 | #180 |
 | [innovation-program-demo-pack](shipped/innovation-program-demo-pack.md) | 2026-12-02 | #175 |
