@@ -1,6 +1,8 @@
 ---
 name: phase14-one-stop-shop
-status: backlog
+status: shipped
+shipped: 2026-12-06
+pr: 183
 priority: P1
 order: 1
 depends_on: []
@@ -669,7 +671,7 @@ The scenarios below were exploratory test ideas, not delivered acceptance gates.
 - [x] Both regression reports include dated local evidence, verified with `rg -n '^## Local Revalidation' validation/phase14_regression_report.md docs/validation/phase14_regression_report.md`.
 - [x] README, CHANGELOG, and CLAUDE.md record the current scope and validation status.
 - [x] Great Expectations generator-suite gate: the isolated GX 0.18.22 runner validates all six suites against 100 deterministic records per domain; the documentation sample CSVs remain unchanged and are not used by this runner.
-- [ ] Publication gate: changes remain uncommitted and no review/merge PR exists.
+- [x] Publication gate: the reconciliation is committed and merged to `main` via PR #183 (merged 2026-12-04, merge commit `79a8767`); all 15 check runs on head `0433c03` succeeded.
 
 The old approximate artifact/test targets were planning estimates, not reproducible acceptance commands, and are replaced by the measured test results above. Mermaid browser rendering, live sample-app demonstrations, Azure what-if deployment, and the deferred edge-case scenarios were not tested here and are not represented as passed.
 
@@ -688,7 +690,7 @@ The old approximate artifact/test targets were planning estimates, not reproduci
 - [x] Wave 9 (Structural Refactor) delivered; historical evidence is in the Wave 9 table of the regression report.
 - [x] Regression reports refreshed with current local evidence: `validation/phase14_regression_report.md` and `docs/validation/phase14_regression_report.md`.
 - [x] Strict MkDocs build passes.
-- [ ] PR created, reviewed, and merged to main; publication is pending.
+- [x] PR created, reviewed, and merged to main: PR #183 (merged 2026-12-04, `79a8767`).
 
 ---
 
@@ -770,7 +772,7 @@ Create wave-level Archon tasks under project `c0f96f03-5095-4704-a167-9a3f5a3e3e
 
 **PRP Author:** Claude Code (Opus 4.7)
 **Date:** 2026-04-27
-**Status:** REOPENED to backlog on 2026-11-11 by PRP audit — see "## Audit 2026-11-11" below. (Prior claim: COMPLETE (2026-04-27) — 119 features delivered across 9/9 waves, 0 regressions; see `validation/phase14_regression_report.md`. Maintenance reconciliation (2026-09-11): the SOC 2 template exists at `docs/compliance-templates/soc2-control-matrix.md` (different filename from the plan). The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md`, linked from Tutorial 41 and site navigation, pending commit/review. Neither document establishes cloud execution or audit validation.)
+**Status:** SHIPPED 2026-12-06 (publication via PR #183; see "## Completion note" at the end). Earlier: REOPENED to backlog on 2026-11-11 by PRP audit — see "## Audit 2026-11-11" below. (Prior claim: COMPLETE (2026-04-27) — 119 features delivered across 9/9 waves, 0 regressions; see `validation/phase14_regression_report.md`. Maintenance reconciliation (2026-09-11): the SOC 2 template exists at `docs/compliance-templates/soc2-control-matrix.md` (different filename from the plan). The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md`, linked from Tutorial 41 and site navigation, pending commit/review. Neither document establishes cloud execution or audit validation.)
 **Estimated Calendar Time:** 8-12 weeks
 **Estimated Files:** ~225 created or modified
 **Prerequisites:** Phase 13 complete, harness configured, Archon project active
@@ -849,3 +851,15 @@ The 2026-11-11 audit's 36 unchecked boxes have been reconciled above: delivered 
 **Verified:** the isolated Great Expectations 0.18.22 runner generates 100 records from each of the six domain generators and passes all six aligned suites. Player/compliance validation used a process-local test-only `FABRIC_POC_HASH_SALT`; the documentation CSV samples were not altered or used as suite input.
 
 **Open blockers:** the worktree has not been committed or reviewed/merged. Azure what-if, live sample-app demonstrations, external-link auditing, Mermaid browser rendering, and the exploratory edge cases remain unverified. Keep `status: backlog` until a publication PR is merged; do not update generated `PRPs/INDEX.md` by hand.
+
+## Completion note (filled at ship)
+
+**Shipped 2026-12-06.** The publication gate, the last open blocker from the 2026-11-17 audit, is satisfied: the reconciled PRP, both regression-report refreshes, the Tutorial 41 pipeline guide (`docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md`) and the SOC 2 matrix (`docs/compliance-templates/soc2-control-matrix.md`) are committed on `main` via PR #183 (merged 2026-12-04, merge commit `79a8767`; PRP commit `93ccd78`). CI on the PR head `0433c03`: all 15 check runs succeeded. On the `main` merge commit, two `Dependabot` runs failed. They come from Dependabot's own update job and are not part of the PRP's CI.
+
+The historical work (9 waves, 119 features, 2026-04-27) predates the PRP kit, so this PRP has no Execution state table. Each wave's evidence is the matching wave table in `validation/phase14_regression_report.md`.
+
+**Deviations:** the SOC 2 matrix shipped as `docs/compliance-templates/soc2-control-matrix.md` rather than under the planned filename. The original approximate artifact and test-count targets were replaced by the measured results in `## Acceptance Criteria` (2026-11-17 audit).
+
+**Descoped / not claimed:** Azure what-if deployment, live sample-app demonstrations, external-link auditing, Mermaid browser rendering, and the exploratory edge cases in the Edge Cases Checklist. None of these is an acceptance criterion, and none is represented as passed. Neither compliance document establishes cloud execution or audit validation.
+
+**Follow-ups:** issue #165 (acceptance reconciliation) is closed by this note.

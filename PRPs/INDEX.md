@@ -10,7 +10,6 @@ _none_
 
 | PRP | Priority | Order | Depends on | Blockers | Models | Review |
 |---|---|---|---|---|---|---|
-| [phase14-one-stop-shop](backlog/phase14-one-stop-shop.md) | P1 | 1 | - | - | opus / sonnet | none |
 | [example-feature](backlog/example-feature.md) | P3 | 99 | - | - | opus / sonnet | none |
 
 ## Blocked
@@ -23,6 +22,7 @@ _none_
 |---|---|---|
 | [demo-hub-publication](shipped/demo-hub-publication.md) | 2026-12-08 | #189 |
 | [fabric-capability-refresh](shipped/fabric-capability-refresh.md) | 2026-12-06 | #184 |
+| [phase14-one-stop-shop](shipped/phase14-one-stop-shop.md) | 2026-12-06 | #183 |
 | [va-mission-showcase](shipped/va-mission-showcase.md) | 2026-12-03 | #180 |
 | [innovation-program-demo-pack](shipped/innovation-program-demo-pack.md) | 2026-12-02 | #175 |
 | [use-case-demo-deployments](shipped/use-case-demo-deployments.md) | 2026-12-01 | #168 |

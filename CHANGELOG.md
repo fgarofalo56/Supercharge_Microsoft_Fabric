@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Phase 14 PRP (`PRPs/shipped/phase14-one-stop-shop.md`) closed as shipped: its acceptance criteria are reconciled with evidence and published via PR #183 (closes issue #165). Azure what-if, live sample-app demos and Mermaid browser rendering remain unverified and are not claimed.
 - Great Expectations domain suites now validate deterministic records from their canonical generators; the runner no longer pairs suites with documentation sample CSVs.
 
 ### Fixed
