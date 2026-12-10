@@ -4,13 +4,14 @@
 
 ## Active
 
-_none_
+| PRP | Priority | Progress | Items | Models | Review |
+|---|---|---|---|---|---|
+| [demo-hub-followups](active/demo-hub-followups.md) | P1 | 1/3 (33%) | todo 2, merged 1 | opus / sonnet | none |
 
 ## Backlog
 
 | PRP | Priority | Order | Depends on | Blockers | Models | Review |
 |---|---|---|---|---|---|---|
-| [demo-hub-followups](backlog/demo-hub-followups.md) | P1 | 100 | demo-hub-publication | - | opus / sonnet | none |
 | [example-feature](backlog/example-feature.md) | P3 | 99 | - | - | opus / sonnet | none |
 
 ## Blocked

@@ -53,6 +53,8 @@ jobs:
               - 'scripts/demos/fabric-capability-refresh/**'
               - 'tests/test_fabric_capability_coverage.py'
               - 'tests/test_fabric_capability_demos.py'
+              - 'scripts/demo_deploy/**'
+              - 'tests/test_demo_deploy_*.py'
 
       - name: Set up Python for repository path checks
         uses: actions/setup-python@v7
@@ -64,6 +66,7 @@ jobs:
           python -m pip install pytest pandas numpy PyYAML faker tqdm
           python -m pytest tests/test_sample_data_paths.py --noconftest -q
           python -m pytest tests/test_documentation_contracts.py tests/test_gx_connector_contracts.py tests/test_ci_workflow_contracts.py --noconftest -q
+          python -m pytest tests/test_demo_deploy_*.py --noconftest -q
 
       - name: Validate Fabric capability coverage and demo contracts
         run: |
@@ -107,6 +110,10 @@ jobs:
       # PRP fabric-capability-refresh, so any new type error fails this job.
       - name: Run mypy type checking
         run: python -m mypy --python-version 3.11 data_generation/generators/ --ignore-missing-imports --namespace-packages --explicit-package-bases
+
+      # Blocking (#198): demo_deploy is typed clean; any new type error fails this job.
+      - name: Run mypy on demo_deploy
+        run: python -m mypy --python-version 3.11 scripts/demo_deploy/ --ignore-missing-imports --namespace-packages --explicit-package-bases
 
   security-scan:
     name: Security Scanning

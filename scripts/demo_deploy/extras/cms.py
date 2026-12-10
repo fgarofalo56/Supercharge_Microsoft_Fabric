@@ -283,8 +283,9 @@ def deploy_cms(
                     t, wh_conn, str(ids.get("wh"))
                 )
             }
-            if sample and ids.get("wh"):
-                _warehouse_gold(rec, sample, ids["wh"], wh_conn)
+            wh_id = ids.get("wh")
+            if sample and wh_id:
+                _warehouse_gold(rec, sample, wh_id, wh_conn)
         sm_def = (
             {
                 "parts": c.folder_parts(

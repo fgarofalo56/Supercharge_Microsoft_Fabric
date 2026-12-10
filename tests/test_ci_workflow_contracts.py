@@ -120,3 +120,36 @@ def test_demo_hub_ci_workflow_shape() -> None:
     runs = [s.get("run", "") for s in steps]
     for cmd in ("npm ci", "npm run lint", "npm test", "npm run build"):
         assert cmd in runs
+
+
+def test_demo_deploy_tests_run_in_ci() -> None:
+    steps = load_workflow("run-tests.yml")["jobs"]["changes"]["steps"]
+    step = next(
+        s
+        for s in steps
+        if s.get("name") == "Validate repository paths and README sample"
+    )
+    assert "python -m pytest tests/test_demo_deploy_*.py --noconftest -q" in step["run"]
+
+
+def test_mypy_covers_demo_deploy() -> None:
+    steps = load_workflow("run-tests.yml")["jobs"]["lint-and-typecheck"]["steps"]
+    step = next(s for s in steps if s.get("name") == "Run mypy on demo_deploy")
+    assert "scripts/demo_deploy/" in step["run"]
+    for flag in (
+        "--python-version 3.11",
+        "--ignore-missing-imports",
+        "--namespace-packages",
+        "--explicit-package-bases",
+    ):
+        assert flag in step["run"]
+    assert "continue-on-error" not in step
+    assert "|| true" not in step["run"]
+
+
+def test_python_filter_covers_demo_deploy() -> None:
+    steps = load_workflow("run-tests.yml")["jobs"]["changes"]["steps"]
+    step = next(s for s in steps if s.get("id") == "filter")
+    python_paths = yaml.safe_load(step["with"]["filters"])["python"]
+    assert "scripts/demo_deploy/**" in python_paths
+    assert "tests/test_demo_deploy_*.py" in python_paths
