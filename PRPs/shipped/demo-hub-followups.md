@@ -1,6 +1,9 @@
 ---
 name: demo-hub-followups
-status: active
+status: shipped
+shipped: 2026-12-10
+pr: 208
+ac_not_met: [AC4, AC5, AC7]
 started: 2026-12-09
 branch: feat/demo-hub-followups
 priority: P1
@@ -27,16 +30,16 @@ Close the three loose ends the shipped [`demo-hub-publication`](../shipped/demo-
 Why now: AC11 is the parent PRP's only unmet criterion (`ac_not_met: [AC11]`), and an over-privileged SP is a standing security debt on a public repo.
 
 ## Acceptance criteria
-- [ ] **AC1 (#198, tests in CI).** `run-tests.yml` runs `python -m pytest tests/test_demo_deploy_*.py --noconftest -q` on every PR, in the `changes` job. `tests/test_ci_workflow_contracts.py` asserts that the command is present.
-- [ ] **AC2 (#198, mypy in CI).** `run-tests.yml` runs mypy over `scripts/demo_deploy/` as a separate, blocking step in `lint-and-typecheck`. The step uses the same flags as the generators step. The two existing errors (`extras/cms.py:287` arg-type, `__main__.py:325` no-any-return) are fixed in code, with no `# type: ignore`, no new `[[tool.mypy.overrides]]` and no `ignore_errors`. A contract test asserts that the step exists.
-- [ ] **AC3 (#198, path filter).** The `changes` job's `python` filter includes `scripts/demo_deploy/**` and `tests/test_demo_deploy_*.py`, so a PR that touches only demo_deploy still runs lint and type checking. A contract test asserts both entries.
+- [x] **AC1 (#198, tests in CI).** `run-tests.yml` runs `python -m pytest tests/test_demo_deploy_*.py --noconftest -q` on every PR, in the `changes` job. `tests/test_ci_workflow_contracts.py` asserts that the command is present.
+- [x] **AC2 (#198, mypy in CI).** `run-tests.yml` runs mypy over `scripts/demo_deploy/` as a separate, blocking step in `lint-and-typecheck`. The step uses the same flags as the generators step. The two existing errors (`extras/cms.py:287` arg-type, `__main__.py:325` no-any-return) are fixed in code, with no `# type: ignore`, no new `[[tool.mypy.overrides]]` and no `ignore_errors`. A contract test asserts that the step exists.
+- [x] **AC3 (#198, path filter).** The `changes` job's `python` filter includes `scripts/demo_deploy/**` and `tests/test_demo_deploy_*.py`, so a PR that touches only demo_deploy still runs lint and type checking. A contract test asserts both entries.
 - [ ] **AC4 (#197, contributor).** The deploy SP is listed under the dev capacity's **Contributor permissions**, and `az fabric capacity show ... --query administration.members` no longer contains the SP's object id. Every human admin that was present before is still present (compared against a before snapshot, by count and a hash of the sorted members).
 - [ ] **AC5 (#197, preflight still passes).** Run as the SP with contributor only, preflight prints `preflight ok`, measured in the AC6 OIDC run. **If it fails**, follow Clarification 3: restore admin, document the measured limitation and keep #197 open.
-- [ ] **AC6 (#199, green OIDC run).** One `deploy-demo-hub.yml` dispatch from `main` with prefix `Hub Verify CI - `, `profile=smoke`, `with_openfda=false` and `publish_hub=true` exits 0 with outcome `ok`. Its log shows `DAX smoke skipped: executeQueries does not support service principals on SSO-enabled (Direct Lake) models` for each use case, and each use case's report and data agent exist (read back via REST).
+- [x] **AC6 (#199, green OIDC run).** One `deploy-demo-hub.yml` dispatch from `main` with prefix `Hub Verify CI - `, `profile=smoke`, `with_openfda=false` and `publish_hub=true` exits 0 with outcome `ok`. Its log shows `DAX smoke skipped: executeQueries does not support service principals on SSO-enabled (Direct Lake) models` for each use case, and each use case's report and data agent exist (read back via REST).
 - [ ] **AC7 (#199, render).** After the operator is added as a viewer on `Hub Verify CI - Hub` through the admin API, the hub opens in the browser. Cards render, at least one deep link per deployed use case opens a workspace in the catalog, and KPI strips load live values (not placeholders).
-- [ ] **AC8 (#199, public log hygiene).** A scan of the run log finds 0 hits for the capacity id, tenant id, client id, the 7 CI workspace ids, the CI item ids, the hub host and any non-placeholder 32-hex GUID. The scan script prints counts only.
-- [ ] **AC9 (#199, teardown).** All `Hub Verify CI - *` workspaces are deleted, and an admin read-back returns 0. The production hub and the `VA - *` / `UC - *` workspaces hash the same before and after (`temp/demo-hub/ws_snapshot.py`). The capacity ends **paused**.
-- [ ] **AC10 (docs).** `docs/demo-hub/prerequisites.md` states the measured outcome: contributor is enough (with the portal step) or not (with the evidence). `CHANGELOG.md` `[Unreleased]` records the CI coverage and the least-privilege change.
+- [x] **AC8 (#199, public log hygiene).** A scan of the run log finds 0 hits for the capacity id, tenant id, client id, the 7 CI workspace ids, the CI item ids, the hub host and any non-placeholder 32-hex GUID. The scan script prints counts only.
+- [x] **AC9 (#199, teardown).** All `Hub Verify CI - *` workspaces are deleted, and an admin read-back returns 0. The production hub and the `VA - *` / `UC - *` workspaces hash the same before and after (`temp/demo-hub/ws_snapshot.py`). The capacity ends **paused**.
+- [x] **AC10 (docs).** `docs/demo-hub/prerequisites.md` states the measured outcome: contributor is enough (with the portal step) or not (with the evidence). `CHANGELOG.md` `[Unreleased]` records the CI coverage and the least-privilege change.
 
 ## Clarifications (decided)
 | # | Question | Options offered | Decision |
@@ -292,7 +295,57 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/extras/cms.py` and `scr
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | feat/demo-hub-followups-item1 | sonnet | 6168e8f ff-merged. pytest demo_deploy+contracts 116 passed; mypy demo_deploy 0 (22 files); ruff check+format clean; actionlint 0 on edits (13 pre-existing SC notes at :627); Snyk 0 new (13 pre-existing in runner.py/__main__.py, untouched lines); GUID 0; gitleaks clean. Generators mypy 1 error (va/health_access.py:56) pre-existing locally on base, numpy 2.5.4 stubs; CI decides | 2026-12-09 |
-| 2 | blocked | feat/demo-hub-followups | opus | AC4 met, then AC5 FAILED, so Clarification 3 was applied. Capacity resumed 13:09Z. The portal picker cannot resolve SPs, so an SP-only group `fabric-dev-capacity-contributors` was added as contributor (read back). Admin list went 2 -> 1 (SP absent, hash 3721dd33 = expected). OIDC run 48588192545 (main@3694b5c) exited 1 with `preflight failed: capacity not found or not visible to this identity`, about 3h after the grant. 0 workspaces were created (ws hash unchanged). Log scan: 0 tenant/cap/client hits; the 14 GUIDs are all GitHub runner temp/worker ids. Admin restored (members 2, hash 54b7c7fd = before). prerequisites.md documents the measured limit; #197 stays open | 2026-12-10 |
-| 3 | verifying | feat/demo-hub-followups | opus | Run 2 48590910658 (main@3694b5c, 16:17-17:54Z) succeeded: `preflight ok (identity: service principal)`, 4 UCs each with `model refresh: Completed` + the DAX-skip line, CMS + jumpstart extras, catalog 7 ws / 55 items, hub published. **AC6** met: PBI/Fabric admin read-back shows 1 report + 1 dataset + 1 DataAgent per UC. **AC8** met: 0 hits for cap/tenant/client, 7 ws, 57 items, hub host; the 14 GUIDs are all runner setup/checkout. **AC7** mostly met: operator added as Viewer, consent accepted ("don't ask again" off); cards and journeys render; VA KPI strip live (4,619 / 979 / 21.2% / 55,381 / 143.2); the Open-workspace deep link opened the CI VA workspace (operator confirmed). CMS strip NOT live: first no access (fixed by the admin add), then `Invalid object name 'dbo.cms_provider_drug_costs_star'`, because `hub up` starts cms_pipeline without waiting -> follow-up. **AC9** met: 7 CI ws deleted, admin read-back 0, production snapshot identical on all 6 fields; capacity Paused 18:41Z. Docs: verify.md (SSO access, consent, CMS pipeline) + CHANGELOG | 2026-12-10 |
+| 2 | descoped | feat/demo-hub-followups | opus | AC4 met, then AC5 FAILED, so Clarification 3 was applied. Capacity resumed 13:09Z. The portal picker cannot resolve SPs, so an SP-only group `fabric-dev-capacity-contributors` was added as contributor (read back). Admin list went 2 -> 1 (SP absent, hash 3721dd33 = expected). OIDC run 48588192545 (main@3694b5c) exited 1 with `preflight failed: capacity not found or not visible to this identity`, about 3h after the grant. 0 workspaces were created (ws hash unchanged). Log scan: 0 tenant/cap/client hits; the 14 GUIDs are all GitHub runner temp/worker ids. Admin restored (members 2, hash 54b7c7fd = before). prerequisites.md documents the measured limit; #197 stays open Descoped (operator, 2026-12-10, Clarification 3). Docs merged in PR #208 | 2026-12-10 |
+| 3 | merged | feat/demo-hub-followups | opus | Run 2 48590910658 (main@3694b5c, 16:17-17:54Z) succeeded: `preflight ok (identity: service principal)`, 4 UCs each with `model refresh: Completed` + the DAX-skip line, CMS + jumpstart extras, catalog 7 ws / 55 items, hub published. **AC6** met: PBI/Fabric admin read-back shows 1 report + 1 dataset + 1 DataAgent per UC. **AC8** met: 0 hits for cap/tenant/client, 7 ws, 57 items, hub host; the 14 GUIDs are all runner setup/checkout. **AC7** mostly met: operator added as Viewer, consent accepted ("don't ask again" off); cards and journeys render; VA KPI strip live (4,619 / 979 / 21.2% / 55,381 / 143.2); the Open-workspace deep link opened the CI VA workspace (operator confirmed). CMS strip NOT live: first no access (fixed by the admin add), then `Invalid object name 'dbo.cms_provider_drug_costs_star'`, because `hub up` starts cms_pipeline without waiting -> follow-up. **AC9** met: 7 CI ws deleted, admin read-back 0, production snapshot identical on all 6 fields; capacity Paused 18:41Z. Docs: verify.md (SSO access, consent, CMS pipeline) + CHANGELOG Merged in PR #208 (e01c96e); #199 closed by it, #209 opened | 2026-12-10 |
 
 ## Completion note (filled at ship)
+Shipped 2026-12-10.
+
+**PRs:**
+- #202 (Item 1, merge `3694b5c`) closed #198.
+- #208 (Items 2 and 3 docs, merge `e01c96e`) closed #199.
+- This close-out is a separate small PR.
+
+**Live window:** the capacity was resumed at 13:09Z and paused at 18:41Z (read back `Paused`).
+
+### Evidence for ticked criteria
+- **AC1-AC3:** see PR #202 run 48465252730. Detect Changes ran `python -m pytest tests/test_demo_deploy_*.py` (106 passed). "Run mypy on demo_deploy" reported `Success: no issues found in 22 source files`. The three contract tests are in `tests/test_ci_workflow_contracts.py`.
+- **AC6:** OIDC run 48590910658 from `main` succeeded.
+  - It printed `preflight ok (identity: service principal)`, plus the DAX-skip line for each of the 4 use cases.
+  - Fabric and PBI admin read-back: 1 report, 1 dataset and 1 DataAgent per use case.
+- **AC8:** the log scan found 0 hits for the capacity, tenant and client ids, 7 workspace ids, 57 item ids and the hub host, and 0 dashless 32-hex values. The 14 dashed GUIDs are all GitHub runner worker and temp ids (Set up job and checkout steps).
+- **AC9:** all 7 `Hub Verify CI - *` workspaces were deleted and the admin read-back shows 0. The `ws_snapshot.py` before and after are identical on all 6 fields, and the capacity is Paused.
+- **AC10:** `docs/demo-hub/prerequisites.md` has the "Capacity contributor was not enough" warning. `CHANGELOG.md` `[Unreleased]` has the #198 line and the #199/#197 line.
+
+### Deviations
+- **Portal step.** The portal's Contributor permissions picker cannot resolve service principals. With the operator's decision, an SP-only security group was created and granted contributor instead. The operator chose to keep the group for later #197 tests.
+- **OIDC dispatches.** Run 1 (48588192545) failed at preflight under contributor only. Clarification 3 was applied, and run 2 was the budgeted second attempt.
+- **Render permissions.** The operator was added as Admin on the CI workspaces before the render (it was approved for teardown) so the KPI strips could be tested. The hub's app consent was accepted with "Don't ask again" unticked.
+- **Waiting cost.** The capacity stayed active through long operator-question waits.
+
+### Descoped
+- **Item 2's goal (SP as contributor-only)** was descoped by the operator on 2026-12-10 under Clarification 3. The SP is capacity admin again, and the admin list hash equals the before snapshot.
+
+### Acceptance criteria not met
+- **AC4.**
+  - Measured: the SP cannot be listed directly under Contributor permissions (the picker resolves only users and groups). An SP-only group was listed and the SP was removed from admins (members 2 -> 1, hash = expected). That was reverted under Clarification 3 after AC5 failed.
+  - Target: the SP is a contributor and not an admin.
+  - Decision: operator, 2026-12-10, ship with follow-up.
+  - Follow-up: #197.
+- **AC5.**
+  - Measured: run 48588192545 failed with `preflight failed: capacity not found or not visible to this identity`, about 3h after the group contributor grant.
+  - Target: `preflight ok` with contributor only.
+  - Decision: operator, 2026-12-10, restore admin and document (Clarification 3).
+  - Follow-up: #197.
+- **AC7.**
+  - Measured: cards and journeys render, the VA KPI strip is live, and the Open-workspace deep link opened the CI VA workspace (operator confirmed). The CMS KPI strip did not load: `Invalid object name 'dbo.cms_provider_drug_costs_star'`, because `hub up` starts `cms_pipeline` without waiting.
+  - Target: all KPI strips load live values.
+  - Decision: operator, 2026-12-10, ship with follow-up.
+  - Follow-up: #209.
+
+### CI override
+- **What:** PR #208's only failing check is `test` (Test Documentation (Playwright)), the keno $600 assertion on `features/user-data-functions/`.
+- **Why it's pre-existing:** it fails on `main` too (3694b5c, cd9b5b7) and is tracked in #190.
+- **Decision:** the operator overrode it on 2026-12-10. Every other check passed or was skipped.
+
+**Parent PRP:** the OIDC half of `demo-hub-publication` AC11 is met by run 48590910658, and the shipped parent file is not edited.
