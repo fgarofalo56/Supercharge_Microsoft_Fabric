@@ -268,3 +268,16 @@ def test_no_undocumented_item_share_endpoints() -> None:
         if UNDOCUMENTED_SHARES_CALL.search(line)
     ]
     assert not offenders, f"Undocumented /shares API call in: {offenders}"
+
+
+def test_no_native_fabric_delta_sharing_provider_claim() -> None:
+    """Fabric has no Delta Sharing server; docs must not configure one (#206)."""
+    claim = re.compile(r"Delta Sharing (?:provider|server|share) in Fabric", re.I)
+    offenders = [
+        str(page.relative_to(ROOT))
+        for page in sorted(DOCS.rglob("*.md"))
+        if claim.search(page.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, (
+        f"Native Fabric Delta Sharing provider claimed in: {offenders}"
+    )

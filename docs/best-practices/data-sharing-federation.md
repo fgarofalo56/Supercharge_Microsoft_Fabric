@@ -58,7 +58,7 @@ flowchart TB
     Q0 -->|Yes| A0["OneLake external data sharing<br/>read-only shortcut in their lakehouse"]
     Q0 -->|No| Q3{"Can they read<br/>Iceberg/Delta?"}
 
-    Q3 -->|Yes| A3["Iceberg Endpoint<br/>or Delta Sharing"]
+    Q3 -->|Yes| A3["OneLake Iceberg endpoint<br/>or Delta Sharing via an<br/>external provider"]
     Q3 -->|No| A4["Copy Activity<br/>or REST API export"]
 
     style Q1 fill:#6C3483,stroke:#333,color:#fff
@@ -481,44 +481,22 @@ WHERE gaming_date >= '2026-01-01';
 
 ### Delta Sharing (Outbound)
 
-For sharing Fabric data with external partners who support the Delta Sharing protocol.
+[Delta Sharing](https://delta.io/sharing/) is an open protocol: a sharing **server** gives recipients short-lived access to Delta tables, and recipients authenticate with a bearer token or OIDC federation. Databricks now calls it **OpenSharing**.
 
-```python
-# Configure Delta Sharing provider in Fabric
-delta_sharing_config = {
-    "provider": {
-        "name": "casino-partner-share",
-        "sharing_type": "OPEN",  # or "MANAGED" for Databricks-to-Databricks
-        "authentication": "bearer_token",
-        "tables": [
-            {
-                "schema": "gold",
-                "name": "slot_performance_daily",
-                "partitions": ["gaming_date"],
-                "history_sharing": False  # Don't share historical versions
-            },
-            {
-                "schema": "gold",
-                "name": "revenue_summary_monthly",
-                "partitions": ["report_month"],
-                "history_sharing": False
-            }
-        ]
-    },
-    "recipients": [
-        {
-            "name": "gaming-commission",
-            "token_lifetime_seconds": 86400,
-            "allowed_tables": ["slot_performance_daily"]
-        },
-        {
-            "name": "partner-analytics",
-            "token_lifetime_seconds": 3600,
-            "allowed_tables": ["revenue_summary_monthly"]
-        }
-    ]
-}
-```
+**Fabric doesn't include a Delta Sharing server.** No Microsoft Learn page describes creating Delta Sharing shares, recipients or tokens in Fabric. The Fabric [Delta Lake overview](https://learn.microsoft.com/en-us/fabric/fundamentals/delta-lake-overview) mentions the protocol only as part of the Delta ecosystem. An earlier version of this page showed a Python dictionary that claimed to configure a Fabric-native Delta Sharing provider, with `sharing_type`, recipients and token lifetimes. **No such Fabric configuration exists, so it has been removed.** Those settings belong to an Azure Databricks Unity Catalog provider.
+
+To get Fabric data to a partner who uses Delta Sharing, another system has to act as the provider:
+
+| Option | How it works | Caveats |
+|--------|--------------|---------|
+| **Azure Databricks as the provider** | Share the OneLake-stored Delta tables from a Unity Catalog-enabled workspace through [OpenSharing](https://learn.microsoft.com/en-us/azure/databricks/opensharing/), either as open sharing (bearer token or OIDC) or Databricks-to-Databricks | Pre-signed URL access doesn't support Delta tables stored in OneLake. Share them `WITH HISTORY` and without a partition filter so recipients read them with cloud tokens. Open recipients also need a client that supports directory-based access ([cloud token eligibility](https://learn.microsoft.com/en-us/azure/databricks/opensharing/create-share#cloud-token-eligibility)). Shares, recipients and audit then live in Unity Catalog, not Fabric |
+| **Self-hosted open-source server** | Run the [open-source reference server](https://github.com/delta-io/delta-sharing) against the tables' OneLake paths | Not covered by Microsoft documentation, and this repo hasn't tested it against OneLake. You own the hosting, authentication to OneLake, tokens, patching and auditing |
+
+If the partner doesn't specifically need Delta Sharing, a Fabric-native route is usually simpler:
+
+- **OneLake external data sharing**, when the partner has its own Fabric tenant and read-only access is enough. See [Item Sharing and External Data Sharing](#item-sharing-and-external-data-sharing).
+- **The OneLake table APIs** at `https://onelake.table.fabric.microsoft.com`, for engines that can authenticate with Microsoft Entra ID. They comprise an [Iceberg REST catalog](https://learn.microsoft.com/en-us/fabric/onelake/table-apis/iceberg-table-apis-overview) and a [Delta metadata API](https://learn.microsoft.com/en-us/fabric/onelake/table-apis/delta-table-apis-overview). The Delta API is Unity Catalog API-compatible and supports metadata reads only.
+- **A copy** (Copy job or pipeline) to storage the partner controls, when neither of the above fits.
 
 ---
 
@@ -914,7 +892,7 @@ def check_shortcut_health(workspace_id: str, lakehouse_id: str, headers: dict) -
 
 | Limitation | Impact | Mitigation |
 |-----------|--------|------------|
-| **Cross-tenant shortcuts** | You can't create an ordinary shortcut that targets another tenant's OneLake. **OneLake external data sharing** creates one for you, read-only, in a consumer **lakehouse**, after the consumer accepts | Use [external data sharing](external-data-sharing-identity-acceptance.md) when the consumer has a Fabric tenant. Otherwise use the Iceberg endpoint, Delta Sharing or a copy |
+| **Cross-tenant shortcuts** | You can't create an ordinary shortcut that targets another tenant's OneLake. **OneLake external data sharing** creates one for you, read-only, in a consumer **lakehouse**, after the consumer accepts | Use [external data sharing](external-data-sharing-identity-acceptance.md) when the consumer has a Fabric tenant. Otherwise use the Iceberg endpoint, Delta Sharing through an external provider (Fabric has no Delta Sharing server, see [Delta Sharing (Outbound)](#delta-sharing-outbound)) or a copy |
 | **External share recipients** | Recipients are a `User` or `ServicePrincipal`. A group can't be the recipient | Administer through groups. See the [decision matrix](external-data-sharing-identity-acceptance.md#decision-matrix) |
 | **External share revocation** | Irreversible. Consumer artifacts built on the share must be rebuilt | Change control, and a [cutover pattern](external-data-sharing-identity-acceptance.md#continuity) |
 | **Shortcut write access** | Shortcuts are read-only | Write to the source directly or use Copy Activity |
