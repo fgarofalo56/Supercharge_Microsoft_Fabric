@@ -291,7 +291,7 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/extras/cms.py` and `scr
 ## Execution state
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | in-progress | feat/demo-hub-followups-item1 | sonnet | dispatched to implementer | 2026-12-09 |
+| 1 | merged | feat/demo-hub-followups-item1 | sonnet | 6168e8f ff-merged. pytest demo_deploy+contracts 116 passed; mypy demo_deploy 0 (22 files); ruff check+format clean; actionlint 0 on edits (13 pre-existing SC notes at :627); Snyk 0 new (13 pre-existing in runner.py/__main__.py, untouched lines); GUID 0; gitleaks clean. Generators mypy 1 error (va/health_access.py:56) pre-existing locally on base, numpy 2.5.4 stubs; CI decides | 2026-12-09 |
 | 2 | todo | | opus | | |
 | 3 | todo | | opus | | |
 
