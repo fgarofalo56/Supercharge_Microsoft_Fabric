@@ -1,6 +1,8 @@
 ---
 name: demo-hub-followups
-status: backlog
+status: active
+started: 2026-12-09
+branch: feat/demo-hub-followups
 priority: P1
 order: 100
 depends_on: [demo-hub-publication]
@@ -289,7 +291,7 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/extras/cms.py` and `scr
 ## Execution state
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | sonnet | | |
+| 1 | in-progress | feat/demo-hub-followups-item1 | sonnet | dispatched to implementer | 2026-12-09 |
 | 2 | todo | | opus | | |
 | 3 | todo | | opus | | |
 
