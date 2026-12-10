@@ -80,6 +80,8 @@ Cross-tenant access uses a dedicated Fabric-to-Fabric mechanism and does not nee
 4. Enter the recipient email and **Send** (or **Copy link**). The recipient has **90 days** to accept.
 5. Consumer user opens the link, accepts, and selects a lakehouse for the shortcut.
 
+The REST API also supports a **service principal** recipient (`type: ServicePrincipal`, identified by Entra object ID and tenant ID) and service-principal acceptance, but **only through the API**. For guidance on which identity to use, see [External Data Sharing: Identity, Acceptance, and Operational Continuity](../best-practices/external-data-sharing-identity-acceptance.md).
+
 ### Revoke and rollback
 
 Anyone with Read and Reshare permission on the item can revoke a share at any time from **Manage permissions** > **External data shares**. Revocation immediately breaks the consumer shortcut, which can disrupt consumer workloads, so notify the consumer first. To stop all sharing, disable the provider tenant setting or leave the Fabric policy at its default **Block all**.
@@ -120,3 +122,4 @@ The overview lists no separate charge for the share. Consumer-side compute for q
 - [OneLake Security](onelake-security.md)
 - [OneLake Shortcuts](onelake-shortcuts-s3-gcs-dataverse.md)
 - [Data Sharing and Federation](../best-practices/data-sharing-federation.md)
+- [External Data Sharing: Identity, Acceptance, and Operational Continuity](../best-practices/external-data-sharing-identity-acceptance.md)
