@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [demo-hub-followups](active/demo-hub-followups.md) | P1 | 1/3 (33%) | in-progress 1, merged 1, blocked 1 | opus / sonnet | none |
+| [demo-hub-followups](active/demo-hub-followups.md) | P1 | 1/3 (33%) | verifying 1, merged 1, blocked 1 | opus / sonnet | none |
 
 ## Backlog
 
