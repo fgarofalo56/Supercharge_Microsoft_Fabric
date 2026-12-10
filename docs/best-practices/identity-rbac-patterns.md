@@ -11,13 +11,13 @@ type: deep-dive
 
 ![Category](https://img.shields.io/badge/Category-Security-red?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-12-02` | **Version:** 1.0.0
+**Last Updated:** `2026-12-10` | **Version:** 1.1.0
 
 ---
 
@@ -179,6 +179,16 @@ sg-fabric-shared-gold-viewers    → Viewer role on ws_shared_gold
 ```
 
 > **Best Practice:** Use dynamic Entra ID groups based on department or job title attributes for automatic role assignment. Example: All users with `department = "Casino Operations"` automatically join `sg-fabric-casino-prod-viewers`.
+
+### External Data Sharing Recipients { #external-data-sharing-recipients }
+
+!!! warning "Group-managed does not mean every operation accepts a group"
+    Keep managing access through groups. But each operation decides which principal types it accepts, so check before you design around one.
+
+    - **OneLake external data sharing** (cross-tenant): the recipient of a share is a `User` (by UPN) or a `ServicePrincipal` (by Entra **object ID** plus tenant ID). A group is not a documented recipient type ([Create External Data Share API](https://learn.microsoft.com/en-us/rest/api/fabric/core/external-data-shares-provider/create-external-data-share)). Groups still matter here: they scope the *External data sharing* and *Users can accept external data shares* tenant settings, and they hold the Read/Reshare (source) and Write (destination lakehouse) item permissions.
+    - **A different example, from capacity roles:** this repo measured on 2026-12-10 that the Fabric admin portal's **Capacity › Contributor permissions** picker resolves users and groups but not service principals. That fact is about capacity roles, not external data sharing.
+
+    For the full answer (shared mailbox vs. security group vs. named user vs. shared account vs. service principal), see [External Data Sharing: Identity, Acceptance, and Operational Continuity](external-data-sharing-identity-acceptance.md#decision-matrix).
 
 ### Multi-Workspace Access Pattern
 
@@ -533,6 +543,18 @@ flowchart TD
     style Entra fill:#2471A3,color:#fff
 ```
 
+#### Identity types are not interchangeable { #identity-types-are-not-interchangeable }
+
+The guide above chooses a *calling* identity for a workload. Its three non-human outcomes are different objects. Don't assume one can stand in for another, especially across tenants.
+
+| Identity | What it is | Lifecycle | Cross-tenant note |
+|---|---|---|---|
+| **Workspace identity** | A Fabric-managed service principal tied to one workspace | Created and deleted with the workspace; credentials managed by Fabric | Documented as "not supported in B2B or cross-tenant scenarios" ([workspace identity](https://learn.microsoft.com/en-us/fabric/security/workspace-identity)) |
+| **Azure managed identity** | An Entra identity bound to an Azure resource | Follows the Azure resource (system-assigned) or is managed separately (user-assigned) | Listed as a supported *caller* for the external data share APIs. Whether it works as a share *recipient* is undocumented, so test it |
+| **Application service principal** | The tenant-local instance of an app registration | You manage credentials (prefer certificates or federated credentials), owners and rotation | The documented `ServicePrincipal` recipient for external data shares, identified by **object ID**, not application (client) ID |
+
+For external data shares, validate the chosen identity end-to-end with the other organization in a Lab tenant pair first. See the [validation runbook](external-data-sharing-identity-acceptance.md#validation-runbook).
+
 ---
 
 ## 🎰 Casino RBAC Model
@@ -879,6 +901,7 @@ When a user leaves the organization or changes roles:
 - [Customer-Managed Keys](./customer-managed-keys.md) — Encryption key management
 - [SQL Audit Logs Compliance](./sql-audit-logs-compliance.md) — Audit logging and compliance reporting
 - [OneLake Security](../features/onelake-security.md) — OneLake RBAC and shortcut security
+- [External Data Sharing: Identity, Acceptance, and Operational Continuity](./external-data-sharing-identity-acceptance.md) — which identity creates, accepts and owns a cross-tenant share
 
 ---
 

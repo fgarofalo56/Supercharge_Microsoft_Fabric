@@ -37,6 +37,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/best-practices/external-data-sharing-identity-acceptance.md`, a new guide, "External Data Sharing: Identity, Acceptance, and Operational Continuity". It covers:
+  - a decision matrix for shared mailbox vs. security group vs. named user vs. shared account vs. service principal;
+  - provider/consumer direction, permissions and tenant prerequisites;
+  - delegated scopes vs. app-only authentication, and portal vs. API support;
+  - an illustrative create → invitation details → accept API outline;
+  - operational controls, an inventory template, freshness monitoring and a Lab validation runbook (not executed);
+  - continuity and cutover, and regulated-data safeguards.
+
+  It is cited to Microsoft Learn pages read on 2026-12-10, and no tenant testing was performed. It is linked from the Security nav group, the Best Practices index, Data Sharing & Federation, Identity & RBAC Patterns, and the External Data Sharing feature page. The corrections to those two best-practice pages are listed under Fixed below.
 - CI now runs the `demo_deploy` tests and a blocking mypy check over `scripts/demo_deploy/` (#198); two existing type errors there were fixed.
 - Demo Hub: push-button `python -m scripts.demo_deploy hub up/down/status` deployment of demo workspaces and a catalog-driven Fabric App hub, a `deploy-demo-hub` GitHub Actions workflow, and a Pages walkthrough under `docs/demo-hub/`. The workflow takes the capacity id from the `FABRIC_CAPACITY_ID` environment secret (not a dispatch input), and `hub up` masks every recorded workspace and item id, the tenant id and the hub host in Actions logs, which are public on public forks. In Actions, `hub up` signs in again with a fresh GitHub OIDC token during long runs (the first one expires within minutes), and the walkthrough covers immutable OIDC subject claims and the service principal's capacity role. Under a service principal the post-refresh DAX smoke is reported as skipped (executeQueries does not support SPs on SSO-enabled Direct Lake models), so the report and data agent still deploy.
 - Fabric capability refresh (PRP `fabric-capability-refresh`, PR #184):
@@ -61,6 +70,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `docs/best-practices/data-sharing-federation.md`:
+  - "Cross-tenant: future support planned" is replaced with cited guidance on OneLake external data sharing;
+  - the undocumented `POST …/items/{id}/shares` example and the "Write back to shared tables" permission are removed;
+  - the decision framework gains the external-sharing branch;
+  - the cross-tenant shortcut, label inheritance and RLS limitations are corrected;
+  - security and masking notes now state that provider governance doesn't transfer to the consumer tenant;
+  - the `FabricSharingLogs` query is labelled illustrative.
+- `docs/best-practices/identity-rbac-patterns.md`: new notes that group-managed access does not mean a group can be an external-share recipient, and that workspace identity, Azure managed identity and application service principals aren't interchangeable across tenants.
 - `docs/runbooks/capacity-throttling.md` — replace the Azure CLI resize example with Microsoft's Azure portal procedure, required RBAC actions, and the F256/F512 interruption warning.
 - `docs/runbooks/*.md` — add operator verification and rollback/failback guidance; align disaster-recovery checks with Microsoft's OneLake recovery guidance.
 

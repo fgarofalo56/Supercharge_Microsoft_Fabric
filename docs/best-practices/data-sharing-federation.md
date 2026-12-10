@@ -11,13 +11,13 @@ type: deep-dive
 
 ![Category](https://img.shields.io/badge/Category-Data_Integration-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-10` | **Version:** 1.1.0
 
 ---
 
@@ -28,14 +28,18 @@ type: deep-dive
 
 ## 🎯 Overview
 
-Data sharing and federation in Microsoft Fabric enables organizations to provide governed access to data across workspace, organizational, and cloud boundaries without copying data. This guide covers OneLake shortcuts, Fabric data sharing, Iceberg endpoint federation, and external catalog integration patterns for casino gaming and federal agency workloads.
+Data sharing and federation in Microsoft Fabric enables organizations to provide governed access to data across workspace, organizational, and cloud boundaries without copying data. This guide covers OneLake shortcuts, in-tenant item sharing, cross-tenant OneLake external data sharing, Iceberg endpoint federation, and external catalog integration patterns for casino gaming and federal agency workloads.
+
+!!! tip "Sharing with another organization's Fabric tenant?"
+    Read [External Data Sharing: Identity, Acceptance, and Operational Continuity](external-data-sharing-identity-acceptance.md). It covers which identity should create and accept a share, the required permissions, the REST API flow, and a Lab validation runbook.
 
 ### Sharing vs. Federation vs. Copying
 
 | Approach | Data Movement | Governance | Latency | Cost |
 |----------|--------------|------------|---------|------|
 | **OneLake Shortcuts** | None (zero-copy) | Source workspace controls access | Real-time | Lowest |
-| **Fabric Data Sharing** | None (in-place) | Shared via permissions | Real-time | Low |
+| **Item sharing (in-tenant)** | None | Item permissions granted to users or groups in your tenant (or B2B guests) | Real-time | Low |
+| **OneLake external data sharing (cross-tenant)** | None (in-place, read-only shortcut in the consumer tenant) | Provider controls the share. **Consumer tenant governs access after acceptance** | Live | Low |
 | **Iceberg Endpoint** | None (external read) | External catalog governs | Near-real-time | Low |
 | **Copy Activity** | Full copy | Consumer owns copy | Batch latency | Highest |
 | **Mirroring** | CDC replication | Source changes propagate | Near-real-time | Medium |
@@ -46,22 +50,29 @@ Data sharing and federation in Microsoft Fabric enables organizations to provide
 flowchart TB
     Q1{"Is the consumer<br/>inside your Fabric tenant?"}
     Q1 -->|Yes| Q2{"Same workspace?"}
-    Q1 -->|No| Q3{"Can they read<br/>Iceberg/Delta?"}
+    Q1 -->|No| Q0{"Does the consumer have<br/>its own Fabric tenant,<br/>and is read-only enough?"}
 
     Q2 -->|Yes| A1["Direct table reference<br/>No sharing needed"]
-    Q2 -->|No| A2["OneLake Shortcut<br/>or Fabric Data Sharing"]
+    Q2 -->|No| A2["OneLake Shortcut<br/>or item sharing"]
+
+    Q0 -->|Yes| A0["OneLake external data sharing<br/>read-only shortcut in their lakehouse"]
+    Q0 -->|No| Q3{"Can they read<br/>Iceberg/Delta?"}
 
     Q3 -->|Yes| A3["Iceberg Endpoint<br/>or Delta Sharing"]
     Q3 -->|No| A4["Copy Activity<br/>or REST API export"]
 
     style Q1 fill:#6C3483,stroke:#333,color:#fff
+    style Q0 fill:#6C3483,stroke:#333,color:#fff
     style Q2 fill:#2471A3,stroke:#333,color:#fff
     style Q3 fill:#E67E22,stroke:#333,color:#fff
+    style A0 fill:#27AE60,stroke:#333,color:#fff
     style A1 fill:#27AE60,stroke:#333,color:#fff
     style A2 fill:#27AE60,stroke:#333,color:#fff
     style A3 fill:#27AE60,stroke:#333,color:#fff
     style A4 fill:#27AE60,stroke:#333,color:#fff
 ```
+
+The external-sharing branch is described in [External data sharing overview](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-overview): the share is in-place and read-only, and it lands as a shortcut in a consumer **lakehouse**. Its release stage is currently unconfirmed; see the [feature page](../features/external-data-sharing.md).
 
 ---
 
@@ -79,7 +90,7 @@ flowchart LR
 
     subgraph Sharing["Sharing Mechanisms"]
         S1["OneLake<br/>Shortcuts"]
-        S2["Fabric Data<br/>Sharing"]
+        S2["OneLake external<br/>data sharing"]
         S3["Iceberg<br/>Endpoint"]
     end
 
@@ -112,7 +123,8 @@ flowchart LR
 |-----------|------|-------|
 | **OneLake** | Unified storage layer for all Fabric items | Tenant-wide |
 | **Shortcuts** | Virtual pointers to data in OneLake or external storage | Workspace-to-workspace, external clouds |
-| **Fabric Data Sharing** | In-place sharing with granular permissions | Cross-workspace within tenant |
+| **Item sharing** | Grant item permissions (Read, Read all, Build…) without a workspace role | Within the tenant (including B2B guests) |
+| **OneLake external data sharing** | In-place, read-only share of tables or folders to another Fabric tenant | Cross-tenant only |
 | **Iceberg Endpoint** | Open table format endpoint for external consumers | Cross-platform federation |
 | **SQL Analytics Endpoint** | T-SQL read access to Lakehouse tables | BI tools, reporting |
 
@@ -331,73 +343,47 @@ silver_df.write.format("delta").mode("overwrite").saveAsTable("silver.usda_crop_
 
 ---
 
-## 📤 Fabric Data Sharing
+## 📤 Item Sharing and External Data Sharing { #item-sharing-and-external-data-sharing }
 
-### What is Fabric Data Sharing?
+Fabric has two different "share" mechanisms. Don't mix them up.
 
-Fabric Data Sharing enables in-place data sharing between workspaces within the same Fabric tenant. Unlike shortcuts, sharing creates a governed sharing contract with explicit permissions.
+- **Item sharing** grants item permissions to people or groups **in your tenant**, including Entra B2B guests, without giving them a workspace role ([Share items in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/fundamentals/share-items)).
+- **OneLake external data sharing** shares tables or folders **in place** with a user or service principal in **another Fabric tenant**. Accepting the share creates a **read-only** shortcut in a lakehouse in the consumer tenant ([External data sharing overview](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-overview)). This replaces the earlier "cross-tenant: future support planned" note on this page.
 
-### Sharing vs. Shortcuts
+### Comparison { #sharing-mechanisms-comparison }
 
-| Feature | Shortcuts | Data Sharing |
-|---------|-----------|-------------|
-| **Mechanism** | Virtual pointer in OneLake | Sharing contract with permissions |
-| **Governance** | Source workspace RBAC | Explicit share grants + audit trail |
-| **Discoverability** | Must know source path | Shared items appear in consumer workspace |
-| **Permissions** | Inherited from source workspace membership | Granular read/write grants |
-| **Audit** | Standard OneLake access logs | Dedicated sharing audit events |
-| **Cross-tenant** | Not supported | Future support planned |
+| Feature | Internal OneLake shortcut | Item sharing (in-tenant) | OneLake external data sharing (cross-tenant) |
+|---------|---------------------------|--------------------------|----------------------------------------------|
+| **Boundary** | Same tenant (or external storage) | Same tenant, including B2B guests | Another Fabric tenant only. Share links don't work for users in the creating tenant |
+| **Mechanism** | Virtual pointer in OneLake | Item permissions on the item | Invitation that the consumer accepts, which creates a shortcut in a consumer lakehouse |
+| **What the consumer can do** | Whatever their own permissions on the target allow | Depends on the permissions granted: Read, Edit, Share, Read all (SQL endpoint), Read all (Apache Spark), Build, Execute | **Read-only**. No write-back to the provider |
+| **Who can create it** | Users with access to the target | Users with Share (Reshare) permission | Users or service principals with **Read + Reshare** on the item, within the *External data sharing* tenant setting |
+| **Recipient types** | n/a | Users, groups, B2B guests | `User` (UPN) or `ServicePrincipal` (object ID + tenant ID) through the API. **Not groups** |
+| **Governance after sharing** | Source item security | Your tenant's controls | **The consumer tenant's controls.** Provider labels, DLP and similar controls are not enforced in the consumer tenant |
 
-### Creating a Data Share
+Sources: [share-items](https://learn.microsoft.com/en-us/fabric/fundamentals/share-items), [external data sharing overview](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-overview), [Create External Data Share API](https://learn.microsoft.com/en-us/rest/api/fabric/core/external-data-shares-provider/create-external-data-share).
 
-```python
-def create_data_share(
-    source_workspace_id: str,
-    source_item_id: str,
-    target_workspace_id: str,
-    share_name: str,
-    permissions: list[str],
-    headers: dict
-) -> dict:
-    """Create a Fabric Data Share."""
-    url = (
-        f"https://api.fabric.microsoft.com/v1"
-        f"/workspaces/{source_workspace_id}"
-        f"/items/{source_item_id}"
-        f"/shares"
-    )
+### Creating an External Data Share { #creating-an-external-data-share }
 
-    payload = {
-        "displayName": share_name,
-        "targetWorkspace": {
-            "workspaceId": target_workspace_id
-        },
-        "permissions": permissions  # e.g., ["Read", "ReadAll"]
-    }
+An earlier version of this page showed a `POST …/items/{itemId}/shares` call with a `targetWorkspace` and Read/ReadAll/Write permissions. **That API is not documented and has been removed.** The documented endpoints are:
 
-    response = requests.post(url, headers=headers, json=payload)
-    response.raise_for_status()
-    return response.json()
+| Step | Tenant | Endpoint |
+|------|--------|----------|
+| Create | Provider | `POST /v1/workspaces/{workspaceId}/items/{itemId}/externalDataShares` |
+| Read invitation details | Consumer | `GET /v1/externalDataShares/invitations/{invitationId}?providerTenantId={providerTenantId}` |
+| Accept into a lakehouse | Consumer | `POST /v1/externalDataShares/invitations/{invitationId}/accept` |
+| List / revoke | Provider | `GET …/externalDataShares`, `POST …/externalDataShares/{externalDataShareId}/revoke` |
 
-# Share compliance data with gaming commission workspace
-create_data_share(
-    source_workspace_id="ws-casino-vegas-id",
-    source_item_id="lh-gold-vegas-compliance-id",
-    target_workspace_id="ws-gaming-commission-id",
-    share_name="vegas-compliance-data",
-    permissions=["Read"],
-    headers=get_auth_headers()
-)
-```
+For payloads, provider and consumer authentication contexts, and the question of which identity should accept, see the [API implementation outline](external-data-sharing-identity-acceptance.md#api-outline) in the dedicated guide.
 
-### Share Management Lifecycle
+### External Share Lifecycle { #external-share-lifecycle }
 
 ```mermaid
 flowchart LR
-    C["Create Share<br/>Publisher defines<br/>scope + permissions"] --> A["Accept Share<br/>Consumer accepts<br/>into workspace"]
-    A --> U["Use Data<br/>Consumer reads<br/>via Lakehouse/SQL"]
-    U --> M["Monitor<br/>Audit access<br/>and usage"]
-    M --> R["Revoke<br/>Publisher removes<br/>access"]
+    C["Create<br/>Provider: tables or folders<br/>(Read + Reshare)"] --> A["Accept within 90 days<br/>Consumer picks a lakehouse<br/>(Write on lakehouse)"]
+    A --> U["Use<br/>Read-only shortcut<br/>Spark / SQL / Power BI"]
+    U --> M["Monitor<br/>Share status + data freshness"]
+    M --> R["Revoke<br/>Irreversible: re-create<br/>and rebuild if needed"]
 
     style C fill:#6C3483,stroke:#333,color:#fff
     style A fill:#2471A3,stroke:#333,color:#fff
@@ -406,15 +392,17 @@ flowchart LR
     style R fill:#6C3483,stroke:#333,color:#fff
 ```
 
-### Permission Scoping
+Revoking "completely and irreversibly severs all access", and a revoked share can't be restored ([Manage external data shares](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-manage)). Treat revocation as a change-controlled event agreed with the consumer.
 
-| Permission | Access Level | Use Case |
-|-----------|-------------|----------|
-| **Read** | Read specific tables in the share | General analytics consumers |
-| **ReadAll** | Read all tables in the shared item | Data engineers needing full access |
-| **Write** | Write back to shared tables | Bi-directional data exchange |
+### Permission Scoping { #permission-scoping }
 
-> **⚠️ Important:** Start with the minimum permission level. Use **Read** with explicit table scoping for most consumers. Only grant **ReadAll** when the consumer needs access to all current and future tables.
+External data shares have no permission levels to choose from: access is **read-only**. Least privilege comes from **what** you share:
+
+- Share a curated set of tables or folders (up to 100 paths per share), not a whole lakehouse.
+- Build purpose-specific tables that contain only the columns and rows the consumer needs. A share includes everything under each shared path.
+- Keep separate shares for separate consumers, so you can revoke one without affecting the others.
+
+> **⚠️ Important:** If the consumer needs to send data back, that requires a second share in the opposite direction, or a separate integration. An external share never grants write access to the provider's data.
 
 ---
 
@@ -567,6 +555,9 @@ flowchart TB
     style Data fill:#27AE60,stroke:#333,color:#fff
 ```
 
+!!! warning "These controls stop at your tenant boundary"
+    The controls above apply **inside the tenant that defines them**. For OneLake external data sharing, Microsoft states that "governance controls from the provider tenant don't automatically transfer to or execute within the consumer tenant". Label visibility, label inheritance, export encryption and similar Purview Information Protection and DLP behaviours "aren't enforced in the consumer tenant". The consumer "can grant access to the data to anyone, even guest users from outside the consumer's organization" ([security considerations](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-overview#security-considerations)). Provider-side RLS, CLS, OLS and dynamic data masking are not documented as applying to data read through an external share either, so assume they don't. Share only pre-minimized data, and contract for consumer-side governance. See [regulated-data safeguards](external-data-sharing-identity-acceptance.md#regulated-safeguards).
+
 ### Sensitivity Label Enforcement
 
 | Label | Sharing Allowed | External Sharing | Iceberg Endpoint |
@@ -575,6 +566,8 @@ flowchart TB
 | **Internal** | ✅ Same domain only | ❌ Blocked | ⚠️ Requires approval |
 | **Confidential** | ⚠️ Named workspaces only | ❌ Blocked | ❌ Disabled |
 | **Highly Confidential** | ❌ No sharing | ❌ Blocked | ❌ Disabled |
+
+This table is an **example organizational policy**, not built-in product behaviour. For OneLake external data sharing, the **Allow external data sharing** Fabric policy can enforce the "External Sharing" column, because its rules can match on the item's sensitivity label, the workspace, the sharer's groups and the recipient's email domain ([Fabric policy](https://learn.microsoft.com/en-us/fabric/governance/fabric-policies-external-data-sharing)). The label governs whether a share can be **created**. It does not travel with the data into the consumer tenant.
 
 ### Data Masking for Shared Data
 
@@ -595,6 +588,8 @@ CREATE TABLE dbo.shared_player_profiles (
 -- Grant unmask to specific principals
 GRANT UNMASK ON dbo.shared_player_profiles TO [sg-casino-compliance-officers];
 ```
+
+> **Scope:** dynamic data masking is enforced by the SQL engine for queries through the warehouse or SQL analytics endpoint, inside your tenant. Don't rely on it for data that leaves through OneLake external data sharing. Physically exclude or tokenize the sensitive columns in the table you share.
 
 ---
 
@@ -622,15 +617,20 @@ flowchart TB
     V -->|"Gold shortcuts<br/>(revenue, player KPIs)"| C
     A -->|"Gold shortcuts<br/>(revenue, player KPIs)"| C
 
-    V -->|"Data Share<br/>(compliance tables only)"| GC
-    A -->|"Data Share<br/>(compliance tables only)"| GC
+    V -->|"External data share<br/>(curated compliance tables)"| GC
+    A -->|"External data share<br/>(curated compliance tables)"| GC
 
     style Properties fill:#E67E22,stroke:#333,color:#fff
     style Corporate fill:#6C3483,stroke:#333,color:#fff
     style Commission fill:#2471A3,stroke:#333,color:#fff
 ```
 
-**Compliance data sharing configuration:**
+The commission edges assume the commission operates **its own Fabric tenant**, which is what OneLake external data sharing requires. If the commission's workspace is in your tenant, use shortcuts or item sharing instead.
+
+**Compliance data sharing configuration** (a design record, not an API payload):
+
+!!! note "How this design maps to the product"
+    An external data share includes **whole tables or folders**, so `columns_included` and `columns_excluded` describe the curated table you build first, not a share filter. The documented recipient is a `User` or `ServicePrincipal`, not a group, so `allowed_principals` describes the commission's own access control after acceptance. Labels don't carry into the consumer tenant. The only documented expiry is the **90-day acceptance window**, so `expiration_days` is a renewal process you run, not a product setting. See [External Data Sharing: Identity, Acceptance, and Operational Continuity](external-data-sharing-identity-acceptance.md).
 
 ```python
 commission_share_config = {
@@ -861,6 +861,8 @@ open_data_config = {
 
 ### Share Access Audit
 
+> **Illustrative schema:** `FabricSharingLogs` below is a placeholder for whatever table your audit export lands in. It is **not** a built-in Fabric table. To inventory external data shares, use the [List External Data Shares In Item API](https://learn.microsoft.com/en-us/rest/api/fabric/core/external-data-shares-provider/list-external-data-shares-in-item). Also monitor data freshness on the consumer side ([monitoring guidance](external-data-sharing-identity-acceptance.md#monitoring)).
+
 ```kql
 // KQL query: Monitor data share access patterns
 FabricSharingLogs
@@ -912,13 +914,15 @@ def check_shortcut_health(workspace_id: str, lakehouse_id: str, headers: dict) -
 
 | Limitation | Impact | Mitigation |
 |-----------|--------|------------|
-| **Cross-tenant shortcuts** | Cannot create shortcuts across Entra ID tenants | Use Iceberg endpoint or Delta Sharing for cross-org |
+| **Cross-tenant shortcuts** | You can't create an ordinary shortcut that targets another tenant's OneLake. **OneLake external data sharing** creates one for you, read-only, in a consumer **lakehouse**, after the consumer accepts | Use [external data sharing](external-data-sharing-identity-acceptance.md) when the consumer has a Fabric tenant. Otherwise use the Iceberg endpoint, Delta Sharing or a copy |
+| **External share recipients** | Recipients are a `User` or `ServicePrincipal`. A group can't be the recipient | Administer through groups. See the [decision matrix](external-data-sharing-identity-acceptance.md#decision-matrix) |
+| **External share revocation** | Irreversible. Consumer artifacts built on the share must be rebuilt | Change control, and a [cutover pattern](external-data-sharing-identity-acceptance.md#continuity) |
 | **Shortcut write access** | Shortcuts are read-only | Write to the source directly or use Copy Activity |
 | **S3/GCS egress costs** | Cross-cloud reads incur source cloud egress fees | Cache frequently accessed data or use scheduled copy |
 | **Iceberg metadata refresh** | Iceberg endpoint metadata may lag by minutes | Use for analytics workloads, not real-time |
-| **Sensitivity label inheritance** | Shared data inherits source sensitivity label | May prevent downstream sharing if label is too restrictive |
+| **Sensitivity label inheritance** | Within your tenant, downstream items can inherit the source label. Labels and DLP are **not** enforced in a consumer tenant that receives an external data share | Within the tenant, choose labels deliberately. Across tenants, minimize the shared data and contract for consumer-side controls |
 | **Shortcut depth** | Cannot create shortcuts of shortcuts (one level only) | Design direct shortcut paths from source to consumer |
-| **Row-level security** | RLS on source is not automatically enforced on shortcuts | Implement RLS in consumer workspace or use Data Sharing |
+| **Row-level security** | RLS on source is not automatically enforced on shortcuts, including external data share shortcuts | Implement RLS in the consumer workspace, or share a pre-filtered table |
 
 ---
 
@@ -930,7 +934,10 @@ def check_shortcut_health(workspace_id: str, lakehouse_id: str, headers: dict) -
 - [Create ADLS Gen2 shortcuts](https://learn.microsoft.com/fabric/onelake/create-adls-shortcut)
 - [Create S3 shortcuts](https://learn.microsoft.com/fabric/onelake/create-s3-shortcut)
 - [OneLake Iceberg support](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-support)
-- [Fabric data sharing](https://learn.microsoft.com/fabric/governance/share-items)
+- [Share items in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/fundamentals/share-items)
+- [External data sharing overview](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-overview)
+- [Enable](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-enable), [accept](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-accept) and [manage](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-manage) external data shares
+- [REST: Create External Data Share](https://learn.microsoft.com/en-us/rest/api/fabric/core/external-data-shares-provider/create-external-data-share) and [Accept External Data Share Invitation](https://learn.microsoft.com/en-us/rest/api/fabric/core/external-data-shares-recipient/accept-external-data-share-invitation)
 - [OneLake security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 - [Sensitivity labels in Fabric](https://learn.microsoft.com/fabric/governance/information-protection)
 - [Delta Sharing protocol](https://delta.io/sharing/)
@@ -944,6 +951,8 @@ def check_shortcut_health(workspace_id: str, lakehouse_id: str, headers: dict) -
 
 ## Related Documents
 
+- [External Data Sharing: Identity, Acceptance, and Operational Continuity](./external-data-sharing-identity-acceptance.md) — which identity creates, accepts and owns a cross-tenant share
+- [External Data Sharing (feature)](../features/external-data-sharing.md) — feature summary and availability
 - [Multi-Tenant Workspace Architecture](./multi-tenant-workspace-architecture.md) — Workspace topology patterns
 - [OneLake Security](../features/onelake-security.md) — Folder-level access controls
 - [Data Governance Deep Dive](./data-governance-deep-dive.md) — Classification, RLS, compliance

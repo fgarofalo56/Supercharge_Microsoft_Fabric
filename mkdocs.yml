@@ -333,6 +333,7 @@ nav:
       - Security:
         - Network Security: best-practices/network-security.md
         - Identity & RBAC Patterns: best-practices/identity-rbac-patterns.md
+        - "External Data Sharing: Identity & Acceptance": best-practices/external-data-sharing-identity-acceptance.md
         - Customer-Managed Keys: best-practices/customer-managed-keys.md
         - Outbound Access Protection: best-practices/outbound-access-protection.md
         - OneLake Defense-in-Depth: best-practices/security/onelake-defense-in-depth.md
