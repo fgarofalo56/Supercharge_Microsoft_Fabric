@@ -322,7 +322,7 @@ def pid_alive(pid: int) -> bool:
             0x1000, False, pid
         )  # PROCESS_QUERY_LIMITED_INFORMATION
         if not handle:
-            return kernel32.GetLastError() == 5  # access denied: process exists
+            return bool(kernel32.GetLastError() == 5)  # access denied: process exists
         try:
             code = ctypes.c_ulong()
             if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
