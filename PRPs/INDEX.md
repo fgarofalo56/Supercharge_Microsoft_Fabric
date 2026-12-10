@@ -10,6 +10,7 @@ _none_
 
 | PRP | Priority | Order | Depends on | Blockers | Models | Review |
 |---|---|---|---|---|---|---|
+| [demo-hub-followups](backlog/demo-hub-followups.md) | P1 | 100 | demo-hub-publication | - | opus / sonnet | none |
 | [example-feature](backlog/example-feature.md) | P3 | 99 | - | - | opus / sonnet | none |
 
 ## Blocked
