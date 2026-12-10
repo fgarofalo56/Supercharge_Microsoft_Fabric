@@ -292,7 +292,7 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/extras/cms.py` and `scr
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | feat/demo-hub-followups-item1 | sonnet | 6168e8f ff-merged. pytest demo_deploy+contracts 116 passed; mypy demo_deploy 0 (22 files); ruff check+format clean; actionlint 0 on edits (13 pre-existing SC notes at :627); Snyk 0 new (13 pre-existing in runner.py/__main__.py, untouched lines); GUID 0; gitleaks clean. Generators mypy 1 error (va/health_access.py:56) pre-existing locally on base, numpy 2.5.4 stubs; CI decides | 2026-12-09 |
-| 2 | todo | | opus | | |
-| 3 | todo | | opus | | |
+| 2 | blocked | feat/demo-hub-followups | opus | AC4 met, then AC5 FAILED, so Clarification 3 was applied. Capacity resumed 13:09Z. The portal picker cannot resolve SPs, so an SP-only group `fabric-dev-capacity-contributors` was added as contributor (read back). Admin list went 2 -> 1 (SP absent, hash 3721dd33 = expected). OIDC run 48588192545 (main@3694b5c) exited 1 with `preflight failed: capacity not found or not visible to this identity`, about 3h after the grant. 0 workspaces were created (ws hash unchanged). Log scan: 0 tenant/cap/client hits; the 14 GUIDs are all GitHub runner temp/worker ids. Admin restored (members 2, hash 54b7c7fd = before). prerequisites.md documents the measured limit; #197 stays open | 2026-12-10 |
+| 3 | in-progress | main @ 3694b5c | opus | Run 1 (48588192545) failed at preflight because the SP held contributor only (Item 2). After admin was restored, run 2 (48590910658) was dispatched 16:17Z: the budgeted second attempt, with operator yes | 2026-12-10 |
 
 ## Completion note (filled at ship)
