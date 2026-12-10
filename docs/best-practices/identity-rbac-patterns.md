@@ -235,7 +235,7 @@ Workspace roles apply to **all items** in a workspace. Item-level permissions pr
 |----------|-------------------|-------------------|
 | User needs access to all items in a workspace | ✅ | ❌ |
 | User needs access to one specific report | ❌ | ✅ |
-| External partner needs read-only on a dataset | ❌ | ✅ |
+| External partner (invited as a B2B guest) needs read-only on a dataset | ❌ | ✅ |
 | Auditor needs access to compliance dashboard only | ❌ | ✅ |
 | CI/CD pipeline deploys to entire workspace | ✅ | ❌ |
 
@@ -257,26 +257,44 @@ Workspace roles apply to **all items** in a workspace. Item-level permissions pr
 
 ### Sharing Items Without Workspace Access
 
+Item sharing grants permissions on **one item** to people or groups in your tenant, including Microsoft Entra B2B guests, without a workspace role ([Share items in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/fundamentals/share-items)). It is not a way to reach users in another organization. A "Specific people" link "lets you share to guest users in your organization's Microsoft Entra ID", but "you can't share to external users who aren't guests in your organization."
+
+For an outside auditor, first invite the auditor as a B2B guest, then share the item with the guest account. To give another **Fabric tenant** read-only data in place, use OneLake external data sharing instead. See [Item Sharing and External Data Sharing](data-sharing-federation.md#item-sharing-and-external-data-sharing).
+
+**How to share (portal):**
+
+1. To send a link, select **Share** on the item, choose **Specific people**, pick the additional permissions and send it.
+2. To grant access without a link (for example to a service account), open **Manage permissions** → **Direct access** → **Add user**.
+
+**Scripting:** neither the Fabric Core [Items](https://learn.microsoft.com/en-us/rest/api/fabric/core/items) API nor the Power BI [Reports](https://learn.microsoft.com/en-us/rest/api/power-bi/reports) API has an operation that shares an item or grants a user access to a report. An earlier version of this page showed a `POST …/reports/{report_id}/shares` call. **That endpoint is not documented and has been removed.**
+
+For **semantic models**, the documented call is [Datasets - Post Dataset User In Group](https://learn.microsoft.com/en-us/rest/api/power-bi/datasets/post-dataset-user-in-group):
+
 ```python
-# Share a specific report with an external user via Fabric REST API
+# Grant a user (or group) Read on a semantic model.
+# Documented: Power BI REST "Datasets - Post Dataset User In Group".
+# Scope: Dataset.ReadWrite.All. The caller needs ReadReshare on the dataset.
 import requests
 
 headers = {"Authorization": f"Bearer {access_token}"}
 body = {
-    "recipients": [
-        {"emailAddress": "auditor@external-firm.com"}
-    ],
-    "permissions": "Read",
-    "notifyRecipient": True,
-    "message": "Access to the Q1 Compliance Dashboard"
+    "identifier": "auditor@contoso.com",  # UPN for User; object ID for Group
+    "principalType": "User",               # User | Group
+    "datasetUserAccessRight": "Read",      # Read | ReadReshare | ReadExplore | ReadReshareExplore
 }
 
 response = requests.post(
-    f"https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}/reports/{report_id}/shares",
+    f"https://api.powerbi.com/v1.0/myorg/groups/{workspace_id}/datasets/{dataset_id}/users",
     headers=headers,
-    json=body
+    json=body,
+    timeout=30,
 )
+response.raise_for_status()
 ```
+
+The reference lists these limits: you can't grant to service principals (`App`), you can't grant Write, and new permissions might not show up in API calls right away (use [Refresh User Permissions](https://learn.microsoft.com/en-us/rest/api/power-bi/users/refresh-user-permissions)). The call grants permissions on the semantic model only, not on the reports built on it.
+
+**Auditing who has access:** Fabric admins can list the principals that hold permissions on an item with [Items - List Item Access Details](https://learn.microsoft.com/en-us/rest/api/fabric/admin/items/list-item-access-details) (`GET /v1/admin/workspaces/{workspaceId}/items/{itemId}/users`). The API is read-only, in preview, and limited to 200 requests per hour.
 
 > **Important:** Item-level sharing does NOT grant workspace membership. The shared user sees only the specific item, not the workspace in the navigation pane.
 

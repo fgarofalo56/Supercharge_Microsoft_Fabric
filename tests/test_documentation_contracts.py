@@ -245,3 +245,26 @@ def test_published_gx_contracts() -> None:
     assert (
         'pd.read_csv("docs/sample-data/bronze/slot_telemetry_sample.csv")' in published
     )
+
+
+UNDOCUMENTED_SHARES_CALL = re.compile(
+    r"""(?:api\.(?:fabric\.microsoft|powerbi)\.com/[^\s"'`]*|f?["'])/shares\b"""
+)
+
+
+def test_no_undocumented_item_share_endpoints() -> None:
+    """Docs must not call a made-up ``…/shares`` REST path (#203, #205).
+
+    Neither Fabric Core Items nor Power BI Reports has an operation that shares
+    an item. The documented sharing APIs are ``externalDataShares`` (cross-tenant)
+    and Power BI ``datasets/{id}/users`` (semantic models).
+    """
+    offenders = [
+        f"{page.relative_to(ROOT)}:{line_no}"
+        for page in sorted(DOCS.rglob("*.md"))
+        for line_no, line in enumerate(
+            page.read_text(encoding="utf-8").splitlines(), start=1
+        )
+        if UNDOCUMENTED_SHARES_CALL.search(line)
+    ]
+    assert not offenders, f"Undocumented /shares API call in: {offenders}"
