@@ -312,7 +312,7 @@ Validation is the most critical phase. No migration is complete until all valida
 | **Teradata** | Copy Activity (SHIR) + PySpark transforms | Lakehouse | Yes (SHIR) | Teradata TPT for bulk export alternative |
 | **SAS** | SAS dataset files → ADLS → Lakehouse shortcut | Lakehouse | No (file-based) | Convert .sas7bdat to Parquet first |
 | **Snowflake** | Copy Activity (cloud-direct) or Iceberg shortcuts | Lakehouse | No | Use Iceberg endpoint for zero-copy |
-| **Databricks** | Delta Sharing or ADLS shortcuts | Lakehouse | No | Delta-native, minimal transformation |
+| **Databricks** | ADLS shortcuts or Mirrored Azure Databricks Catalog (zero-copy); Delta Sharing connector in Dataflow Gen2 (import) | Lakehouse | No | Delta-native, minimal transformation. The Delta Sharing connector is import-only and row-limited; there is no Delta Sharing shortcut |
 | **Azure Synapse** | Synapse Link or Copy Activity | Lakehouse or Warehouse | No | Direct ADLS Gen2 access via shortcuts |
 
 ### Oracle Migration Pattern
@@ -529,18 +529,20 @@ Databricks-to-Fabric migrations are often relatively low-friction because both p
 
 If your Databricks workspace uses ADLS Gen2 as storage, create Lakehouse shortcuts pointing to the same Delta tables. No data movement required.
 
-**Option B: Delta Sharing**
+**Option B: Mirrored Azure Databricks Catalog (zero-copy, Azure Databricks only)**
 
-For cross-cloud or cross-organization sharing, use the Delta Sharing protocol.
+Mirror an Azure Databricks Unity Catalog into Fabric. Mirroring syncs the catalog metadata and exposes the Delta tables through shortcuts, so no data is replicated. See [Mirroring](../features/mirroring.md) for the stage and limits, and the [Mirror Azure Databricks](https://learn.microsoft.com/fabric/mirroring/azure-databricks) article on Learn.
 
-```python
-# Configure Fabric Lakehouse to read via Delta Sharing
-# 1. Create a Delta Sharing credential in Fabric
-# 2. Create shortcuts to the shared tables
+**Option C: Delta Sharing connector in Dataflow Gen2 (import)**
 
-# In Databricks: publish tables to a share
-# In Fabric: consume via shortcut with Delta Sharing profile
-```
+When the data comes from another organization or cloud as a Delta Sharing share, use the **Delta Sharing** connector in Dataflow Gen2 ([Set up your Delta Sharing connection](https://learn.microsoft.com/fabric/data-factory/connector-delta-sharing)):
+
+1. The provider sends an activation URL. Download the credentials file from it. The file holds the server endpoint URL and a bearer token.
+2. In a Dataflow Gen2, select **Get data** and then **Delta Sharing**. Enter the **Server URL** from the credentials file.
+3. Authenticate with the bearer token (**Key**) or with **OAuth (OIDC)**.
+4. Select the shared tables, transform them in Power Query, and set a Lakehouse as the data destination.
+
+This route copies data: the connector supports **Import** only, and it caps each load at the **Row Limit** you set. Delta Sharing isn't supported in pipelines or Copy job, and OneLake shortcuts have no Delta Sharing source. For large tables, prefer Option A or B, or have the provider land the data in storage you can reach with a shortcut. Fabric can't act as a Delta Sharing provider either; see [Delta Sharing (Outbound)](data-sharing-federation.md#delta-sharing-outbound).
 
 ---
 
