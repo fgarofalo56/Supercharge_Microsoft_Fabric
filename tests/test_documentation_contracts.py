@@ -281,3 +281,21 @@ def test_no_native_fabric_delta_sharing_provider_claim() -> None:
     assert not offenders, (
         f"Native Fabric Delta Sharing provider claimed in: {offenders}"
     )
+
+
+def test_no_delta_sharing_shortcut_or_credential_claim() -> None:
+    """OneLake shortcuts have no Delta Sharing source; the documented consumer
+    route is the Dataflow Gen2 Delta Sharing connector (#214)."""
+    claim = re.compile(
+        r"Delta Sharing credential in Fabric"
+        r"|shortcuts? (?:with|via|using) (?:a |the )?Delta Sharing",
+        re.I,
+    )
+    offenders = [
+        str(page.relative_to(ROOT))
+        for page in sorted(DOCS.rglob("*.md"))
+        if claim.search(page.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, (
+        f"Delta Sharing shortcut or Fabric credential claimed in: {offenders}"
+    )
