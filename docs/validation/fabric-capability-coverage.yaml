@@ -39,7 +39,7 @@ metadata:
     no-demo-by-design: No demo and no repo page beyond the matrix/audit; action_reason explains why (notice-only, billing setting, retired).
     blocked-no-demo: Stage unconfirmed or sources conflict; no runnable demo or GA label until the conflict is resolved.
     roadmap-isolated: Roadmap or private preview; listed in the roadmap watch list only.
-  authoring_disposition_note: gap and action keep their Item 1 baseline meaning (what was missing or wrong when the matrix was frozen); authoring_disposition is the final disposition after Items 2-8. execution_evidence stays not-executed-in-fabric on every row because no cloud tests were approved.
+  authoring_disposition_note: gap and action keep their Item 1 baseline meaning (what was missing or wrong when the matrix was frozen), except where a row's gap_detail starts 'Maintenance update <date> (#issue)', which records a post-refresh correction and names the baseline value; authoring_disposition is the final disposition after Items 2-8. execution_evidence stays not-executed-in-fabric on every row because no cloud tests were approved.
   walkthrough_convention: docs/tutorials/capability-refresh/<bundle>/<NN>-<group>/README.md with bundle in data-movement|analytics|intelligence|operations; null demo_group rows carry the reason in action_reason; an existing tutorial path is kept where it is the canonical walkthrough
   source_universe:
   - section: 'Release tracker: What''s new in Microsoft Fabric (Preview + GA tables)'
@@ -610,10 +610,10 @@ metadata:
       roadmap: 2
       update: 146
     by_gap:
-      incomplete: 117
+      incomplete: 118
       incorrect: 18
-      missing: 270
-      none: 26
+      missing: 268
+      none: 27
       stale-status: 26
     by_workload:
       Admin: 39
@@ -9167,10 +9167,16 @@ capabilities:
   official_url: https://learn.microsoft.com/fabric/governance/fabric-policies-external-data-sharing
   official_section: (policy article)
   restrictions: Tenant admin to activate; default Block all
-  source_pages: []
-  published_urls: []
-  gap: missing
-  gap_detail: Not covered
+  source_pages:
+  - docs/features/fabric-policies-and-connection-governance.md
+  - docs/features/external-data-sharing.md
+  - docs/best-practices/external-data-sharing-identity-acceptance.md
+  published_urls:
+  - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/features/fabric-policies-and-connection-governance/
+  - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/features/external-data-sharing/
+  - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/best-practices/external-data-sharing-identity-acceptance/
+  gap: incomplete
+  gap_detail: 'Maintenance update 2026-12-10 (#207); baseline was missing. docs/features/fabric-policies-and-connection-governance.md:37 states the stage, :83 the allow-list semantics and recipient email-domain condition, and :112 the Block all default; docs/features/external-data-sharing.md:36 and :87 tie the policy to share creation and revoke. Incomplete because docs/best-practices/external-data-sharing-identity-acceptance.md:414-418 and :480 (V12) record that how the policy evaluates a service principal creator or recipient is undocumented and untested.'
   action: add
   action_reason: Role-negative test with allow/deny groups
   owner_item:
@@ -10947,10 +10953,16 @@ capabilities:
   official_url: https://learn.microsoft.com/fabric/governance/external-data-sharing-overview
   official_section: (overview)
   restrictions: Provider and consumer tenants must both enable tenant settings ('External data sharing', 'Users can accept external data shares'); read-only; consumer picks a lakehouse for the shortcut; provider governance (labels, DLP) is not enforced in the consumer tenant; shortcuts inside shared folders do not resolve
-  source_pages: []
-  published_urls: []
-  gap: missing
-  gap_detail: No repo page verified; gap_detail records the absence of coverage (grep-level), not a full audit
+  source_pages:
+  - docs/features/external-data-sharing.md
+  - docs/best-practices/external-data-sharing-identity-acceptance.md
+  - docs/best-practices/data-sharing-federation.md
+  published_urls:
+  - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/features/external-data-sharing/
+  - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/best-practices/external-data-sharing-identity-acceptance/
+  - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/best-practices/data-sharing-federation/
+  gap: none
+  gap_detail: 'Maintenance update 2026-12-10 (#207); baseline was missing. docs/features/external-data-sharing.md:28-41 records the stage conflict and :44-98 covers prerequisites, mechanics, configuration, revoke and limitations; docs/best-practices/external-data-sharing-identity-acceptance.md:67-90 (verified 2026-12-10 against Learn, no tenant testing) labels the stage unconfirmed, :259-389 outlines the documented create, accept and revoke APIs and :554-567 lists open verification items; docs/best-practices/data-sharing-federation.md:346-407 compares item sharing with external data sharing (corrected in #203). Availability stays unconfirmed, so action stays blocked and no demo is authored.'
   action: blocked
   action_reason: 'Official conflict: the overview and enable articles (full fetch) carry no stage banner, but the tenant settings index describes ''Users can accept external data shares'' with ''the security limitations of this preview feature''. Needs a dated GA entry or the setting text to be updated. No new demo: stage unconfirmed (see action_reason); no runnable demo until the conflict is resolved.'
   owner_item:
