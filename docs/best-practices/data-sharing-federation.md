@@ -98,7 +98,7 @@ flowchart LR
         C1["Corporate Analytics<br/>Workspace"]
         C2["Gaming Commission<br/>External"]
         C3["Cross-Agency<br/>Dashboard"]
-        C4["External Catalog<br/>Unity / Glue"]
+        C4["Iceberg REST clients<br/>Snowflake / PyIceberg"]
     end
 
     P1 -->|Internal| S1
@@ -410,74 +410,67 @@ External data shares have no permission levels to choose from: access is **read-
 
 ### Iceberg Endpoint
 
-Fabric's OneLake Iceberg endpoint exposes Lakehouse Delta tables as Iceberg-compatible tables, enabling external engines (Spark, Trino, Snowflake, Databricks) to read Fabric data without copying.
+OneLake hosts an Iceberg REST Catalog (IRC) on the OneLake table API endpoint. External engines use it to discover and read Lakehouse tables without copying them ([OneLake Iceberg metadata API](https://learn.microsoft.com/en-us/fabric/onelake/table-apis/iceberg-table-apis-overview)).
+
+- **Delta tables are read through virtual Iceberg metadata.** A tenant or workspace admin must enable *automatic Delta Lake to Iceberg metadata conversion* first. That metadata is read-only: Iceberg clients can't commit to a Delta table. Conversion handles Parquet data only, needs fewer than 5,000 commits on the source table, and lags writes by 5 seconds to 2 minutes ([Use Iceberg tables with OneLake](https://learn.microsoft.com/en-us/fabric/onelake/onelake-iceberg-tables#limitations-and-considerations)).
+- **Native Iceberg tables** created through the catalog accept writes and commits.
 
 ```mermaid
 flowchart LR
     subgraph Fabric["Microsoft Fabric"]
-        LH["Lakehouse<br/>Delta Tables"]
-        ICE["Iceberg Endpoint<br/>OneLake"]
+        LH["Lakehouse<br/>Delta tables"]
+        VIR["Virtual Iceberg metadata<br/>(conversion enabled)"]
+        IRC["Iceberg REST Catalog<br/>onelake.table.fabric.microsoft.com/iceberg"]
     end
 
-    subgraph External["External Consumers"]
-        SNO["Snowflake<br/>External Catalog"]
-        DBR["Databricks<br/>Unity Catalog"]
-        TRI["Trino / Starburst<br/>Federated Query"]
-        CUS["Custom Spark<br/>Application"]
+    subgraph External["External consumers"]
+        SNO["Snowflake<br/>catalog-linked database"]
+        PYI["PyIceberg / DuckDB"]
+        OTH["Other IRC clients<br/>(no Learn sample)"]
     end
 
-    LH --> ICE
-    ICE --> SNO
-    ICE --> DBR
-    ICE --> TRI
-    ICE --> CUS
+    LH --> VIR --> IRC
+    IRC --> SNO
+    IRC --> PYI
+    IRC --> OTH
 
     style Fabric fill:#6C3483,stroke:#333,color:#fff
     style External fill:#27AE60,stroke:#333,color:#fff
 ```
 
-**Iceberg endpoint URL format:**
+**Connection values:**
 
 ```
-https://onelake.dfs.fabric.microsoft.com/{workspace_id}/{lakehouse_id}/Tables/{table_name}
+Catalog base URL: https://onelake.table.fabric.microsoft.com/iceberg
+Warehouse:        <WorkspaceID>/<LakehouseID>
+                  (or MyWorkspace/MyLakehouse.Lakehouse when neither name has special characters)
+First call:       GET <BaseUrl>/v1/config?warehouse=<Warehouse>  -> returns the prefix for later calls
+Namespace:        the lakehouse schema (a fixed "dbo" when the lakehouse isn't schema-enabled)
+Token:            Microsoft Entra ID, scope https://storage.azure.com/.default
 ```
 
-**Reading from Databricks Unity Catalog:**
+`https://onelake.dfs.fabric.microsoft.com/...` is OneLake's ADLS-compatible storage path, where the table files live. It is **not** a catalog endpoint. An earlier version of this page used it as the Iceberg endpoint, in a Databricks `spark.read.format("iceberg").load(...)` example and as a Snowflake `CATALOG_URI`. Those examples are removed.
 
-```python
-# In Databricks: read Fabric Lakehouse table via Iceberg endpoint
-spark.read.format("iceberg").load(
-    "https://onelake.dfs.fabric.microsoft.com/"
-    "ws-federal-usda-id/lh-gold-usda-id/"
-    "Tables/crop_production_summary"
-)
-```
+**Reading from Snowflake.** Create a `CATALOG_SOURCE = ICEBERG_REST` catalog integration with `CATALOG_URI = 'https://onelake.table.fabric.microsoft.com/iceberg'`, `CATALOG_NAME = '<WorkspaceID>/<LakehouseID>'`, vended credentials and OAuth client credentials. Then create a catalog-linked database on it and query `"dbo"."<table>"`. The full statement, taken from the Learn sample, is in [Direction 2: Fabric tables readable by Snowflake](../features/onelake-iceberg-interop.md#direction-2-fabric-tables-readable-by-snowflake). Before you run it:
 
-**Configuring Snowflake External Catalog:**
+- enable the tenant settings that let service principals call Fabric APIs and let apps outside Fabric reach OneLake ([Snowflake prerequisites](https://learn.microsoft.com/en-us/fabric/onelake/onelake-iceberg-snowflake#prerequisite));
+- grant the service principal read access to the lakehouse;
+- check networking: Snowflake reaches OneLake over the public network and doesn't support workspaces behind private link.
 
-```sql
--- In Snowflake: create external catalog pointing to Fabric Iceberg endpoint
-CREATE OR REPLACE CATALOG INTEGRATION fabric_catalog
-    CATALOG_SOURCE = ICEBERG_REST
-    TABLE_FORMAT = ICEBERG
-    CATALOG_URI = 'https://onelake.dfs.fabric.microsoft.com/<workspace_id>/<lakehouse_id>'
-    WAREHOUSE = 'COMPUTE_WH'
-    ENABLED = TRUE;
+The statement follows Microsoft's sample. This repo hasn't run it.
 
--- Query Fabric data from Snowflake
-SELECT * FROM fabric_catalog.gold.slot_performance_daily
-WHERE gaming_date >= '2026-01-01';
-```
+**Reading from Python.** See the [PyIceberg example](../features/onelake-iceberg-interop.md#python-example-from-the-official-quickstart-pyiceberg). Learn also publishes a DuckDB sample ([Iceberg table API samples](https://learn.microsoft.com/en-us/fabric/onelake/table-apis/iceberg-table-apis-get-started#client-quickstart-examples)). Both use vended credentials. OneLake returns HTTPS credential prefixes but ABFS table locations, so clients must map one to the other.
 
 ### External Catalog Integration
 
-| External Catalog | Integration Method | Authentication |
-|-----------------|-------------------|----------------|
-| **Databricks Unity Catalog** | Iceberg REST Catalog | OAuth / Service principal |
-| **AWS Glue** | Iceberg endpoint + IAM | Cross-cloud IAM federation |
-| **Snowflake** | External catalog integration | OAuth / Service principal |
-| **Trino / Starburst** | Iceberg connector | Bearer token |
-| **Apache Hive Metastore** | Iceberg endpoint | Kerberos / OAuth |
+| Client | Documented on Microsoft Learn | Integration method | Authentication |
+|--------|------------------------------|--------------------|----------------|
+| **Snowflake** | Yes: IRC sample, plus an object-store route for one table | `ICEBERG_REST` catalog integration and catalog-linked database; or an external volume with an `OBJECT_STORE` catalog pointed at one table's `metadata.json` | OAuth client credentials (service principal) |
+| **PyIceberg** | Yes: IRC sample | REST catalog with vended credentials | Microsoft Entra token |
+| **DuckDB** | Yes: IRC sample | `iceberg` extension, `ATTACH ... TYPE ICEBERG` | Microsoft Entra token |
+| **Spark, Trino and other IRC clients** | No sample | Same base URL, warehouse and bearer token | Microsoft Entra token. Not tested by this repo; confirm the client supports the OneLake credential-prefix mapping |
+
+An earlier version of this table listed AWS Glue and Apache Hive Metastore integrations. Learn documents neither, so they're removed.
 
 ### Delta Sharing (Outbound)
 
@@ -792,10 +785,12 @@ def provision_doi_shortcuts(sharing_matrix: dict, headers: dict):
 
 ### Scenario 3: Federal Open Data Publishing
 
-Agencies publish public datasets via a shared open data workspace with Iceberg endpoints for external consumers.
+Agencies publish public datasets via a shared open data workspace that external consumers read through the [OneLake Iceberg REST Catalog](#iceberg-endpoint).
+
+The block below is this repo's own planning structure, not a Fabric setting. The OneLake catalog requires a Microsoft Entra token and has no anonymous read. Truly public access therefore needs either identities you grant read access to (for example a partner's service principal) or a published copy outside OneLake.
 
 ```python
-# Federal open data publishing configuration
+# Federal open data publishing plan (illustrative; not a Fabric configuration API)
 open_data_config = {
     "workspace": "ws-federal-opendata",
     "lakehouse": "lh_opendata_public",
@@ -826,9 +821,9 @@ open_data_config = {
         }
     ],
     "access": {
-        "authentication": "anonymous_read",  # Public data
-        "rate_limit": "1000 requests/hour",
-        "format": "Iceberg (Parquet + metadata)"
+        "authentication": "entra_id",  # OneLake has no anonymous access
+        "catalog": "https://onelake.table.fabric.microsoft.com/iceberg",
+        "format": "Iceberg (virtual metadata over Delta + Parquet)"
     }
 }
 ```
@@ -897,7 +892,7 @@ def check_shortcut_health(workspace_id: str, lakehouse_id: str, headers: dict) -
 | **External share revocation** | Irreversible. Consumer artifacts built on the share must be rebuilt | Change control, and a [cutover pattern](external-data-sharing-identity-acceptance.md#continuity) |
 | **Shortcut write access** | Shortcuts are read-only | Write to the source directly or use Copy Activity |
 | **S3/GCS egress costs** | Cross-cloud reads incur source cloud egress fees | Cache frequently accessed data or use scheduled copy |
-| **Iceberg metadata refresh** | Iceberg endpoint metadata may lag by minutes | Use for analytics workloads, not real-time |
+| **Iceberg metadata refresh** | Virtual Iceberg metadata lags Delta writes by 5 seconds to 2 minutes; source tables need fewer than 5,000 commits | Use for analytics workloads, not real-time; write less often than every 2 minutes |
 | **Sensitivity label inheritance** | Within your tenant, downstream items can inherit the source label. Labels and DLP are **not** enforced in a consumer tenant that receives an external data share | Within the tenant, choose labels deliberately. Across tenants, minimize the shared data and contract for consumer-side controls |
 | **Shortcut depth** | Cannot create shortcuts of shortcuts (one level only) | Design direct shortcut paths from source to consumer |
 | **Row-level security** | RLS on source is not automatically enforced on shortcuts, including external data share shortcuts | Implement RLS in the consumer workspace, or share a pre-filtered table |
@@ -911,7 +906,8 @@ def check_shortcut_health(workspace_id: str, lakehouse_id: str, headers: dict) -
 - [OneLake shortcuts overview](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts)
 - [Create ADLS Gen2 shortcuts](https://learn.microsoft.com/fabric/onelake/create-adls-shortcut)
 - [Create S3 shortcuts](https://learn.microsoft.com/fabric/onelake/create-s3-shortcut)
-- [OneLake Iceberg support](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-support)
+- [Use Iceberg tables with OneLake](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-tables)
+- [OneLake Iceberg metadata API](https://learn.microsoft.com/fabric/onelake/table-apis/iceberg-table-apis-overview)
 - [Share items in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/fundamentals/share-items)
 - [External data sharing overview](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-overview)
 - [Enable](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-enable), [accept](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-accept) and [manage](https://learn.microsoft.com/en-us/fabric/governance/external-data-sharing-manage) external data shares
