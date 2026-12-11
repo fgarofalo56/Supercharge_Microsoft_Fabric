@@ -270,6 +270,24 @@ def test_no_undocumented_item_share_endpoints() -> None:
     assert not offenders, f"Undocumented /shares API call in: {offenders}"
 
 
+def test_no_dfs_path_used_as_iceberg_catalog() -> None:
+    """The OneLake Iceberg REST Catalog is onelake.table.fabric.microsoft.com/iceberg,
+    not the onelake.dfs storage path; onelake-iceberg-support is a dead Learn URL (#215)."""
+    claim = re.compile(
+        r"CATALOG_URI\s*=\s*'https://onelake\.dfs"
+        r"|format\(\"iceberg\"\)\.load\(\s*\"https://onelake\.dfs"
+        r"|Iceberg endpoint URL format"
+        r"|/onelake/onelake-iceberg-support\b",
+        re.I,
+    )
+    offenders = [
+        str(page.relative_to(ROOT))
+        for page in sorted(DOCS.rglob("*.md"))
+        if claim.search(page.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, f"OneLake DFS path used as Iceberg catalog in: {offenders}"
+
+
 def test_no_native_fabric_delta_sharing_provider_claim() -> None:
     """Fabric has no Delta Sharing server; docs must not configure one (#206)."""
     claim = re.compile(r"Delta Sharing (?:provider|server|share) in Fabric", re.I)

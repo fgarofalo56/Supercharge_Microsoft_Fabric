@@ -1327,7 +1327,7 @@ usda_sas_migration = {
 - [Delta Lake optimization](https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order)
 - [Fabric Warehouse T-SQL reference](https://learn.microsoft.com/fabric/data-warehouse/tsql-surface-area)
 - [OneLake shortcuts](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts)
-- [Iceberg interoperability](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-support)
+- [Iceberg interoperability](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-tables)
 
 ### Migration Tools
 
