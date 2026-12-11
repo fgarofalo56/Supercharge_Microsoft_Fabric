@@ -26,7 +26,8 @@ import {
 import { getJourney, journeys } from "@/data/journeys";
 import { homeKpisQuery } from "@/queries/home/kpis";
 import { ArchitectureHero } from "./architecture-hero";
-import { AzureBadge, CopyButton, DemoCard, LaunchButton, NotDeployed, PresentButton, ReadinessBadge, StatusBadge } from "./demo-ui";
+import { AzureBadge, CopyButton, DemoCard, LaunchButton, NotDeployed, PresentButton, ReadinessBadge, SetupGuideButton, StatusBadge } from "./demo-ui";
+import { getSetupGuide } from "@/data/setup-guides";
 import { VaDisclaimer, VaKpis } from "./va";
 import { CapabilityMap, JourneyCard } from "./showcase";
 
@@ -345,6 +346,7 @@ export function DemoPage({ slug, from }: { slug: string; from?: string }) {
 
             <div className="mb-6 flex flex-wrap gap-2">
                 <PresentButton slug={demo.slug} />
+                <SetupGuideButton slug={demo.slug} />
                 {deployed ? buttons.map((b) => <LaunchButton key={`${b.label}-${b.url}`} button={b} />) : <NotDeployed demo={demo} />}
             </div>
             {missing > 0 && (
@@ -361,6 +363,11 @@ export function DemoPage({ slug, from }: { slug: string; from?: string }) {
                 <div>
                     <div className="font-semibold">{demo.statusLabel ?? STATUS_META[demo.status].label}</div>
                     <div className={readiness.level === "ready" ? "" : "text-foreground"}>{demo.statusNote}</div>
+                    {getSetupGuide(demo.slug) && (
+                        <a href={hrefFor({ page: "setup", slug: demo.slug })} className="mt-1 inline-flex items-center gap-1 font-semibold text-brand-foreground hover:underline">
+                            Open the step-by-step setup guide <ArrowRight size={13} aria-hidden />
+                        </a>
+                    )}
                     {demo.tip && (
                         <div className={`mt-1 ${readiness.level === "ready" ? "" : "text-foreground"}`}>
                             <span className="font-semibold">Tip:</span> {demo.tip}
