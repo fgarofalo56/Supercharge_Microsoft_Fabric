@@ -35,6 +35,7 @@ import { getJourney } from "@/data/journeys";
 import { VaLandingPage } from "@/components/va";
 import { MarketplacePage } from "@/components/marketplace";
 import { PresenterPage } from "@/components/presenter";
+import { SetupGuidePage } from "@/components/setup-guide";
 import { RUN_OF_SHOW_ID } from "@/data/scripts";
 
 const SECTION_ICON: Record<string, LucideIcon> = {
@@ -90,6 +91,7 @@ function activeKey(route: Route): string {
         return sections.find((s) => s.demos.includes(route.id))?.id ?? "";
     }
     if (route.page === "search") return route.q ? "" : "all";
+    if (route.page === "setup") return sections.find((s) => s.demos.includes(route.slug))?.id ?? "";
     if (route.page === "demo") {
         if (route.from?.startsWith("journey:")) return "journeys";
         if (route.from) return route.from;
@@ -156,7 +158,9 @@ function App() {
                             ? "VA data marketplace"
                             : route.page === "present"
                               ? `Present: ${route.id === RUN_OF_SHOW_ID ? "VA run of show" : (getDemo(route.id)?.title ?? route.id)}`
-                              : undefined;
+                              : route.page === "setup"
+                                ? `Setup: ${getDemo(route.slug)?.title ?? route.slug}`
+                                : undefined;
         document.title = title ? `${title} · Fabric Demo Hub` : "Fabric Demo Hub";
         if (route.page !== "search") setQuery(""); // eslint-disable-line react-hooks/set-state-in-effect
     }, [route]);
@@ -198,6 +202,9 @@ function App() {
             break;
         case "present":
             page = <PresenterPage key={route.id} id={route.id} />;
+            break;
+        case "setup":
+            page = <SetupGuidePage key={route.slug} slug={route.slug} />;
             break;
         case "search":
             page = <SearchPage q={route.q} />;

@@ -22,10 +22,12 @@ import {
     Radio,
     Warehouse,
     Workflow,
+    Wrench,
     type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { hrefFor } from "@/lib/route";
+import { getSetupGuide } from "@/data/setup-guides";
 import {
     STATUS_META,
     demoDeployed,
@@ -155,7 +157,7 @@ export function LaunchButton({ button, compact }: { button: ResolvedButton; comp
     );
 }
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label = "Copy question" }: { text: string; label?: string }) {
     const [copied, setCopied] = useState(false);
     const [failed, setFailed] = useState(false);
     const copy = async () => {
@@ -172,7 +174,7 @@ export function CopyButton({ text }: { text: string }) {
         <button
             type="button"
             onClick={copy}
-            aria-label={copied ? "Copied" : "Copy question"}
+            aria-label={copied ? "Copied" : label}
             title={failed ? "Clipboard blocked by the browser; select the text instead" : "Copy"}
             className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-[12px] font-semibold text-muted-foreground hover:bg-accent hover:text-foreground"
         >
@@ -193,6 +195,22 @@ export function PresentButton({ slug, compact }: { slug: string; compact?: boole
             )}
         >
             <Presentation size={compact ? 13 : 15} aria-hidden /> Present
+        </a>
+    );
+}
+
+/** Opens a demo's operator setup guide; renders nothing when the demo has none. */
+export function SetupGuideButton({ slug, compact }: { slug: string; compact?: boolean }) {
+    if (!getSetupGuide(slug)) return null;
+    return (
+        <a
+            href={hrefFor({ page: "setup", slug })}
+            className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg border border-warn-border bg-warn-bg font-semibold text-warn-fg hover:brightness-95",
+                compact ? "px-2.5 py-1 text-[12px]" : "px-3 py-2 text-300",
+            )}
+        >
+            <Wrench size={compact ? 13 : 15} aria-hidden /> Setup guide
         </a>
     );
 }
@@ -250,6 +268,7 @@ export function DemoCard({ demo, from }: { demo: Demo; from?: string }) {
             <div className="flex flex-wrap items-center gap-2">
                 {deployed ? buttons.map((b) => <LaunchButton key={`${b.label}-${b.url}`} button={b} compact />) : <NotDeployed demo={demo} compact />}
                 <PresentButton slug={demo.slug} compact />
+                <SetupGuideButton slug={demo.slug} compact />
                 <a href={href} className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-brand-foreground hover:underline">
                     Details <ArrowRight size={12} aria-hidden />
                 </a>

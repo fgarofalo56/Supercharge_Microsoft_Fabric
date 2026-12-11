@@ -21,6 +21,8 @@ Open the hosting URL printed by `hub up` (or the `hub app:` line above), or open
     - The CMS strip has data only after the CMS `cms_pipeline` run finishes. `hub up` starts that pipeline but does not wait for it.
 - Demos that are not part of your profile show **Not deployed in this tenant**.
 - Azure-dependent cards show **Optional - needs Azure resources**.
+- Demos that are blocked on operator config or post-deploy setup have a **Setup guide** button. It opens a step-by-step page with portal and Learn links, deep links to the workspace's items, and copyable Azure CLI, PowerShell, KQL and T-SQL. These demos are the Fabric Platform Monitoring Jumpstarts, Fabric Cost Analysis and two VA showcase demos. Ticked steps are remembered in your browser. Steps flagged **Run from a laptop** call the Fabric REST API, which a Spark notebook can't reach when tenant-level Private Link is on.
+- Fabric Inventory also needs its dashboard and refresh pipelines published, because the Jumpstart install stops before them. Its guide uses `python -m scripts.demo_deploy.extras.fpm_inventory_repair`, which is a dry run until you pass `--apply`.
 
 ## 🛠️ Troubleshooting
 
@@ -30,5 +32,6 @@ Open the hosting URL printed by `hub up` (or the `hub app:` line above), or open
 | `service principal cannot create workspaces` | enable the tenant setting from [Prerequisites](prerequisites.md) |
 | exit code 3 | publish needs a user; see [fallback](deploy-github-actions.md) |
 | KPI strips missing | connector model not deployed; use the `smoke` or `default` profile |
+| Opening the hub shows **Request access: You don't have access to this app** | the hub app is in a workspace you can't see, which is typical after a service-principal deploy; have a Fabric admin add you to the hub workspace. Signing in with a different account doesn't help. |
 | Strip says `Dataset not found or the user does not have sufficient permissions` | you have no access to the model's workspace; after a service-principal deploy, have an admin add you |
 | CMS strip says `Invalid object name 'dbo.cms_provider_drug_costs_star'` | the CMS `cms_pipeline` run has not finished (or failed); check its run in the CMS workspace, then **Retry** |

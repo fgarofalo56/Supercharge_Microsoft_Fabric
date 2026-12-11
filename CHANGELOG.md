@@ -37,6 +37,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Demo Hub: in-app **Setup guide** for every demo that is blocked on operator config or setup. Those are the five Fabric Platform Monitoring Jumpstarts, Fabric Cost Analysis, VA Knowledge Graph and Fine-Grained Security. Each card and demo page gets a Setup guide button that opens `#/setup/<slug>`. The page holds:
+  - prerequisites, then numbered steps with portal and Learn links;
+  - deep links to the workspace's own items, resolved from the catalog at run time;
+  - copyable Azure CLI, PowerShell, KQL and T-SQL snippets (placeholders only, with secrets read from a prompt);
+  - a verify step, gotchas, sources, and per-step done checkboxes saved in the browser.
+
+  Steps that call the Fabric REST API are flagged "Run from a laptop" for tenants with tenant-level Private Link. Content is taken from fabric-platform-monitoring v0.2.3, fabric-toolbox FCA `Deploy.md` and Microsoft Learn, read on 2026-12-11. The guides have not been executed end to end in a tenant. A spec fails the build if a config or setup demo has no guide, or if a guide holds a GUID or app host.
+- `scripts/demo_deploy/extras/fpm_inventory_repair.py` publishes the `fpm-fabric-inventory` items that the Jumpstart install leaves out: the "Platform Monitoring" KQL dashboard and the three refresh pipelines. It rewrites the source repo's logical ids to the deployed items' ids, resolved by name. It is a dry run by default and needs `--apply` to publish. A read-only dry run against the demo tenant resolved all four items; `--apply` has not been run.
 - `docs/best-practices/external-data-sharing-identity-acceptance.md`, a new guide, "External Data Sharing: Identity, Acceptance, and Operational Continuity". It covers:
   - a decision matrix for shared mailbox vs. security group vs. named user vs. shared account vs. service principal;
   - provider/consumer direction, permissions and tenant prerequisites;
@@ -71,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Demo Hub status notes: Capacity Events and Workspace Item Events no longer claim to need a service principal and Key Vault. They need a capacity admin and a tenant admin respectively.
 - `docs/best-practices/data-sharing-federation.md`:
   - "Cross-tenant: future support planned" is replaced with cited guidance on OneLake external data sharing;
   - the undocumented `POST …/items/{id}/shares` example and the "Write back to shared tables" permission are removed;
