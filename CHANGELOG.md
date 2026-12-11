@@ -74,11 +74,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Demo Hub setup guides for Fabric Platform Monitoring were corrected after the Fabric Inventory Jumpstart was set up end to end in the demo tenant on 2026-12-11. There, all three refresh pipelines ran from Spark and filled the Platform Inventory database. The changes:
+- Demo Hub setup guides for Fabric Platform Monitoring were corrected after the Fabric Inventory and Activity Events Jumpstarts were set up end to end in the demo tenant on 2026-12-11. There, all four refresh pipelines ran from Spark and filled their KQL databases. The changes:
   - **Private vault path.** For vaults that a policy keeps private, the guides add secret writes through Azure Resource Manager and a managed private endpoint step from the workspace to the vault.
   - **Private Link note softened.** Spark admin API calls succeeded under tenant-level Private Link, so the guides no longer say those calls are expected to be blocked.
   - **Kusto URIs.** The guides note that the shipped variable library's Kusto URIs point at the upstream author's cluster.
-  - **Schedules.** The guides add schedule guidance for small capacities.
+  - **Schedules.** The guides add schedule guidance for small capacities, including a once-a-day DAILY mode for Activity Events.
   - `fpm_inventory_repair.py --apply` has now run and been verified.
 - Phase 14 PRP (`PRPs/shipped/phase14-one-stop-shop.md`) closed as shipped: its acceptance criteria are reconciled with evidence and published via PR #183 (closes issue #165). Azure what-if, live sample-app demos and Mermaid browser rendering remain unverified and are not claimed.
 - Great Expectations domain suites now validate deterministic records from their canonical generators; the runner no longer pairs suites with documentation sample CSVs.

@@ -255,7 +255,8 @@ const guides: SetupGuide[] = [
                 title: "Turn on the 'Refresh Activity Events' schedule",
                 body: [
                     "The pipeline ships with its schedule off (cron, every 5 minutes). Open it > Schedule > turn it on.",
-                    "Parameters: DAILY (default false: pulls the last hour; the update policy deduplicates), specific_date (backfills one day hour by hour), kusto_db (default 'Activity Events'). To backfill, run it once by hand with specific_date set.",
+                    "Parameters: DAILY (default false: pulls the last hour; the update policy deduplicates), specific_date (backfills one day: hour by hour, or in one call when DAILY is true), kusto_db (default 'Activity Events').",
+                    "For a light demo cadence, set the DAILY default to true and schedule the pipeline once a day. Each run then loads the whole previous UTC day. To backfill, run it by hand once per day with DAILY true and specific_date set. The API keeps 28 days.",
                 ],
                 open: [{ label: "Refresh Activity Events", type: "DataPipeline", name: "Refresh Activity Events" }],
             },
@@ -272,7 +273,7 @@ const guides: SetupGuide[] = [
         },
         gotchas: [
             "Activity events reach the admin API after a delay, and the API throttles requests per hour. Don't schedule it more often than the 5 minutes it ships with.",
-            "The scheduled extractor notebook also calls the admin API from Spark on every run. In a tenant with tenant-level Private Link on, the Fabric Inventory extractors made the same kind of call from Spark without trouble (checked 2026-12-11). This extractor wasn't run, so if it gets 403 (RequestDeniedByInboundPolicy), setting it up from a laptop won't fix the schedule.",
+            "The scheduled extractor notebook also calls the admin API from Spark on every run. In a tenant with tenant-level Private Link on (and 'Block Public Internet Access' off), the pipeline ran from Spark and loaded a full day of events (checked 2026-12-11). If yours gets 403 (RequestDeniedByInboundPolicy), setting it up from a laptop won't fix the schedule.",
         ],
         sources: [
             { label: "Jumpstart source: activity-events (v0.2.3)", href: `${FPM_SRC}/activity-events/src` },
