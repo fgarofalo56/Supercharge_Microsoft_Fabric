@@ -13,16 +13,44 @@ ACT_SRC = "source-activity"
 def _dashboard() -> dict:
     return {
         "dataSources": [
-            {"name": "Platform Inventory", "id": INV_SRC, "clusterUri": "", "database": "logical-db", "workspace": r.ZERO_GUID},
-            {"name": "Activity Events", "id": ACT_SRC, "clusterUri": "", "database": "", "workspace": "upstream-ws"},
+            {
+                "name": "Platform Inventory",
+                "id": INV_SRC,
+                "clusterUri": "",
+                "database": "logical-db",
+                "workspace": r.ZERO_GUID,
+            },
+            {
+                "name": "Activity Events",
+                "id": ACT_SRC,
+                "clusterUri": "",
+                "database": "",
+                "workspace": "upstream-ws",
+            },
         ],
         "queries": [
-            {"id": "q-inv", "dataSource": {"kind": "inline", "dataSourceId": INV_SRC}, "text": "Workspaces | count"},
-            {"id": "q-act", "dataSource": {"kind": "inline", "dataSourceId": ACT_SRC}, "text": "ActivityEvents | count"},
+            {
+                "id": "q-inv",
+                "dataSource": {"kind": "inline", "dataSourceId": INV_SRC},
+                "text": "Workspaces | count",
+            },
+            {
+                "id": "q-act",
+                "dataSource": {"kind": "inline", "dataSourceId": ACT_SRC},
+                "text": "ActivityEvents | count",
+            },
         ],
         "tiles": [
-            {"id": "t1", "title": "Workspaces", "queryRef": {"kind": "query", "queryId": "q-inv"}},
-            {"id": "t2", "title": "Top 10 Activities", "queryRef": {"kind": "query", "queryId": "q-act"}},
+            {
+                "id": "t1",
+                "title": "Workspaces",
+                "queryRef": {"kind": "query", "queryId": "q-inv"},
+            },
+            {
+                "id": "t2",
+                "title": "Top 10 Activities",
+                "queryRef": {"kind": "query", "queryId": "q-act"},
+            },
         ],
     }
 
@@ -58,13 +86,25 @@ def test_rewrite_dashboard_drops_activity_tiles_without_that_jumpstart() -> None
 def test_logical_id_reads_platform_file(tmp_path: Path) -> None:
     item = tmp_path / "X.Notebook"
     item.mkdir()
-    (item / ".platform").write_text(json.dumps({"config": {"logicalId": NB_LOGICAL}}), encoding="utf-8")
+    (item / ".platform").write_text(
+        json.dumps({"config": {"logicalId": NB_LOGICAL}}), encoding="utf-8"
+    )
     assert r.logical_id(item) == NB_LOGICAL
 
 
 def test_main_dry_run_sends_nothing(monkeypatch, tmp_path: Path, capsys) -> None:
     sent: list[str] = []
-    monkeypatch.setattr(r, "plan", lambda src: {"ws": "w", "pipelines": {"Refresh Inventory": "{}"}, "dashboard": {"tiles": []}, "dropped": [], "activity": True})
+    monkeypatch.setattr(
+        r,
+        "plan",
+        lambda src: {
+            "ws": "w",
+            "pipelines": {"Refresh Inventory": "{}"},
+            "dashboard": {"tiles": []},
+            "dropped": [],
+            "activity": True,
+        },
+    )
     monkeypatch.setattr(r, "apply", lambda p: sent.append("apply"))
     assert r.main(["--source", str(tmp_path)]) == 0
     assert sent == []

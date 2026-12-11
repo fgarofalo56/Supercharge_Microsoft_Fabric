@@ -98,7 +98,9 @@ def rewrite_dashboard(
             for q in out.get("queries", [])
             if q.get("dataSource", {}).get("dataSourceId") in dropped_sources
         }
-        out["queries"] = [q for q in out.get("queries", []) if q["id"] not in dropped_queries]
+        out["queries"] = [
+            q for q in out.get("queries", []) if q["id"] not in dropped_queries
+        ]
         kept_tiles = []
         for tile in out.get("tiles", []):
             if tile.get("queryRef", {}).get("queryId") in dropped_queries:
@@ -112,7 +114,19 @@ def rewrite_dashboard(
 # --------------------------------------------------------------------- tenant I/O
 def clone_source(dest: Path) -> Path:
     subprocess.run(
-        ["git", "-c", "core.longpaths=true", "clone", "-q", "--depth", "1", "--branch", TAG, REPO, str(dest)],
+        [
+            "git",
+            "-c",
+            "core.longpaths=true",
+            "clone",
+            "-q",
+            "--depth",
+            "1",
+            "--branch",
+            TAG,
+            REPO,
+            str(dest),
+        ],
         check=True,
     )
     return dest / SOLUTION
@@ -125,7 +139,11 @@ def kql_binding(ws: str, db_name: str) -> dict[str, str] | None:
     status, _, res = f.call("GET", f"workspaces/{ws}/kqlDatabases/{db}")
     if status != 200:
         raise RuntimeError(f"read KQL database {db_name}: HTTP {status} {res}")
-    return {"clusterUri": res["properties"]["queryServiceUri"], "database": db, "workspace": ws}
+    return {
+        "clusterUri": res["properties"]["queryServiceUri"],
+        "database": db,
+        "workspace": ws,
+    }
 
 
 def plan(src: Path) -> dict[str, Any]:
@@ -149,21 +167,42 @@ def plan(src: Path) -> dict[str, Any]:
 
     pipelines = {}
     for name in PIPELINES:
-        raw = (src / "extractors" / f"{name}.DataPipeline" / "pipeline-content.json").read_text(encoding="utf-8-sig")
+        raw = (
+            src / "extractors" / f"{name}.DataPipeline" / "pipeline-content.json"
+        ).read_text(encoding="utf-8-sig")
         pipelines[name] = rewrite_pipeline(raw, id_map, ws)
 
-    dash_raw = json.loads((src / f"{DASHBOARD}.KQLDashboard" / "RealTimeDashboard.json").read_text(encoding="utf-8-sig"))
+    dash_raw = json.loads(
+        (src / f"{DASHBOARD}.KQLDashboard" / "RealTimeDashboard.json").read_text(
+            encoding="utf-8-sig"
+        )
+    )
     dashboard, dropped = rewrite_dashboard(dash_raw, inventory, activity)
-    return {"ws": ws, "pipelines": pipelines, "dashboard": dashboard, "dropped": dropped, "activity": bool(activity)}
+    return {
+        "ws": ws,
+        "pipelines": pipelines,
+        "dashboard": dashboard,
+        "dropped": dropped,
+        "activity": bool(activity),
+    }
 
 
 def apply(p: dict[str, Any]) -> None:
     ws = p["ws"]
     for name, content in p["pipelines"].items():
-        f.ensure_item(ws, name, "DataPipeline", {"parts": [f.part("pipeline-content.json", content)]})
-        print(f"  pipeline {name!r}: published (schedule left off; enable it in the portal)")
+        f.ensure_item(
+            ws,
+            name,
+            "DataPipeline",
+            {"parts": [f.part("pipeline-content.json", content)]},
+        )
+        print(
+            f"  pipeline {name!r}: published (schedule left off; enable it in the portal)"
+        )
     f.ensure_item(
-        ws, DASHBOARD, "KQLDashboard",
+        ws,
+        DASHBOARD,
+        "KQLDashboard",
         {"parts": [f.part("RealTimeDashboard.json", json.dumps(p["dashboard"]))]},
     )
     print(f"  KQL dashboard {DASHBOARD!r}: published")
@@ -173,8 +212,14 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--apply", action="store_true", help="create the items (default: dry run)")
-    ap.add_argument("--source", type=Path, help="an existing checkout of fabric-platform-monitoring (default: clone the tag)")
+    ap.add_argument(
+        "--apply", action="store_true", help="create the items (default: dry run)"
+    )
+    ap.add_argument(
+        "--source",
+        type=Path,
+        help="an existing checkout of fabric-platform-monitoring (default: clone the tag)",
+    )
     args = ap.parse_args(argv)
 
     with tempfile.TemporaryDirectory() as tmp:
