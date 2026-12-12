@@ -345,4 +345,12 @@ Proven patterns, architectural guidance, and operational best practices for prod
 
     [:octicons-arrow-right-24: Sharing guide](data-sharing-federation.md)
 
+-   :material-account-switch:{ .lg .middle } __External Data Sharing: Identity & Acceptance__
+
+    ---
+
+    Which identity should create, accept and own a cross-tenant OneLake share, with permissions, the API flow and a Lab runbook.
+
+    [:octicons-arrow-right-24: Identity & acceptance guide](external-data-sharing-identity-acceptance.md)
+
 </div>

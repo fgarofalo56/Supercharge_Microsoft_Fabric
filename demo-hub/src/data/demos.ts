@@ -627,7 +627,7 @@ export const demos: Demo[] = [
         title: "Platform Monitoring: Capacity Events",
         pitch: "Live capacity utilization from Capacity Events.",
         status: "config",
-        statusNote: FPM_NOTE,
+        statusNote: "Needs a capacity admin to add each capacity as a Capacity overview events source on the CapacityEvents eventstream.",
         talkingPoints: [
             "Capacity telemetry streams through Eventstream into an Eventhouse.",
             "Live dashboards show CU consumption trends.",
@@ -646,13 +646,14 @@ export const demos: Demo[] = [
         title: "Platform Monitoring: Fabric Inventory",
         pitch: "A full catalog of every item in the tenant.",
         status: "config",
-        statusNote: `${FPM_NOTE} The "Platform Monitoring" KQL dashboard is missing because its publish failed.`,
+        statusNote: `${FPM_NOTE} The install also stops before the "Platform Monitoring" KQL dashboard and the three refresh pipelines; the setup guide's repair script publishes them.`,
         talkingPoints: [
             "Notebooks pull the tenant inventory from the Fabric Admin REST API.",
             "Stored in an Eventhouse-backed KQL database for flexible querying.",
-            "The KQL dashboard is not deployed in this tenant; query the database directly.",
+            "The Platform Monitoring KQL dashboard summarizes workspaces, items, refreshes and tenant settings.",
         ],
         buttons: [
+            { kind: "kqlDashboard", label: "Platform Monitoring dashboard", type: "KQLDashboard", name: "Platform Monitoring", primary: true, optional: true },
             { kind: "eventhouse", label: "Eventhouse", type: "Eventhouse", primary: true },
             { kind: "notebook", label: "Setup notebook", entryPoint: true },
         ],
@@ -664,7 +665,7 @@ export const demos: Demo[] = [
         title: "Platform Monitoring: Gateway Monitoring",
         pitch: "On-premises data gateway health and performance.",
         status: "config",
-        statusNote: FPM_NOTE,
+        statusNote: "Needs a service principal that is Admin on each gateway, plus the PowerShell monitoring agent and a config file on every gateway host.",
         talkingPoints: [
             "Gateway logs ingested into Fabric in near real time.",
             "Track query execution, health and resource use.",
@@ -683,7 +684,7 @@ export const demos: Demo[] = [
         title: "Platform Monitoring: Workspace Item Events",
         pitch: "Item-level events from workspaces, streamed live.",
         status: "config",
-        statusNote: FPM_NOTE,
+        statusNote: "Needs a tenant admin to activate the eventstream's tenant-wide workspace item events source.",
         talkingPoints: [
             "Item create, update and delete events stream through Eventstream.",
             "Stored in an Eventhouse for real-time analysis.",

@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [demo-hub-followups](active/demo-hub-followups.md) | P1 | 1/3 (33%) | todo 2, merged 1 | opus / sonnet | none |
+_none_
 
 ## Backlog
 
@@ -22,6 +20,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [demo-hub-followups](shipped/demo-hub-followups.md) | 2026-12-10 | #208 |
 | [demo-hub-publication](shipped/demo-hub-publication.md) | 2026-12-08 | #189 |
 | [fabric-capability-refresh](shipped/fabric-capability-refresh.md) | 2026-12-06 | #184 |
 | [phase14-one-stop-shop](shipped/phase14-one-stop-shop.md) | 2026-12-06 | #183 |

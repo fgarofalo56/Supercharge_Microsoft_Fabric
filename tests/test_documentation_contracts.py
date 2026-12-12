@@ -245,3 +245,75 @@ def test_published_gx_contracts() -> None:
     assert (
         'pd.read_csv("docs/sample-data/bronze/slot_telemetry_sample.csv")' in published
     )
+
+
+UNDOCUMENTED_SHARES_CALL = re.compile(
+    r"""(?:api\.(?:fabric\.microsoft|powerbi)\.com/[^\s"'`]*|f?["'])/shares\b"""
+)
+
+
+def test_no_undocumented_item_share_endpoints() -> None:
+    """Docs must not call a made-up ``…/shares`` REST path (#203, #205).
+
+    Neither Fabric Core Items nor Power BI Reports has an operation that shares
+    an item. The documented sharing APIs are ``externalDataShares`` (cross-tenant)
+    and Power BI ``datasets/{id}/users`` (semantic models).
+    """
+    offenders = [
+        f"{page.relative_to(ROOT)}:{line_no}"
+        for page in sorted(DOCS.rglob("*.md"))
+        for line_no, line in enumerate(
+            page.read_text(encoding="utf-8").splitlines(), start=1
+        )
+        if UNDOCUMENTED_SHARES_CALL.search(line)
+    ]
+    assert not offenders, f"Undocumented /shares API call in: {offenders}"
+
+
+def test_no_dfs_path_used_as_iceberg_catalog() -> None:
+    """The OneLake Iceberg REST Catalog is onelake.table.fabric.microsoft.com/iceberg,
+    not the onelake.dfs storage path; onelake-iceberg-support is a dead Learn URL (#215)."""
+    claim = re.compile(
+        r"CATALOG_URI\s*=\s*'https://onelake\.dfs"
+        r"|format\(\"iceberg\"\)\.load\(\s*\"https://onelake\.dfs"
+        r"|Iceberg endpoint URL format"
+        r"|/onelake/onelake-iceberg-support\b",
+        re.I,
+    )
+    offenders = [
+        str(page.relative_to(ROOT))
+        for page in sorted(DOCS.rglob("*.md"))
+        if claim.search(page.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, f"OneLake DFS path used as Iceberg catalog in: {offenders}"
+
+
+def test_no_native_fabric_delta_sharing_provider_claim() -> None:
+    """Fabric has no Delta Sharing server; docs must not configure one (#206)."""
+    claim = re.compile(r"Delta Sharing (?:provider|server|share) in Fabric", re.I)
+    offenders = [
+        str(page.relative_to(ROOT))
+        for page in sorted(DOCS.rglob("*.md"))
+        if claim.search(page.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, (
+        f"Native Fabric Delta Sharing provider claimed in: {offenders}"
+    )
+
+
+def test_no_delta_sharing_shortcut_or_credential_claim() -> None:
+    """OneLake shortcuts have no Delta Sharing source; the documented consumer
+    route is the Dataflow Gen2 Delta Sharing connector (#214)."""
+    claim = re.compile(
+        r"Delta Sharing credential in Fabric"
+        r"|shortcuts? (?:with|via|using) (?:a |the )?Delta Sharing",
+        re.I,
+    )
+    offenders = [
+        str(page.relative_to(ROOT))
+        for page in sorted(DOCS.rglob("*.md"))
+        if claim.search(page.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, (
+        f"Delta Sharing shortcut or Fabric credential claimed in: {offenders}"
+    )

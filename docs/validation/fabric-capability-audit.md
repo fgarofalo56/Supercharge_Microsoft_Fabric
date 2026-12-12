@@ -94,6 +94,8 @@ Final counts at the 2026-12-05 cutoff: **457 rows** (455 at Item 1 freeze plus 2
 | none | 26 |
 | stale-status | 26 |
 
+> **Maintenance update (2026-12-10, #207):** these counts are the 2026-12-05 baseline. Two rows have since changed gap in the matrix: `ops-external-data-sharing` moved from missing to none, and `ops-fabric-policy-external-data-sharing` moved from missing to incomplete. Each row's `gap_detail` cites the pages that cover it. The matrix's `metadata.counts.by_gap` now reads incomplete 118, missing 268 and none 27. `ops-external-data-sharing` stays `unconfirmed` and `blocked`.
+
 **Authoring disposition (final, after Items 2-8)**
 
 | Disposition | Rows |

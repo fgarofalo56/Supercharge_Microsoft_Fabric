@@ -37,7 +37,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Demo Hub: in-app **Setup guide** for every demo that is blocked on operator config or setup. Those are the five Fabric Platform Monitoring Jumpstarts, Fabric Cost Analysis, VA Knowledge Graph and Fine-Grained Security. Each card and demo page gets a Setup guide button that opens `#/setup/<slug>`. The page holds:
+  - prerequisites, then numbered steps with portal and Learn links;
+  - deep links to the workspace's own items, resolved from the catalog at run time;
+  - copyable Azure CLI, PowerShell, KQL and T-SQL snippets (placeholders only, with secrets read from a prompt);
+  - a verify step, gotchas, sources, and per-step done checkboxes saved in the browser.
+
+  Steps that call the Fabric REST API are flagged "Run from a laptop" for tenants with tenant-level Private Link. Content is taken from fabric-platform-monitoring v0.2.3, fabric-toolbox FCA `Deploy.md` and Microsoft Learn, read on 2026-12-11. The guides have not been executed end to end in a tenant. A spec fails the build if a config or setup demo has no guide, or if a guide holds a GUID or app host.
+- `scripts/demo_deploy/extras/fpm_inventory_repair.py` publishes the `fpm-fabric-inventory` items that the Jumpstart install leaves out: the "Platform Monitoring" KQL dashboard and the three refresh pipelines. It rewrites the source repo's logical ids to the deployed items' ids, resolved by name. It is a dry run by default and needs `--apply` to publish. A read-only dry run against the demo tenant resolved all four items; `--apply` has not been run.
+- `docs/best-practices/external-data-sharing-identity-acceptance.md`, a new guide, "External Data Sharing: Identity, Acceptance, and Operational Continuity". It covers:
+  - a decision matrix for shared mailbox vs. security group vs. named user vs. shared account vs. service principal;
+  - provider/consumer direction, permissions and tenant prerequisites;
+  - delegated scopes vs. app-only authentication, and portal vs. API support;
+  - an illustrative create → invitation details → accept API outline;
+  - operational controls, an inventory template, freshness monitoring and a Lab validation runbook (not executed);
+  - continuity and cutover, and regulated-data safeguards.
+
+  It is cited to Microsoft Learn pages read on 2026-12-10, and no tenant testing was performed. It is linked from the Security nav group, the Best Practices index, Data Sharing & Federation, Identity & RBAC Patterns, and the External Data Sharing feature page. The corrections to those two best-practice pages are listed under Fixed below.
 - CI now runs the `demo_deploy` tests and a blocking mypy check over `scripts/demo_deploy/` (#198); two existing type errors there were fixed.
+- Demo Hub: the GitHub Actions deploy was verified end to end under OIDC (#199): preflight passed, 4 use cases deployed with their reports and data agents, the hub published and rendered, and the public run log held no tenant, capacity, workspace or item ids. The docs now cover the service principal's capacity role, which was measured: capacity contributor (through an SP-only group) was not enough and preflight failed, so the role stays capacity admin (#197). They also cover the access and consent that the hub's KPI strips need after a service-principal deploy.
 - Demo Hub: push-button `python -m scripts.demo_deploy hub up/down/status` deployment of demo workspaces and a catalog-driven Fabric App hub, a `deploy-demo-hub` GitHub Actions workflow, and a Pages walkthrough under `docs/demo-hub/`. The workflow takes the capacity id from the `FABRIC_CAPACITY_ID` environment secret (not a dispatch input), and `hub up` masks every recorded workspace and item id, the tenant id and the hub host in Actions logs, which are public on public forks. In Actions, `hub up` signs in again with a fresh GitHub OIDC token during long runs (the first one expires within minutes), and the walkthrough covers immutable OIDC subject claims and the service principal's capacity role. Under a service principal the post-refresh DAX smoke is reported as skipped (executeQueries does not support SPs on SSO-enabled Direct Lake models), so the report and data agent still deploy.
 - Fabric capability refresh (PRP `fabric-capability-refresh`, PR #184):
   - A dated coverage matrix `docs/validation/fabric-capability-coverage.yaml` (457 rows, cutoff 2026-12-05), with audit, ownership and results pages under `docs/validation/`.
@@ -56,11 +74,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Demo Hub setup guides for Fabric Platform Monitoring were corrected after the Fabric Inventory and Activity Events Jumpstarts were set up end to end in the demo tenant on 2026-12-11. There, all four refresh pipelines ran from Spark and filled their KQL databases. The changes:
+  - **Private vault path.** For vaults that a policy keeps private, the guides add secret writes through Azure Resource Manager and a managed private endpoint step from the workspace to the vault.
+  - **Private Link note softened.** Spark admin API calls succeeded under tenant-level Private Link, so the guides no longer say those calls are expected to be blocked.
+  - **Kusto URIs.** The guides note that the shipped variable library's Kusto URIs point at the upstream author's cluster.
+  - **Schedules.** The guides add schedule guidance for small capacities, including a once-a-day DAILY mode for Activity Events.
+  - `fpm_inventory_repair.py --apply` has now run and been verified.
 - Phase 14 PRP (`PRPs/shipped/phase14-one-stop-shop.md`) closed as shipped: its acceptance criteria are reconciled with evidence and published via PR #183 (closes issue #165). Azure what-if, live sample-app demos and Mermaid browser rendering remain unverified and are not claimed.
 - Great Expectations domain suites now validate deterministic records from their canonical generators; the runner no longer pairs suites with documentation sample CSVs.
 
 ### Fixed
 
+- Demo Hub status notes: Capacity Events and Workspace Item Events no longer claim to need a service principal and Key Vault. They need a capacity admin and a tenant admin respectively.
+- `docs/best-practices/data-sharing-federation.md`:
+  - "Cross-tenant: future support planned" is replaced with cited guidance on OneLake external data sharing;
+  - the undocumented `POST …/items/{id}/shares` example and the "Write back to shared tables" permission are removed;
+  - the decision framework gains the external-sharing branch;
+  - the cross-tenant shortcut, label inheritance and RLS limitations are corrected;
+  - security and masking notes now state that provider governance doesn't transfer to the consumer tenant;
+  - the `FabricSharingLogs` query is labelled illustrative.
+- `docs/best-practices/identity-rbac-patterns.md`: new notes that group-managed access does not mean a group can be an external-share recipient, and that workspace identity, Azure managed identity and application service principals aren't interchangeable across tenants.
 - `docs/runbooks/capacity-throttling.md` — replace the Azure CLI resize example with Microsoft's Azure portal procedure, required RBAC actions, and the F256/F512 interruption warning.
 - `docs/runbooks/*.md` — add operator verification and rollback/failback guidance; align disaster-recovery checks with Microsoft's OneLake recovery guidance.
 

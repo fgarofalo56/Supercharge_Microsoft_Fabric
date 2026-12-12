@@ -156,9 +156,11 @@ test.describe('Copilot Chat Widget', () => {
 });
 
 test.describe('Compliance Threshold Content (post-correction)', () => {
+  // Pages that must state a keno threshold. user-data-functions was removed
+  // when 009cdad rewrote it to the documented UDF model and dropped its W-2G
+  // example (issue #204); a feature page need not carry compliance figures.
   const THRESHOLD_PAGES = [
     './features/paginated-reports/',
-    './features/user-data-functions/',
     './best-practices/medallion-architecture-deep-dive/',
   ];
 

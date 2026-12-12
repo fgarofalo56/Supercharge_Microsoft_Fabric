@@ -11,6 +11,7 @@ export type Route =
     | { page: "va" }
     | { page: "marketplace" }
     | { page: "present"; id: string }
+    | { page: "setup"; slug: string }
     | { page: "search"; q: string };
 
 export function parseHash(hash: string): Route {
@@ -26,6 +27,7 @@ export function parseHash(hash: string): Route {
     if (parts[0] === "va" && parts[1] === "marketplace") return { page: "marketplace" };
     if (parts[0] === "va") return { page: "va" };
     if (parts[0] === "present" && parts[1]) return { page: "present", id: parts[1] };
+    if (parts[0] === "setup" && parts[1]) return { page: "setup", slug: parts[1] };
     if (parts[0] === "search") return { page: "search", q: params.get("q") ?? "" };
     return { page: "home" };
 }
@@ -52,6 +54,8 @@ export function hrefFor(route: Route): string {
             return "#/va/marketplace";
         case "present":
             return `#/present/${encodeURIComponent(route.id)}`;
+        case "setup":
+            return `#/setup/${encodeURIComponent(route.slug)}`;
         case "search":
             return `#/search?q=${encodeURIComponent(route.q)}`;
     }

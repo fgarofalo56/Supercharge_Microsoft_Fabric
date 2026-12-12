@@ -28,7 +28,10 @@ Enable each for a security group that contains your service principal.
 - Local: your user must be able to create workspaces and assign them to the capacity (capacity admin or contributor).
 - CI: the service principal needs two things.
     - **Tenant settings.** It must be in a security group allowed by "Service principals can call Fabric public APIs" and "Service principals can create workspaces, connections, and deployment pipelines". Without that, preflight fails with `capacity list failed: HTTP 401`.
-    - **A capacity role.** Without one, preflight fails with `capacity not found or not visible to this identity`. Either add it under **Capacity settings -> Contributor permissions** in the Fabric admin portal (least privilege), or make it a capacity admin through Azure, using the service principal's object id: `az fabric capacity update --resource-group <rg> --capacity-name <name> --administration "{members:[<you@domain>,<sp-object-id>]}"`. That call replaces the admin list, so include every existing admin.
+    - **A capacity role: capacity admin (verified).** Without one, preflight fails with `capacity not found or not visible to this identity`. Make the service principal a capacity admin through Azure, using its object id: `az fabric capacity update --resource-group <rg> --capacity-name <name> --administration "{members:[<you@domain>,<sp-object-id>]}"`. That call replaces the admin list, so include every existing admin, and read the list back afterwards.
+
+!!! warning "Capacity contributor was not enough (measured 2026-12-10)"
+    We tried to run CI with least privilege and it failed. The Fabric admin portal's **Capacity settings -> Contributor permissions** picker resolves users and groups, but not service principals, by display name or app id. So we added a security group whose only member was the service principal. With that contributor grant in place for about three hours, and the service principal removed from the capacity admins, a `deploy-demo-hub.yml` run still failed preflight with `capacity not found or not visible to this identity`. Until a direct service-principal contributor assignment is possible and verified, the service principal needs the capacity admin role. Tracked in [#197](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/issues/197).
 
 ## 🤖 Service principal and GitHub setup (Actions path only)
 
