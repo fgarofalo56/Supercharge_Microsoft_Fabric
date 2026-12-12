@@ -21,6 +21,38 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The **Status** badge describes authoring progress only. Activator stages differ by capability. Verified **2026-12-04** against [What is Fabric Activator?](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction) and [Activator rules](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-rules-overview). Commercial documentation does not establish GCC or FedRAMP availability.
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Activator core: eventstream-based objects, properties, rules, email and Teams notifications | **GA** | [Introduction](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction) | Fabric capacity (not trial-only for production) |
+| Stateful conditions (BECOMES, INCREASES, DECREASES, EXIT RANGE, heartbeat) | **GA** (September 2026) | [Rules overview](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-rules-overview) | State is tracked per object; fires on entry to a new state |
+| Fabric-item actions (pipelines, notebooks, Spark jobs, functions, dataflows, copy jobs) | **GA** (September 2026) | [Rules overview, Actions](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-rules-overview) | Publish business event action is preview |
+| Query visibility (KQL/SQL) and alerts from Power BI reports and Real-Time Dashboards | **GA** (September 2026) | [Get data from Power BI](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-get-data-power-bi) | Needs access to the source item |
+| Rules authored inside Eventstream (Activator destination) | **GA** (August 2026) | [Add Activator destination](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-destination-activator) | None observed |
+| Set alerts from Anomaly Detector | **Public preview** | [Anomaly detection](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection) | The release tracker lists the alert action as GA (August 2026), but it needs the Public preview detector (article titled "(Preview)"), so the matrix treats it as preview |
+| Rules on Fabric Warehouse SQL queries | Public preview | [Alert on a SQL query](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/set-alerts-warehouse-sql-query) | Scheduled query rules consume capacity |
+| Rule management hub, rules from catalog and workspace, parameter passing to Fabric items | Public preview | [Introduction](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction) | Preview terms |
+| Publish business event action | Public preview | [Business events overview](https://learn.microsoft.com/fabric/real-time-hub/business-events/business-events-overview) | Business events core is GA |
+
+Hands-on walkthrough: [Activator, dashboards and maps](../tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md) and [Business events](../tutorials/capability-refresh/intelligence/02-business-events/README.md) (created by the tutorial lanes).
+
+### Stateful conditions
+
+Stateless rules evaluate each event in isolation (for example `value < 50`). Stateful rules keep memory per object using delta detection, temporal sequencing and state transitions, and fire only when a new state is entered. Prefer `BECOMES`, `INCREASES`, `DECREASES` or `EXIT RANGE` over raw thresholds to avoid alert fatigue, and use heartbeat conditions to detect absence of data. Conditions combine with AND and OR.
+
+### Actions on Fabric items
+
+Beyond email and Teams, a rule can start a pipeline, notebook, Spark job, Fabric function (User Data Function), dataflow or copy job. In the rule's **Action** section choose **Run** for the Fabric item type, select the item and add it. Rule parameters can be passed to the item (preview).
+
+### Alerts on queries and rules from other sources
+
+Activator can alert on KQL queries, Power BI reports, Real-Time Dashboards and (preview) Warehouse SQL queries. Scheduled query rules consume capacity, so keep the evaluation frequency as low as the scenario allows.
+
+---
+
 ## 🎯 Overview
 
 Data Activator (formerly Reflex) is a **no-code alerting and action engine** in Microsoft Fabric that monitors data in real-time and triggers automated responses when conditions are met. It connects to Eventstreams, Power BI reports, and Fabric items to detect patterns, threshold breaches, and anomalies — then fires actions such as Teams messages, emails, or Power Automate flows.
@@ -539,14 +571,14 @@ Rule: HighVolumeAlert
 
 | Limitation | Details | Workaround |
 |-----------|---------|-----------|
-| **No Custom Code** | Cannot write custom functions or scripts | Use Power Automate for complex logic |
-| **Limited Condition Types** | Threshold, change, and range only | Combine with KQL alerting for complex patterns |
-| **Action Types** | Teams, email, Power Automate only | Use Power Automate to bridge to other systems |
-| **Object Limit** | Max 1,000 unique object instances per Reflex | Create multiple Reflex items or aggregate objects |
+| **Custom code** | Rules themselves are no-code, but actions can run Fabric functions (User Data Functions), notebooks, Spark jobs and pipelines | Use a Fabric-item action for custom logic |
+| **Condition types** | Stateless comparisons plus stateful conditions (BECOMES, INCREASES, DECREASES, EXIT RANGE, heartbeat/absence of data); AND/OR combinations | Prefer transition logic over raw thresholds to limit noise |
+| **Action types** | Teams, email, Power Automate, and Fabric items (pipelines, notebooks, Spark jobs, functions, dataflows, copy jobs); "Publish business event" is preview | See the availability table |
+| **Object cardinality** | Each unique object key uses memory and compute; profile high-cardinality designs (more than 10,000 unique objects) | Aggregate objects or split across Activator items |
 | **Evaluation Frequency** | Sub-minute for Eventstream; depends on refresh for Power BI | Use Eventstream for lowest latency |
 | **No Historical Replay** | Cannot retroactively evaluate rules on past data | Use KQL queries for historical analysis |
-| **GA Status** | Generally available as of late 2025 | Stable for production use |
-| **No API** | No REST API for programmatic rule management | Manual portal configuration only |
+| **Stage** | Core Activator is GA; see the stage-by-capability table above | Do not apply one badge to every Activator capability |
+| **Programmatic management** | Activator items support item-definition APIs (see [Business events with APIs](https://learn.microsoft.com/fabric/real-time-hub/publish-business-events)) | Use the portal for first-time authoring |
 
 ---
 

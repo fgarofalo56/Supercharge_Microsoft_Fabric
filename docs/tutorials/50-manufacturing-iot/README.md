@@ -24,13 +24,16 @@ running 24/7 operations.
 
 **Time to complete:** ~90 minutes
 
+!!! warning "Currency note (reconciled 2026-12-04; not executed in Fabric)"
+    The Digital Twin Builder step in this tutorial uses a **public preview** item ([digital twin builder (preview)](https://learn.microsoft.com/fabric/real-time-intelligence/digital-twin-builder/overview)). It needs the "Digital Twin Builder (preview)" tenant setting, is incompatible with Autoscale Billing for Spark, expects the source data to be in a lakehouse first, and is separate from Azure Digital Twins. Learn describes ontology modeling, mapping, contextualization, an explorer and APIs; this repo does not claim a 3D plant view. The IoT and Eventstream path (Step 8) mixes source stages: see the stage notes there. Nothing in this tutorial was run in Fabric as part of the reconciliation. For the current twin and IQ guidance see the [IQ, ontology, graph, plan and twin walkthrough](../capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md) and [Digital Twin Builder](../../features/digital-twin-builder.md).
+
 ---
 
 ## Architecture
 
 ```mermaid
 graph TD
-    A[IoT Hub<br/>MQTT / OPC-UA] -->|Eventstream| B[Bronze<br/>bronze_manufacturing_sensors]
+    A[IoT Hub<br/>device telemetry] -->|Eventstream| B[Bronze<br/>bronze_manufacturing_sensors]
     B --> C[Silver<br/>silver_manufacturing_health]
     C --> D1[Gold<br/>gold_manufacturing_oee]
     C --> D2[Gold<br/>gold_maintenance_predictions]
@@ -38,7 +41,7 @@ graph TD
     D2 --> E
     A -->|Real-time| F[Eventhouse<br/>KQL Anomaly Detection]
     F --> G[Data Activator<br/>Alerts]
-    D2 --> H[Digital Twin Builder<br/>3D Plant View]
+    D2 --> H[Digital twin builder - preview<br/>Plant entity model]
 
     style A fill:#0078D4,color:white
     style B fill:#CD7F32,color:white
@@ -253,6 +256,13 @@ For sub-minute anomaly detection, configure Eventstream + Eventhouse:
    [use case doc](../../use-cases/manufacturing-predictive-maintenance.md)
 4. **Configure Data Activator** to alert when anomaly count > 5 in 10 minutes
 
+**Source stages (per the [Eventstream feature page](../../features/eventstream-connectors-and-processing.md), verified 2026-12-04):**
+
+- Azure IoT Hub and Azure Event Hubs are listed in the supported-sources index without a preview label; Event Hubs with workspace-identity authentication is preview.
+- The **MQTT** connector is a documented conflict: the sources index says "(preview)", the August 2026 What's new lists GA. Check the connector article before using it in a demo.
+- OPC UA data is not an Eventstream source on its own. The documented route is Azure IoT Operations with a data flow to an Eventstream custom endpoint (listed as GA), configured on the Azure IoT Operations side. This path was not tested here.
+- To prototype without devices, use the Eventstream **sample data** sources or the walkthrough [Eventstream sources, processing and destinations](../capability-refresh/intelligence/01-eventstream-sources-processing-destinations/README.md).
+
 ---
 
 ## IEC 62443 Security Checklist
@@ -309,7 +319,9 @@ Risk = (Vibration x 0.35) + (Temperature x 0.25)
 ## Related Resources
 
 - [Use Case: Manufacturing Predictive Maintenance](../../use-cases/manufacturing-predictive-maintenance.md)
-- [Digital Twin Builder](../../features/digital-twin-builder.md)
+- [Digital Twin Builder](../../features/digital-twin-builder.md) (public preview)
+- [Capability refresh: IQ, ontology, graph, plan and twin](../capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md)
+- [Eventstream connectors, processing and private networking](../../features/eventstream-connectors-and-processing.md)
 - [Real-Time Intelligence](../../features/real-time-intelligence.md)
 - [Network Security](../../best-practices/network-security.md)
 - [Tutorial 04: Real-Time Analytics](../04-real-time-analytics/README.md)
@@ -320,6 +332,6 @@ Risk = (Vibration x 0.35) + (Temperature x 0.25)
 
 - Connect real IoT devices via Azure IoT Hub
 - Train a survival analysis model for RUL (Remaining Useful Life)
-- Integrate with Digital Twin Builder for 3D visualization
+- Model the plant in digital twin builder (preview) and browse it in the twin explorer
 - Set up Data Activator alerts for production notifications
 - Expand to supply chain and inventory optimization

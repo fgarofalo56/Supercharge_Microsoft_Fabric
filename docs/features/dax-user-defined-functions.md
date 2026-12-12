@@ -11,15 +11,29 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Analytics_%26_BI-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-August_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-08-22` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source |
+|---|---|---|---|
+| DAX user-defined functions | **GA** in Power BI Desktop and the Power BI service from the **June 2026** release (preview from September 2025 until then) | Requires database compatibility level **1702 or higher**; no recursion, overloading or explicit return types; OLS does not transfer to functions | [DAX user-defined functions](https://learn.microsoft.com/dax/best-practices/dax-user-defined-functions) |
+| Optional parameters with default expressions | **GA** (June 2026 update) | Default expression cannot refer to another optional parameter | [Power BI monthly updates archive](https://learn.microsoft.com/power-bi/fundamentals/desktop-latest-update-archive) |
+| `NAMEOF` optional parameters (component, escaped) | **Public preview** (April 2026 update; not re-confirmed as GA) | Treat as preview | [Power BI monthly updates archive](https://learn.microsoft.com/power-bi/fundamentals/desktop-latest-update-archive) |
+
+**Verified 2026-12-04** by fetching the official UDF article in full. The previous page had no stage statement. The TMDL doc-comment tags and the type hints in the examples were aligned with the official syntax (`@param {NUMERIC} name - description`, `DECIMAL` instead of the undocumented `CURRENCY` hint). Commercial documentation does not establish GCC or FedRAMP availability.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md) (created by a later lane).
 
 ## 🎯 Overview
 
@@ -55,10 +69,10 @@ UDFs are stored in the model as first-class objects (visible in Model explorer u
 
 ```dax
 /// Adds tax to an amount at the given rate.
-/// @param amount The pre-tax amount.
-/// @param rate   The tax rate as a decimal (e.g. 0.07 for 7%).
+/// @param {NUMERIC} amount - The pre-tax amount.
+/// @param {NUMERIC} [rate] - Optional tax rate as a decimal (default 0.07).
 function AddTax =
-    ( amount : DOUBLE, rate : DOUBLE = 0.07 ) =>
+    ( amount : NUMERIC, rate : NUMERIC = 0.07 ) =>
         amount * ( 1 + rate )
 
 /// Customer lifetime value: total sales for the current customer.
@@ -124,7 +138,7 @@ The casino POC has repeated threshold logic (CTR $10,000, W-2G $1,200 slots / $5
 ```dax
 /// Returns TRUE if a cash transaction meets the CTR reporting threshold.
 function IsCTRReportable =
-    ( cashAmount : CURRENCY ) =>
+    ( cashAmount : DECIMAL ) =>
         cashAmount >= 10000
 
 /// Returns the W-2G threshold for a game type, or BLANK if not applicable.
@@ -140,7 +154,7 @@ function W2GThreshold =
 
 /// Flags a jackpot as W-2G reportable for its game type.
 function IsW2GReportable =
-    ( gameType : STRING, winAmount : CURRENCY ) =>
+    ( gameType : STRING, winAmount : DECIMAL ) =>
         VAR threshold = W2GThreshold ( gameType )
         RETURN
             NOT ISBLANK ( threshold ) && winAmount >= threshold
@@ -203,7 +217,11 @@ flowchart LR
 | **Variant return type** | Wrap with `CONVERT` when a consumer needs a fixed type |
 | **Visual calculations** | Can only pass fields present in the visual |
 | **Recursion** | Not supported — a UDF cannot call itself |
-| **Desktop version** | Requires a recent Power BI Desktop; verify your ring supports UDFs before adopting in shared models |
+| **Compatibility level** | Requires database compatibility level **1702 or higher**; GA in Power BI Desktop and the Power BI service from the June 2026 release |
+| **Overloading / return type** | Function overloading and explicit return types are not supported |
+| **Object-level security** | OLS does not transfer to functions: a UDF that refers to a secured measure is not itself secured; avoid revealing secured object names in function names and descriptions |
+| **Parameters** | 0 to 256 parameters; descriptions on individual parameters are not supported; UDFs cannot return an `enum` value |
+| **Model scope** | Not supported in models without tables; cannot be hidden, put in display folders, or combined with translations; UDFs in a live-connected model do not appear in Model explorer |
 | **XMLA/TMSL** | Functions are model metadata — external tools must support the Functions collection |
 
 ---

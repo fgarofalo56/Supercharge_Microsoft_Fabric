@@ -20,7 +20,7 @@
 - **Real-Time:** Eventstreams, Eventhouse, KQL
 - **BI:** Power BI, Direct Lake, DAX
 - **Governance:** Microsoft Purview
-- **Testing:** pytest (431 unit tests), Great Expectations (9 suites)
+- **Testing:** pytest (1,327 collected unit tests at 2026-12-05), Great Expectations (40 suite files), capability-refresh contract tests in `tests/`
 - **Fabric Features Covered:** Fabric IQ, Real-Time Intelligence, AI Copilot, Data Mesh, Digital Twin Builder, Data Agents, OneLake Security, Iceberg Interop, Mirroring, Direct Lake, SQL Database, GraphQL, Semantic Link, OneLake Catalog, AutoML, Translytical Task Flows, MCP, Workspace Monitoring, Copy Job CDC
 
 ---
@@ -35,20 +35,22 @@ Supercharge_Microsoft_Fabric/
 │   └── environments/       # dev/test/prod .bicepparam files
 ├── docs/                   # Architecture, deployment, best practices, feature docs
 │   ├── best-practices/     # Error handling, alerting, performance, governance, CI/CD, CMK, OAP, capacity, BCDR, testing, RBAC, network, medallion, migration, observability, multi-tenant, sharing, CDC
-│   └── features/           # 55 feature docs (Fabric IQ, RTI, Copilot, Data Mesh, DTB, Data Agents, OneLake Security, Mirroring, Direct Lake, SQL DB, GraphQL, Semantic Link, Catalog, AutoML, Translytical, MCP, Monitoring, Copy Job, Iceberg, dbt, MLV, Vector DB)
-├── tutorials/              # 58 step-by-step tutorials (00-57)
-├── poc-agenda/             # 3-day workshop materials
-├── data_generation/        # 17 Python data generators (casino, federal, streaming, analytics)
+│   ├── features/           # 94 feature pages at 2026-12-05, incl. index and whats-new (Fabric IQ, RTI, Copilot, Data Mesh, DTB, Data Agents, OneLake Security, Mirroring, Direct Lake, SQL DB, GraphQL, Semantic Link, Catalog, AutoML, Translytical, MCP, Monitoring, Copy Job, Iceberg, dbt, MLV, Vector DB)
+│   ├── tutorials/          # 58 numbered tutorials (00-57) + capability-refresh/ (4 bundles, 32 groups)
+│   ├── poc-agenda/         # 3-day workshop materials
+│   └── validation/         # Capability coverage matrix (fabric-capability-coverage.yaml), audit, ownership map
+├── data_generation/        # 73 generator modules at 2026-12-05 (casino, federal, streaming, analytics, industry verticals, VA)
 │   ├── generators/         # base_generator.py + domain generators
 │   ├── open_data/          # Real federal dataset download scripts (USDA, SBA, NOAA, EPA, DOI, DOJ)
 │   └── config/             # federal_datasets.yaml — real public API definitions
-├── notebooks/              # 58+ Fabric-importable notebooks
-│   ├── bronze/             # 18 Bronze ingestion notebooks (casino + 6 federal agencies + shortcuts)
-│   ├── silver/             # 17 Silver transformation notebooks
-│   ├── gold/               # 19 Gold KPI/analytics notebooks (+ digital twin, AI functions)
+├── notebooks/              # 211 Fabric-importable notebook sources at 2026-12-05
+│   ├── bronze/             # 60 Bronze ingestion notebooks
+│   ├── silver/             # 59 Silver transformation notebooks
+│   ├── gold/               # 65 Gold KPI/analytics notebooks (+ digital twin, AI functions)
 │   └── ml/                 # ML notebooks (AutoML, RAG/vector search)
 ├── scripts/                # Deployment scripts (fabric-cicd-deploy.py)
-├── validation/             # 431 unit tests + 9 Great Expectations suites
+│   └── demos/fabric-capability-refresh/  # 32 local-validation demo groups (analytics, data-movement, intelligence, operations)
+├── validation/             # 1,327 collected unit tests + 40 Great Expectations suite files
 │   ├── unit_tests/         # test_generators.py, federal/, streaming/, analytics/, notebook/
 │   └── great_expectations/ # Data quality checkpoints
 ├── tests/                  # Additional test suites
@@ -137,14 +139,17 @@ When you hit a **missing capability, documentation gap, or feature this POC does
 # Validate Bicep
 az bicep build --file infra/main.bicep
 
-# Run all 431 unit tests
+# Run all unit tests (1,327 collected at 2026-12-05)
 pytest validation/unit_tests/ -v
 
-# Run by category
+# Run by category (collected counts at 2026-12-05)
 pytest validation/unit_tests/test_generators.py -v   # Casino (30 tests)
-pytest validation/unit_tests/federal/ -v             # Federal (54 tests)
-pytest validation/unit_tests/streaming/ -v           # Streaming (20 tests)
+pytest validation/unit_tests/federal/ -v             # Federal (125 tests)
+pytest validation/unit_tests/streaming/ -v           # Streaming (45 tests)
 pytest validation/unit_tests/analytics/ -v           # Analytics (30 tests)
+
+# Capability-refresh contracts (top-level tests/ is outside default testpaths; name files explicitly)
+uv run pytest tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --noconftest -q
 
 # Data quality
 great_expectations checkpoint run bronze_checkpoint
@@ -178,6 +183,9 @@ python scripts/fabric-cicd-deploy.py
 | `scripts/fabric-cicd-deploy.py` | fabric-cicd deployment script |
 | `.github/workflows/deploy-fabric.yml` | CI/CD pipeline for Fabric items |
 | `CLAUDE.md` | Full phase history and extended project context |
+| `docs/validation/fabric-capability-coverage.yaml` | Dated capability matrix (455 rows at 2026-12-05); authoritative GA/preview status per capability for this repo |
+| `docs/tutorials/capability-refresh/` | Walkthroughs for the 4 demo bundles; code in `scripts/demos/fabric-capability-refresh/`. Local simulation only, not executed in Fabric |
+| `docs/features/whats-new.md` | Release highlights with a 2026-12-05 cutoff |
 | `.vscode/mcp.json` | MCP server configuration (incl. `microsoft.docs.mcp`) |
 
 ---

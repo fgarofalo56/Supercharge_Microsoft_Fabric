@@ -93,33 +93,11 @@ flowchart TD
 
 ### Phase 2 — Verify Replication State (15–30 min)
 
-**Step 5.** Check OneLake replication status for all critical Lakehouses:
+**Step 5.** In the capacity settings, confirm that disaster recovery was enabled before the outage and review **Workspaces assigned to this capacity → OneLake Geo-replication**. A workspace item listing does not prove that its data has replicated.
 
-```bash
-# List OneLake shortcut targets to verify DR copies exist
-az rest --method get \
-  --url "https://api.fabric.microsoft.com/v1/workspaces/$drWorkspaceId/items" \
-  --query "value[?type=='Lakehouse'].{name:displayName, id:id}"
-```
+**Step 6.** Do not infer a precise replication lag by comparing file timestamps. OneLake replication is asynchronous and file-level; after regional failover, the secondary region can have missing or inconsistent files rather than a point-in-time copy. Record the last confirmed successful writes and the time of the outage. After Microsoft completes service failover, use the OneLake global endpoint and validate recovered data with the application owners. If targeted recovery is required, ask Microsoft Support for the failover timestamp.
 
-**Step 6.** Assess the replication lag (RPO — Recovery Point Objective):
-
-```python
-# Compare latest file timestamps between primary and DR OneLake
-from datetime import datetime, timezone
-
-primary_latest = mssparkutils.fs.ls("abfss://primary-lakehouse@onelake.dfs.fabric.microsoft.com/Tables/gold/fact_daily_slot_performance/")
-dr_latest = mssparkutils.fs.ls("abfss://dr-lakehouse@onelake.dfs.fabric.microsoft.com/Tables/gold/fact_daily_slot_performance/")
-
-primary_max = max(f.modifyTime for f in primary_latest)
-dr_max = max(f.modifyTime for f in dr_latest)
-
-lag_minutes = (primary_max - dr_max) / 60000
-print(f"Replication lag: {lag_minutes:.0f} minutes")
-```
-
-   - If lag is within **RPO target** (e.g., < 60 min), proceed to Step 8.
-   - If lag exceeds RPO, document the data gap and proceed — missing data will be backfilled after failback.
+See Microsoft's [OneLake disaster recovery guidance](https://learn.microsoft.com/fabric/onelake/onelake-disaster-recovery) for prerequisites, geo-replication status, and failover behavior.
 
 ### Phase 3 — Deploy and Activate DR (30–90 min)
 
@@ -185,15 +163,15 @@ assert result.returncode == 0, f"DR validation failed: {result.stderr}"
 
 ---
 
-## OneLake Replication Verification
+## Verification
 
-| Check | Command / Method | Expected Result |
-|-------|-----------------|-----------------|
-| Shortcut targets exist | `GET /workspaces/{id}/items?type=Lakehouse` | All Lakehouses present |
-| Table row counts match | `spark.table("dr.table").count()` vs primary count | Within 1% tolerance |
-| Latest partition present | `ls` on partition directory | Latest date partition exists |
-| Delta log consistent | `DESCRIBE HISTORY table` | No corrupt commits |
-| Schema matches | `df.schema` comparison | Identical schemas |
+| Check | Method | Expected Result |
+|-------|--------|-----------------|
+| Geo-replication was enabled | Capacity settings → assigned workspaces → OneLake Geo-replication | Status confirms the required workspace replication was enabled before the outage |
+| Recovered lakehouse is accessible | Use the OneLake global endpoint after service failover, or recreate the lakehouse in a recovery workspace following Microsoft's experience-specific guidance | Required tables and files are accessible |
+| Table contents are usable | Compare schemas, row counts, and latest business partitions against known-good manifests or source-system records | Differences are documented and accepted by the data owner |
+| Delta history is readable | Inspect the recovered table's Delta history and run the applicable data-quality checkpoints | No unresolved corruption; validation results are recorded |
+| Consumer workloads recover | Run the critical report, pipeline, and query checks listed above | Owners confirm service and data freshness are acceptable |
 
 ---
 
@@ -253,6 +231,8 @@ for table in tables_to_validate:
 
 ## Failback Procedure
 
+Failback is a controlled recovery step, not an automatic reversal of regional failover. Confirm with Microsoft that the primary region and Fabric workspaces are writable, reconcile writes made during the outage, and obtain data-owner approval before redirecting consumers or removing recovery resources. OneLake's asynchronous replication can result in data loss or inconsistent files during failover, so do not claim a point-in-time recovery without validation.
+
 After the primary region recovers:
 
 **Step 13.** Verify the primary region is fully operational:
@@ -279,6 +259,25 @@ az resource delete \
   --name fabric-casino-dr \
   --resource-type "Microsoft.Fabric/capacities"
 ```
+
+For experience-specific recovery steps and limitations, see [Microsoft Fabric disaster recovery guidance](https://learn.microsoft.com/fabric/security/experience-specific-guidance#data-engineering).
+
+---
+
+## Warehouse-Level Recovery (healthy region, bad data or deleted item)
+
+Use this section when the region and capacity are fine but a Fabric Data Warehouse lost or corrupted data, or the item itself was deleted. It is not a regional failover; do not trigger Phase 1 to 4 for it. Background and limits are in [Disaster Recovery & BCDR](../best-practices/disaster-recovery-bcdr.md#fabric-data-warehouse-recovery-ga-verified-2026-12-04) and the [warehouse recovery feature page](../features/warehouse-recovery-clone-time-travel.md). Walkthrough: [analytics walkthrough 06](../tutorials/capability-refresh/analytics/06-warehouse-development-recovery/README.md). Verified against Microsoft Learn on 2026-12-04; not executed in Fabric.
+
+| Element | Procedure |
+|---|---|
+| **Trigger** | Erroneous `DELETE`/`TRUNCATE` or a bad deployment on a warehouse table; a warehouse removed from the workspace; a compliance table failing reconciliation |
+| **Response (data damaged)** | 1. Stop writers (pause the pipelines and notebooks that load the warehouse). 2. Create a user-defined restore point now so the current state is recoverable. 3. For one or a few tables, query the prior state with `OPTION (FOR TIMESTAMP AS OF '<UTC timestamp>')` and create a clone `CREATE TABLE ... AS CLONE OF ... AT '<UTC timestamp>'` inside the same warehouse, then swap or reload from it. 4. If the damage is warehouse-wide, a workspace Admin restores in place to a system or user-defined restore point (system points are about 8 hours apart, so the worst-case loss is up to 8 hours unless you created user-defined points). |
+| **Response (item deleted)** | Open the workspace Recycle bin and Restore the warehouse. A Contributor, Member or Admin can restore; only an Admin can delete permanently. Requires the Item Recovery tenant setting (default on, 3 to 90 days). A REST `Recover Item` call returns `409 ItemDisplayNameAlreadyInUse` if the name was reused, so rename or remove the replacement first |
+| **Verification** | Row counts and key checksums on the compliance tables match the pre-incident baseline; a time travel query at the incident timestamp and a query at now differ only by the intended changes; downstream semantic models refresh and Direct Lake or SQL endpoint metadata is current |
+| **Rollback** | Restore in place overwrites the warehouse, so the rollback is the user-defined restore point taken in step 2: restore to it. Clones are zero-copy and can simply be dropped. Restore cannot target a new name or another workspace |
+| **Escalation** | Item not in the Recycle bin or past the Item Recovery window: tenant admin to confirm the setting and retention; restore failing or no restore point available: Microsoft support with the workspace and warehouse IDs and the timestamps |
+
+Limits to state in the incident ticket: clones and time travel work inside one warehouse and within the configured retention (1 to 120 days, default 30); snapshots are Import/DirectQuery only; the SQL analytics endpoint of a lakehouse does not support clone or restore points.
 
 ---
 

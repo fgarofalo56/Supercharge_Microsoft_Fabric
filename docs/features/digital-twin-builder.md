@@ -21,9 +21,23 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The page's authoring status is not a product availability statement. Verified **2026-12-04** against [What is digital twin builder (preview)?](https://learn.microsoft.com/fabric/real-time-intelligence/digital-twin-builder/overview).
+
+| Capability | Stage | Restrictions |
+|---|---|---|
+| Digital twin builder (ontology modeling, mapping, contextualization, explorer, APIs) | Public preview | Tenant setting "Digital Twin Builder (preview)"; incompatible with Autoscale Billing for Spark; data must first be in a lakehouse; separate from Azure Digital Twins; Power BI Desktop needed for part 5 of the tutorial |
+
+The capacity figures, entity limits and "F64 or higher" statements in the sections below are repository planning assumptions, **not published Microsoft limits**. Commercial documentation does not establish GCC or FedRAMP availability.
+
+Hands-on walkthrough: [Ontology, graph, plan and twin](../tutorials/capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md) (created by the tutorial lanes).
+
+---
+
 ## 🎯 What is Digital Twin Builder
 
-Digital Twin Builder is a Real-Time Intelligence item in Microsoft Fabric (Preview, announced at Ignite 2024 and expanded through 2025) that creates data-driven, real-time representations of physical entities -- machines, facilities, vehicles, infrastructure, and environmental systems. By linking live telemetry streams to entity models, Digital Twin Builder enables organizations to monitor, simulate, and optimize physical operations using the same platform they already use for analytics.
+Digital Twin Builder is a Real-Time Intelligence item in Microsoft Fabric (public preview) that creates data-driven, real-time representations of physical entities -- machines, facilities, vehicles, infrastructure, and environmental systems. By linking live telemetry streams to entity models, Digital Twin Builder enables organizations to monitor, simulate, and optimize physical operations using the same platform they already use for analytics.
 
 Unlike standalone digital twin platforms that require separate infrastructure, Digital Twin Builder is built natively on top of Eventhouse and KQL databases within Fabric. This means every entity state update is queryable with KQL, visualizable in Real-Time Dashboards, and actionable through Data Activator -- all without moving data between systems.
 
@@ -882,7 +896,7 @@ When combined with MCP for RTI, AI agents can query and reason about digital twi
 
 ### Entity Count and Scale Limits
 
-| Dimension | Preview Limit | Expected GA Limit | Recommendation |
+| Dimension | Planning figure (not published by Microsoft) | Planning target (not published by Microsoft) | Recommendation |
 |-----------|--------------|-------------------|----------------|
 | **Entity types per twin** | 50 | 200 | Group related entities under common types |
 | **Entity instances per type** | 100,000 | 1,000,000 | Use hierarchy to distribute across types |
@@ -944,28 +958,20 @@ _dt_properties
 
 Digital Twin Builder is in Public Preview as of early 2026. The following limitations apply during the preview period:
 
-| Limitation | Details | Expected Resolution |
+| Limitation | Details | Note |
 |-----------|---------|-------------------|
-| **No DTDL Import** | Cannot import existing Azure Digital Twins models via DTDL | GA release -- DTDL import/export planned |
-| **Limited Visualization** | Entity explorer is read-only; no 3D visualization | Post-GA -- 3D rendering with custom visuals |
-| **No Simulation Engine** | Cannot run "what-if" scenarios on twin state | Post-GA -- simulation mode planned |
-| **Single Eventhouse** | Each twin item is bound to one Eventhouse | GA release -- multi-database support |
-| **No Cross-Workspace Twins** | Twins cannot span multiple workspaces | Future -- aligned with Data Mesh workspace federation |
-| **API Availability** | REST API for twin management is limited | GA release -- full CRUD API |
+| **No DTDL Import** | Cannot import existing Azure Digital Twins models via DTDL | Unsourced expectation; not a Microsoft commitment |
+| **Limited Visualization** | Entity explorer is read-only; no 3D visualization | Unsourced expectation; not a Microsoft commitment |
+| **No Simulation Engine** | Cannot run "what-if" scenarios on twin state | Unsourced expectation; not a Microsoft commitment |
+| **Single Eventhouse** | Each twin item is bound to one Eventhouse | Unsourced expectation; not a Microsoft commitment |
+| **No Cross-Workspace Twins** | Twins cannot span multiple workspaces | Unsourced expectation; not a Microsoft commitment |
+| **API Availability** | REST API for twin management is limited | Unsourced expectation; not a Microsoft commitment |
 | **History Retention** | Property history limited to configured retention in Eventhouse | Use Lakehouse archival for longer retention |
 | **Event Ordering** | Out-of-order events may cause temporary state inconsistency | Use event timestamp for proper ordering in bindings |
 
-### Feature Roadmap (Expected)
+### Feature Roadmap
 
-| Timeframe | Feature | Description |
-|-----------|---------|-------------|
-| **GA (2026 H2)** | DTDL Import/Export | Migrate existing Azure Digital Twins models |
-| **GA (2026 H2)** | Full REST API | Programmatic entity management |
-| **GA (2026 H2)** | Multi-database | Twin spanning multiple Eventhouse databases |
-| **Post-GA** | Simulation Mode | What-if analysis on twin state |
-| **Post-GA** | 3D Visualization | Custom 3D renders of physical layouts |
-| **Post-GA** | Copilot Integration | Natural language twin queries via Fabric IQ |
-| **Post-GA** | Cross-Workspace | Federated twins across Data Mesh domains |
+> Earlier revisions listed expected GA dates and post-GA features (DTDL import, full REST API, multi-database, simulation, 3D, cross-workspace). Microsoft Learn does not publish those commitments, so the table was removed on 2026-12-04. Treat any future capability as **Roadmap, not available** until it appears in Microsoft Learn or What's new.
 
 ### What is Not Supported
 

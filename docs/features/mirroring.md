@@ -12,13 +12,14 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Replication-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-GA_(some_sources_Preview)-green?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-12-02` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
@@ -27,6 +28,36 @@ type: feature
 
 !!! note "Limited in GCC High"
     In GCC High, mirroring supports **mirrored Azure SQL Database only**; other mirroring sources on this page are not available there. See [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high) (as of December 2026) and [Microsoft Fabric for US Government](fabric-us-government.md).
+
+## 🏷️ Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability. Availability is per source. Sources: [What is Mirroring in Fabric?](https://learn.microsoft.com/fabric/mirroring/overview) and each linked article, all checked 2026-12-04.
+
+| Source | Mirroring type | Availability | Official article | Restrictions |
+|--------|----------------|--------------|------------------|--------------|
+| Azure SQL Database | Database | **GA** | [Azure SQL Database](https://learn.microsoft.com/fabric/mirroring/azure-sql-database) | One mirror per workspace source; 1,000 tables |
+| Azure SQL Managed Instance | Database | **GA** | [Limitations](https://learn.microsoft.com/fabric/mirroring/azure-sql-managed-instance-limitations) | Update policy must be Always up to date or SQL Server 2025; no geo-DR; 1,000 tables; no CDC or replication on the source |
+| SQL Server 2016-2022 | Database | **GA** | [SQL Server](https://learn.microsoft.com/fabric/mirroring/sql-server) | Needs CDC (sysadmin to set up), primary database of an availability group, on-premises or VNet data gateway, tables need a primary key, 1,000 tables |
+| SQL Server 2025 | Database | **GA** | [SQL Server](https://learn.microsoft.com/fabric/mirroring/sql-server) | Azure Arc plus SQL extension; on-premises only (not Azure VM, not Linux); incompatible with CDC or replication on the source |
+| Azure Cosmos DB (NoSQL API) | Database | **GA** | [Azure Cosmos DB](https://learn.microsoft.com/fabric/mirroring/azure-cosmos-db) | NoSQL API only; not available in sovereign clouds |
+| Snowflake | Database and metadata | **GA** | [Snowflake](https://learn.microsoft.com/fabric/mirroring/snowflake) | Native and Iceberg tables, views (12-hour sync); no external, transient, temporary or dynamic tables; 1,000 tables; no direct Private Link or workspace identity; RLS/CLS not replicated |
+| Azure Database for PostgreSQL | Database | **GA** | [PostgreSQL](https://learn.microsoft.com/fabric/mirroring/azure-database-postgresql) | Listed without a preview label in the overview |
+| Google BigQuery | Database | **GA** | [BigQuery](https://learn.microsoft.com/fabric/mirroring/google-bigquery) | Overview banner: "now generally available. Production workloads are fully supported." |
+| Azure Database for MySQL | Database | **Public preview** | [MySQL](https://learn.microsoft.com/fabric/mirroring/azure-database-mysql) | Public or private-endpoint servers only; VNet-enabled and HA servers unsupported; Burstable tier not supported as a source |
+| Oracle | Database | **GA** | [Oracle](https://learn.microsoft.com/fabric/mirroring/oracle) | LogMiner, archive log and supplemental logging; on-premises data gateway 3000.282.5 or later; 1,000 tables; names under 30 characters |
+| SAP (via SAP Datasphere) | Database | **GA** | [SAP](https://learn.microsoft.com/fabric/mirroring/sap) | Replication flow to ADLS Gen2: Parquet, Group Delta = None; SAP Datasphere Premium Outbound pricing |
+| SharePoint list | Database and metadata | **GA** (per release notes) | [SharePoint list](https://learn.microsoft.com/fabric/mirroring/sharepoint-list) | The article has no preview banner and the September 2026 release notes list GA, but the mirroring overview table still labels it "(preview)". Moderate confidence |
+| Azure Databricks Unity Catalog | Metadata (shortcuts) | **GA** | [Azure Databricks](https://learn.microsoft.com/fabric/mirroring/azure-databricks) | Metadata only, no data replication; views and metric views not shown; non-Delta external tables hidden |
+| Open mirroring | Open | **GA** | [Open mirroring](https://learn.microsoft.com/fabric/mirroring/open-mirroring) | Landing-zone files plus public API |
+| SQL database in Fabric | Database (automatic) | **GA** | [Mirroring overview](https://learn.microsoft.com/fabric/database/sql/mirroring-overview) | Automatically configured |
+
+For catalog mirrors (Dremio, AWS Glue, Google), Azure Monitor, Delta change data feed, Snowflake views and the mirrored-database change feed, see [Mirrored Catalogs and Extended Capabilities](mirrored-catalogs-and-extended-capabilities.md).
+
+Commercial documentation does not establish GCC, GCC High or FedRAMP availability. The GCC High note above predates this refresh and should be re-checked on Microsoft Learn before reliance.
+
+> 🧪 **Hands-on walkthroughs:** [Mirroring database sources](../tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md) and [Mirroring catalogs and open mirroring](../tutorials/capability-refresh/data-movement/03-mirroring-catalog-and-open/README.md)
+
+---
 
 ## 🎯 Overview
 
@@ -83,7 +114,7 @@ Mirroring operates through a change feed mechanism that varies by source databas
 flowchart TB
     subgraph Sources["🗄️ Source Databases"]
         ORA["Oracle<br/>Gaming System"]
-        SAP["SAP HANA<br/>ERP"]
+        SAP["SAP<br/>(via Datasphere)"]
         CSDB["Cosmos DB<br/>IoT Data"]
         ASQL["Azure SQL DB<br/>Operations"]
         BQ["BigQuery<br/>Analytics"]
@@ -174,53 +205,50 @@ sequenceDiagram
 
 ### Source Database Matrix
 
-| Source | Status | CDC Method | Initial Snapshot | Incremental | Schema Evolution | Max Tables |
-|--------|--------|-----------|-----------------|-------------|-----------------|------------|
-| **Azure SQL Database** | ![GA](https://img.shields.io/badge/GA-green) | Change Tracking | ✅ Parallel | ✅ Sub-minute | ✅ Auto | 500 |
-| **Azure SQL Managed Instance** | ![GA](https://img.shields.io/badge/GA-green) | Change Tracking | ✅ Parallel | ✅ Sub-minute | ✅ Auto | 500 |
-| **Azure Cosmos DB** | ![GA](https://img.shields.io/badge/GA-green) | Change Feed | ✅ Full | ✅ Sub-minute | ✅ Auto | 500 |
-| **Snowflake** | ![GA](https://img.shields.io/badge/GA-green) | Streams | ✅ Parallel | ✅ Minutes | ✅ Auto | 500 |
-| **Azure Databricks Unity** | ![GA](https://img.shields.io/badge/GA-green) | Delta CDF | ✅ Delta read | ✅ Minutes | ✅ Auto | 500 |
-| **Oracle** | ![GA](https://img.shields.io/badge/GA-Mar_2026-green) | LogMiner | ✅ Parallel | ✅ Minutes | ⚠️ Limited | 500 |
-| **SAP HANA** | ![GA](https://img.shields.io/badge/GA-Mar_2026-green) | SLT/Trigger | ✅ Full | ✅ Minutes | ⚠️ Limited | 200 |
-| **Google BigQuery** | ![Preview](https://img.shields.io/badge/Preview-blue) | CDC Stream | ✅ Full | ✅ Minutes | ✅ Auto | 500 |
-| **MySQL** | ![Preview](https://img.shields.io/badge/Preview-blue) | Binlog | ✅ Parallel | ✅ Minutes | ⚠️ Limited | 500 |
-| **PostgreSQL** | ![Preview](https://img.shields.io/badge/Preview-blue) | WAL | ✅ Parallel | ✅ Minutes | ⚠️ Limited | 500 |
-| **SharePoint Lists** | ![Preview](https://img.shields.io/badge/Preview-blue) | Change Notifications | ✅ Full | ✅ Minutes | ⚠️ Limited | 100 |
-| **Azure MySQL** | ![Preview](https://img.shields.io/badge/Preview-blue) | Binlog | ✅ Parallel | ✅ Minutes | ⚠️ Limited | 500 |
-| **Open Mirroring SDK** | ![GA](https://img.shields.io/badge/GA-green) | Custom | Depends on implementation | Depends on implementation | Custom | Unlimited |
+Table caps and mechanisms below come from each source's official limitations article (verified 2026-12-04). Per-source stage is in the availability table above.
+
+| Source | Capture mechanism (official) | Max tables | Notes |
+|--------|------------------------------|-----------|-------|
+| **Azure SQL Database** | Change Tracking based | 1,000 | Earlier revisions of this page said 500 |
+| **Azure SQL Managed Instance** | Source-native | 1,000 | Update policy prerequisite (see availability table) |
+| **SQL Server 2016-2022** | Native CDC | 1,000 | CDC must be enabled; sysadmin for setup |
+| **SQL Server 2025** | Engine scans transaction log and publishes files to the Fabric landing zone | 1,000 | Azure Arc required |
+| **Azure Cosmos DB** | Change feed | See article | NoSQL API only |
+| **Snowflake** | Replicator polls the source and backs off up to one hour when idle; DDL changes can trigger a reseed | 1,000 | Earlier revisions described Snowflake Streams, which the official article does not document |
+| **Oracle** | LogMiner | 1,000 | Earlier revisions said 500 |
+| **SAP** | SAP Datasphere replication flow lands Parquet in ADLS Gen2 | See article | Not SAP HANA via SLT or triggers |
+| **Google BigQuery / PostgreSQL / MySQL** | Source-native change capture | See each article | BigQuery and PostgreSQL GA; MySQL preview |
+| **SharePoint list** | Per the SharePoint list article | See article | Earlier revisions listed a 100-table cap that is not in the official article |
+| **Azure Databricks Unity Catalog** | Metadata mirroring through shortcuts | n/a | Not Delta change data feed |
+| **Open mirroring** | Application writes files to the landing zone | n/a | No SDK |
+
+Mirroring runs continuously; changes can be published as fast as every 15 seconds depending on source, region, volume and gateway resources. For database mirroring on provisioned capacity F2 or higher, replica storage is free up to 1 TB per capacity unit purchased, and background replication compute is free (queries over the data are billed normally). A running capacity is required.
 
 ### Open Mirroring
 
-Open Mirroring is an SDK-based approach that allows any application to write data into a mirrored database item in Fabric. This enables:
+Open mirroring lets any application land change data into a mirrored database item based on the open Delta Lake table format and the public APIs. It is a **file-based landing zone**, not an SDK. Create an open mirrored database in the portal or through the public API, then write files to the landing zone URL shown on the item **Home** page.
 
-- **Custom connectors** for databases not natively supported
-- **ISV integration** where software vendors push data directly to Fabric
-- **Legacy systems** that cannot support standard CDC mechanisms
-- **Streaming sources** that produce Delta-compatible change records
+Documented landing-zone rules ([format reference](https://learn.microsoft.com/fabric/mirroring/open-mirroring-landing-zone-format)):
 
-```python
-# Open Mirroring SDK — Conceptual Example
-from fabric_mirroring import OpenMirrorClient
+- Path: `https://onelake.dfs.fabric.microsoft.com/<workspace id>/<mirrored database id>/Files/LandingZone/<TableName>/` (use `<schema>.schema` folders for schemas).
+- Each table folder contains `_metadata.json` with `keyColumns`; without key columns updates and deletes are not possible, and key columns cannot be changed once set.
+- Data files are Parquet or delimited text (optionally Snappy, GZIP or ZSTD), named with 20 digits in increasing order (`00000000000000000001.parquet`).
+- Incremental rows carry a final `__rowMarker__` column: `0` insert, `1` update, `2` delete, `4` upsert. The initial load does not need it.
 
-client = OpenMirrorClient(
-    workspace_id="your-workspace-id",
-    mirrored_db="mir-custom-source",
-    credential=DefaultAzureCredential()
-)
-
-# Write a batch of changes
-client.write_changes(
-    table="transactions",
-    changes=[
-        {"operation": "INSERT", "data": {"id": 1, "amount": 100.50}},
-        {"operation": "UPDATE", "data": {"id": 2, "amount": 200.00}},
-        {"operation": "DELETE", "key": {"id": 3}}
-    ]
-)
+```json
+{
+   "keyColumns" : ["EmployeeID"]
+}
 ```
 
-> 💡 **Tip**: Open Mirroring is the recommended approach for on-premises databases that cannot be reached via managed VNet. Install the Open Mirroring agent behind your firewall, and it pushes changes outbound to Fabric — no inbound connectivity required.
+```text
+EmployeeID,EmployeeLocation,__rowMarker__
+E0001,Redmond,0
+E0002,Redmond,0
+E0001,Bellevue,1
+```
+
+> 💡 **Tip**: For on-premises sources that cannot be reached directly, run a partner or custom application behind your firewall that writes to the landing zone over outbound HTTPS. Check the open mirroring article for supported partners.
 
 ---
 
@@ -355,37 +383,16 @@ Options:
 
 > 📝 **Note**: Cosmos DB mirroring flattens the JSON document structure into tabular columns. Deeply nested objects may require post-processing in a notebook or Warehouse view to fully normalize.
 
-### Setup: SAP HANA Mirroring
+### Setup: SAP Mirroring (SAP Datasphere)
 
-SAP HANA mirroring (GA March 2026) uses SAP Landscape Transformation (SLT) or trigger-based capture for change detection.
+Mirroring for SAP is built on **SAP Datasphere**, not SAP HANA SLT or triggers (stage: GA; see the [SAP article](https://learn.microsoft.com/fabric/mirroring/sap) and [tutorial](https://learn.microsoft.com/fabric/mirroring/sap-datasphere-tutorial)).
 
-**Step 1: Prepare SAP HANA Source**
+1. In SAP Datasphere, create a **replication flow** from your SAP source to **ADLS Gen2** as the target.
+2. Configure the flow with **Group Delta = None**, **Parquet** as the file format and load type **Initial and Delta**.
+3. In Fabric, create a mirrored database for SAP and connect it to the target storage, following the tutorial.
+4. Budget for **SAP Datasphere Premium Outbound** licensing, which is billed by SAP and is separate from Fabric.
 
-```sql
--- Create a technical user for mirroring
-CREATE USER FABRIC_MIRROR PASSWORD "<strong-password>" NO FORCE_FIRST_PASSWORD_CHANGE;
-GRANT SELECT ON SCHEMA SAPABAP1 TO FABRIC_MIRROR;
-GRANT SELECT ON _SYS_STATISTICS TO FABRIC_MIRROR;
-GRANT CATALOG READ TO FABRIC_MIRROR;
-```
-
-**Step 2: Configure Mirroring**
-
-```
-Source Type: SAP HANA
-Server: sap-hana.agency.internal
-Port: 30015
-Instance: 00
-Authentication: Basic
-Schema: SAPABAP1
-
-Tables:
-  ☑ BKPF  (Accounting Document Header)
-  ☑ BSEG  (Accounting Document Segment)
-  ☑ EKPO  (Purchasing Document Item)
-  ☑ VBAK  (Sales Document Header)
-  ☑ MARA  (Material Master)
-```
+Restrictions and exact prerequisites are in the official article; this page does not reproduce SAP-side configuration screens.
 
 ---
 
@@ -397,14 +404,15 @@ Each source database uses a different mechanism to capture changes. Understandin
 
 | Source | CDC Method | How It Works | Latency | Impact on Source |
 |--------|-----------|-------------|---------|-----------------|
-| **Azure SQL DB** | Change Tracking | SQL Server tracks row-level changes in internal tables | Seconds | Minimal (built-in feature) |
+| **Azure SQL DB** | Change Tracking based | Source-native change tracking per the Azure SQL Database article | Seconds | Minimal (built-in feature) |
+| **SQL Server 2016-2022** | Native CDC | CDC enabled on the source database and tables | Seconds to minutes | CDC capture jobs on the source |
 | **Oracle** | LogMiner | Reads Oracle redo logs to extract DML operations | Minutes | Moderate (log reading CPU) |
 | **Cosmos DB** | Change Feed | Built-in ordered log of all document changes | Seconds | None (native feature) |
-| **SAP HANA** | SLT/Triggers | SAP replication server or database triggers | Minutes | Moderate (trigger overhead) |
-| **Snowflake** | Streams | Snowflake Streams track table changes | Minutes | Minimal (metadata-only) |
+| **SAP** | SAP Datasphere replication flow | Delta files landed in ADLS Gen2 and picked up by Fabric | Minutes | Handled on the SAP Datasphere side |
+| **Snowflake** | Polling replicator | Fabric polls source tables and backs off when idle; DDL changes can trigger a reseed | Minutes | Snowflake warehouse compute while polling |
 | **MySQL** | Binary Log | Reads MySQL binlog for row-level changes | Minutes | Minimal (binlog always on) |
 | **BigQuery** | CDC Stream | BigQuery change data capture streaming | Minutes | Minimal |
-| **Databricks Unity** | Delta CDF | Delta Lake Change Data Feed | Minutes | None (read-only) |
+| **Databricks Unity** | Metadata mirroring | Catalog, schema and table metadata synchronized; data read in place through shortcuts | Seconds to minutes | None (no data replication) |
 
 ### Initial Snapshot vs. Incremental Sync
 
@@ -634,11 +642,11 @@ ORDER BY t.amount DESC;
 
 ### 🌾 USDA: Mirror SAP for Grant Disbursement
 
-The USDA uses SAP for managing agricultural grant programs. Mirroring SAP HANA tables into Fabric enables analytics teams to track grant disbursement, vendor payments, and budget utilization without accessing the production SAP system.
+The USDA uses SAP for managing agricultural grant programs. Mirroring SAP data (through SAP Datasphere) into Fabric enables analytics teams to track grant disbursement, vendor payments, and budget utilization without accessing the production SAP system.
 
 ```mermaid
 flowchart TB
-    subgraph SAP["🏛️ USDA SAP HANA"]
+    subgraph SAP["🏛️ USDA SAP"]
         BKPF["BKPF<br/>Accounting Headers"]
         BSEG["BSEG<br/>Line Items"]
         EKPO["EKPO<br/>Purchase Orders"]
@@ -651,7 +659,7 @@ flowchart TB
         PBI2["Power BI<br/>Budget Dashboard"]
     end
 
-    SAP -->|"SLT Replication"| MIR2
+    SAP -->|"SAP Datasphere replication flow"| MIR2
     MIR2 --> NB
     MIR2 --> PBI2
 
@@ -744,7 +752,7 @@ The DOT/FAA mirrors its operational databases to provide near-real-time flight d
 | **Azure SQL DB** | SQL Auth, AAD, MI | Managed Identity (MI) |
 | **Oracle** | Basic (username/password) | Dedicated service account + Key Vault |
 | **Cosmos DB** | Account Key, AAD, MI | Managed Identity (MI) |
-| **SAP HANA** | Basic, Kerberos | Kerberos with service principal |
+| **SAP (Datasphere)** | See the SAP article | Follow the official SAP mirroring article |
 | **Snowflake** | Basic, Key Pair | Key Pair authentication |
 | **MySQL** | Basic | Dedicated service account + Key Vault |
 
@@ -779,7 +787,7 @@ The DOT/FAA mirrors its operational databases to provide near-real-time flight d
 
 | Limitation | Details | Workaround |
 |-----------|---------|------------|
-| **Table Count** | Maximum 500 tables per mirrored database (200 for SAP) | Create multiple mirrored database items |
+| **Table Count** | Maximum 1,000 tables per mirrored database for the sources whose limitations articles state it (Azure SQL MI, SQL Server, Oracle, Snowflake); confirm other sources in their articles | Create multiple mirrored database items |
 | **Row Size** | Maximum 4 MB per row after serialization | Split large LOB columns into separate tables |
 | **Column Types** | Spatial, XML, and certain LOB types not supported | Extract as text/JSON before mirroring |
 | **DDL Scope** | Only ADD COLUMN propagated for some sources | Manual schema sync for DROP/RENAME |
@@ -788,7 +796,7 @@ The DOT/FAA mirrors its operational databases to provide near-real-time flight d
 | **Replication Lag** | Varies by source: seconds (Azure SQL) to minutes (Oracle) | Design for eventual consistency |
 | **Single Region** | Mirrored database must be in same region as capacity | Use shortcuts for cross-region access |
 | **No Write-Back** | Mirroring is read-only into Fabric | Use Translytical Task Flows for write-back |
-| **Source Impact** | Oracle LogMiner and SAP SLT consume source CPU | Size source servers for CDC overhead |
+| **Source Impact** | Oracle LogMiner and SQL Server CDC consume source resources | Size source servers for CDC overhead |
 | **Schema Conflicts** | Column name collisions with system columns | Rename source columns before mirroring |
 
 ### What Mirroring Is Not
@@ -811,7 +819,7 @@ The DOT/FAA mirrors its operational databases to provide near-real-time flight d
 | Mirror Azure SQL Database | https://learn.microsoft.com/fabric/database/mirrored-database/azure-sql-database |
 | Mirror Cosmos DB | https://learn.microsoft.com/fabric/database/mirrored-database/azure-cosmos-db |
 | Mirror Oracle | https://learn.microsoft.com/fabric/database/mirrored-database/oracle |
-| Mirror SAP HANA | https://learn.microsoft.com/fabric/database/mirrored-database/sap-hana |
+| Mirror SAP (SAP Datasphere) | https://learn.microsoft.com/fabric/mirroring/sap |
 | Mirror Snowflake | https://learn.microsoft.com/fabric/database/mirrored-database/snowflake |
 | Mirror Azure Databricks | https://learn.microsoft.com/fabric/database/mirrored-database/azure-databricks |
 | Open Mirroring | https://learn.microsoft.com/fabric/database/mirrored-database/open-mirroring |
@@ -823,29 +831,13 @@ The DOT/FAA mirrors its operational databases to provide near-real-time flight d
 
 ---
 
-### SharePoint Lists Mirroring (Preview)
+### SharePoint List Mirroring (GA per release notes)
 
-Announced at FabCon Atlanta March 2026, **SharePoint Lists Mirroring** brings operational list data into OneLake for analytics — bridging the gap between collaborative list management and enterprise analytics.
+SharePoint list mirroring brings list data into OneLake as Delta tables for SQL, Spark and Power BI. Stage: the [SharePoint list article](https://learn.microsoft.com/fabric/mirroring/sharepoint-list) has no preview banner and the September 2026 release notes list it as generally available, but the mirroring overview table still labels it "(preview)"; treat as GA with moderate confidence and recheck before customer commitments. It supports database mirroring plus metadata mirroring (document libraries through shortcuts), and replication compute is free like other mirroring.
 
-SharePoint Lists are widely used for lightweight data tracking across organizations. Mirroring enables continuous replication of list data into Delta tables in OneLake, making it queryable via SQL, PySpark, and Power BI without impacting SharePoint performance.
+Configure it in the portal by creating a mirrored database, choosing **SharePoint list** as the source, authenticating, and selecting the site and lists, as in the [tutorial](https://learn.microsoft.com/fabric/mirroring/sharepoint-list-tutorial). Earlier revisions of this page stated a Graph change-notification mechanism, a 100-column cap and a 5-minute minimum sync frequency; those are not in the official article and were removed.
 
-**How It Works:**
-- Uses Microsoft Graph **Change Notifications** to detect list item changes in near real-time
-- Mirrors list columns as Delta table columns with automatic type mapping
-- Supports lists with up to **100 columns** and millions of rows
-- Handles list item creation, updates, and soft deletes
-- Metadata columns (Created By, Modified, Version) are preserved for auditing
-
-**Configuration:**
-1. Create a new Mirrored Database item in a Fabric workspace
-2. Select **SharePoint Lists** as the source
-3. Authenticate via organizational account or service principal
-4. Select one or more lists from the target SharePoint site
-5. Configure sync frequency (minimum: 5 minutes)
-
-**Casino Use Case:** Casino operations teams frequently manage shift schedules, equipment maintenance logs, and vendor contact lists in SharePoint. Mirroring these lists into OneLake enables cross-referencing maintenance schedules with slot machine downtime telemetry, identifying patterns between equipment servicing and revenue impact — all without requiring operations staff to change their familiar SharePoint workflows.
-
-**Federal Use Case:** Federal agencies commonly track project milestones, procurement status, and inter-agency coordination tasks in SharePoint Lists. Mirroring enables program managers to build Power BI dashboards that combine project tracking data with budget actuals from financial systems, providing a unified view of program health without duplicating data entry across systems.
+**Casino use case:** shift schedules, equipment maintenance logs and vendor lists maintained in SharePoint can be joined to slot downtime telemetry. **Federal use case:** project milestones and procurement status lists can sit beside budget actuals in Power BI.
 
 ---
 

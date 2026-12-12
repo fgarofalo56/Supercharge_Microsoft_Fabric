@@ -268,8 +268,8 @@ By the end of this tutorial, you will be able to:
 - [ ] Apply Dynamic Data Masking for PII protection
 - [ ] Set up sensitivity labels with Microsoft Purview integration
 - [ ] Configure Private Endpoints and Private Link for secure connectivity
-- [ ] Implement Managed VNet for Fabric workloads
-- [ ] Configure firewall rules and IP restrictions
+- [ ] Configure workspace outbound access protection (managed private endpoints, data connection rules)
+- [ ] Configure network restrictions (tenant Private Link, workspace IP firewall rules, stage unconfirmed)
 - [ ] Establish Service Principal security with least-privilege access
 - [ ] Implement Conditional Access policies for Fabric
 - [ ] Configure encryption at rest and in transit
@@ -321,7 +321,7 @@ flowchart TB
         subgraph PrivatePath["Private Path (Preferred)"]
             ER[ExpressRoute]
             PLINK[Private Link]
-            MVNET[Managed VNet]
+            MVNET[Outbound Access Protection]
         end
     end
 
@@ -1184,15 +1184,39 @@ flowchart TB
 
 ### 5.2 Configure Private Link for Fabric
 
-**Prerequisites:**
-- Azure VNet with appropriate subnets
-- ExpressRoute or VPN connectivity (for on-premises)
-- Private DNS zone for Fabric
+> **Corrected 2026-12-04 against Microsoft Learn** ([Set up and use private links](https://learn.microsoft.com/fabric/security/security-private-links-use), [Private links overview](https://learn.microsoft.com/fabric/security/security-private-links-overview)). An earlier version of this step targeted a `Microsoft.Fabric/capacities` resource with group id `fabric` and a `privatelink.fabric.microsoft.com` zone. That is not the documented tenant-level pattern. Commands below are Azure CLI equivalents of the documented portal steps and were **not executed in Fabric**; confirm each flag with `az ... --help`.
 
-**Step 1: Create Private Endpoint**
+**Prerequisites:**
+- Azure VNet with a subnet sized for the private endpoint: Learn says the number of IP addresses needed is the number of capacities in the tenant plus 15
+- ExpressRoute or VPN connectivity (for on-premises)
+- Fabric admin rights for the tenant setting, and Azure rights to create the private link service and private endpoint
+- Private DNS zones for the three names Learn lists (below)
+
+**Step 1: Enable the tenant setting.** In Fabric go to **OneLake catalog > Govern > Configurations > Tenant settings**, expand **Azure Private Link** and enable it. Learn says configuring the private link for the tenant takes about 15 minutes.
+
+**Step 2: Create the private link service resource.** Learn uses an ARM template whose type is `Microsoft.PowerBI/privateLinkServicesForPowerBI` *even though the resource is for Fabric*, with location `global` and your Microsoft Entra tenant ID:
+
+```json
+{
+  "$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {},
+  "resources": [
+    {
+      "type": "Microsoft.PowerBI/privateLinkServicesForPowerBI",
+      "apiVersion": "2020-06-01",
+      "name": "<resource-name>",
+      "location": "global",
+      "properties": { "tenantId": "<tenant-object-id>" }
+    }
+  ]
+}
+```
+
+**Step 3: Create the private endpoint** with target sub-resource `Tenant`, and the three private DNS zones.
 
 ```bash
-# Azure CLI: Create Private Endpoint for Fabric
+# Azure CLI: private endpoint for the tenant-level private link (not executed in Fabric)
 
 # Variables
 RESOURCE_GROUP="rg-casino-fabric-networking"
@@ -1200,7 +1224,8 @@ VNET_NAME="vnet-casino-hub"
 SUBNET_NAME="snet-private-endpoints"
 LOCATION="eastus2"
 PE_NAME="pe-fabric-casino"
-FABRIC_RESOURCE_ID="/subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.Fabric/capacities/{capacity-name}"
+# Resource created in Step 2 (type Microsoft.PowerBI/privateLinkServicesForPowerBI)
+PLS_RESOURCE_ID="/subscriptions/{sub-id}/resourceGroups/{rg}/providers/Microsoft.PowerBI/privateLinkServicesForPowerBI/{resource-name}"
 
 # Create Private Endpoint
 az network private-endpoint create \
@@ -1208,83 +1233,91 @@ az network private-endpoint create \
   --resource-group $RESOURCE_GROUP \
   --vnet-name $VNET_NAME \
   --subnet $SUBNET_NAME \
-  --private-connection-resource-id $FABRIC_RESOURCE_ID \
-  --group-id "fabric" \
+  --private-connection-resource-id $PLS_RESOURCE_ID \
+  --group-id "Tenant" \
   --connection-name "${PE_NAME}-connection" \
   --location $LOCATION
 
-# Create Private DNS Zone
-az network private-dns zone create \
-  --resource-group $RESOURCE_GROUP \
-  --name "privatelink.fabric.microsoft.com"
+# Create the three Private DNS Zones named in the Learn article and link them to the VNet
+for ZONE in privatelink.analysis.windows.net privatelink.pbidedicated.windows.net privatelink.prod.powerquery.microsoft.com; do
+  az network private-dns zone create \
+    --resource-group $RESOURCE_GROUP \
+    --name "$ZONE"
 
-# Link DNS Zone to VNet
-az network private-dns link vnet create \
-  --resource-group $RESOURCE_GROUP \
-  --zone-name "privatelink.fabric.microsoft.com" \
-  --name "link-fabric-dns" \
-  --virtual-network $VNET_NAME \
-  --registration-enabled false
+  az network private-dns link vnet create \
+    --resource-group $RESOURCE_GROUP \
+    --zone-name "$ZONE" \
+    --name "link-${ZONE//./-}" \
+    --virtual-network $VNET_NAME \
+    --registration-enabled false
+done
 
-# Create DNS record for Private Endpoint
+# Register the zones with the private endpoint (one zone group, three zone configs)
 az network private-endpoint dns-zone-group create \
   --resource-group $RESOURCE_GROUP \
   --endpoint-name $PE_NAME \
   --name "fabric-dns-group" \
-  --private-dns-zone "privatelink.fabric.microsoft.com" \
-  --zone-name "fabric"
+  --private-dns-zone "privatelink.analysis.windows.net" \
+  --zone-name "analysis"
+
+az network private-endpoint dns-zone-group add \
+  --resource-group $RESOURCE_GROUP \
+  --endpoint-name $PE_NAME \
+  --name "fabric-dns-group" \
+  --private-dns-zone "privatelink.pbidedicated.windows.net" \
+  --zone-name "pbidedicated"
+
+az network private-endpoint dns-zone-group add \
+  --resource-group $RESOURCE_GROUP \
+  --endpoint-name $PE_NAME \
+  --name "fabric-dns-group" \
+  --private-dns-zone "privatelink.prod.powerquery.microsoft.com" \
+  --zone-name "powerquery"
 ```
 
-**Step 2: Configure Private DNS Resolution**
+**Step 4: Configure Private DNS resolution for on-premises clients**
 
 ```bash
-# Configure conditional forwarder for on-premises DNS
-# On your on-premises DNS server, add conditional forwarder:
+# Configure conditional forwarders for on-premises DNS for each privatelink zone above
+# (privatelink.analysis.windows.net, privatelink.pbidedicated.windows.net,
+#  privatelink.prod.powerquery.microsoft.com)
 
 # For Windows DNS:
-# Add-DnsServerConditionalForwarderZone -Name "privatelink.fabric.microsoft.com" -MasterServers 10.0.0.4
+# Add-DnsServerConditionalForwarderZone -Name "privatelink.analysis.windows.net" -MasterServers 10.0.0.4
 
 # For BIND:
-# zone "privatelink.fabric.microsoft.com" {
+# zone "privatelink.analysis.windows.net" {
 #     type forward;
 #     forwarders { 10.0.0.4; };  # Azure DNS resolver IP
 # };
 ```
 
-### 5.3 Managed VNet Configuration
+**Verify:** from a VM in the VNet, `nslookup <tenant-object-id-without-hyphens>-api.privatelink.analysis.windows.net` should return a private IP (per Learn).
 
-**Enable Managed VNet for Fabric Workspace:**
+**Optional: block public access.** Enable **Block Public Internet Access** in the same tenant settings page. Learn lists unsupported scenarios when it is on, for example Visual query in Warehouse, email subscriptions, and some mirroring types, and notes that Publish to Web and PDF/PowerPoint export are unsupported when Azure Private Link is enabled. Review the [private links overview](https://learn.microsoft.com/fabric/security/security-private-links-overview) before enabling it.
 
-1. Navigate to Fabric Admin Portal
-2. Select **Tenant Settings** > **Network Security**
-3. Enable **Managed Virtual Network**
-4. Configure allowed outbound destinations
+**Workspace-level private links** are a separate, newer option (F SKU workspaces only, per the capability matrix): see [Workspace-level private links](https://learn.microsoft.com/fabric/security/security-workspace-level-private-links-overview) and the [network isolation walkthrough](../capability-refresh/operations/04-network-isolation-and-keys/README.md).
 
-```json
-{
-  "managedVNetSettings": {
-    "enabled": true,
-    "allowedOutboundRules": [
-      {
-        "name": "AllowOnPremSQL",
-        "type": "PrivateEndpoint",
-        "destination": "/subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.Sql/servers/{server}"
-      },
-      {
-        "name": "AllowStorageAccount",
-        "type": "PrivateEndpoint",
-        "destination": "/subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.Storage/storageAccounts/{account}"
-      },
-      {
-        "name": "AllowKeyVault",
-        "type": "PrivateEndpoint",
-        "destination": "/subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.KeyVault/vaults/{vault}"
-      }
-    ],
-    "defaultOutboundAccess": "Deny"
-  }
-}
-```
+### 5.3 Workspace Outbound Access Protection
+
+> **Corrected 2026-12-04 against Microsoft Learn** ([Workspace outbound access protection overview](https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview), [set up](https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-set-up)). An earlier version of this step described a tenant-level "Managed Virtual Network" setting and a `managedVNetSettings` JSON payload. Neither appears in the documented interface and the payload has been removed. Not executed in Fabric.
+
+Outbound access protection (OAP) is configured **per workspace**:
+
+1. The workspace must be on a Fabric capacity (F SKU); Learn states no other capacity types are supported.
+2. In the workspace go to **Workspace settings > Network Security**, and under **Outbound access protection** switch **Block outbound public access** to **On**. Learn says it can take about 15 minutes to apply (matrix note) and that Git integration is blocked unless you turn on **Allow Git integration**.
+3. Add exceptions, which are the allow list. For Data Engineering and OneLake workloads use **managed private endpoints** to approved resources. For Data Factory items use **data connection rules** that allow specific cloud or gateway connections.
+
+For the casino scenario, the allow list would contain only the approved SQL server, storage account and Key Vault, each as a managed private endpoint:
+
+| Rule intent | Mechanism (per Learn) | Example target |
+|---|---|---|
+| Reach on-premises-replica SQL | Managed private endpoint | `Microsoft.Sql/servers/{server}` |
+| Reach landing storage | Managed private endpoint | `Microsoft.Storage/storageAccounts/{account}` |
+| Reach secrets | Managed private endpoint | `Microsoft.KeyVault/vaults/{vault}` |
+| Allow a Dataflow connector | Data connection rule | A named cloud connection |
+
+Limits to plan for (Learn): workspaces holding unsupported items cannot enable OAP until those are removed; OAP is not compatible with Fabric external data sharing; cross-tenant allow lists are not supported; when private links are enabled the portal cannot configure data connection rules, so use the Outbound Gateway Rules REST API. For the full design and the REST option see [Outbound access protection](../../best-practices/outbound-access-protection.md) and the [network isolation walkthrough](../capability-refresh/operations/04-network-isolation-and-keys/README.md).
 
 ---
 
@@ -1328,77 +1361,50 @@ flowchart LR
     style Blocked fill:#e74c3c,color:#fff
 ```
 
-### 6.2 Configure Tenant-Level IP Restrictions
+### 6.2 Configure Tenant- and Workspace-Level Network Restrictions
 
-**In Fabric Admin Portal:**
+> **Corrected 2026-12-04 against Microsoft Learn.** An earlier version of this step said to "add allowed IP ranges" under the **Azure Private Link** tenant setting and showed a `Set-PowerBITenantSetting -Setting "AzurePrivateLink"` call with `allowedIpRanges`. Neither is a documented setting or cmdlet and both were removed. Not executed in Fabric.
 
-1. Navigate to **Admin Portal** > **Tenant Settings**
-2. Find **Azure Private Link** section
-3. Enable **Block Public Internet Access**
-4. Add allowed IP ranges
+Documented controls, from broadest to narrowest:
 
-```powershell
-# PowerShell: Configure Fabric tenant settings (requires admin consent)
+1. **Tenant Private Link plus Block Public Internet Access** (OneLake catalog > Govern > Configurations > Tenant settings; see Step 5.2). This blocks public access for the whole tenant rather than allow-listing IP ranges.
+2. **Microsoft Entra Conditional Access** with named locations restricts sign-in by network location (see Step 8).
+3. **Workspace IP firewall rules (public preview).** A workspace admin allows inbound connections only from listed **public** IP addresses ([overview](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-overview), [set up](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up)). Learn states: inbound only (outbound is not restricted), up to 256 rules per workspace, private ranges (10.x, 172.16-31.x, 192.168.x) are not supported, and public IPs of VMs on virtual networks with private endpoints cannot be used. The setup article uses the tenant setting *Configure workspace IP firewall rules (stage unconfirmed)*. Portal path: workspace settings > **Inbound networking**. The REST calls and a reviewed rule-set example are in [Workspace IP firewall](../../features/workspace-ip-firewall.md).
 
-# Connect to Fabric Admin
-Connect-PowerBIServiceAccount
-
-# Get current tenant settings
-$tenantSettings = Get-PowerBITenantSetting
-
-# Configure IP restrictions
-$ipSettings = @{
-    "blockPublicAccess" = $true
-    "allowedIpRanges" = @(
-        "203.0.113.0/24",    # Corporate HQ
-        "198.51.100.0/24",   # Branch offices
-        "10.0.0.0/8"          # Internal VPN range
-    )
-    "allowAzureServices" = $true
-}
-
-# Apply settings
-Set-PowerBITenantSetting -Setting "AzurePrivateLink" -Value $ipSettings
-```
+Because the corporate-VPN range `10.0.0.0/8` in the diagram above is a private range, it cannot be a workspace IP firewall rule; reach those workspaces through a private endpoint instead.
 
 ### 6.3 Workspace-Level Access Controls
 
+> **Corrected 2026-12-04 against Microsoft Learn.** An earlier version called `PATCH /v1/workspaces/{id}/settings` with a `workspaceV2Settings` payload (`blockAccessFromPublicNetworks`, `allowedServicePrincipals`, `allowGuestAccess`). That payload is not documented and was removed. Workspace access is controlled by **workspace roles**, the network controls in 6.2 and Step 5, and tenant settings. Not executed in Fabric.
+
+The documented call for granting a workspace role to a principal, including a service principal, is [Add Workspace Role Assignment](https://learn.microsoft.com/rest/api/fabric/core/workspaces/add-workspace-role-assignment) (`POST https://api.fabric.microsoft.com/v1/workspaces/{workspaceId}/roleAssignments`). Per Learn, the caller needs the Member role or higher, the delegated scope is `Workspace.ReadWrite.All`, and a workspace holds at most 1,000 users or groups in roles.
+
 ```python
-# Configure workspace access via REST API
+# Grant a workspace role to a service principal (documented endpoint; not executed in Fabric)
 import requests
 
-def configure_workspace_access(workspace_id: str, settings: dict, token: str):
+def add_workspace_role(workspace_id: str, principal_id: str, role: str, token: str):
     """
-    Configure workspace-level security settings.
+    Add a workspace role assignment for a service principal.
+    role is one of: Admin, Member, Contributor, Viewer.
     """
-
-    url = f"https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}/settings"
-
+    url = f"https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}/roleAssignments"
     headers = {
         "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
     }
-
-    response = requests.patch(url, headers=headers, json=settings)
-    return response
-
-# Workspace security settings
-security_settings = {
-    "licenseMode": "Fabric",
-    "defaultDatasetStorageFormat": "Large",
-    "workspaceV2Settings": {
-        "blockAccessFromPublicNetworks": True,
-        "allowServicePrincipals": True,
-        "allowedServicePrincipals": [
-            "spn-fabric-etl@casino.com",
-            "spn-fabric-reports@casino.com"
-        ],
-        "allowGuestAccess": False
+    body = {
+        "principal": {"id": principal_id, "type": "ServicePrincipal"},
+        "role": role,
     }
-}
+    return requests.post(url, headers=headers, json=body, timeout=60)
 
-configure_workspace_access(workspace_id, security_settings, token)
+# ETL identity gets Contributor; the report identity gets Viewer (least privilege)
+add_workspace_role(workspace_id, etl_spn_object_id, "Contributor", token)
+add_workspace_role(workspace_id, reports_spn_object_id, "Viewer", token)
 ```
+
+Guest access and service principal use of Fabric APIs are governed by **tenant settings** in the admin portal (for example, the setting that lets service principals call Fabric APIs), not by a per-workspace payload. Check the current names in the [tenant settings index](https://learn.microsoft.com/fabric/admin/tenant-settings-index).
 
 ---
 
@@ -2128,7 +2134,7 @@ print(f"  Export Events: {summary['export_events']}")
 
 | PCI-DSS Requirement | Fabric Implementation | Tutorial Section |
 |---------------------|----------------------|------------------|
-| **1. Firewall Configuration** | Private Link, Managed VNet, IP restrictions | Step 5, Step 6 |
+| **1. Firewall Configuration** | Private Link, outbound access protection, workspace IP firewall (stage unconfirmed) | Step 5, Step 6 |
 | **2. Vendor Defaults** | Custom service principals, no default passwords | Step 7 |
 | **3. Protect Stored Data** | Encryption at rest (AES-256), CMK | Step 9 |
 | **4. Encrypt Transmission** | TLS 1.3 for all connections | Step 9 |
@@ -2195,7 +2201,7 @@ Before moving to the next tutorial, verify:
 - [ ] **Data Masking Active** - Dynamic masking applied to PII in Gold layer views
 - [ ] **Sensitivity Labels Applied** - All Fabric assets properly labeled
 - [ ] **Private Link Configured** - Private endpoints established for Fabric access
-- [ ] **Firewall Rules Active** - IP restrictions enforced at tenant level
+- [ ] **Firewall Rules Active** - Block Public Internet Access and/or workspace IP firewall rules (stage unconfirmed) enforced
 - [ ] **Service Principals Secured** - Least-privilege access, secrets in Key Vault
 - [ ] **Conditional Access Policies** - MFA and device compliance enforced
 - [ ] **Encryption Verified** - TLS 1.3 in transit, AES-256 at rest confirmed
@@ -2289,8 +2295,8 @@ Congratulations! You have successfully implemented enterprise-grade security for
 - Configured Object-Level Security to protect sensitive columns
 - Applied Dynamic Data Masking for PII protection
 - Set up sensitivity labels with Microsoft Purview integration
-- Configured Private Link and Managed VNet for secure connectivity
-- Established firewall rules and IP restrictions
+- Configured Private Link and workspace outbound access protection for secure connectivity
+- Established network restrictions (workspace IP firewall rules, stage unconfirmed)
 - Secured service principals with least-privilege access
 - Implemented Conditional Access policies with MFA
 - Configured encryption at rest and in transit
@@ -2315,6 +2321,10 @@ Continue to **[Tutorial 15: Cost Management](../15-cost-optimization/README.md)*
 | Row-Level Security in Power BI | [RLS Guide](https://learn.microsoft.com/power-bi/enterprise/service-admin-rls) |
 | Object-Level Security | [OLS Documentation](https://learn.microsoft.com/analysis-services/tabular-models/object-level-security) |
 | Azure Private Link | [Private Link Overview](https://learn.microsoft.com/azure/private-link/private-link-overview) |
+| Fabric tenant private links | [Set up and use private links](https://learn.microsoft.com/fabric/security/security-private-links-use) |
+| Workspace outbound access protection | [Overview](https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview) |
+| Workspace IP firewall (stage unconfirmed) | [Overview](https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-overview) |
+| Capability refresh walkthrough | [Network isolation and keys](../capability-refresh/operations/04-network-isolation-and-keys/README.md) |
 | Conditional Access | [CA Documentation](https://learn.microsoft.com/azure/active-directory/conditional-access/) |
 | Microsoft Purview | [Purview Documentation](https://learn.microsoft.com/purview/) |
 | PCI-DSS Compliance | [PCI Security Standards](https://www.pcisecuritystandards.org/) |

@@ -385,3 +385,37 @@ Explore the full spectrum of Microsoft Fabric capabilities — from real-time in
     [:octicons-arrow-right-24: Gateway Automation](gateway-powershell-automation.md)
 
 </div>
+
+## Capability Refresh (2026-12)
+
+Pages added by the December 2026 capability refresh. Availability is mixed on most of them, so the column below summarizes what each page's own availability labels say; the per-capability tables on each page are authoritative. Feature pages describe documented behavior only: nothing here has been executed in a Fabric tenant (see the [capability audit](../validation/fabric-capability-audit.md)). For hands-on material see the [capability-refresh tutorial bundles](../tutorials/index.md#capability-refresh-bundles-2026-12).
+
+| Page | Availability (per the page) |
+|------|-----------------------------|
+| [Administration, Licensing & Permissions](administration-licensing-and-permissions.md) | Per-capability labels (GA rows on the page) |
+| [AI Functions & SynapseML](ai-functions-and-synapseml.md) | Per-capability labels from Microsoft Learn |
+| [Capacity Surge & Billing](capacity-surge-and-billing.md) | Capacity-level and workspace-level surge protection GA; other rows per page |
+| [Cosmos DB in Fabric](cosmos-db-in-fabric.md) | Database item GA (inferred); translytical task flows with Cosmos DB public preview |
+| [Data Factory Pipeline Orchestration](data-factory-pipeline-orchestration.md) | Mixed GA and preview |
+| [Dataflow Gen2 Migration & Upgrade](dataflow-gen2-migration-and-upgrade.md) | MDF transforms GA; Gen1 upgrade wizard preview |
+| [Eventhouse Ingestion & Security](eventhouse-ingestion-and-security.md) | Per-capability labels (includes GA July 2026 items) |
+| [Eventstream Connectors & Processing](eventstream-connectors-and-processing.md) | Per-capability labels from the supported-sources index |
+| [External Data Sharing](external-data-sharing.md) | Allow-external-sharing policy public preview; other rows per page |
+| [Fabric Apps (Rayfin SDK)](fabric-apps.md) | Public preview |
+| [Fabric Policies & Connection Governance](fabric-policies-and-connection-governance.md) | Policies core public preview; other rows per page |
+| [HorizonDB (PostgreSQL)](horizondb.md) | Public preview |
+| [Industry Solutions](industry-solutions.md) | Per-capability labels from Microsoft Learn |
+| [Lakehouse Schemas, Transformations & Maintenance](lakehouse-schemas-transformations-maintenance.md) | Per-capability labels (GA and preview) |
+| [Mirrored Catalogs & Extended Mirroring](mirrored-catalogs-and-extended-capabilities.md) | Mixed GA and preview |
+| [Network Isolation, OAP & Keys](network-isolation-oap-and-keys.md) | Per-capability labels (GA rows cite the capability audit) |
+| [Notebook Agentic Tooling](notebook-agentic-tooling.md) | All preview |
+| [OneLake Storage Tiers & Reporting](onelake-storage-tiers-and-reporting.md) | Storage tiers GA; other rows per page |
+| [Operations Agent](operations-agent.md) | Per-capability labels (includes preview items) |
+| [Roadmap Watch List](roadmap-watchlist.md) | Roadmap only: not available |
+| [Semantic Model Views & Descriptions](semantic-model-views-and-descriptions.md) | Mixed GA, preview and retirements |
+| [Spark Compute & Drivers](spark-compute-and-drivers.md) | Runtime 2.0 GA; release channels public preview; other rows per page |
+| [SQL Analytics Endpoint Sync](sql-analytics-endpoint-sync.md) | New metadata sync (V2) GA; other rows per page |
+| [Tenant Settings Reference](tenant-settings-reference.md) | Tenant settings framework GA |
+| [Warehouse Performance Features](warehouse-performance-features.md) | GA, preview or gated per feature |
+| [Warehouse Recovery, Clone & Time Travel](warehouse-recovery-clone-time-travel.md) | Time travel GA; other rows per page |
+| [Warehouse T-SQL Enhancements](warehouse-t-sql-enhancements.md) | Per-capability labels (IDENTITY GA; others per page) |

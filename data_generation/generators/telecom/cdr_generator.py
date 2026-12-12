@@ -26,6 +26,8 @@ from data_generation.generators.base_generator import BaseGenerator
 if TYPE_CHECKING:
     from datetime import datetime
 
+    import pandas as pd
+
 
 class TelecomCDRGenerator(BaseGenerator):
     """Generate CDR records, subscriber profiles, and cell site data."""
@@ -205,13 +207,13 @@ class TelecomCDRGenerator(BaseGenerator):
         """Return the pre-generated cell site pool."""
         return self._cell_sites
 
-    def get_subscriber_df(self):
+    def get_subscriber_df(self) -> pd.DataFrame:
         """Return subscribers as a pandas DataFrame."""
         import pandas as pd
 
         return pd.DataFrame(self._subscribers)
 
-    def get_cell_site_df(self):
+    def get_cell_site_df(self) -> pd.DataFrame:
         """Return cell sites as a pandas DataFrame."""
         import pandas as pd
 

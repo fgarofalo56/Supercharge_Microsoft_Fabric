@@ -49,6 +49,12 @@ A regional electric utility serves **1.2 million smart meters** across a mixed-g
 **Estimated Monthly Cost**: ~$20,000 (F64 SKU)
 **Annual ROI**: $12-18M from outage reduction, demand response savings, and revenue protection
 
+### Why Unify the Grid Stack
+
+The utility's problem was not a lack of telemetry — it was drowning in it. Thirty-five billion meter readings a year, SCADA events, outage records, weather, and the asset registry each lived in their own system, and the questions that matter most in grid operations — is this a real outage, where will demand peak, which meter is being bypassed, which transformer is about to fail — each required pulling data from a different system and reconciling it by hand. By the time an outage was confirmed, customers had already called; by the time a theft pattern was noticed, the revenue was gone.
+
+Fabric collapses that fragmentation by putting the whole grid into one lakehouse behind one Direct Lake model. The real-time voltage monitoring, the reliability indices, the demand forecast, and the theft detection all read the same validated Silver telemetry, so an outage alert and a SAIDI figure are two views of one record rather than two reconciliations. And because the regulatory reliability report is generated from the same Gold layer as the operations dashboard, the number reported to the regulator and the number the grid operator sees are the same number. The sections that follow walk through how that unification is built — the architecture, the data model, the use cases, and the compliance boundary.
+
 ---
 
 ## Architecture Overview
@@ -300,6 +306,12 @@ MeterReadings
 | order by ViolationCount desc
 ```
 
+### Why Voltage Monitoring Is the Leading Indicator
+
+Voltage is the grid's vital sign, and the ANSI C84.1 bounds (108–132V on a 120V nominal) are the range within which customer equipment operates safely. A voltage excursion is the earliest visible symptom of a grid problem — a failing transformer, an overloaded feeder, a generation shortfall — and it appears in the AMI telemetry before any customer calls and before any protective device trips. The KQL query is deliberately aggregated by feeder and 5-minute bin rather than alerting on individual meters: a single meter reading out of range is usually a meter fault, but ten meters on the same feeder out of range in the same five minutes is a feeder-level event that needs an operator's attention. The `ViolationCount > 10` threshold is the noise floor — it filters the meter faults and surfaces the systemic events, which is the difference between a useful alert and a pager that cries wolf.
+
+The tamper scoring in Silver is the revenue-protection counterpart. A meter being bypassed shows a characteristic signature — consumption that drops implausibly, or a voltage reading that suggests the meter has been opened — and the tamper score flags it for field investigation. The gap interpolation is the quieter function: a meter that stops reporting has its consumption estimated for billing, but the interpolation is marked so a downstream analysis knows the difference between a measured value and an estimate. At 35 billion readings a year, these quality functions are not optional — they are what makes the difference between a billing system that is mostly right and one that is provably right.
+
 ### 2. Grid Reliability (SAIDI/SAIFI/CAIDI)
 
 **Challenge**: Calculating IEEE 1366 reliability indices across 200+ feeders with Major Event Day exclusion.
@@ -327,6 +339,10 @@ RETURN
 - Customer segmentation scores DR eligibility by rate class and historical response
 - Automated dispatch recommendations with MW reduction targets
 
+### Why Demand Response Is a Forecasting Problem
+
+Demand response only works if you know the peak is coming. A utility that dispatches DR resources reactively — after demand has already spiked — has missed the window, because DR resources (customers agreeing to curtail, thermostats being adjusted, batteries discharging) take time to spin up. The day-ahead load forecast is therefore the enabling capability: it identifies a potential peak exceedance a day in advance, which is enough lead time to dispatch DR resources and avoid buying peak capacity on the spot market, where prices during a peak event can be orders of magnitude above normal. The customer-segmentation scoring is the other half — not every customer can or will curtail, so the DR-eligibility score identifies which customers, by rate class and historical response, are worth dispatching. The MW-reduction target ties it together: the forecast says how much the peak will exceed capacity, and the dispatch recommendation says which resources to call on to close that gap. The 89% increase in DR participation is the payoff — a forecast-driven program can offer customers advance notice and targeted incentives, which is why participation roughly doubles.
+
 ### 4. Renewable Integration & Curtailment Reduction
 
 **Challenge**: Balancing intermittent solar (4.2 GW installed) and wind (2.1 GW) generation with grid stability requirements.
@@ -336,6 +352,10 @@ RETURN
 - Identify curtailment patterns and recommend battery storage dispatch
 - Track renewable portfolio standard (RPS) compliance
 
+### Why Curtailment Is the Integration Problem
+
+Renewable curtailment — deliberately reducing solar or wind output below what the resource could produce — is the visible symptom of the integration challenge. The grid must balance supply and demand instantaneously, and intermittent renewables cannot be dispatched up to meet demand the way a gas plant can; when solar floods the grid at midday and demand is low, the excess has nowhere to go, and the only options are to store it, shift demand to it, or curtail it. Curtailment is the worst of the three — it is clean energy generated and then thrown away — so the 53% curtailment reduction is a direct measure of the platform's value. The generation prediction (combining DER telemetry with weather forecasts) is what makes the alternatives possible: if you know a solar surplus is coming at noon, you can pre-charge the batteries and pre-cool the buildings to absorb it, rather than curtailing it after the fact. The battery-dispatch recommendation is the optimization that turns the forecast into action — charge when renewables are surplus, discharge when they are short — and the RPS tracker is the compliance layer that makes the whole program legible to the regulator.
+
 ### 5. Vegetation Management
 
 **Challenge**: Correlating outage data with weather, satellite imagery, and vegetation growth cycles to prioritize tree trimming.
@@ -344,6 +364,10 @@ RETURN
 - Outage cause analysis identifies vegetation-related interruptions
 - Weather correlation (wind + precipitation) highlights vulnerable feeders
 - Predictive model prioritizes trimming routes by outage risk
+
+### Why Vegetation Management Is Predictive, Not Reactive
+
+Vegetation — trees contacting lines — is the single largest cause of distribution outages for most utilities, and it is also one of the most preventable. The traditional approach is cyclical trimming on a fixed schedule, which over-trims low-risk corridors and under-trims high-risk ones because the schedule is set by calendar, not by risk. The predictive approach inverts that: the outage-cause analysis identifies which interruptions were vegetation-related, the weather correlation identifies which feeders are vulnerable under which conditions (a feeder that is fine in calm weather but fails in wind is a vegetation problem waiting for a storm), and the model prioritizes trimming routes by predicted outage risk rather than by rotation. The result is that the trimming budget — always finite — is spent where it prevents the most customer-minutes of interruption, which is why vegetation management shows up in the SAIDI improvement. It is a quiet example of the platform's value: not a glamorous real-time capability, but a reallocation of an existing maintenance budget toward the feeders where the data says the next storm will bite.
 
 ### 6. Revenue Protection (Theft Detection)
 
@@ -513,6 +537,164 @@ gantt
 - RPS compliance tracker
 
 ---
+
+## Data Flow & Table Schemas
+
+The energy-grid pipeline is the highest-volume in the POC: 35 billion meter readings a year is a different order of magnitude than any other domain, and the architecture is shaped by that scale. The pipeline splits into a real-time telemetry path and a batch analytics path that share the same underlying grid assets.
+
+### Real-Time Path (AMI Telemetry, SCADA)
+
+Smart-meter readings and SCADA telemetry arrive through the Eventstream into the Eventhouse for real-time voltage and outage monitoring, and into the Bronze lakehouse as the durable record. A Bronze meter-reading row carries `meter_id`, `reading_timestamp`, `voltage_a`/`voltage_b`/`voltage_c`, `kw`, `kvar`, and the standard `batch_id` / `ingestion_timestamp` metadata. Because AMI reads arrive at high volume and can gap or duplicate on a network retry, the Silver layer applies ANSI C84.1 voltage validation, interpolates gaps, and scores for tamper before a reading is accepted into the billing-determinant aggregates.
+
+### Batch Path (OMS, Weather, Asset Registry)
+
+Outage-management events, weather, and the asset registry arrive as batch. Because these are reference and event data, Silver treats them as slowly-changing — the asset registry tracks effective-dated equipment attributes so a transformer replacement doesn't rewrite outage history. The Gold layer produces `gold_grid_reliability` (SAIDI/SAIFI/CAIDI by feeder, district, and system), `gold_demand_forecast` (day-ahead load with confidence bands), `gold_theft_detection` (revenue-protection scores), and `gold_renewable_performance` (generation versus forecast, curtailment, RPS compliance).
+
+### Why the Reliability Indices Are the Regulatory Core
+
+SAIDI, SAIFI, and CAIDI are not internal KPIs — they are the IEEE 1366 reliability indices that utility regulators use to judge a utility's performance, and they are computed to a precise standard. SAIDI (System Average Interruption Duration Index) is the total customer-minutes of interruption per customer served; SAIFI (System Average Interruption Frequency Index) is the number of interruptions per customer; CAIDI (Customer Average Interruption Duration Index) is SAIDI divided by SAIFI — the average length of an outage once one occurs. The Major Event Day exclusion is the subtle part: IEEE 1366 defines a statistical threshold (the "2.5 beta" method) for excluding catastrophic days — hurricanes, ice storms — from the indices, on the grounds that a utility's day-to-day reliability is a different question than its storm response. Computing the indices in the Gold layer, with the MED exclusion applied consistently, is what makes the reliability dashboard a regulatory artifact rather than just an operational one.
+
+---
+
+## Operations & Monitoring
+
+### Refresh Cadence
+
+| Layer | Schedule | Mechanism |
+|-------|----------|-----------|
+| Bronze (telemetry) | Continuous | Eventstream → Eventhouse + lakehouse |
+| Bronze (batch) | Daily | OMS / weather / asset extract |
+| Silver | Hourly | Pipeline-triggered notebook |
+| Gold (reliability) | Daily | Pipeline-triggered notebook |
+| Gold (demand forecast) | Hourly | Forecast scoring job |
+| Semantic model | Automatic | Direct Lake |
+
+### Data Quality Gates
+
+The Silver notebook enforces the checks that keep the grid analytics trustworthy:
+
+- **Voltage sanity** — readings must satisfy ANSI C84.1 bounds; out-of-range values are flagged, not silently dropped.
+- **Gap detection** — a meter that stops reporting is flagged; gaps are interpolated for billing but the interpolation is marked.
+- **Uniqueness** — `meter_id` + `reading_timestamp` must be unique after dedup.
+- **Referential integrity** — `meter_id` and `feeder_id` must resolve against the asset registry.
+
+### Alerting
+
+- **Voltage violation cluster** — a feeder with a sustained voltage-violation count alerts the operations team to a potential equipment problem.
+- **Demand forecast deviation** — actual demand diverging from the day-ahead forecast beyond the confidence band triggers a review.
+- **Theft score spike** — a sudden rise in high-priority theft scores in a district flags a possible metering issue or organized theft.
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely Cause | Resolution |
+|---------|--------------|------------|
+| SAIDI suddenly drops to zero | The OMS feed stopped; no outages are landing | Check the OMS extract; a silent feed failure looks like perfect reliability |
+| Voltage violations flood | A SCADA calibration drift, or a real event | Check whether one feeder dominates; a single-feeder spike is equipment, a system-wide spike is calibration |
+| Demand forecast is flat | The weather feature feed failed | Verify the temperature join; a flat forecast usually means the weather covariate is missing |
+| Theft scores all identical | The scoring job failed and is serving stale scores | Check the pipeline run and the model endpoint |
+| MED exclusion never fires | The 2.5-beta threshold is computed on too-short history | Extend the historical baseline; the threshold needs several years to be stable |
+
+---
+
+## Governance & Responsible Use
+
+### NERC CIP Boundary
+
+Grid operational data is Critical Infrastructure Protection (CIP) regulated — it is Bulk Electric System (BES) Cyber System Information, and its disclosure is a security risk, not just a privacy one. The CIP section details the control mapping; the architectural point is that the telemetry and asset data is segmented, access is role-based and logged, and the most sensitive network-topology detail never leaves the restricted enclave. The medallion pipeline operates on the operational data; the CIP boundary governs who can see it.
+
+### Responsible Use
+
+The theft-detection score carries a real false-positive risk — a high score means a meter's consumption pattern matches a theft signature, not that theft occurred. A legitimate change (a new appliance, a home business, a meter fault) can look like theft. The score feeds a field-investigation queue, and a human verifies before any action — the score is a prioritization screen, not an accusation, and the consequences of a false accusation (a wrongful disconnect, a damaged customer relationship) are why the human stays in the loop.
+
+---
+
+## Limitations & Data Caveats
+
+- **Synthetic vs. real.** On the generator, meter, outage, and demand patterns are realistic but invented — fine for demonstrating the architecture, not for real grid operations.
+- **AMI gaps are interpolated.** A meter that stops reporting has its gaps filled for billing, but the interpolation is an estimate — a long gap is a known unknown, not a measured value.
+- **Theft scores are screens.** A high theft score is a consumption anomaly worth a field visit, not a determination of theft.
+- **Demand forecasts are weather-bound.** The day-ahead forecast is only as good as the weather forecast feeding it; a sudden unforecast weather shift degrades it.
+
+---
+
+## Extending the Use Case
+
+- **Distributed-energy-resource (DER) integration** — rooftop solar and home batteries are behind the meter; incorporating them would sharpen both the demand forecast and the renewable-performance tracking.
+- **Predictive asset maintenance** — the asset registry and outage history already land; a failure-propensity model per transformer would shift maintenance from reactive to predictive.
+- **Cross-domain enrichment** — the conformed geography dimension joins against the weather and natural-resources domains for questions like storm-impact prediction.
+- **Copilot grounding** — the Gold reliability and demand tables are prime grounding content for the repo's Copilot Chat, improving natural-language answers about grid health.
+
+Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for keeping one set of conformed asset and geography dimensions across all six use cases: a new grid question — whether it is about reliability, demand, renewables, or revenue — is answered by extending the existing Gold layer, not by reconciling another operational silo — which is the whole point of unifying the grid on one platform in the first place — one grid, many questions, and no reconciliation project standing between them — ever again, for any use case, at any scale, on any single feeder, ever.
+
+---
+
+
+---
+
+## Fabric capability refresh (verified 2026-12-04)
+
+This section maps the grid analytics scenario above to the Fabric capabilities added or corrected in the 2026-12-04 capability refresh, grouped by business outcome. Everything is **authored but not executed in Fabric**: each walkthrough pairs a local simulation on synthetic data with portal steps whose expected observations come from Microsoft Learn. Preview features are labelled preview and are not production commitments. Evidence for each status is in the [coverage audit](../validation/fabric-capability-audit.md).
+
+### Outcome 1: Reach substation and SCADA data that sits behind the utility firewall
+
+**Business outcome.** Meter-data, outage-management and asset-register systems that live on-premises or in a private network feed the grid lakehouse on a schedule, without opening inbound firewall ports.
+
+- **On-premises data gateway (GA)** for SCADA-adjacent databases and file shares; Oracle mirroring needs gateway version 3000.282.5 or later. The manual update option and **soft delete** (a deleted gateway is retained for 30 days by default) are **preview**.
+- **Virtual network data gateway (GA)** for cloud sources in a private network. It needs a P, F (F8 or larger recommended) or A4+ SKU, is not supported in GCC L2 (GCC L4 and L5 are supported), and has an OAuth2 token refresh limitation. Autoscaling and the modern evaluation engine are **preview**.
+- **Connections:** recency properties and the SharePoint site picker are **preview**; REST APIs for connections and gateways are **preview** and are the route to automate gateway inventory.
+
+**Walkthrough:** [Capability refresh 06: pipelines, orchestration and gateways](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md). Feature pages: [VNet data gateway](../features/vnet-data-gateway.md), [Gateway PowerShell automation](../features/gateway-powershell-automation.md).
+
+**Verify.** The gateway shows online in the Manage connections and gateways page, a connection test succeeds with the intended credential, and a pipeline run against the source returns the expected row count. Review who is in the gateway and connection role lists as an access control.
+
+**Coverage rows:** `dm-connections-recency-sharepoint-picker`, `dm-opdg`, `dm-opdg-update-softdelete`, `dm-vnet-gateway`, `dm-vnet-gateway-autoscale-modern-engine`, `dm-connections-gateways-rest-apis`.
+
+### Outcome 2: Run the nightly load-forecast and loss-calculation Spark jobs faster and cheaper
+
+**Business outcome.** Interval-meter aggregation, load forecasting and loss calculations finish inside the planning window with fewer capacity units.
+
+- **Native execution engine (GA)** (Velox/Gluten, `spark.native.enabled`) on Runtime 1.3 and 2.0 for Parquet and Delta, including Python and Scala UDFs and complex types. Unsupported operators fall back to the JVM, and the Spark Advisor shows fallback alerts, so measure the fallback rate rather than assuming a speed-up.
+- **Preview:** runtime release channels (the early access channel does not use the Starter Pool and needs `spark.fabric.pools.skipStarterPools=true`), Efficient Scaledown (needs the native engine and shuffle to Azure Blob), and the JobInsight diagnostics library.
+- **GA:** capacity-level job concurrency and queue monitoring, notebook and pipeline high concurrency (shared Spark sessions), and Quick versus Full environment library publish modes (Quick publishes in about 5 seconds, installs at notebook session start, and applies to notebooks only, not Spark job definitions).
+
+**Walkthrough:** [Analytics 02: Spark runtime, compute and performance](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md). Feature pages: [Spark compute and drivers](../features/spark-compute-and-drivers.md), [Spark environments and job definitions](../features/spark-environments-job-definitions.md).
+
+**Verify.** Run the same job with the native engine on and off against the same synthetic interval data and compare row counts first (they must match exactly), then duration and capacity usage. Confirm any fallback operators in the Advisor output.
+
+**Coverage rows:** `analytics-spark-release-channels`, `analytics-spark-native-execution-engine`, `analytics-spark-nee-udfs-complex-types`, `analytics-spark-efficient-scaledown`, `analytics-spark-jobinsight-library`, `analytics-spark-job-monitoring-concurrency`, `analytics-spark-notebook-high-concurrency`, `analytics-spark-environment-library-publish-modes`.
+
+### Outcome 3: Share grid data with partners and other engines without copying it
+
+**Business outcome.** A regional transmission partner or a regulator's analytics tool reads curated grid tables in place.
+
+- **Delegated OneLake shortcuts (preview)** authenticate with an organizational account, service principal or workspace identity, including across tenants. Same-tenant OneLake shortcuts are passthrough by default.
+- **Table format virtualization (GA):** Delta to Iceberg and Iceberg to Delta. Output is Iceberg V2, Parquet only, with fewer than 5,000 commits and 5 seconds to 2 minutes of latency, and Delta-to-Iceberg access needs the auto-conversion setting. The **Iceberg REST catalog endpoint and Delta table APIs** are listed as GA, though the GA label for the catalog APIs is not stated in the article, so describe it with care. The **table read API** is **preview** and enforces OneLake security.
+
+**Walkthroughs:** [Analytics 01](../tutorials/capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md), [Analytics 05: OneLake open formats and interop](../tutorials/capability-refresh/analytics/05-onelake-open-formats-interop/README.md). Feature pages: [OneLake Iceberg interop](../features/onelake-iceberg-interop.md), [OneLake security](../features/onelake-security.md).
+
+**Verify.** The partner identity reads exactly the tables its role allows (and gets a denial on others), and a converted Iceberg table returns the same row count as the Delta source.
+
+**Coverage rows:** `analytics-lakehouse-delegated-onelake-shortcuts`, `analytics-onelake-iceberg-delta-virtualization`, `analytics-onelake-table-apis-iceberg-rest`, `analytics-onelake-table-read-api`.
+
+### Outcome 4: Alert the control room on grid conditions and act automatically
+
+**Business outcome.** The operations desk sees live feeder load, voltage excursions and outages on dashboards and maps, and is alerted only when a condition changes.
+
+- **Activator (GA):** eventstream-based objects, properties and rules with email and Teams; stateful conditions (`BECOMES`, `INCREASES`, `DECREASES`, `EXIT RANGE`, heartbeat); actions that run pipelines, notebooks, Spark jobs, dataflows, user data functions and copy jobs; and query-based alerts on Power BI reports and Real-Time Dashboards. Publishing a business event as an action is **preview**.
+- **Preview:** rules on Warehouse SQL queries, and the rule management hub, catalog and parameter passing. Both are covered, with capacity-cost caveats, in [Alerting and Data Activator](../best-practices/alerting-data-activator.md).
+- **Real-Time Dashboards (GA):** tiles, parameters, live refresh and KPI and richer visuals; time series and the AI custom visual builder, and an ontology as dashboard source, are **preview**.
+- **Maps (GA):** lakehouse, eventhouse and ontology layers with data-driven styling. External feature services, maps in Real-Time Dashboards and some related items are **preview**; Activator alerts apply only to eventhouse layers.
+- **Anomaly detection** on Eventhouse tables is **preview**; setting alerts from the detector is Public preview in the matrix (the tracker lists it GA, but it needs the preview detector). **Copilot for Real-Time Intelligence** (natural language to KQL, dashboard generation) is GA and needs the Copilot tenant settings; cross-geo AI processing applies outside the US and EU.
+
+**Walkthrough:** [Capability refresh 04: Activator, dashboards and maps](../tutorials/capability-refresh/intelligence/04-activator-dashboards-maps/README.md). Feature pages: [Data Activator](../features/data-activator.md), [Maps in Fabric](../features/maps-in-fabric.md), [Anomaly detection in RTI](../features/anomaly-detection-rti.md).
+
+**Verify.** A rule previewed against history reports an expected firing count, a stateful rule fires once per transition rather than per event, and the Copilot-generated KQL returns the same rows as the hand-written query on the same data. Verify grounding, permissions and schema, not exact answer text.
+
+**Coverage rows:** `intel-activator-core-rules-objects`, `intel-activator-stateful-conditions`, `intel-activator-fabric-item-actions`, `intel-activator-query-visibility-and-sources`, `intel-activator-warehouse-sql-query-rules`, `intel-activator-rule-management-catalog-parameters`, `intel-realtime-dashboard-core`, `intel-realtime-dashboard-visuals-kpi-timeseries`, `intel-realtime-dashboard-ontology-source`, `intel-maps-core-eventhouse-lakehouse-layers`, `intel-maps-external-feature-services-oap`, `intel-anomaly-detection-rti`, `intel-anomaly-detection-set-alerts`, `intel-rti-copilot-kql-dashboards`.
+
+> Responsible-use note: these are operational monitoring controls on synthetic data. They do not replace utility control-room procedures or any regulatory assurance process.
 
 ## References
 

@@ -11,13 +11,13 @@ type: deep-dive
 
 ![Category](https://img.shields.io/badge/Category-Security-red?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-12-02` | **Version:** 1.0.0
+**Last Updated:** `2026-12-10` | **Version:** 1.1.0
 
 ---
 
@@ -180,6 +180,16 @@ sg-fabric-shared-gold-viewers    → Viewer role on ws_shared_gold
 
 > **Best Practice:** Use dynamic Entra ID groups based on department or job title attributes for automatic role assignment. Example: All users with `department = "Casino Operations"` automatically join `sg-fabric-casino-prod-viewers`.
 
+### External Data Sharing Recipients { #external-data-sharing-recipients }
+
+!!! warning "Group-managed does not mean every operation accepts a group"
+    Keep managing access through groups. But each operation decides which principal types it accepts, so check before you design around one.
+
+    - **OneLake external data sharing** (cross-tenant): the recipient of a share is a `User` (by UPN) or a `ServicePrincipal` (by Entra **object ID** plus tenant ID). A group is not a documented recipient type ([Create External Data Share API](https://learn.microsoft.com/en-us/rest/api/fabric/core/external-data-shares-provider/create-external-data-share)). Groups still matter here: they scope the *External data sharing* and *Users can accept external data shares* tenant settings, and they hold the Read/Reshare (source) and Write (destination lakehouse) item permissions.
+    - **A different example, from capacity roles:** this repo measured on 2026-12-10 that the Fabric admin portal's **Capacity › Contributor permissions** picker resolves users and groups but not service principals. That fact is about capacity roles, not external data sharing.
+
+    For the full answer (shared mailbox vs. security group vs. named user vs. shared account vs. service principal), see [External Data Sharing: Identity, Acceptance, and Operational Continuity](external-data-sharing-identity-acceptance.md#decision-matrix).
+
 ### Multi-Workspace Access Pattern
 
 ```mermaid
@@ -225,7 +235,7 @@ Workspace roles apply to **all items** in a workspace. Item-level permissions pr
 |----------|-------------------|-------------------|
 | User needs access to all items in a workspace | ✅ | ❌ |
 | User needs access to one specific report | ❌ | ✅ |
-| External partner needs read-only on a dataset | ❌ | ✅ |
+| External partner (invited as a B2B guest) needs read-only on a dataset | ❌ | ✅ |
 | Auditor needs access to compliance dashboard only | ❌ | ✅ |
 | CI/CD pipeline deploys to entire workspace | ✅ | ❌ |
 
@@ -247,26 +257,44 @@ Workspace roles apply to **all items** in a workspace. Item-level permissions pr
 
 ### Sharing Items Without Workspace Access
 
+Item sharing grants permissions on **one item** to people or groups in your tenant, including Microsoft Entra B2B guests, without a workspace role ([Share items in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/fundamentals/share-items)). It is not a way to reach users in another organization. A "Specific people" link "lets you share to guest users in your organization's Microsoft Entra ID", but "you can't share to external users who aren't guests in your organization."
+
+For an outside auditor, first invite the auditor as a B2B guest, then share the item with the guest account. To give another **Fabric tenant** read-only data in place, use OneLake external data sharing instead. See [Item Sharing and External Data Sharing](data-sharing-federation.md#item-sharing-and-external-data-sharing).
+
+**How to share (portal):**
+
+1. To send a link, select **Share** on the item, choose **Specific people**, pick the additional permissions and send it.
+2. To grant access without a link (for example to a service account), open **Manage permissions** → **Direct access** → **Add user**.
+
+**Scripting:** neither the Fabric Core [Items](https://learn.microsoft.com/en-us/rest/api/fabric/core/items) API nor the Power BI [Reports](https://learn.microsoft.com/en-us/rest/api/power-bi/reports) API has an operation that shares an item or grants a user access to a report. An earlier version of this page showed a `POST …/reports/{report_id}/shares` call. **That endpoint is not documented and has been removed.**
+
+For **semantic models**, the documented call is [Datasets - Post Dataset User In Group](https://learn.microsoft.com/en-us/rest/api/power-bi/datasets/post-dataset-user-in-group):
+
 ```python
-# Share a specific report with an external user via Fabric REST API
+# Grant a user (or group) Read on a semantic model.
+# Documented: Power BI REST "Datasets - Post Dataset User In Group".
+# Scope: Dataset.ReadWrite.All. The caller needs ReadReshare on the dataset.
 import requests
 
 headers = {"Authorization": f"Bearer {access_token}"}
 body = {
-    "recipients": [
-        {"emailAddress": "auditor@external-firm.com"}
-    ],
-    "permissions": "Read",
-    "notifyRecipient": True,
-    "message": "Access to the Q1 Compliance Dashboard"
+    "identifier": "auditor@contoso.com",  # UPN for User; object ID for Group
+    "principalType": "User",               # User | Group
+    "datasetUserAccessRight": "Read",      # Read | ReadReshare | ReadExplore | ReadReshareExplore
 }
 
 response = requests.post(
-    f"https://api.fabric.microsoft.com/v1/workspaces/{workspace_id}/reports/{report_id}/shares",
+    f"https://api.powerbi.com/v1.0/myorg/groups/{workspace_id}/datasets/{dataset_id}/users",
     headers=headers,
-    json=body
+    json=body,
+    timeout=30,
 )
+response.raise_for_status()
 ```
+
+The reference lists these limits: you can't grant to service principals (`App`), you can't grant Write, and new permissions might not show up in API calls right away (use [Refresh User Permissions](https://learn.microsoft.com/en-us/rest/api/power-bi/users/refresh-user-permissions)). The call grants permissions on the semantic model only, not on the reports built on it.
+
+**Auditing who has access:** Fabric admins can list the principals that hold permissions on an item with [Items - List Item Access Details](https://learn.microsoft.com/en-us/rest/api/fabric/admin/items/list-item-access-details) (`GET /v1/admin/workspaces/{workspaceId}/items/{itemId}/users`). The API is read-only, in preview, and limited to 200 requests per hour.
 
 > **Important:** Item-level sharing does NOT grant workspace membership. The shared user sees only the specific item, not the workspace in the navigation pane.
 
@@ -424,7 +452,7 @@ flowchart TB
 
 ### Workspace Identity (GA 2026)
 
-Workspace Identity is a Fabric-native managed identity assigned to a workspace. It replaces the need for separate Azure Managed Identities or Service Principal configurations for workspace-to-Azure-resource authentication.
+A [workspace identity](https://learn.microsoft.com/fabric/security/workspace-identity) is generally available. It is an **automatically managed service principal** (with an accompanying app registration) that Fabric creates for a workspace; it is **not** an Azure managed identity, although it is similar. Fabric manages its credentials and its lifecycle (it is deleted when the workspace is permanently deleted and is not restored if the workspace is restored). It can be created in any workspace except My workspace by a workspace admin, and it is granted **no workspace role by default**. Treat anyone who can configure it in a connection as able to assume it: only Admin, Member or Contributor can select it for authentication. It is not supported in GCC High, in B2B/cross-tenant scenarios, and the tenant default cap is 10,000 identities. Fabric admins administer them under OneLake catalog > Govern > Configurations > Fabric identities, and create/delete events appear in Microsoft Purview Audit. Deleting the identity breaks every item relying on it.
 
 ```bicep
 // Workspace Identity is configured at the Fabric workspace level
@@ -450,9 +478,21 @@ resource storageRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-
 | Scenario | Identity Type | Configuration |
 |----------|--------------|---------------|
 | Lakehouse → ADLS Gen2 shortcut | Workspace Identity | Grant `Storage Blob Data Reader` on target account |
-| Notebook → Azure Key Vault | Workspace Identity | Grant `Key Vault Secrets User` on target vault |
 | Pipeline → Azure SQL Database | Workspace Identity | Create contained user in target database |
-| OneLake → external S3 | Workspace Identity | Configure trusted workspace in S3 policy |
+| Semantic model or Dataflow Gen2 (CI/CD) → Entra-authenticated source | Workspace Identity (connection authentication option) | Grant the identity the data-plane role on the source |
+
+Workspace identity is documented for two uses: **authentication** in connections (OneLake shortcuts, pipelines, semantic models, Dataflows Gen2 CI/CD) to sources that support Microsoft Entra authentication, and **trusted workspace access**. Two rows that earlier versions of this table showed were removed because the workspace-identity article does not document them: Spark notebook access to Azure Key Vault (notebooks are not in the supported list) and an external S3 "trusted workspace" policy (S3 does not use Entra authentication, and trusted workspace access applies to Azure Blob/ADLS Gen2).
+
+#### Trusted workspace access (GA, F SKUs only)
+
+[Trusted workspace access](https://learn.microsoft.com/fabric/security/security-trusted-workspace-access) lets a workspace with a workspace identity reach a **firewall-enabled** Blob Storage or ADLS Gen2 account through a **resource instance rule** that names the workspace.
+
+- **Prerequisites:** a purchased F SKU (not trial); a workspace identity; the identity added to the workspace as Contributor; the principal used by the shortcut holds Storage Blob Data Reader/Contributor/Owner (or Delegator plus folder access) on the storage account; a resource instance rule created with an ARM template or PowerShell (the Azure portal cannot create it; the rule uses the all-zero subscription ID and the workspace GUID).
+- **Works with:** OneLake shortcuts, pipelines, the T-SQL `COPY` statement in Warehouse, import-mode semantic models and AzCopy. **Does not cover Spark**; use managed private endpoints for notebooks. Shortcuts created before October 10, 2023 are unsupported, and it is not supported across tenants.
+- **Verify:** create the shortcut and read a row; then role-negative check that a workspace **without** a resource instance rule is refused by the storage firewall.
+- **Rollback:** delete the resource instance rule; shortcuts then fail until public or private access is restored.
+
+Walkthrough: [Network isolation and keys](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md). Coverage rows: `ops-workspace-identity`, `ops-trusted-workspace-access`.
 
 ### Service Principal for CI/CD
 
@@ -520,6 +560,18 @@ flowchart TD
     style SPN fill:#E67E22,color:#fff
     style Entra fill:#2471A3,color:#fff
 ```
+
+#### Identity types are not interchangeable { #identity-types-are-not-interchangeable }
+
+The guide above chooses a *calling* identity for a workload. Its three non-human outcomes are different objects. Don't assume one can stand in for another, especially across tenants.
+
+| Identity | What it is | Lifecycle | Cross-tenant note |
+|---|---|---|---|
+| **Workspace identity** | A Fabric-managed service principal tied to one workspace | Created and deleted with the workspace; credentials managed by Fabric | Documented as "not supported in B2B or cross-tenant scenarios" ([workspace identity](https://learn.microsoft.com/en-us/fabric/security/workspace-identity)) |
+| **Azure managed identity** | An Entra identity bound to an Azure resource | Follows the Azure resource (system-assigned) or is managed separately (user-assigned) | Listed as a supported *caller* for the external data share APIs. Whether it works as a share *recipient* is undocumented, so test it |
+| **Application service principal** | The tenant-local instance of an app registration | You manage credentials (prefer certificates or federated credentials), owners and rotation | The documented `ServicePrincipal` recipient for external data shares, identified by **object ID**, not application (client) ID |
+
+For external data shares, validate the chosen identity end-to-end with the other organization in a Lab tenant pair first. See the [validation runbook](external-data-sharing-identity-acceptance.md#validation-runbook).
 
 ---
 
@@ -867,6 +919,7 @@ When a user leaves the organization or changes roles:
 - [Customer-Managed Keys](./customer-managed-keys.md) — Encryption key management
 - [SQL Audit Logs Compliance](./sql-audit-logs-compliance.md) — Audit logging and compliance reporting
 - [OneLake Security](../features/onelake-security.md) — OneLake RBAC and shortcut security
+- [External Data Sharing: Identity, Acceptance, and Operational Continuity](./external-data-sharing-identity-acceptance.md) — which identity creates, accepts and owns a cross-tenant share
 
 ---
 

@@ -189,7 +189,9 @@ flowchart LR
 
 ### 1.2 Enable V-Order for Tables
 
-V-Order is enabled by default in Fabric, but you can explicitly control it:
+> **⚠️ Default changed (checked against Microsoft Learn 2026-12-04, not executed in Fabric).** Learn now states that V-Order is **disabled by default for newly created workspaces** (`spark.sql.parquet.vorder.default=false`) to favor write-heavy ingestion, and recommends enabling it for read-heavy work such as dashboards, or using the `readHeavyforSpark` / `ReadHeavy` resource profiles. The capability matrix records the same for workspaces created after April 2025 on Runtime 1.3, with Optimize Write also off by default there and unset on Runtime 2.0; deletion vectors and adaptive file size default on in Runtime 2.0. Do not assume a V-Order default: check the session, the table property and your resource profile, and set it explicitly for Gold tables that feed Direct Lake. Control levels are the session (`spark.sql.parquet.vorder.default`), the table property (`delta.parquet.vorder.enabled`) and the writer option (`parquet.vorder.enabled`). Sources: [Delta table optimization and V-Order](https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order). Related: [Lakehouse schemas, shortcuts and maintenance](../capability-refresh/analytics/01-lakehouse-schemas-shortcuts-maintenance/README.md), [Spark runtime and compute performance](../capability-refresh/analytics/02-spark-runtime-compute-performance/README.md).
+
+V-Order can be controlled explicitly at the session, table or write level:
 
 ```python
 # Cell 1: Check V-Order Status
@@ -207,8 +209,8 @@ properties = delta_table.detail().select("properties").collect()[0][0]
 print(f"Table: {table_name}")
 print(f"Properties: {properties}")
 
-# V-Order should be enabled by default in Fabric
-# Property: delta.parquet.vorder.enabled = true
+# The property may be absent: V-Order is off by default in new workspaces.
+# Explicit setting: delta.parquet.vorder.enabled = true
 ```
 
 ```python
@@ -225,11 +227,11 @@ df_slot_perf = spark.table("silver_slot_enriched") \
         F.avg("hold_percentage").alias("avg_hold_pct")
     )
 
-# Write with V-Order enabled (default in Fabric)
+# Write with V-Order enabled explicitly (not a default in new workspaces)
 df_slot_perf.write \
     .format("delta") \
     .mode("overwrite") \
-    .option("delta.parquet.vorder.enabled", "true") \
+    .option("parquet.vorder.enabled", "true") \
     .saveAsTable("gold_slot_performance_vorder")
 
 print("Table created with V-Order optimization")
@@ -320,7 +322,7 @@ df_partitioned.write \
     .format("delta") \
     .mode("overwrite") \
     .partitionBy("event_date") \
-    .option("delta.parquet.vorder.enabled", "true") \
+    .option("parquet.vorder.enabled", "true") \
     .saveAsTable("silver_slot_telemetry_partitioned")
 
 print("Table partitioned by event_date")
@@ -378,7 +380,7 @@ df_player.write \
     .format("delta") \
     .mode("overwrite") \
     .partitionBy("loyalty_tier") \
-    .option("delta.parquet.vorder.enabled", "true") \
+    .option("parquet.vorder.enabled", "true") \
     .saveAsTable("gold_player_by_tier")
 
 # Verify partition distribution
@@ -987,7 +989,7 @@ SUMMARIZE(
 | `spark.sql.files.maxPartitionBytes` | 128MB | 256MB for large files | File reading |
 | `spark.sql.autoBroadcastJoinThreshold` | 10MB | 50MB for small dims | Broadcast joins |
 | `spark.sql.adaptive.enabled` | true | true | Adaptive query execution |
-| `spark.databricks.delta.optimizeWrite.enabled` | true | true | Write optimization |
+| `spark.databricks.delta.optimizeWrite.enabled` | Depends on runtime and workspace (off by default in new Runtime 1.3 workspaces per the capability matrix; unset on Runtime 2.0) | Set explicitly per workload | Write optimization |
 
 ### 7.2 Configure Spark Session
 
@@ -1614,7 +1616,7 @@ spark.sql(query).explain(True)
 3. **Monitor Continuously** - Track query performance over time
 4. **Automate Maintenance** - Schedule OPTIMIZE and VACUUM
 5. **Right-Size Partitions** - 100MB-1GB per partition
-6. **Use V-Order Always** - Enable by default in Fabric
+6. **Enable V-Order Deliberately** - Turn it on for read-heavy Gold tables (Direct Lake); it is off by default in new workspaces
 7. **Cache Wisely** - Cache dimension tables, not fact tables
 8. **Configure for Workload** - Different settings for batch vs. interactive
 9. **Document Changes** - Track what optimizations were applied
@@ -1647,8 +1649,8 @@ Continue to **[Tutorial 17: Monitoring & Alerting](../17-monitoring-alerting/REA
 
 ### Microsoft Documentation
 - [Delta Lake Optimization](https://learn.microsoft.com/fabric/data-engineering/delta-optimization)
-- [V-Order in Fabric](https://learn.microsoft.com/fabric/data-engineering/delta-optimization-v-order)
-- [Direct Lake Performance](https://learn.microsoft.com/fabric/get-started/direct-lake-overview)
+- [Delta table optimization and V-Order](https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order)
+- [Direct Lake overview](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview)
 - [Spark Configuration](https://learn.microsoft.com/fabric/data-engineering/spark-compute)
 - [KQL Best Practices](https://learn.microsoft.com/azure/data-explorer/kusto/query/best-practices)
 

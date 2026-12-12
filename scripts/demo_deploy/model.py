@@ -99,19 +99,28 @@ def count_rows_sql(server: str, database: str, tables: list[str]) -> dict[str, i
         cn.close()
 
 
+def _is_state_column(name: str) -> bool:
+    """State columns get a geography category so map visuals geocode them."""
+    n = name.lower()
+    return n in ("state", "primary_state") or n.endswith("_state")
+
+
 def _table_tmdl(uc: UseCase, table: str, columns: list[tuple[str, str]]) -> str:
     lines = [f"table {quote(table)}", ""]
     for m in uc.measures:
         if m.table == table:
-            lines += [
-                f"\tmeasure {quote(m.name)} = {m.expression}",
-                f"\t\tformatString: {m.format}",
-                "",
-            ]
+            lines.append(f"\tmeasure {quote(m.name)} = {m.expression}")
+            if m.format:  # text measures (e.g. a selected id) carry no format string
+                lines.append(f"\t\tformatString: {m.format}")
+            lines.append("")
     for col, dtype in columns:
         lines += [
             f"\tcolumn {quote(col)}",
             f"\t\tdataType: {tmdl_type(dtype)}",
+        ]
+        if _is_state_column(col):
+            lines.append("\t\tdataCategory: StateOrProvince")
+        lines += [
             "\t\tsummarizeBy: none",
             f"\t\tsourceColumn: {col}",
             "",
@@ -154,7 +163,9 @@ def build_tmdl(
         ),
     }
     for table in uc.gold_tables:
-        files[f"definition/tables/{table}.tmdl"] = _table_tmdl(uc, table, columns[table])
+        files[f"definition/tables/{table}.tmdl"] = _table_tmdl(
+            uc, table, columns[table]
+        )
     if uc.relationships:
         rel_lines = []
         for r in uc.relationships:
@@ -191,7 +202,9 @@ def model_name(uc: UseCase) -> str:
 
 def refresh_model(ws: str, model_id: str, timeout_s: int = 900) -> str:
     """Full refresh (framing) and poll; returns the final status string."""
-    status, res = f.pbi("POST", f"groups/{ws}/datasets/{model_id}/refreshes", {"type": "full"})
+    status, res = f.pbi(
+        "POST", f"groups/{ws}/datasets/{model_id}/refreshes", {"type": "full"}
+    )
     if status not in (200, 202):
         return f"SubmitFailed({status}: {res})"
     deadline = time.time() + timeout_s
@@ -214,3 +227,30 @@ def execute_dax(ws: str, model_id: str, query: str) -> list[dict[str, Any]]:
     if status != 200:
         raise RuntimeError(f"DAX failed: {status} {res}")
     return list(res["results"][0]["tables"][0]["rows"])
+
+
+SP_DAX_SKIP = (
+    "skipped: executeQueries does not support service principals on "
+    "SSO-enabled (Direct Lake) models"
+)
+
+
+def smoke_dax(ws: str, model_id: str, query: str) -> str:
+    """Run the DAX smoke query and describe the outcome in one line.
+
+    Power BI documents that service principals cannot call executeQueries on
+    semantic models with SSO enabled, which Direct Lake models are by default.
+    So under an app-only token a 401 is a known limit, not a failed deploy: it is
+    reported as skipped and the steps after it (report, data agent) still run.
+    Any other failure, or any failure as a user, still raises.
+    """
+    try:
+        return f"rows: {len(execute_dax(ws, model_id, query))}"
+    except RuntimeError as err:
+        from .hub import is_service_principal
+
+        if str(err).startswith("DAX failed: 401") and is_service_principal(
+            f.token(f.RES_PBI)
+        ):
+            return SP_DAX_SKIP
+        raise

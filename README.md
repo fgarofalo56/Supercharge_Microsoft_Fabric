@@ -12,7 +12,7 @@
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Dev Container](https://img.shields.io/badge/Dev%20Container-007ACC?style=for-the-badge&logo=visualstudiocode&logoColor=white)
 ![Tutorials](https://img.shields.io/badge/Tutorials-58-blue?style=for-the-badge)
-![Tests](https://img.shields.io/badge/Tests-431_Passing-brightgreen?style=for-the-badge)
+![Tests](https://img.shields.io/badge/Tests-435_Passing-brightgreen?style=for-the-badge)
 ![Phase](https://img.shields.io/badge/Phase_15-Complete-brightgreen?style=for-the-badge)
 
 **A hands-on Microsoft Fabric reference for data teams in regulated industries** — it starts in casino & gaming, bridges through Tribal Nations gaming and health, and extends out to federal agency analytics, all on the same medallion + governance backbone.
@@ -58,6 +58,7 @@
 | [📜 Compliance](#-compliance-frameworks) | Regulatory coverage |
 | [🏛️ Phase 7 Expansions](#️-phase-7-industry-expansions) | Federal, streaming, analytics expansions |
 | [🆕 Phase 9-10 New Fabric Experience](#-phase-9-10-new-fabric-experience) | 40+ new feature docs, best practices, Bicep modules |
+| [Phase 14-15 Enterprise Coverage](#phase-14-15-one-stop-shop-and-visual-foundation) | Enterprise patterns, industry verticals, and documentation experience |
 
 ---
 
@@ -549,6 +550,33 @@ Phases 9 and 10 modernize the POC for the new Fabric experience, covering every 
 | `workspace-identity.bicep` | Workspace Identity (GA 2026) |
 
 > 👉 See [Feature Documentation](docs/features/) and [Best Practices](docs/best-practices/index.md) for the complete guides.
+
+---
+
+## Phase 14-15: One-Stop Shop and Visual Foundation
+
+Phase 14 adds 119 capabilities across nine waves, including SRE runbooks, MLOps, data management, migration guides, security practices, commercial verticals, Fabric feature coverage, and developer experience. Phase 15 adds role-based quickstarts, visual navigation, reference architectures, and research guides.
+
+See the [Phase 14 regression report](validation/phase14_regression_report.md) and [Phase 14/15 reconciliation](docs/validation/phase14-15-reconciliation.md) for scope and verification details. The current unit suite reports **435 passed and 1 skipped**.
+
+---
+
+## Demo Hub (push-button)
+
+Deploy a set of demo workspaces plus a hub app that links them with one command or one workflow run: see the [Demo Hub walkthrough](docs/demo-hub/index.md).
+
+---
+
+## Capability Coverage and Refresh (2026-12-05)
+
+A dated audit compares this repo with the Microsoft Fabric release tracker and Power BI monthly updates (cutoff 2026-12-05):
+
+- [Capability coverage matrix](docs/validation/fabric-capability-coverage.yaml) — 455 rows with official source, GA/preview status and the page or walkthrough that covers each one — and the [capability audit](docs/validation/fabric-capability-audit.md).
+- [Release highlights](docs/features/whats-new.md) — Database Hub GA, Copy job CDC GA, Business Events publisher/consumer status, workspace-level surge protection GA.
+- Capability-refresh walkthroughs: [data movement](docs/tutorials/capability-refresh/data-movement/index.md), [analytics](docs/tutorials/capability-refresh/analytics/index.md), [intelligence](docs/tutorials/capability-refresh/intelligence/index.md) and [operations](docs/tutorials/capability-refresh/operations/index.md) (32 demo groups).
+
+> [!NOTE]
+> The walkthroughs have local validation only. **Not executed in Fabric** and not yet published to the documentation site.
 
 ---
 

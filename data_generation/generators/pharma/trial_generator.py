@@ -204,7 +204,7 @@ class TrialGenerator(BaseGenerator):
     def _generate_subject(self) -> dict[str, Any]:
         """Generate a subject enrollment record."""
         self._subject_counter += 1
-        study = self.rng.choice(self._studies)
+        study = self._studies[int(self.rng.choice(len(self._studies)))]
         site_idx = int(self.rng.integers(0, min(study["num_sites"], len(SITES))))
 
         enrollment_dt = self.random_datetime()
@@ -248,7 +248,7 @@ class TrialGenerator(BaseGenerator):
 
     def _generate_adverse_event(self) -> dict[str, Any]:
         """Generate an adverse event record with MedDRA coding."""
-        study = self.rng.choice(self._studies)
+        study = self._studies[int(self.rng.choice(len(self._studies)))]
         subject_num = int(self.rng.integers(1, max(2, self._subject_counter + 1)))
 
         pt = str(self.rng.choice(MEDDRA_PTS))
@@ -260,7 +260,7 @@ class TrialGenerator(BaseGenerator):
 
         onset_dt = self.random_datetime()
         duration_days = int(self.rng.integers(1, 90))
-        resolution_dt = onset_dt + timedelta(days=duration_days)
+        resolution_dt: datetime | None = onset_dt + timedelta(days=duration_days)
         if outcome in ("Not Recovered", "Fatal"):
             resolution_dt = None
 
@@ -293,7 +293,7 @@ class TrialGenerator(BaseGenerator):
 
     def _generate_visit(self) -> dict[str, Any]:
         """Generate a visit record with protocol deviation flagging."""
-        study = self.rng.choice(self._studies)
+        study = self._studies[int(self.rng.choice(len(self._studies)))]
         subject_num = int(self.rng.integers(1, max(2, self._subject_counter + 1)))
 
         visit_type = str(self.rng.choice(VISIT_TYPES))

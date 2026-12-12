@@ -45,6 +45,10 @@ platform. Five interconnected workstreams deliver measurable business value:
 4. **Customer Experience Management** -- NPS drivers, journey analytics
 5. **5G Capacity Planning** -- traffic forecasting, small cell placement
 
+### Why the Five Workstreams Are One Platform
+
+The five workstreams are listed separately because they have different owners and different cadences, but they are one platform for a reason: they share the same subscribers, the same cells, and the same usage records, and their most valuable questions live at the seams. Does poor network quality drive churn? That is Workstream 1 reading Workstream 2's data. Does a billing error drive a complaint and then a churn? That is Workstream 3 feeding Workstream 4 feeding Workstream 1. Is a congested cell worth a small-cell upgrade? That is Workstream 2's utilization data answering Workstream 5's capital question. On separate systems each of these is a cross-team data-extraction project; on one lakehouse with conformed subscriber and cell dimensions, each is a join. The conformed-dimension discipline is what turns five departmental tools into one carrier-grade nervous system, and it is why the architecture invests in getting the shared dimensions right before any of the workstream analytics.
+
 ---
 
 ## Architecture
@@ -138,6 +142,14 @@ subscriber, refreshed daily.
 - **Medium risk (0.4-0.7):** Targeted offer via SMS/app push (e.g., 20% discount, data bonus)
 - **Low risk (<0.4):** Standard engagement programmes
 
+### Why the Feature Set Mixes Usage, Network, and Billing
+
+The feature list is deliberately drawn from all three of the carrier's data domains because churn is rarely caused by one thing. A subscriber who is using less data (usage trend), experiencing more dropped calls (network quality), and paying late (billing) is a very different retention problem than one who is simply at the end of a contract — and the right intervention differs accordingly. The network-quality features (`dropped_call_rate`, `avg_download_speed`) are the ones a CRM-only churn model would miss entirely, and they are often the most actionable: a subscriber churning over poor coverage needs a network fix or a candid conversation, not a discount. This is the concrete payoff of the conformed-dimension architecture — the churn model can reach into the network PM data because the subscriber and cell dimensions are shared, so a network engineer's data becomes a retention analyst's feature without a reconciliation project.
+
+### Why LightGBM, and Why Daily Scoring
+
+LightGBM fits the problem because it is tabular, high-cardinality (millions of subscribers), and the features are a mix of continuous trends and categorical counts. Gradient boosting captures the non-linear interactions — a short contract matters more when usage is also declining — without manual feature crosses. The daily scoring cadence is a deliberate trade: churn is a slow-moving signal, so real-time scoring would add cost without adding much signal, but weekly scoring would let a high-risk subscriber slip past the intervention window. Daily is the cadence at which a retention campaign can actually act. The tiered actions are calibrated to the cost of the intervention against the subscriber's lifetime value — a dedicated agent call is expensive and reserved for high-value, high-risk subscribers, while a low-risk subscriber gets a cheap automated touch.
+
 ### Retention Offer Optimisation
 
 A contextual bandit model selects the optimal retention offer from a portfolio:
@@ -186,6 +198,14 @@ CDR_Stream
 | Cell Availability | Uptime / (Uptime + Downtime) | > 99.5% |
 | PRB Utilisation | Used PRBs / Total PRBs | Alert > 80% |
 
+### Why These Eight KPIs
+
+The KPI set spans the three ways a network can fail a subscriber. The accessibility KPIs (CSSR, RRC setup) measure whether a connection can be established at all — a subscriber who cannot connect does not care about throughput. The retainability KPIs (DCR, handover success, cell availability) measure whether an established connection survives — a dropped call is the most visible failure a subscriber experiences. And the quality KPIs (throughput, latency, PRB utilisation) measure whether a surviving connection is any good. The three groups move independently — a congested cell can have perfect accessibility and terrible throughput — so no single KPI summarizes network health, and the NOC dashboard shows all three groups side by side. PRB utilisation is the leading indicator: it rises before subscribers notice, which is why it carries the alert threshold rather than a target.
+
+### Two Cadences, Two Audiences
+
+The 15-minute PM counters feed two paths at two cadences, and the split is deliberate. The Eventhouse sub-minute path serves the NOC, whose question is "is something wrong right now?" — a cell that just started dropping calls needs a technician paged in minutes. The Silver hourly/daily aggregation serves the capacity planner and the churn model, whose questions are slower — "which cells are chronically congested?" and "is this subscriber's experience degrading?" Running both off the same counters means the NOC alert and the capacity plan are reading the same underlying truth, so a chronic problem the planner sees and an acute event the NOC sees are reconcilable to the same cell and the same counters.
+
 ### Cell Site Performance Analysis
 
 Network PM counters arrive every 15 minutes from the RAN. The Silver layer aggregates
@@ -230,6 +250,12 @@ between the switch-rated amount and the re-rated amount flag potential revenue l
 | Zero-rated anomalies | Free usage not matching plan rules | Any unexpected |
 | Cross-network rating | Interconnect charges vs contract rates | > $0.001/min |
 | Roaming re-rating | Visited network charges vs retail rate | > 5% variance |
+
+### Why Re-Rating Is the Core Technique
+
+Revenue assurance works by re-rating: taking the raw CDRs and independently computing what each should have been charged under the subscriber's plan, then comparing that to what the billing system actually charged. The two computations are deliberately independent — the whole point is that the re-rating does not trust the billing system's answer. A discrepancy means one of them is wrong, and the direction matters: an overcharge is a customer-facing billing error and a regulatory exposure, while an undercharge is revenue leakage. The thresholds are set tight (5 seconds, 1% variance) because at telecom scale a small systematic error is a large absolute number — a 1% under-rating on data volume across millions of subscribers is real money, and it is invisible until you re-rate.
+
+The unbilled-usage query is the purest form of the check: a CDR with no matching billing record is usage the carrier delivered and never charged for. Some of these are legitimate (zero-rated services, in-flight records), which is why the output is a queue for investigation rather than an automatic adjustment — but every row is a candidate leak, and the waterfall dashboard is how the revenue-assurance team works the queue.
 
 ### Unbilled Usage Detection
 
@@ -279,6 +305,10 @@ drivers of satisfaction and detraction:
 | Plan value perception | Competitive benchmarking | Medium (r=0.39) |
 | Device performance | Device diagnostics | Low (r=0.28) |
 
+### Why Correlate NPS to Operational Data
+
+NPS by itself tells you subscribers are unhappy; it does not tell you what to fix. The driver analysis is what makes the score actionable, by correlating the survey response against the operational record of what that subscriber actually experienced. The finding that network quality at home (r=0.68) and data-speed consistency (r=0.62) dominate is the strategically important one: it says the biggest lever on satisfaction is the network, not the price or the store experience — which redirects investment toward the cells where detractors actually live. The correlation is computed by joining the survey response to the subscriber's home cell and their usage record through the conformed dimensions, which is only possible because the survey, the network, and the subscriber data share the same keys. The caveat is that these are correlations, not proven causes — but they are strong enough to prioritize, and they point the network-investment dollar at the subscribers most likely to churn over it.
+
 ### Journey Analytics
 
 Customer journey stages are tracked through interaction events:
@@ -317,6 +347,10 @@ Gold-layer analysis combines:
 - Revenue density (ARPU by location)
 
 Output is a prioritised list of candidate small cell locations with projected ROI.
+
+### Why Placement Is an Optimization, Not a Guess
+
+Small-cell placement is a capital-allocation problem, and the cost of getting it wrong is measured in hundreds of thousands of dollars per site — so the placement decision is where the whole data platform earns its keep in a single number. The naive approach is to put cells where traffic is densest, but that misses two things the data can see. First, coverage gaps: a high-traffic area already well-served by a macro cell gains little from a small cell, while a moderate-traffic dead zone gains a lot. Second, backhaul: a perfect location with no fibre is not a candidate at any traffic level. The optimization combines traffic density, coverage gaps, zoning, backhaul availability, and revenue density into a single ranked list, so the capital plan funds the sites with the highest projected ROI rather than the loudest complaints. The revenue-density term is the one that makes it a business decision rather than a purely engineering one — a cell that relieves congestion for high-ARPU subscribers pays back faster than one serving low-ARPU overflow, and the ranking reflects that.
 
 ### Capacity KPIs
 
@@ -434,6 +468,189 @@ cost) is not included in this conservative estimate.
    CapEx planning scenarios
 
 All reports use Direct Lake mode for sub-second query performance on the Gold layer.
+
+---
+
+## Data Flow & Table Schemas
+
+The telecom pipeline is the most latency-varied in the POC alongside retail: sub-minute network telemetry through the Eventhouse, real-time CDR streams, and daily batch for the subscriber CRM. Each cadence lands differently, and the Silver layer is where they reconcile into a single subscriber-and-network view.
+
+### Stream Path (CDR/xDR, Network PM)
+
+Call detail records and network performance counters arrive through the Eventstream into both the Eventhouse (for real-time network KPIs) and the Bronze lakehouse (for the durable record). Bronze CDR rows carry `record_id`, `subscriber_id`, `cell_id`, `event_timestamp`, `usage_type`, `duration`/`bytes`, and the standard `batch_id` / `ingestion_timestamp` metadata. Because CDRs arrive at high volume and can duplicate on retry, the Silver `silver_telecom_usage` table deduplicates on `record_id` and enriches each record with the subscriber and cell-site reference data before it is accepted.
+
+### Batch Path (Subscriber CRM, Cell Site Config)
+
+Subscriber profiles and cell-site configuration arrive as daily batch from the CRM and network-management systems. Because these are reference data, Silver treats them as slowly-changing — `silver_telecom_subscriber_360` tracks effective-dated subscriber attributes so a plan change doesn't rewrite usage history. The cell-site dimension carries the coordinates and configuration that the network-quality and capacity-planning analyses depend on.
+
+### Conformed Dimensions
+
+Subscribers, cell sites, and geography are conformed dimensions shared across all five workstreams, so a churn analyst and a network engineer filter the same subscriber and the same cell. This is what makes the cross-workstream questions — does poor network quality predict churn? — a join rather than a reconciliation.
+
+---
+
+## Operations & Monitoring
+
+### Pipeline Health
+
+The medallion notebooks log each run — row counts, duration, quarantine counts — to the pipeline execution log. For a streaming-adjacent workload the health signal that matters most is **lag**: if the Eventstream-to-Bronze landing falls behind, the durable record and the real-time network position diverge, and the lag metric is the early warning. A failed Silver enrichment shows up as a schema-enforcement error with rejected records preserved in quarantine.
+
+### Data Quality
+
+The Silver layer carries the quality gates, backed by the Great Expectations suites. For telecom the meaningful checks are:
+
+- **Uniqueness** on `record_id` — a duplicated CDR double-counts usage and corrupts both the revenue-assurance and churn features.
+- **Referential integrity** — every `subscriber_id` and `cell_id` must resolve against the conformed dimensions.
+- **Range checks** on usage fields — durations and byte counts non-negative and within physical bounds.
+
+A suite failure blocks the Gold build, so a conformance break (a new cell site that doesn't map into the dimension) is caught before it reaches a churn score or a network KPI.
+
+### Refresh Cadence
+
+The real-time network path is continuous; the subscriber and churn paths run on the daily batch cadence. Because the dashboards are Direct Lake, there is no dataset refresh to schedule — they reflect new Gold data as soon as the Gold notebooks commit it.
+
+---
+
+## Troubleshooting
+
+### Eventstream lag growing
+
+**Symptom:** the durable Bronze record falls behind the real-time Eventhouse network position.
+**Cause:** ingestion throughput exceeded at peak, or a downstream sink backpressuring.
+**Fix:** check the Eventstream metrics for the bottleneck; sustained lag means the stream is under-provisioned for the CDR volume.
+
+### Churn scores all cluster at one value
+
+**Symptom:** every subscriber gets nearly the same churn propensity.
+**Cause:** a feature the model depends on — usage trend, or a network-quality join — has collapsed to a constant.
+**Fix:** check the Silver feature columns for a field that stopped populating; a flat feature produces a flat score downstream.
+
+### Revenue-assurance discrepancy spike
+
+**Symptom:** the rating-discrepancy waterfall shows a sudden jump.
+**Cause:** a rating-plan change or a CDR field-mapping change, not necessarily a billing error.
+**Fix:** confirm whether a rating plan or the CDR schema changed at the spike boundary before treating it as a billing leak.
+
+### Dashboard suddenly slow
+
+**Symptom:** churn or network visuals that were instant now take seconds.
+**Cause:** the Direct Lake model has fallen back to DirectQuery.
+**Fix:** run the `StorageMode` check in DAX Studio; any table not reporting mode 3 is the culprit. See `docs/features/direct-lake.md`.
+
+---
+
+## Governance & Compliance
+
+### Data Classification
+
+Telecom subscriber data is among the most heavily regulated in the POC. The CPNI section covers the U.S. statutory obligation; the governance point here is that CDRs and subscriber profiles are personal data subject to strict use limits — they can be used to provide and bill service, but marketing use requires opt-in consent. Bronze and Silver tables carrying CDRs and subscriber data are tagged in Purview, access is scoped to the network-operations and retention teams, and subscriber identifiers are hashed with the `FABRIC_POC_HASH_SALT` pattern where the analysis allows.
+
+### Lineage
+
+End-to-end lineage is automatic: Eventstream/landing → Bronze → Silver → Gold → Direct Lake model → report. For a churn score or a revenue-assurance flag, that lineage resolves back to the specific usage and subscriber records that produced it — which matters when a retention offer or a billing adjustment is questioned.
+
+### Retention
+
+CDR retention is governed by both regulation and cost — the records are high-volume and their retention period is set by the applicable rules, not by analytical convenience. The durable record is the Bronze lakehouse with the retention policy applied; the Gold KPI and score tables are rebuilt on each cycle. Subscriber data subject to erasure follows the cascading-delete pattern in `notebooks/silver/41_gdpr_cascading_delete.py`, reconciled against the CPNI retention obligation.
+
+---
+
+## Limitations & Data Caveats
+
+- **Synthetic vs. real.** On the generator, CDR volumes, churn patterns, and network KPIs are realistic but invented — fine for demonstrating the architecture, not for real retention or capacity decisions.
+- **Churn propensity is associational.** A high churn score identifies a subscriber who looks like past churners; it does not establish why, and a retention offer based on the score alone can be mistargeted.
+- **Network quality is sampled.** PM counters are 15-minute aggregates; a transient degradation inside a window is invisible to the KPIs even if a subscriber experienced it.
+- **Revenue assurance finds discrepancies, not intent.** A rating discrepancy is a billing error to investigate, not evidence of fraud.
+
+---
+
+## Extending the Use Case
+
+- **Real-time churn intervention** — the churn score is computed in batch; serving it in-session would let a retention offer fire while the subscriber is still on the line.
+- **Closed-loop network optimization** — the capacity forecasts already land; wiring them to the network-management system would let the network self-adjust ahead of predicted congestion.
+- **Cross-domain enrichment** — the conformed geography dimension joins against the energy and retail domains for questions like network investment versus regional demand.
+- **Copilot grounding** — the Gold churn and network-KPI tables are prime grounding content for the repo's Copilot Chat, improving natural-language answers about subscriber and network health.
+
+Each extension reuses the existing streams, medallion notebooks, and conformed dimensions — adding a capability is an increment on the architecture, not a rebuild. That is the payoff for keeping one set of conformed subscriber and cell dimensions across all five workstreams: a new cross-workstream question is answered by extending the existing Gold layer, not by reconciling another departmental silo — which is the whole point of unifying the carrier's data on one platform in the first place — one truth, many questions, and no reconciliation project standing between them — ever again, for any workstream, at any scale, on any question, across every subscriber and every cell the network will ever serve.
+
+---
+
+## Fabric Capability Refresh (verified 2026-12-04)
+
+The churn, network-quality and revenue-assurance workstreams above share one F64 capacity with the carrier's subscriber-facing reporting. This section adds the 2026 Spark connectivity and capacity-administration capabilities that decide whether those workloads stay predictable at 3.5M subscribers and 8,000 cell sites. All guidance is **authored from Microsoft Learn and the [coverage matrix](../validation/fabric-capability-coverage.yaml) and was not executed in Fabric**. Statuses are per subfeature; check the linked article before a demo.
+
+### Group 1: Let network-operations and billing tools query the gold layer without a Spark session each
+
+**Business outcome.** The network operations center (NOC) console, a revenue-assurance reconciliation job and a customer-care lookup tool all need Spark SQL against `gold_network_kpis`, `gold_telecom_churn` and `gold_telecom_arpu`. Starting one Spark session per tool burns capacity and start-up time; high-concurrency sessions let many clients share compute with isolation between them.
+
+| Capability | Status | Prerequisites and limits |
+|---|---|---|
+| Livy API high-concurrency sessions | GA (September 2026) | Each high-concurrency session maps to an isolated Spark REPL; session acquisition is not idempotent; use a `sessionTag` to pack sessions |
+| JDBC and ODBC drivers, high-concurrency mode | GA for high-concurrency mode only | JDBC driver 1.1.0 or later and `hcEnabled=true`; no JDBC transactions; forward-only, read-only result sets; Java 11, 17 or 21 |
+| Microsoft ADO.NET driver | **Public preview** for the base driver (high-concurrency mode GA) | .NET 8 or later; Microsoft Entra ID authentication; Spark SQL through the Livy APIs |
+| Microsoft ODBC driver (base) | **Public preview** (high-concurrency mode GA) | Built on the Livy APIs; Entra ID authentication |
+
+**Prerequisites.** A Fabric F SKU capacity, workspace access for each calling identity (grant the least role that works; prefer a service principal or group per tool), and Entra ID authentication from the client. Label the ADO.NET and base ODBC demonstrations as preview. CPNI-governed subscriber attributes should be exposed to these tools only through the OneLake security roles described in [Governance and compliance](#governance-compliance) and the CPNI section above, not through broad workspace roles.
+
+**Runnable asset.** [Spark runtime, compute and performance walkthrough](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md) and the feature page [Spark compute and drivers](../features/spark-compute-and-drivers.md).
+
+**How to verify.** From two client processes, open sessions with the same `sessionTag` and confirm they land in one shared high-concurrency session with separate REPL state (a variable set in one is not visible in the other); then run an identical aggregate over `gold_network_kpis` through the JDBC driver and the Livy API and compare the row counts and totals. Negative check: a client identity with no workspace access must be refused rather than returning an empty set.
+
+**Coverage rows:** `analytics-spark-livy-api-high-concurrency`, `analytics-spark-drivers-jdbc-odbc-high-concurrency`, `analytics-spark-driver-adonet`, `analytics-spark-driver-odbc`.
+
+### Group 2: Keep a month-end billing surge from starving churn scoring and the NOC
+
+**Business outcome.** On the last days of the billing cycle, revenue-assurance reconciliation and CDR backfills spike. Without limits, churn model scoring and the NOC's interactive reports slow down or get rejected. Surge protection limits what any one workspace or the background workload can take, so the NOC and scoring stay responsive and the offender is contained rather than the whole capacity.
+
+**Prerequisites.** Fabric **F SKU** capacity (not F0, not P or trial); **capacity admin** rights. Surge protection is GA at both levels; the email notification options are **preview**.
+
+- **Workspace level.** Set a rolling 24-hour CU limit as a percentage of the capacity. A workspace that reaches it becomes **Blocked** indefinitely or for set hours and rejects interactive and background work. States are **Available** (default), **Mission critical** (exempt from surge rules, still subject to capacity throttling) and **Blocked**. Limits are soft (checked every five minutes), exclude autoscale compute, and are not applied to Dataflow Gen1, paginated reports, scorecards, graph model, new Activator items or Dataflow Gen2 editing.
+- **Capacity level.** Set a background rejection threshold and a recovery threshold against the 24-hour background percentage. At or above the threshold new background operations are rejected (status `RejectedSurgeProtection`) until it falls below the recovery threshold. In-progress jobs are not stopped, autoscale-billed operations are not blocked, and OneLake activity is unaffected.
+- **Visibility.** The Capacity Metrics app **Workspace Blocked Details** page (last 14 days, reached from the Health page) and the Compute page **System events** table show what was blocked and when.
+
+A sensible starting design for this use case: put the NOC and churn-scoring workspaces on **Mission critical**, cap the revenue-assurance and development workspaces, and set the capacity-level thresholds from the Compute page charts after a month of observation. Remember Mission critical does **not** protect against capacity throttling, so keep real headroom.
+
+**Runnable asset.** [Capacity, surge and cost walkthrough](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md), [Capacity surge and billing](../features/capacity-surge-and-billing.md) and the operations runbook [Capacity throttling response](../runbooks/capacity-throttling-response.md#47-surge-protection-states-block-and-unblock-verified-2026-12-04).
+
+**How to verify (on a non-production capacity).** Enable a low workspace limit on a sandbox workspace, run a bounded load until it blocks, confirm the Blocked Details page records it and a second workspace on the same capacity keeps working (the isolation proof), then **Unblock** with forgiveness and confirm new operations run. Role-negative: a user who is not a capacity admin cannot change the thresholds or unblock. Rollback: switch the toggles off or restore the recorded values.
+
+**Coverage rows:** `ops-surge-workspace-level`, `ops-surge-workspace-states-block-unblock`, `ops-surge-protection-capacity-level`, `ops-surge-notifications`, `ops-surge-metrics-app-workspace-blocked-details`.
+
+### Group 3: See, attribute and bound the cost of the capacity
+
+**Business outcome.** Finance wants the carrier's ~$20,000 per month Fabric spend allocated to churn, network quality and revenue assurance, and wants to know in advance what a promotion launch or a 5G rollout will do to it.
+
+| Capability | Status | What to know |
+|---|---|---|
+| Capacity Metrics app (default report) | GA | Capacity admin; 14-day compute view; no alerting; not supported on workspaces with workspace-level private links |
+| Capacity Metrics app preview report (Health, Compute, Workspace Detail, Storage) | **Public preview** | Shown beside the default report in app v3.0 |
+| On-demand Compute pages in the Metrics app | GA | Meaningful only when on-demand billing is enabled |
+| Chargeback app | GA | Capacity admin; refreshes daily; service principal operations show as "Power BI Service"; users masked when the Show user data setting is off |
+| Capacity alert templates | GA | Ready-made capacity-health alerts built on Real-Time hub capacity events |
+| Capacity management in OneLake catalog Govern | GA | Pause, resize, reassign, change settings; capacity or Fabric admin |
+| Autoscale / On-demand Billing for Spark | GA | Serverless Spark billed on its own meter up to a maximum-CU cap; surge limits exclude it; changing the maximum cancels running on-demand Spark jobs |
+| On-demand billing and F0 capacity | **Public preview** | Spend limits are rolling 24-hour soft caps; some quotas default to 0 CU-hours; unavailable on trial |
+| Fabric SKU estimator | **Public preview** | Public web tool; validate against Metrics app history |
+
+**Runnable asset.** Same [Capacity, surge and cost walkthrough](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md); planning guidance in [Capacity planning and cost optimization](../best-practices/capacity-planning-cost-optimization.md) and the [Cost spike investigation](../runbooks/cost-spike-investigation.md) runbook.
+
+**How to verify.** Install the Chargeback app and confirm that the three workstream workspaces appear with their own consumption the next day; compare one workstream's CU total with the Metrics app for the same day; build one capacity alert from a template and trigger it with a test threshold. Role-negative: a user without capacity admin cannot open the apps' tenant-wide views.
+
+**Coverage rows:** `ops-capacity-metrics-app`, `ops-chargeback-app`, `ops-sku-estimator`, `ops-autoscale-billing-spark`, `ops-on-demand-billing-f0`, `ops-capacity-management-govern`, `ops-capacity-metrics-preview-report`, `ops-capacity-metrics-on-demand-compute-pages`, `ops-capacity-alert-templates`.
+
+### Group 4: Fit the plan to licensing, regions and trials
+
+**Business outcome.** The sizing story at the top of this page depends on facts about SKUs and licensing that changed in 2026.
+
+- **SKUs and licenses.** F SKUs run F2 to F8192 (2 to 8192 CU). P SKUs are only for existing Enterprise Agreement customers and are being retired; EM and A SKUs do not support Fabric. **Free-licence viewers can read Power BI content only on F64 or larger (or P)**, which matters for the customer-care audience on this use case's F64; PPU does not provision Fabric capacity.
+- **Regions.** Some regions are Power BI only, and individual features are unavailable per region; Multi-Geo lets a capacity sit in another region. Check the carrier's region against the region-availability article before committing to a feature.
+- **Trial.** Trial capacity lasts 60 days at F4 or F64 equivalent, excludes Copilot, trusted workspace access, data agents and autoscale or on-demand billing, disables Private Link, and is not for production.
+
+**Runnable asset.** [Capacity, surge and cost walkthrough](../tutorials/capability-refresh/operations/01-capacity-surge-cost/README.md) and [Administration, licensing and permissions](../features/administration-licensing-and-permissions.md).
+
+**How to verify.** Read-only: record the capacity SKU, the region and each audience's license against the rules above, and list any feature your design needs that the region or trial excludes.
+
+**Coverage rows:** `ops-capacity-skus-and-licenses`, `ops-fabric-region-availability`, `ops-fabric-trial`.
 
 ---
 

@@ -11,15 +11,33 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Engineering-teal?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-27` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
+
+!!! info "Third-party references — publicly sourced, good-faith comparison"
+    This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source (verified 2026-12-04) |
+|---|---|---|---|
+| Fabric environments (libraries, Spark compute, resources) | **GA** (no stage banner) | Library publish modes: Full (3-6 min snapshot) and Quick (about 5 s, notebooks only). Maven `pom.xml` import is **preview** (Spark 4.0+, Full mode, not with outbound access protection). The "Allow Code-First Artifacts like Notebooks to access this connection" connection option is labelled **(Preview)** | [Manage libraries in environments](https://learn.microsoft.com/fabric/data-engineering/environment-manage-library) |
+| Environment Git integration and deployment pipelines | **GA** for libraries and Spark compute (including runtime) | Other environment parts are not versioned; the attached custom pool ID is preserved as-is across workspaces and the custom pool is not carried by deployment pipelines; 150 MB commit limit | [Git and deployment pipelines for environments](https://learn.microsoft.com/fabric/data-engineering/environment-git-and-deployment-pipeline) |
+| **Notebook Resources folder in Git** | **GA** (the article gives no stage label and no preview banner) | Optional and **off by default**; enable in Notebook settings, Git section; commits are limited to **50 MB**, so use a `.gitignore` in the built-in resource root (only that file takes effect); **the Environment Resources folder and deployment pipelines / public APIs are not supported** | [Notebook source control and deployment](https://learn.microsoft.com/fabric/data-engineering/notebook-source-control-deployment) |
+| Per-notebook `%pip` and Resources folder installs | Supported | Session- or notebook-scoped; not affected by environment publishing | [Manage libraries in environments](https://learn.microsoft.com/fabric/data-engineering/environment-manage-library) |
+
+**Verified 2026-12-04.** The `environment.yml` example and the Spark runtime wording on this page were corrected: Microsoft documents `environment.yml` only for the public library list, and runtimes are Runtime 1.3 (Spark 3.5) and Runtime 2.0 (Spark 4.1), not "Spark 3.4/3.5". For compute features that build on environments (custom live pools, resource profiles, release channels) see [Spark compute and drivers](spark-compute-and-drivers.md). Commercial documentation does not establish GCC or FedRAMP availability; the GCC High article lists the environment item as available.
+
+**Walkthroughs:** [Spark runtime, compute and performance](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md) and [notebook portability and authoring](../tutorials/capability-refresh/analytics/03-notebook-portability-authoring/README.md) (created by later lanes).
 
 ## Overview
 
@@ -285,7 +303,7 @@ A Fabric Environment is a workspace-level item that defines the compute configur
 - Python and R library versions
 - Custom packages (wheels, tarballs)
 - Spark configuration properties
-- Runtime version (Spark 3.4, 3.5, etc.)
+- Spark runtime version (for example Runtime 1.3 with Spark 3.5, or Runtime 2.0 with Spark 4.1) and, in preview, the runtime release channel (see [Spark compute and drivers](spark-compute-and-drivers.md))
 
 ### Creating an Environment
 
@@ -295,42 +313,29 @@ A Fabric Environment is a workspace-level item that defines the compute configur
 2. Name it (e.g., `casino-poc-env`)
 3. Configure libraries, Spark properties, and runtime
 
-**Via YAML Definition:**
+**Via the Fabric portal (library management):** open the environment, then **Libraries**. The documented sources are public repositories (PyPI and Conda), private repositories (pip or conda), Azure Artifact Feed, JFrog Artifactory and custom `.whl`, `.py`, `.jar` and `.tar.gz` files. Source: [Manage libraries in Fabric environments](https://learn.microsoft.com/fabric/data-engineering/environment-manage-library).
+
+**Via a YAML file for public libraries:** the environment accepts a library list in a file named `environment.yml` (UI upload, YML editor view, or the Git representation). The documented shape lists pip packages under `dependencies`:
 
 ```yaml
-# environment.yml
-name: casino-poc-env
-description: Casino POC compute environment for all medallion notebooks
-runtime: 
-  spark_version: "3.5"
-  python_version: "3.11"
-
-libraries:
-  pypi:
+dependencies:
+  - pip:
     - great-expectations==0.18.0
-    - delta-spark==3.1.0
     - pydantic==2.5.0
     - requests==2.31.0
-    - tenacity==8.2.0
-    - python-dateutil==2.8.2
-  
-  conda:
-    - numpy=1.26.0
-    - pandas=2.1.0
-    - pyarrow=14.0.0
-  
-  custom_wheels:
-    - path: libs/casino_utils-1.0.0-py3-none-any.whl
-    - path: libs/fabric_helpers-0.5.0-py3-none-any.whl
-
-spark_properties:
-  spark.sql.adaptive.enabled: "true"
-  spark.sql.adaptive.coalescePartitions.enabled: "true"
-  spark.sql.shuffle.partitions: "200"
-  spark.serializer: "org.apache.spark.serializer.KryoSerializer"
-  spark.sql.parquet.compression.codec: "snappy"
-  spark.fabric.lakehouse.default: "lh_bronze"
 ```
+
+!!! warning "Corrected 2026-12-04"
+    Earlier versions of this page showed a `runtime:`, `spark_properties:` and `custom_wheels:` YAML schema for an `environment.yml`. **That schema is not documented by Microsoft.** The Git representation of an environment keeps libraries (`environment.yml` for public libraries, custom library files) and a separate Spark compute YAML (pool, compute settings, Spark properties, runtime); its schema is not reproduced here. Set the Spark runtime, pool and Spark properties in the **Spark compute** section of the portal and export or commit the generated file instead of hand-writing one. Source: [Git integration and deployment pipelines for environments](https://learn.microsoft.com/fabric/data-engineering/environment-git-and-deployment-pipeline).
+
+### Publish modes (verified 2026-12-04)
+
+| Mode | Behaviour | Limits |
+|------|-----------|--------|
+| **Full** | Resolves dependencies, validates compatibility, creates a stable snapshot; publish typically 3 to 6 minutes, plus 1 to 3 minutes of session start for deployment | Required for private repositories, Azure Artifact Feed, JFrog Artifactory, custom `.jar` and Maven `pom.xml` import |
+| **Quick** | Publish takes about 5 seconds; packages install at notebook session start | Notebooks only (not Spark job definitions); public repositories and `.whl`, `.py`, `.tar.gz` only |
+
+Pair Full mode with a custom live pool for stable snapshots and fast session starts. Source: [Select publish mode for libraries](https://learn.microsoft.com/fabric/data-engineering/environment-manage-library#select-publish-mode-for-libraries). Maven `pom.xml` import is preview, Spark 4.0 and later only, Full mode only, and unsupported with outbound access protection.
 
 ### Attaching an Environment to a Notebook
 
@@ -458,25 +463,17 @@ pip freeze > requirements-lock.txt
 
 ### Casino Environment Configuration
 
-```yaml
-# casino-poc-env.yml
-name: casino-poc-env
-runtime:
-  spark_version: "3.5"
-  python_version: "3.11"
+Library list (public libraries) for the casino environment, uploaded as `environment.yml` or entered in the portal:
 
-libraries:
-  pypi:
+```yaml
+dependencies:
+  - pip:
     - great-expectations==0.18.0
-    - delta-spark==3.1.0
     - pydantic==2.5.0
     - cryptography==41.0.0  # For PII hashing
-
-spark_properties:
-  spark.sql.adaptive.enabled: "true"
-  spark.fabric.lakehouse.default: "lh_bronze"
-  spark.sql.shuffle.partitions: "200"
 ```
+
+Spark properties (for example `spark.sql.shuffle.partitions`) and the runtime are set in the environment's **Spark compute** section. Default lakehouse is attached to the notebook, not to the environment.
 
 ### Casino %run Hierarchy
 
@@ -581,11 +578,11 @@ spark_properties:
 
 | Limitation | Details | Workaround |
 |------------|---------|------------|
-| **Resource file count** | Max 100 files per notebook | Combine small files into archives |
+| **Resource file count** | A 100-file limit was stated here previously and is not confirmed by the official articles reviewed on 2026-12-04 | Verify in the current notebook resource article |
 | **%run cross-workspace** | Cannot %run notebooks in other workspaces | Copy shared notebooks or use Environments |
-| **Environment publish time** | 5-15 minutes for library installation | Plan changes in advance |
+| **Environment publish time** | Full mode typically 3 to 6 minutes, Quick mode about 5 seconds (official) | Plan changes in advance; use Full mode for production |
 | **No conda + pip mixing** | Some packages only available in one channel | Prefer pip; use conda only when needed |
-| **Environment rollback** | No built-in version history | Store environment YAML in Git |
+| **Environment rollback** | Environments support Git integration (libraries and Spark compute, including runtime) and deployment pipelines; each commit is limited to 150 MB, custom pools are not carried by deployment pipelines | Connect the workspace to Git |
 | **Session restart required** | Library changes need session restart | Restart session after environment publish |
 
 ---

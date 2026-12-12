@@ -1,18 +1,17 @@
-"""Run Great Expectations suites against sample CSV data (ephemeral context).
+"""Run domain expectation suites against deterministic generator records."""
 
-Uses an in-memory GX context so the committed yml (which has a schema quirk
-for this version of GE) is not touched.
-"""
+from __future__ import annotations
 
 import json
 import sys
 import warnings
+from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 warnings.filterwarnings("ignore")
 
 import great_expectations as gx
-import pandas as pd
 from great_expectations.core.expectation_configuration import (
     ExpectationConfiguration,
 )
@@ -21,34 +20,60 @@ from great_expectations.expectations.registry import (
     get_expectation_impl,
 )
 
-ROOT = Path(__file__).parent
-EXPECT_DIR = ROOT / "expectations"
-SAMPLE = ROOT.parent.parent / "docs" / "sample-data" / "bronze"
+if TYPE_CHECKING:
+    import pandas as pd
 
-# Map each sample CSV to its primary suite
-PAIRS = [
-    ("slot_telemetry_sample.csv", "slot_machine_suite"),
-    ("player_profile_sample.csv", "player_suite"),
-    ("compliance_filings_sample.csv", "compliance_suite"),
-    ("financial_transactions_sample.csv", "financial_suite"),
-    ("security_events_sample.csv", "security_suite"),
-    ("table_games_sample.csv", "table_games_suite"),
-]
+ROOT = Path(__file__).parent
+REPO_ROOT = ROOT.parents[1]
+EXPECT_DIR = ROOT / "expectations"
+RECORD_COUNT = 100
+SEED = 20261117
+
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from data_generation.generators.compliance_generator import ComplianceGenerator
+from data_generation.generators.financial_generator import FinancialGenerator
+from data_generation.generators.player_generator import PlayerGenerator
+from data_generation.generators.security_generator import SecurityGenerator
+from data_generation.generators.slot_machine_generator import SlotMachineGenerator
+from data_generation.generators.table_games_generator import TableGamesGenerator
+
+
+def generate_suite_data() -> list[tuple[str, pd.DataFrame]]:
+    """Generate deterministic records using each suite's canonical generator."""
+    start_date = datetime(2026, 1, 1)
+    end_date = datetime(2026, 1, 31)
+    generators = [
+        ("slot_machine_suite", SlotMachineGenerator),
+        ("player_suite", PlayerGenerator),
+        ("compliance_suite", ComplianceGenerator),
+        ("financial_suite", FinancialGenerator),
+        ("security_suite", SecurityGenerator),
+        ("table_games_suite", TableGamesGenerator),
+    ]
+    return [
+        (
+            suite_name,
+            generator(
+                seed=SEED,
+                start_date=start_date,
+                end_date=end_date,
+            ).generate(RECORD_COUNT, show_progress=False),
+        )
+        for suite_name, generator in generators
+    ]
 
 
 def load_suite(name: str) -> ExpectationSuite:
+    """Load a legacy JSON suite, rejecting unsupported expectation types."""
     path = EXPECT_DIR / f"{name}.json"
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     suite = ExpectationSuite(expectation_suite_name=name, meta=data.get("meta", {}))
     configs = []
-    skipped = []
     for exp in data["expectations"]:
         etype = exp["expectation_type"]
-        try:
-            get_expectation_impl(etype)
-        except Exception:
-            skipped.append(etype)
-            continue
+        get_expectation_impl(etype)
         configs.append(
             ExpectationConfiguration(
                 expectation_type=etype,
@@ -57,62 +82,64 @@ def load_suite(name: str) -> ExpectationSuite:
             )
         )
     suite.add_expectation_configurations(configs)
-    return suite, skipped
+    return suite
 
 
-context = gx.get_context(mode="ephemeral")
-datasource = context.sources.add_pandas(name="pandas_runtime")
-
-summary = []
-for csv_name, suite_name in PAIRS:
-    path = SAMPLE / csv_name
-    if not path.exists():
-        summary.append({"suite": suite_name, "file": csv_name, "status": "missing"})
-        continue
-
-    df = pd.read_csv(path, engine="python", on_bad_lines="skip")
-    suite, skipped_types = load_suite(suite_name)
+def validate_suite(
+    context: Any,
+    datasource: Any,
+    suite_name: str,
+    dataframe: pd.DataFrame,
+) -> dict[str, Any]:
+    """Validate one generated DataFrame and return a concise result summary."""
+    suite = load_suite(suite_name)
     context.add_or_update_expectation_suite(expectation_suite=suite)
 
-    asset_name = csv_name.replace(".csv", "")
-    try:
-        asset = datasource.add_dataframe_asset(name=asset_name)
-    except Exception:
-        asset = datasource.get_asset(asset_name)
-    batch_request = asset.build_batch_request(dataframe=df)
-
+    asset_name = f"{suite_name}_generated"
+    asset = datasource.add_dataframe_asset(name=asset_name)
+    batch_request = asset.build_batch_request(dataframe=dataframe)
     validator = context.get_validator(
-        batch_request=batch_request, expectation_suite_name=suite_name
+        batch_request=batch_request,
+        expectation_suite_name=suite_name,
     )
     result = validator.validate(result_format="BASIC")
     stats = result.statistics
+    return {
+        "suite": suite_name,
+        "generator": suite_name.removesuffix("_suite"),
+        "rows": len(dataframe),
+        "success": result.success,
+        "evaluated": stats.get("evaluated_expectations"),
+        "successful": stats.get("successful_expectations"),
+        "unsuccessful": stats.get("unsuccessful_expectations"),
+        "success_percent": round(stats.get("success_percent", 0), 1),
+        "failed": [
+            {
+                "type": item.expectation_config.expectation_type,
+                "column": item.expectation_config.kwargs.get("column"),
+                "unexpected_count": (item.result or {}).get("unexpected_count", 0),
+            }
+            for item in result.results
+            if not item.success
+        ][:8],
+    }
 
-    summary.append(
-        {
-            "suite": suite_name,
-            "file": csv_name,
-            "rows": len(df),
-            "success": result.success,
-            "evaluated": stats.get("evaluated_expectations"),
-            "successful": stats.get("successful_expectations"),
-            "unsuccessful": stats.get("unsuccessful_expectations"),
-            "success_percent": round(stats.get("success_percent", 0), 1),
-            "skipped_unknown_types": skipped_types,
-            "failed": [
-                {
-                    "type": r.expectation_config.expectation_type,
-                    "column": r.expectation_config.kwargs.get("column"),
-                    "unexpected_count": (r.result or {}).get("unexpected_count", 0),
-                }
-                for r in result.results
-                if not r.success
-            ][:8],
-        }
-    )
 
-print(json.dumps(summary, indent=2, default=str))
+def main() -> int:
+    """Validate all six generated domains and return a process exit code."""
+    context = gx.get_context(mode="ephemeral")
+    datasource = context.sources.add_pandas(name="pandas_runtime")
+    summaries = [
+        validate_suite(context, datasource, suite_name, dataframe)
+        for suite_name, dataframe in generate_suite_data()
+    ]
+    print(json.dumps(summaries, indent=2, default=str))
 
-total = len(summary)
-passed = sum(1 for s in summary if s.get("success"))
-print(f"\n=== Overall: {passed}/{total} suites passed ===", file=sys.stderr)
-sys.exit(0 if passed == total else 1)
+    total = len(summaries)
+    passed = sum(1 for summary in summaries if summary["success"])
+    print(f"\n=== Overall: {passed}/{total} suites passed ===", file=sys.stderr)
+    return 0 if passed == total else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

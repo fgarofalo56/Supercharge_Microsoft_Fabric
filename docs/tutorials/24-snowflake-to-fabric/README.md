@@ -174,6 +174,18 @@ flowchart TB
 | **Replatform** | Rebuild using Fabric-native patterns from scratch | Maximum Fabric benefits | Redesign loyalty program analytics on Direct Lake |
 | **Hybrid** | Keep some workloads in Snowflake, mirror to Fabric | Phased migration, risk mitigation | Keep compliance reporting in Snowflake during transition |
 
+!!! info "Capability refresh note (2026-12-04): ways to land Snowflake data in Fabric"
+    Verified against Microsoft Learn on 2026-12-04; **not executed in Fabric**. Choose the mechanism before you choose the migration approach.
+
+    | Mechanism | Status | What Learn documents |
+    |-----------|--------|----------------------|
+    | [Mirroring for Snowflake](https://learn.microsoft.com/fabric/mirroring/snowflake) | GA | Managed tables, Iceberg tables (need a storage connection) and views/materialized views; up to **1,000 tables**; a **polling replicator** that backs off when a table is idle; a **reseed** (full table reload) on DDL changes, stop/restart and long capacity pauses; external, transient, temporary and dynamic tables unsupported; granular Snowflake security must be reconfigured in Fabric |
+    | Mirroring of Snowflake views and materialized views (extended capabilities) | GA | Views and materialized views sync every 12 hours, not near real time |
+    | Snowflake security-role mirroring | Public preview | Brings Snowflake role definitions into Fabric ([extended capabilities](https://learn.microsoft.com/fabric/mirroring/extended-capabilities)) |
+    | [Copy job CDC from Snowflake](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake) | Public preview (the Learn article title says **(Preview)**; the release notes list "Snowflake read-only CDC" as GA, and the specific article wins) | Confirm the stage in your tenant. Needs change tracking on the source tables and a retention period longer than the copy interval |
+
+    Mirroring is a replica for analytics; it does not convert Snowflake SQL, Tasks or Snowpipe, which still need the refactoring in Steps 4 to 6. Walkthroughs: [Capability refresh 02: mirroring database sources](../capability-refresh/data-movement/02-mirroring-database-sources/README.md) and [01: Copy job incremental and CDC](../capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md); feature pages: [Mirroring](../../features/mirroring.md), [Copy job CDC](../../features/copy-job-cdc.md).
+
 ---
 
 ## 🛠️ Step 1: Assess Your Snowflake Environment
@@ -1680,18 +1692,19 @@ Continue to **[Tutorial 25: IBM DB2 Source](../25-ibm-db2-source/README.md)** to
 
 ---
 
-## 📁 Included Resources
+## 📁 Tutorial Resources
 
-This tutorial includes the following supplementary files:
+Examples are provided inline in this README. Standalone supplementary scripts, notebooks, and assessment or cost-calculator templates are not supplied with this tutorial.
 
-| Resource | Description |
-|----------|-------------|
-| [`scripts/snowflake_assessment_queries.sql`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | Snowflake inventory and complexity assessment queries |
-| [`scripts/sql_translation_patterns.sql`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | Side-by-side SQL translation examples |
-| [`scripts/snowflake_migration_notebook.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | PySpark notebook for full and incremental migration |
-| [`scripts/udf_migration_examples.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | JavaScript UDF to PySpark UDF conversion examples |
-| [`templates/snowflake_migration_assessment.md`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | Assessment template for your Snowflake environment |
-| [`templates/cost_comparison_calculator.md`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/tutorials/24-snowflake-to-fabric) | TCO comparison worksheet |
+| Inline material | Location in this tutorial |
+|-----------------|---------------------------|
+| Inventory queries and complexity assessment | Step 1: Assess Your Snowflake Environment |
+| SQL translation examples | Step 4: SQL Translation Patterns |
+| Full and incremental load examples | Step 5: Migrate Data |
+| UDF conversion examples | Step 7: UDF Migration |
+| Cost comparison and TCO example | Step 8: Cost Comparison |
+
+Copy and adapt the relevant inline examples for your environment; these are not downloadable companion files.
 
 ---
 
@@ -1699,6 +1712,8 @@ This tutorial includes the following supplementary files:
 
 - [Microsoft Fabric Documentation](https://learn.microsoft.com/en-us/fabric/)
 - [Snowflake Connector in Data Factory](https://learn.microsoft.com/en-us/fabric/data-factory/connector-snowflake-overview)
+- [Mirroring for Snowflake](https://learn.microsoft.com/en-us/fabric/mirroring/snowflake) and [Snowflake mirroring limitations](https://learn.microsoft.com/en-us/fabric/mirroring/snowflake-limitations)
+- [Change data capture from Snowflake using Copy job](https://learn.microsoft.com/en-us/fabric/data-factory/cdc-copy-job-snowflake)
 - [Copy Activity in Data Factory](https://learn.microsoft.com/en-us/fabric/data-factory/copy-data-activity)
 - [Delta Lake Documentation](https://docs.delta.io/latest/index.html)
 - [Fabric Migration Guide](https://learn.microsoft.com/en-us/fabric/fundamentals/migration)

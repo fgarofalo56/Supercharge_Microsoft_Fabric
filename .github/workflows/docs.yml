@@ -61,7 +61,6 @@ jobs:
           # builds. A hardcoded list here previously drifted and dropped
           # mkdocs-redirects, which aborts the build as a config error.
           pip install -r requirements-docs.txt
-          pip install linkchecker
 
       - name: Verify documentation structure
         run: |
@@ -140,7 +139,7 @@ jobs:
             --verbose
             --no-progress
             --timeout 20
-            --retry 2
+            --max-retries 2
             --accept 200,204,301,302,307,308,429
             --exclude-loopback
             --exclude 'https?://(www\.)?linkedin\.com/.*'

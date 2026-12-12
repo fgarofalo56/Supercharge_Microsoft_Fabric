@@ -1,0 +1,40 @@
+{
+  "name": "VA Command Center",
+  "dataColors": ["#2EC4B6", "#F2B134", "#5AB4F5", "#FF7A6B", "#A78BFA", "#9BD770", "#F277B5", "#8FA3BF"],
+  "background": "#12294A",
+  "foreground": "#F5F7FA",
+  "tableAccent": "#2EC4B6",
+  "good": "#4ADE80",
+  "neutral": "#F2B134",
+  "bad": "#FF7A6B",
+  "maximum": "#17707E",
+  "center": "#2F5D8A",
+  "minimum": "#1B3B63",
+  "null": "#8FA3BF",
+  "textClasses": {
+    "callout": {"fontSize": 32, "fontFace": "Segoe UI Semibold", "color": "#F5F7FA"},
+    "title": {"fontSize": 16, "fontFace": "Segoe UI Semibold", "color": "#F5F7FA"},
+    "header": {"fontSize": 14, "fontFace": "Segoe UI Semibold", "color": "#F5F7FA"},
+    "label": {"fontSize": 13, "fontFace": "Segoe UI", "color": "#C5D3E8"}
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{"show": true, "color": {"solid": {"color": "#12294A"}}, "transparency": 0}],
+        "border": [{"show": true, "color": {"solid": {"color": "#2A4670"}}, "radius": 10}],
+        "dropShadow": [{"show": true, "color": {"solid": {"color": "#000000"}}, "position": "Outer", "preset": "BottomRight", "transparency": 70}],
+        "title": [{"show": true, "fontColor": {"solid": {"color": "#F5F7FA"}}, "fontSize": 16, "alignment": "left"}],
+        "labels": [{"color": {"solid": {"color": "#F5F7FA"}}, "fontSize": 12}],
+        "legend": [{"labelColor": {"solid": {"color": "#C5D3E8"}}, "fontSize": 12}],
+        "categoryAxis": [{"labelColor": {"solid": {"color": "#C5D3E8"}}, "fontSize": 12}],
+        "valueAxis": [{"labelColor": {"solid": {"color": "#C5D3E8"}}, "fontSize": 12, "gridlineColor": {"solid": {"color": "#2A4670"}}}]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{"color": {"solid": {"color": "#0B1F3A"}}, "transparency": 0}],
+        "outspace": [{"color": {"solid": {"color": "#0B1F3A"}}, "transparency": 0}]
+      }
+    }
+  }
+}

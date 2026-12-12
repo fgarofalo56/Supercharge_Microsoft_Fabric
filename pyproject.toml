@@ -21,6 +21,7 @@ dependencies = [
     "click>=8.1.0",
     "pyyaml>=6.0.0",
     "python-dateutil>=2.9.0.post0",
+    "fpdf2>=2.8.9",
 ]
 
 [tool.ruff]
@@ -150,6 +151,10 @@ dev = [
     "ipykernel>=6.29.0",
     "nbformat>=5.9.0",
     "pip-tools>=7.0.0",
+]
+# Optional: Fabric Jumpstart installs for scripts/demo_deploy/extras (uv sync --group demo-hub)
+demo-hub = [
+    "fabric-jumpstart==0.1.12",
 ]
 
 [tool.uv]

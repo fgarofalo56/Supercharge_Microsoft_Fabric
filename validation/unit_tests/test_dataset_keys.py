@@ -13,10 +13,13 @@ import pytest
 from generators.dataset_builders import BUILDERS
 from generators.dataset_catalog import DATASET_OUTPUTS, DATASET_STEMS
 from generators.programs import PROGRAM_BUILDERS
+from generators.va import VA_BUILDERS
 
 NEW_KEYS = sorted(BUILDERS)
 CASINO_KEYS = [
-    k for k in DATASET_OUTPUTS if k not in BUILDERS and k not in PROGRAM_BUILDERS
+    k
+    for k in DATASET_OUTPUTS
+    if k not in BUILDERS and k not in PROGRAM_BUILDERS and k not in VA_BUILDERS
 ]
 # The shared fixture CSV is gitignored (*.csv), so write a tiny one per test.
 VA_FACILITIES_CSV_TEXT = (

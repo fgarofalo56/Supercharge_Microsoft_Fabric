@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Run `git lfs pre-push` with the stdin it needs, because the secret guard
+# took the pre-push slot that Git LFS was using.
+#
+# Why this is necessary -- measured, not assumed
+# ----------------------------------------------
+# Three identical sandboxes, differing only in the pre-push hook, each pushing
+# one LFS object to a bare remote:
+#
+#   A: LFS's own pre-push hook present  -> 1 object on the remote
+#   B: no pre-push hook at all          -> 0
+#   C: a non-LFS pre-push hook          -> 0
+#
+# Case C is exactly what installing the secret guard creates. So the LFS
+# pre-push hook IS the upload path here; `filter.lfs.process` handles clean/
+# smudge, not the transfer. Without this wrapper, `*.pptx` objects stop
+# uploading and the symptom is a broken pointer in someone else's clone --
+# there is no error on push.
+#
+# Two earlier attempts got this wrong, both worth recording:
+#
+#   * `entry: git lfs pre-push origin` in .pre-commit-config.yaml. `git lfs
+#     pre-push` reads the refs to upload from STDIN, and pre-commit does not
+#     forward stdin to hook subprocesses, so it ran with empty stdin and
+#     uploaded nothing -- a no-op that looked like protection. Measured:
+#     empty stdin -> 0 objects, native ref line -> 1.
+#   * A sandbox "proving" uploads work with no hook. That sandbox had an
+#     LFS-created pre-push hook I had asserted was absent; `git lfs install
+#     --local` writes one. The premise was wrong, so the conclusion was too.
+#
+# Verify any change to this file the same way: push an object to a real
+# remote and count what lands. Never by reasoning.
+set -uo pipefail
+
+command -v git-lfs >/dev/null 2>&1 || {
+  echo "git-lfs is not on PATH, so LFS objects will NOT upload." >&2
+  echo "This repo tracks *.pptx with LFS. Install git-lfs before pushing." >&2
+  exit 1
+}
+
+remote="${PRE_COMMIT_REMOTE_NAME:-origin}"
+remote_url="${PRE_COMMIT_REMOTE_URL:-}"
+[ -z "$remote_url" ] && remote_url=$(git remote get-url "$remote" 2>/dev/null || echo "")
+
+# Nothing to do without a remote (a fresh clone-less repo, or a test harness).
+[ -z "$remote_url" ] && exit 0
+
+zero=0000000000000000000000000000000000000000
+to_sha="${PRE_COMMIT_TO_REF:-}"
+[ -z "$to_sha" ] && to_sha=$(git rev-parse HEAD 2>/dev/null || echo "")
+[ -z "$to_sha" ] && exit 0
+
+# The remote sha. `git lfs pre-push` uses it to decide which objects are new;
+# the all-zeroes form means "the remote has nothing", which makes it consider
+# everything reachable. That is the conservative direction -- it may re-offer
+# objects the remote already has, which is a no-op, rather than skip new ones.
+from_sha="${PRE_COMMIT_FROM_REF:-$zero}"
+
+ref=$(git rev-parse --symbolic-full-name HEAD 2>/dev/null || echo "HEAD")
+
+# git's native pre-push stdin format:
+#   <local_ref> <local_sha> <remote_ref> <remote_sha>
+printf '%s %s %s %s\n' "$ref" "$to_sha" "$ref" "$from_sha" \
+  | git lfs pre-push "$remote" "$remote_url"

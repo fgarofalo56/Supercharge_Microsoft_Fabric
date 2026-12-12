@@ -1,0 +1,60 @@
+# VA Mission Showcase: long-tail use case (Readiness and Employment). Synthetic data only; all names,
+# volumes and amounts are invented.
+id: va-vre
+title: VA Benefits - Readiness and Employment
+workspace: VA - Benefits
+description: "Readiness and employment applicants, entitlement determinations, rehabilitation outcomes, employed outcomes and counselor caseload from synthetic data."
+generators:
+  - {key: va_vre, records: 20000}
+uploads:
+  - {source: bronze_va_vre_counselors.parquet, target: Files/output/va_vre/bronze_va_vre_counselors.parquet}
+  - {source: bronze_va_vre_applicants.parquet, target: Files/output/va_vre/bronze_va_vre_applicants.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/74_va_vre_applicants.py
+  silver:
+    - notebooks/silver/74_va_vre_applicants_cleansed.py
+  gold:
+    - notebooks/gold/74_va_vre_applicants_kpis.py
+gold_tables:
+  - gold_va_vre_outcome_kpis
+  - gold_va_vre_caseload
+measures:
+  - {name: Total Applicants, table: gold_va_vre_outcome_kpis, expression: "SUM(gold_va_vre_outcome_kpis[applicants])", format: "#,0"}
+  - {name: Entitlement Rate, table: gold_va_vre_outcome_kpis, expression: "DIVIDE(SUM(gold_va_vre_outcome_kpis[entitled]), SUM(gold_va_vre_outcome_kpis[decided]))", format: "0.0%"}
+  - {name: Employed Outcomes, table: gold_va_vre_outcome_kpis, expression: "SUM(gold_va_vre_outcome_kpis[employed])", format: "#,0"}
+  - {name: Open Cases, table: gold_va_vre_caseload, expression: "SUM(gold_va_vre_caseload[open_cases])", format: "#,0"}
+visual:
+  category_table: gold_va_vre_outcome_kpis
+  category_column: track
+  value_measure: Total Applicants
+  table_columns: [track, state, application_month, applicants, decided, entitlement_rate, rehabilitated, employed]
+dax_smoke: >-
+  EVALUATE ROW("Applicants", [Total Applicants], "Entitlement Rate", [Entitlement Rate], "Employed", [Employed Outcomes], "Open Cases", [Open Cases])
+agent:
+  instructions: >-
+    You answer questions about synthetic VA-style readiness and employment services using the gold
+    lakehouse tables: gold_va_vre_outcome_kpis (track x state x application_month with applicants,
+    decided, entitled, plans_active, rehabilitated, discontinued, employed, entitlement_rate as a 0-1
+    fraction and avg_days_to_decision) and gold_va_vre_caseload (one row per counselor with state,
+    target_caseload, applicants, open_cases, rehabilitated, employed and an over_target flag).
+    Applicants, counselors and every number are fictional. Demo built with synthetic data. Not an
+    official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is
+    synthetic. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: What is the entitlement rate by track?
+      query: >-
+        SELECT track, SUM(decided) AS decided, SUM(entitled) * 1.0 / SUM(decided) AS entitlement_rate
+        FROM gold_va_vre_outcome_kpis GROUP BY track ORDER BY entitlement_rate DESC
+    - question: How many cases were rehabilitated and employed by track?
+      query: >-
+        SELECT track, SUM(rehabilitated) AS rehabilitated, SUM(employed) AS employed
+        FROM gold_va_vre_outcome_kpis GROUP BY track ORDER BY employed DESC
+    - question: Which counselors are over their target caseload?
+      query: >-
+        SELECT TOP 10 counselor_id, state, open_cases, target_caseload
+        FROM gold_va_vre_caseload WHERE over_target = 1 ORDER BY open_cases DESC
+    - question: How long do entitlement decisions take by month?
+      query: >-
+        SELECT application_month, SUM(total_days_to_decision) * 1.0 / SUM(decided) AS avg_days_to_decision
+        FROM gold_va_vre_outcome_kpis GROUP BY application_month ORDER BY application_month

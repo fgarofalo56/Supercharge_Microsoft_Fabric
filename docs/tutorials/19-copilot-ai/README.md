@@ -2,7 +2,7 @@
 
 # 🤖 Tutorial 19: Copilot & AI-Assisted Development {#tutorial-19-copilot--ai-assisted-development}
 
-> **Last Updated**: 2026-04-15 | **Version**: 2.0
+> **Last Updated**: 2026-12-04 | **Version**: 2.1
 > **Status**: ✅ Final | **Maintainer**: Documentation Team
 
 <div align="center" markdown>
@@ -10,7 +10,7 @@
 ![Difficulty](https://img.shields.io/badge/Difficulty-Intermediate-yellow?style=for-the-badge)
 ![Category](https://img.shields.io/badge/Category-AI_Copilot-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
@@ -61,6 +61,15 @@
 | **Next** | [20-Workspace Best Practices](../20-workspace-best-practices/README.md) |
 
 ---
+
+!!! warning "Currency note (reconciled 2026-12-04; not executed in Fabric)"
+    Reconciled against the Fabric capability audit; nothing here was executed in Fabric. Three things changed:
+
+    - **Step 6 (AI Functions) was rewritten.** The earlier text showed `ai.sentiment(...)` in SQL and a `semantic_link.register_ai_skill` decorator. Neither is a documented Fabric interface, so both were removed. The documented interfaces are the **notebook AI Functions** (`df["col"].ai.classify(...)` for pandas, `df.ai.*` for PySpark) and the **warehouse T-SQL `AI_*` functions (preview)**.
+    - **Stage labels are contested for text AI Functions.** The AI Functions overview article carries no stage banner, but Learn's [release status of AI and Copilot experiences](https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state) lists "Data agent, AI functions, AI services" as Preview. This tutorial does not assert one stage; check both pages before badging. Multimodal AI Functions and the warehouse AI functions are labeled preview on their own articles.
+    - **Standalone Power BI Copilot retires on 2027-01-15.** Plan Step 4 demos around the Copilot experience that Microsoft documents as the replacement; confirm the details in the Power BI Copilot documentation before presenting.
+
+    The availability and licensing tables in Step 1 pre-date this audit and were not re-verified one by one; treat the release-status page above as authoritative for each experience. Current walkthroughs: [Data science and AI functions](../capability-refresh/intelligence/07-data-science-ai-functions/README.md) and [Copilot, MCP and industry scenarios](../capability-refresh/intelligence/08-copilot-mcp-industry/README.md); canonical pages: [AI Functions and SynapseML](../../features/ai-functions-and-synapseml.md), [AI Functions in the warehouse](../../features/warehouse-ai-functions.md), [AI Copilot configuration](../../features/ai-copilot-configuration.md).
 
 ## 🎯 Overview
 
@@ -192,7 +201,7 @@ Before starting this tutorial, ensure you have:
 - [ ] **Sample data available** in your Lakehouse (from previous tutorials)
 - [ ] **Familiarity with** basic PySpark, SQL, and DAX concepts
 
-> **Note:** Copilot features may be in preview and require explicit enablement. Check with your administrator if features are not visible.
+> **Note:** Copilot and AI features differ in stage (some are preview) and require explicit enablement. Check the [release-status page](https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state) and your administrator if features are not visible. The licensing bullets above are the tutorial's original text; Fabric Copilot availability by capacity SKU should be confirmed on the [Copilot overview](https://learn.microsoft.com/fabric/get-started/copilot-fabric-overview).
 
 ### Verify Copilot Availability
 
@@ -523,6 +532,8 @@ def calculate_theo_win(coin_in: float, hold_percentage: float) -> float:
 
 Power BI Copilot enables natural language report creation and DAX formula generation.
 
+> **Retirement notice:** the standalone Power BI Copilot retires on **2027-01-15**. The steps below describe the standalone experience; confirm the current replacement experience in the Power BI Copilot documentation before using them in a demo after that date. Not executed in Fabric.
+
 ### Creating Reports from Prompts
 
 1. Open **Power BI** in your workspace
@@ -739,50 +750,73 @@ WHERE total_spend > 1000;
 
 ---
 
-## 🧠 Step 6: AI Skills in Fabric
+## 🧠 Step 6: AI Functions and Related AI Features in Fabric
 
 Beyond Copilot, Fabric offers additional AI capabilities.
 
-### AI Skills Overview
+### AI Features Overview
 
 | Feature | Description | Use Case |
 |---------|-------------|----------|
 | **ML Models** | Train and deploy models | Churn prediction |
-| **Cognitive Services** | Pre-built AI models | Sentiment analysis |
-| **AI Functions** | SQL-callable AI | Text classification |
+| **Foundry Tools in Fabric** (preview; the release-status page calls it AI services) | Pre-built Azure AI models billed to Fabric capacity | Sentiment analysis, translation |
+| **AI Functions** | One-line LLM transformations in notebooks (pandas, PySpark) and T-SQL `AI_*` functions in the warehouse (preview) | Text classification |
 | **Semantic Link** | Data science integration | Feature engineering |
 
-### Using AI Functions in SQL
+### Using AI Functions in a notebook
+
+Notebook AI Functions are methods on pandas and PySpark DataFrames, not SQL functions. The default Python and Spark runtimes document the `.ai` accessor; call counts and cost depend on your data, so cap the rows you send while testing.
+
+```python
+# Fabric notebook (Python) - not executed in Fabric for this reconciliation.
+# On Fabric Runtime 2.0 (Spark 4.1), pandas AI functions need the temporary
+# nest_asyncio workaround described in the AI Functions overview on Learn.
+import pandas as pd
+import synapse.ml.aifunc as aifunc  # registers the .ai accessor
+
+feedback = pd.DataFrame({
+    "feedback_id": ["F001", "F002", "F003"],
+    "feedback_text": [
+        "The buffet line was far too long",
+        "Friendly host and quick payout",
+        "Machine ate my voucher and nobody came",
+    ],
+})
+
+# Sentiment label per row (labels such as positive / negative / neutral / mixed).
+feedback["sentiment"] = feedback["feedback_text"].ai.analyze_sentiment()
+
+# Classify into your own labels. Assert on the label set, not on exact model output.
+labels = ["service", "food", "gaming", "other"]
+feedback["topic"] = feedback["feedback_text"].ai.classify(*labels)
+assert set(feedback["topic"]) <= set(labels)
+```
+
+Model output is nondeterministic: do not assert exact strings, and use synthetic or masked text only. A PySpark variant uses `df.ai.analyze_sentiment(input_col=..., output_col=...)`; see the [AI Functions overview](https://learn.microsoft.com/fabric/data-science/ai-functions/overview) for the current parameter lists and the full function set (classify, extract, summarize, translate, embed, similarity, generate_response, fix_grammar).
+
+### Using AI Functions in T-SQL (warehouse, preview)
+
+Fabric Data Warehouse and the SQL analytics endpoint document `AI_*` T-SQL functions (**public preview**, see [Use AI functions (preview)](https://learn.microsoft.com/fabric/data-warehouse/ai-functions)):
 
 ```sql
--- Use AI to classify player feedback sentiment
+-- Preview feature. Not executed in Fabric for this reconciliation.
 SELECT
     feedback_id,
     feedback_text,
-    ai.sentiment(feedback_text) as sentiment_score,
-    CASE
-        WHEN ai.sentiment(feedback_text) > 0.6 THEN 'Positive'
-        WHEN ai.sentiment(feedback_text) < 0.4 THEN 'Negative'
-        ELSE 'Neutral'
-    END as sentiment_category
+    AI_ANALYZE_SENTIMENT(feedback_text) AS sentiment,
+    AI_CLASSIFY(feedback_text, 'service', 'food', 'gaming' DEFAULT 'Other' ON ERROR) AS topic
 FROM gaming.player_feedback;
 ```
 
-### Custom AI Skills
+`AI_ANALYZE_SENTIMENT` returns a text label (positive, negative, mixed or neutral), not a numeric score, so the earlier numeric 0.4/0.6 thresholds do not apply. See [AI Functions in the warehouse](../../features/warehouse-ai-functions.md) for the function list and error-handling options.
 
-Create custom AI skills for domain-specific tasks:
+### Custom categorization logic
+
+The earlier version of this section registered a custom "AI skill" with a `semantic_link` decorator. That interface is not documented, so it was removed. Deterministic business rules do not need an AI skill; keep them as ordinary Python (or a UDF) and reserve AI Functions or a [Fabric data agent](../../features/data-agents.md) for language tasks:
 
 ```python
-# Register a custom AI skill for player categorization
-from semantic_link import register_ai_skill
-
-@register_ai_skill("categorize_player")
 def categorize_player(total_spend: float, visit_frequency: int) -> str:
-    """
-    Categorize player based on spend and visit patterns.
-
-    Returns: 'Whale', 'Regular', 'Casual', or 'At-Risk'
-    """
+    """Rule-based segment: 'Whale', 'Regular', 'Casual' or 'At-Risk'."""
     if total_spend > 100000 and visit_frequency > 20:
         return 'Whale'
     elif total_spend > 10000 and visit_frequency > 10:
@@ -1201,6 +1235,8 @@ You are now ready to implement Microsoft Fabric in production!
 - [Copilot in Notebooks](https://learn.microsoft.com/fabric/data-engineering/copilot-notebooks-overview)
 - [Copilot in Power BI](https://learn.microsoft.com/power-bi/create-reports/copilot-introduction)
 - [Copilot Privacy and Security](https://learn.microsoft.com/fabric/get-started/copilot-privacy-security)
+- [AI Functions overview](https://learn.microsoft.com/fabric/data-science/ai-functions/overview)
+- [Release status of AI and Copilot experiences in Fabric](https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state)
 
 ### Related Tutorials
 

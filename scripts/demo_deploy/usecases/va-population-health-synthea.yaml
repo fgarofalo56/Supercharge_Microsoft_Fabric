@@ -1,0 +1,130 @@
+# VA Mission Showcase - population health on Synthea. Synthea is a synthetic patient generator; ALL data is synthetic.
+# Reads SYNTHEA_CSV_DIR (a Synthea output/csv folder) when set, else a small committed fixture.
+id: va-population-health-synthea
+title: Population Health on Synthea
+workspace: VA - Health Programs
+description: Chronic-condition prevalence, care gaps and utilization by encounter class over Synthea synthetic patients mapped to synthetic facilities. All data is synthetic.
+generators:
+  - {key: va_pophealth, records: 2000}
+uploads:
+  - {source: bronze_va_pophealth_facilities.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_facilities.parquet}
+  - {source: bronze_va_pophealth_patients.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_patients.parquet}
+  - {source: bronze_va_pophealth_conditions.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_conditions.parquet}
+  - {source: bronze_va_pophealth_encounters.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_encounters.parquet}
+  - {source: bronze_va_pophealth_medications.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_medications.parquet}
+  - {source: bronze_va_pophealth_hba1c.parquet, target: Files/output/va_pophealth/bronze_va_pophealth_hba1c.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/69_va_pophealth_synthea.py
+  silver:
+    - notebooks/silver/69_va_pophealth_cleansed.py
+  gold:
+    - notebooks/gold/69_va_pophealth_kpis.py
+gold_tables:
+  - gold_va_pophealth_chronic_prevalence
+  - gold_va_pophealth_care_gaps
+  - gold_va_pophealth_utilization
+measures:
+  - {name: Patients With Condition (Synthetic), table: gold_va_pophealth_chronic_prevalence, expression: "SUM(gold_va_pophealth_chronic_prevalence[patients_with_condition])", format: "#,0"}
+  - {name: HbA1c Gap Patients (Synthetic), table: gold_va_pophealth_care_gaps, expression: "CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_hba1c_gap] = TRUE())", format: "#,0"}
+  - {name: HbA1c Gap Rate (Synthetic), table: gold_va_pophealth_care_gaps, expression: "DIVIDE(CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_hba1c_gap] = TRUE()), CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[condition_group] = \"Diabetes\"))", format: "0.0%"}
+  - {name: Encounters (Synthetic), table: gold_va_pophealth_utilization, expression: "SUM(gold_va_pophealth_utilization[encounters])", format: "#,0"}
+  - {name: Prevalence (Synthetic), table: gold_va_pophealth_chronic_prevalence, expression: "DIVIDE(SUM(gold_va_pophealth_chronic_prevalence[patients_with_condition]), SUM(gold_va_pophealth_chronic_prevalence[patients]))", format: "0.0%"}
+  - {name: Care Gap Patients (Synthetic), table: gold_va_pophealth_care_gaps, expression: "CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_care_gap] = TRUE())", format: "#,0"}
+  - {name: Care Gap Rate (Synthetic), table: gold_va_pophealth_care_gaps, expression: "DIVIDE(CALCULATE(COUNTROWS(gold_va_pophealth_care_gaps), gold_va_pophealth_care_gaps[has_care_gap] = TRUE()), COUNTROWS(gold_va_pophealth_care_gaps))", format: "0.0%"}
+  - {name: Total Claim Cost (Synthetic), table: gold_va_pophealth_utilization, expression: "SUM(gold_va_pophealth_utilization[total_claim_cost])", format: "$#,0"}
+  - {name: Avg Claim Cost (Synthetic), table: gold_va_pophealth_utilization, expression: "DIVIDE(SUM(gold_va_pophealth_utilization[total_claim_cost]), SUM(gold_va_pophealth_utilization[encounters]))", format: "$#,0"}
+visual:
+  category_table: gold_va_pophealth_care_gaps
+  category_column: condition_group
+  value_measure: HbA1c Gap Rate (Synthetic)
+  table_columns: [patient_id, condition_group, facility_name, state, last_encounter_date, days_since_last_encounter, has_care_gap, last_hba1c_date, hba1c_tests_last_12m, has_hba1c_gap]
+dax_smoke: >-
+  EVALUATE ROW("Care Gap Patients", [Care Gap Patients (Synthetic)], "Care Gap Rate", [Care Gap Rate (Synthetic)], "Encounters", [Encounters (Synthetic)])
+agent:
+  instructions: >-
+    You answer questions about population health over Synthea synthetic patients using the
+    gold lakehouse tables: gold_va_pophealth_chronic_prevalence (per condition_group
+    Diabetes/Hypertension/COPD/Depression/PTSD, age_band and gender: patients,
+    patients_with_condition, prevalence_pct), gold_va_pophealth_care_gaps (one row per living
+    patient and condition_group: facility_name, state, age_band, gender, last_encounter_date,
+    days_since_last_encounter, encounters_last_12m, has_care_gap, last_hba1c_date, hba1c_tests_last_12m, has_hba1c_gap,
+    anchor_date) and
+    gold_va_pophealth_utilization (per network_id, fiscal_year and encounter_class: encounters,
+    patients, total_claim_cost, avg_claim_cost). has_care_gap means no encounter in
+    the 12 months before anchor_date, the latest encounter in the data; Synthea patients are seen
+    often, so it flags almost nobody. For "care gap" questions about diabetes the HbA1c testing
+    gap is the clinically meaningful one: has_hba1c_gap is true for a living Diabetes row with no
+    HbA1c lab result (LOINC 4548-4) in the 12 months before anchor_date (hba1c_tests_last_12m = 0;
+    last_hba1c_date is the latest test, NULL if none) and false for every other condition_group.
+    In SQL, boolean columns are bit: write has_hba1c_gap = 1 and has_care_gap = 1, never a bare
+    column in a CASE WHEN. Patients are identified only
+    by synthetic ids. Demo built with synthetic data. Not an official U.S. Department of
+    Veterans Affairs system and not endorsed by VA. Every figure is synthetic: say so, draw no
+    real-world clinical conclusions, give no medical advice, prefer aggregates, and never
+    fabricate data.
+  fewshots:
+    - question: What is the prevalence of each chronic condition group?
+      query: >-
+        SELECT condition_group, SUM(patients_with_condition) AS patients_with_condition,
+        SUM(patients_with_condition) * 100.0 / SUM(patients) AS prevalence_pct
+        FROM gold_va_pophealth_chronic_prevalence GROUP BY condition_group ORDER BY prevalence_pct DESC
+    - question: How many diabetic patients have a care gap?
+      query: >-
+        SELECT COUNT(*) AS diabetic_patients, SUM(CASE WHEN has_hba1c_gap = 1 THEN 1 ELSE 0 END) AS hba1c_gap_patients,
+        SUM(CASE WHEN has_hba1c_gap = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS hba1c_gap_pct
+        FROM gold_va_pophealth_care_gaps WHERE condition_group = 'Diabetes'
+    - question: Which states have the highest care-gap rate across chronic conditions?
+      query: >-
+        SELECT state, COUNT(*) AS patient_conditions,
+        SUM(CASE WHEN has_care_gap = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS care_gap_pct
+        FROM gold_va_pophealth_care_gaps GROUP BY state ORDER BY care_gap_pct DESC
+    - question: How does prevalence of hypertension change with age?
+      query: >-
+        SELECT age_band, SUM(patients_with_condition) AS patients_with_condition, SUM(patients) AS patients,
+        SUM(patients_with_condition) * 100.0 / SUM(patients) AS prevalence_pct
+        FROM gold_va_pophealth_chronic_prevalence WHERE condition_group = 'Hypertension'
+        GROUP BY age_band ORDER BY age_band
+    - question: What is the utilization by encounter class?
+      query: >-
+        SELECT encounter_class, SUM(encounters) AS encounters, SUM(total_claim_cost) AS total_claim_cost,
+        SUM(total_claim_cost) / SUM(encounters) AS avg_claim_cost
+        FROM gold_va_pophealth_utilization GROUP BY encounter_class ORDER BY encounters DESC
+
+report:
+  theme: va
+  pages:
+    - name: overview
+      title: "38 diabetic veterans have no HbA1c test in the last 12 months"
+      subtitle: "Chronic-condition prevalence, the HbA1c care gap and utilization across 2,000 synthetic patients"
+      visuals:
+        - {type: kpi_row, measures: ["Patients With Condition (Synthetic)", "HbA1c Gap Patients (Synthetic)", "HbA1c Gap Rate (Synthetic)", "Encounters (Synthetic)"], grid: [0, 0, 12, 2]}
+        - {type: bar, title: "Hypertension (19.8%) and diabetes (13.9%) lead chronic prevalence", x: gold_va_pophealth_chronic_prevalence.condition_group, y: ["Prevalence (Synthetic)"], grid: [0, 2, 5, 5]}
+        - {type: gauge, title: "HbA1c gap rate among diabetics", value: "HbA1c Gap Rate (Synthetic)", min: 0, max: 1, grid: [5, 2, 3, 5]}
+        - {type: filled_map, title: "HbA1c gap patients by state", location: gold_va_pophealth_care_gaps.state, value: "HbA1c Gap Patients (Synthetic)", grid: [8, 2, 4, 5]}
+        - {type: treemap, title: "Encounters by class", x: gold_va_pophealth_utilization.encounter_class, y: ["Encounters (Synthetic)"], grid: [0, 7, 6, 5]}
+        - {type: combo, title: "Encounters and average claim cost by fiscal year", x: gold_va_pophealth_utilization.fiscal_year, columns: ["Encounters (Synthetic)"], lines: ["Avg Claim Cost (Synthetic)"], grid: [6, 7, 6, 5]}
+    - name: why
+      title: "Who is missing HbA1c tests"
+      subtitle: "Age, gender, state and facility patterns behind the care gap"
+      visuals:
+        - {type: decomposition_tree, title: "Where the HbA1c gap sits", analyze: "HbA1c Gap Patients (Synthetic)", explain_by: [gold_va_pophealth_care_gaps.state, gold_va_pophealth_care_gaps.age_band, gold_va_pophealth_care_gaps.gender, gold_va_pophealth_care_gaps.facility_name], grid: [0, 0, 6, 6]}
+        - {type: column, title: "HbA1c gap rate by age band", x: gold_va_pophealth_care_gaps.age_band, y: ["HbA1c Gap Rate (Synthetic)"], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Prevalence by condition and age band", rows: [gold_va_pophealth_chronic_prevalence.condition_group], columns: [gold_va_pophealth_chronic_prevalence.age_band], values: ["Prevalence (Synthetic)"], color_scale: ["Prevalence (Synthetic)"], grid: [0, 6, 8, 6]}
+        - {type: column, title: "Prevalence by gender", x: gold_va_pophealth_chronic_prevalence.gender, y: ["Prevalence (Synthetic)"], legend: gold_va_pophealth_chronic_prevalence.condition_group, grid: [8, 6, 4, 6]}
+    - name: utilization
+      title: "Utilization and cost by network"
+      subtitle: "Encounters by class over time and claim cost by network"
+      visuals:
+        - {type: stacked_column, title: "Encounters by fiscal year and class", x: gold_va_pophealth_utilization.fiscal_year, y: ["Encounters (Synthetic)"], legend: gold_va_pophealth_utilization.encounter_class, grid: [0, 0, 6, 6]}
+        - {type: bar, title: "Ten networks with the highest claim cost", x: gold_va_pophealth_utilization.network_id, y: ["Total Claim Cost (Synthetic)"], top_n: 10, grid: [6, 0, 6, 6]}
+        - {type: line, title: "Average claim cost by encounter class", x: gold_va_pophealth_utilization.fiscal_year, y: ["Avg Claim Cost (Synthetic)"], small_multiples: gold_va_pophealth_utilization.encounter_class, grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Diabetic HbA1c outreach worklist"
+      subtitle: "Pick Diabetes and filter to patients with an HbA1c gap; all patients are synthetic"
+      visuals:
+        - {type: slicer, field: gold_va_pophealth_care_gaps.condition_group, style: dropdown, grid: [0, 0, 4, 1]}
+        - {type: slicer, field: gold_va_pophealth_care_gaps.state, style: dropdown, grid: [4, 0, 4, 1]}
+        - {type: slicer, field: gold_va_pophealth_care_gaps.has_hba1c_gap, style: tile, grid: [8, 0, 4, 1]}
+        - {type: table, title: "Patients", columns: [gold_va_pophealth_care_gaps.patient_id, gold_va_pophealth_care_gaps.condition_group, gold_va_pophealth_care_gaps.facility_name, gold_va_pophealth_care_gaps.state, gold_va_pophealth_care_gaps.age_band, gold_va_pophealth_care_gaps.last_hba1c_date, gold_va_pophealth_care_gaps.hba1c_tests_last_12m, gold_va_pophealth_care_gaps.has_hba1c_gap], grid: [0, 1, 12, 8]}
+        - {type: kpi_row, measures: ["HbA1c Gap Patients (Synthetic)", "HbA1c Gap Rate (Synthetic)"], grid: [0, 9, 12, 3]}

@@ -24,6 +24,33 @@ type: feature
 !!! note "Limited in GCC High"
     In GCC High, Copilot is limited to **Power BI** (report pane summaries, ask data questions, narrative visual, email-subscription summaries, Desktop report authoring, measure descriptions, DAX query view) plus **Dataflow Gen2**. Other Copilot workloads on this page are not available there. See [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high) (as of December 2026) and [Microsoft Fabric for US Government](fabric-us-government.md).
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The page's authoring status is not a product availability statement. Verified **2026-12-04** on Microsoft Learn. Commercial documentation does not establish GCC or FedRAMP availability (see the GCC High note above). Individual AI features differ in stage; see [Release status of AI and Copilot experiences in Fabric](https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state).
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Copilot in Fabric (tenant settings, Fabric Copilot capacities, worldwide availability) | **GA** (per-feature stages vary) | [Copilot and Agent admin settings](https://learn.microsoft.com/fabric/admin/service-admin-portal-copilot) | Cross-geo processing setting for tenants outside the US and EU; some features preview |
+| Copilot in Power BI report pane | **GA** | [Copilot for Power BI](https://learn.microsoft.com/power-bi/create-reports/copilot-introduction) | Not affected by the retirement below |
+| Standalone Power BI Copilot and app-scoped Copilot | **Deprecated** (see notice below) | [Copilot in Power BI and Fabric](https://learn.microsoft.com/fabric/iq/connectors/copilot-power-bi-fabric) | Retires **2027-01-15** per that article |
+| Microsoft Copilot in Power BI and Fabric (replacement entry points) | Public preview | same | Tenant setting off by default until 2026-12-08 |
+| Copilot for Real-Time Intelligence (KQL queryset, dashboards) | **GA** | [Copilot for RTI](https://learn.microsoft.com/fabric/real-time-intelligence/copilot-real-time-intelligence) | Tenant settings |
+| Data Science and Data Engineering notebook Copilot, Data Warehouse SQL Copilot | Public preview (per release-status page) | [Release status](https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state) | Preview terms |
+| Data Security Posture Management (DSPM) for AI: Fabric Copilots and data agents | Public preview | [Purview and Fabric](https://learn.microsoft.com/fabric/governance/microsoft-purview-fabric) | Purview licensing; cross-team with security |
+
+!!! warning "Standalone Power BI Copilot retirement"
+    Support for standalone Power BI Copilot (web, Teams, mobile) and app-scoped Copilot is announced to end by **the end of January 2027**; the Copilot in Power BI and Fabric article gives **January 15, 2027** for retirement. On **December 8, 2026** the standalone tenant setting switches to off by default and **Users can access Microsoft Copilot available in Power BI and Fabric** switches to on. Re-enabling the standalone setting does not extend the date. **Copilot within reports (the report pane) is not retiring.** The replacement is Microsoft Copilot in Power BI and Fabric (preview) and Fabric IQ in Microsoft 365 Copilot (GA); see [Fabric IQ conversational analytics](fabric-iq-conversational-analytics.md). Where this page describes the standalone experience, plan a migration.
+
+**Conflict note:** the release-status page lists the data agent, AI functions and AI services as Preview, while their specific articles (data agent concepts) say generally available. Specific articles are followed in [Data agents](data-agents.md) and [AI Functions and SynapseML](ai-functions-and-synapseml.md).
+
+### DSPM for AI
+
+Microsoft Purview Data Security Posture Management for AI (public preview) can surface prompts, responses and sensitive-data risks for Fabric Copilots and data agents. Configure it from the Purview portal; this is a cross-team task with your security administrators.
+
+Hands-on walkthrough: [Copilot, MCP and industry](../tutorials/capability-refresh/intelligence/08-copilot-mcp-industry/README.md) (created by the tutorial lanes).
+
+---
+
 ## 🎯 Overview
 
 Copilot in Microsoft Fabric provides AI-powered assistance across every major workload in the platform. It leverages Azure OpenAI models to help users generate code, build reports, create pipelines, write queries, and explain data -- all within the context of their specific workspace and data model.

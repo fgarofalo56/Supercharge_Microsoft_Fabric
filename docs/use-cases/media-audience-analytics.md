@@ -29,6 +29,8 @@ type: feature
 
 ---
 
+> **Scenario status:** Scale, cost, lift, and benchmark figures are illustrative assumptions. Tables, services, privacy controls, and checklist items describe a proposed design, not a deployed system or compliance certification. The sketches require integration and runtime validation.
+
 ## Business Context
 
 A streaming media platform operates a hybrid monetization model with three tiers:
@@ -311,7 +313,7 @@ affinity = sessions_df.groupBy("user_id", "genre") \
 
 The platform serves a kids content library requiring COPPA compliance for users under 13.
 
-**Requirements Implemented:**
+**Proposed Requirements — implementation and legal review required:**
 
 1. **Age-Gated Profiles:** Each account designates child profiles during setup. Child profiles are tagged with `age_bucket = "child"` at the event level.
 
@@ -339,7 +341,7 @@ Gold:   Child engagement metrics aggregated at content level only (no user-level
 
 ### GDPR (General Data Protection Regulation)
 
-**Requirements Implemented:**
+**Proposed Requirements — implementation and legal review required:**
 
 1. **Consent Management:** Users provide granular consent for:
    - Essential (playback functionality) -- always required
@@ -359,35 +361,21 @@ Gold:   Child engagement metrics aggregated at content level only (no user-level
 
 5. **Pseudonymization:** All user identifiers in the lakehouse are pseudonymized. The mapping table (user_id <-> PII) is stored in a separate, access-controlled system outside Fabric.
 
-**GDPR Erasure Pipeline:**
+**Proposed erasure workflow, not an implemented pipeline:**
 
-```python
-# Triggered by erasure request via API
-def process_erasure(user_id: str):
-    """Delete user data across all medallion layers."""
-    # 1. Gold: Remove from segments and affinity tables
-    spark.sql(f"DELETE FROM gold_user_segments WHERE user_id = '{user_id}'")
+Authenticate and authorize the request, resolve the subject's identifiers through the protected mapping service, and stop further eligible processing. Inventory derived tables, serving caches, exports, model inputs, and retained storage versions before dispatching idempotent deletion tasks. Use supported parameter binding or typed identifier predicates rather than interpolating request values into SQL. Record completion separately for each destination and retry failures without claiming overall success.
 
-    # 2. Silver: Remove sessionized data
-    spark.sql(f"DELETE FROM silver_media_sessions WHERE user_id = '{user_id}'")
-
-    # 3. Bronze: Remove raw events (partitioned scan)
-    spark.sql(f"DELETE FROM bronze_media_events WHERE user_id = '{user_id}'")
-
-    # 4. Eventhouse: KQL purge
-    # .purge table PlaybackEvents records where UserId == user_id
-
-    # 5. Audit log
-    log_erasure_completion(user_id, datetime.utcnow())
-```
+Logical Delta deletion does not immediately remove historical files. Coordinate physical cleanup, retention, recovery copies, and downstream refreshes under an approved policy. Current [OneLake availability guidance](https://learn.microsoft.com/fabric/real-time-intelligence/event-house-onelake-availability) restricts Eventhouse deletion and purge while that feature is enabled. Review the supported disable, operation, and re-enable sequence, including soft deletion and historical backfill, before approving the design. Verify absence through each authorized serving path and ensure replay cannot reintroduce erased data. The proposed 24-hour and 72-hour stages above are internal design targets, not statutory deadlines or evidence of completed deletion.
 
 ---
 
 ## Cost Model
 
-### Monthly Fabric Consumption (~$25,000/month on F64)
+### Illustrative Monthly Budget (Not a Capacity Benchmark)
 
-| Workload | CU Allocation | Monthly Cost | Notes |
+The $25,000 total is a scenario assumption, not a quote or measured F64 consumption. Percentages allocate this illustrative budget, not CUs. [OneLake storage is billed separately](https://learn.microsoft.com/fabric/onelake/onelake-consumption) and storage itself does not consume CUs. Compute, storage, Event Hubs, licensing, operations, and applicable network charges need separate estimates.
+
+| Workload | Illustrative Budget Share | Monthly Cost | Notes |
 |----------|---------------|--------------|-------|
 | Eventstream | 25% | $6,250 | 2B events/day ingestion |
 | Eventhouse (KQL) | 20% | $5,000 | Real-time dashboards, 7-day hot cache |
@@ -405,7 +393,9 @@ def process_erasure(user_id: str):
 | Trial conversion improvement (+3pp) | $600,000 |
 | **Total Annual Benefit** | **$7,500,000** |
 | **Annual Fabric Cost** | **$300,000** |
-| **ROI** | **25:1** |
+| **Gross benefit / assumed Fabric cost** | **25:1** |
+
+These benefits are hypothetical. The ratio excludes implementation, staffing, other services, and intervention costs; it is not net ROI. Benefits must also be checked for overlap before summing them.
 
 ---
 
@@ -503,6 +493,151 @@ PlaybackEvents
 - [ ] Configure OneLake data retention policies (30d child, 90d adult)
 - [ ] Validate COPPA data minimization in child profile events
 - [ ] Load test: 2B events/day sustained throughput
+
+---
+
+## Measurement Contracts and Operational Acceptance
+
+### Establish the Decision and Measurement Unit
+
+Begin with a decision that a named team can take. Programming needs to compare completion across similarly long titles; reliability engineering needs to find playback failures; growth needs to evaluate whether an intervention changes paid renewals. These questions cannot share a single engagement score without losing important distinctions. Define eligible population, observation period, exclusions, accountable owner, and intended action for each metric. Keep service measures separate from marketing attribution and subscription accounting even when they use the same event stream.
+
+Distinguish account, profile, device installation, playback attempt, and billing subscription. A household may have several profiles watching simultaneously, while one person can use several devices. Calling every distinct pseudonymous identifier a subscriber misstates audience size and revenue exposure. Store the identity level in metric metadata and dashboard labels. Do not infer identity from device characteristics simply to improve deduplication. Identity resolution requires a permitted purpose, an explicit contract, and access controls outside the broadly shared analytical model.
+
+The proposed schema needs more than position and timestamp for rigorous session reconstruction. Add a documented playback-attempt identifier, sequence semantics, schema version, content-version identifier, and permitted consent context during implementation. Define whether timestamps come from the device, collector, or server. Client clocks drift, events arrive late, and offline clients upload old activity in bursts. Preserve event time and ingestion time separately and report late-arrival rates. Do not rewrite late events to today's activity merely because they arrived in today's batch.
+
+### Deduplication and Playback Intervals
+
+Deduplicate using the producer's stable event identity within a defined scope. A retry should not add watch time, but two different heartbeats inside fifteen seconds may both be legitimate. Collapsing everything in a time bucket loses information and biases high-frequency devices differently from low-frequency devices. Test duplicate delivery, sequence gaps, out-of-order events, and producer restarts. Keep raw acquisition evidence and derive the accepted interpretation separately so investigation can explain why an event was retained, superseded, or quarantined.
+
+Separate a browsing visit from a playback attempt and a content-viewing session. The thirty-minute inactivity rule is a configurable convention, not a universal definition. Partition sessionization by appropriate profile and playback context so simultaneous household streams do not merge. Define treatment of backgrounding, device sleep, autoplay, offline playback, and reconnects. Use stable session identifiers or a documented revision strategy when late events bridge previously separate sessions. Otherwise reruns can change identifiers and duplicate downstream aggregates without changing the underlying viewing activity.
+
+Watch duration should reflect accepted active-play intervals, not simply session end minus start. Suppose playback runs from minute zero through minute four, pauses for three minutes, and resumes from minute seven through minute ten. Elapsed time is ten minutes, but active watch time is seven minutes before considering buffering. Seeking forward twenty minutes must not add twenty minutes watched. A missing stop requires bounded inference based on heartbeat behavior, with inferred time labeled rather than silently treated as observed viewing.
+
+Completion and repeated consumption answer different questions. Watching the same ten-minute scene twice yields twenty watch minutes but only ten unique content minutes covered. For a forty-minute title, that is fifty percent watch-time-to-duration and twenty-five percent unique coverage. Define whether completion means reaching a terminal event, covering a minimum portion of unique intervals, or another rule. Do not cap ratios at one and assume the result is meaningful. Preserve replay behavior separately and correctly match alternate cuts to their durations.
+
+### Quality of Experience and Live Audience
+
+A quality-of-experience score requires measured startup delay, rebuffer duration, playback failure, and bitrate context. The Bronze schema above does not provide all those inputs, and its event types omit buffering events used by the KQL examples. Treat that as an instrumentation prerequisite. Until the client contract supplies those fields, do not invent a score from bitrate alone. Low bitrate on a small screen is not necessarily poor experience; normalize comparisons by device capability and available encoding ladder.
+
+Calculate rebuffer ratio from a documented duration denominator, not buffering event count. One long interruption and many short interruptions can have equal duration but different user experience. Report startup failures separately because failed attempts may produce no normal viewing session. Dropping sessions under five seconds as bots can erase genuine failures and make reliability appear better. Keep suspicious-traffic classification separate from duration filtering, retain reasons, and measure how exclusions change numerator and denominator before approving a reliability dashboard.
+
+The minute-binned distinct-user query measures identifiers emitting selected events in each bucket; it is not exact concurrent-stream count. For concurrency, reconstruct active intervals or maintain explicit playback state with heartbeat expiry, stop handling, and late-event correction. Choose whether to count streams, profiles, or accounts. Publish freshness and uncertainty when delivery is incomplete. Disclose approximate distinct algorithms, and do not sum minute-level distinct counts to obtain a daily unique audience. A single viewer can appear in many buckets.
+
+Trending requires consistent comparison windows and a policy for new titles. The sketch's inner join drops titles absent from the previous hour, and division by zero prior audience needs defined behavior. Classify new or insufficient-history titles separately rather than assigning infinite growth. Compare similar availability periods, release campaigns, rights, and time zones. A title launched thirty minutes ago should not be penalized for lacking a full hour of exposure or described as a platform-wide trend from a tiny count.
+
+### Subscription Cohorts and Churn
+
+Define churn from the subscription ledger rather than absence of playback. Cancellation intent, paid entitlement ending, failed renewal, temporary payment recovery, and downgrade are different events. Specify the target and when it becomes observable. Exclude accounts without complete follow-up from fixed-horizon evaluation or use an appropriate censoring method. Someone who signed up yesterday cannot be labeled retained over thirty days. Keep free-tier inactivity separate from paid churn and expose the eligible denominator in every retention comparison.
+
+Build features only from information available at scoring time. Later support outcomes, final cancellation reasons, and payment retries after the cutoff leak future information. Split evaluation chronologically and keep related household records together where appropriate. Assess calibration as well as ranking over the defined outcome horizon. Report performance across plan tiers, tenure, and acquisition channels. Changes in catalog, pricing, and campaigns can shift model performance even when the pipeline remains healthy. Monitor those changes independently of data-quality alerts.
+
+A high-risk score does not prove an intervention helps. Randomize an eligible, permitted population into treatment and control, preferably at account or household level when profiles influence each other. Define renewal, horizon, guardrails, and analysis before launching. Report absolute percentage-point difference and uncertainty, not just relative lift. Separate voluntary cancellations from payment recovery when interventions differ. The expected lifts above are hypotheses to test, not promised outcomes or causal estimates from this repository. Include intervention cost when estimating incremental benefit.
+
+### Recommendations and Eligibility
+
+The affinity sketch mixes seconds, completion percentages, and counts on incomparable scales. Normalize or model those features intentionally before combining them, document training populations, and evaluate against simple baselines. Long viewing history should not dominate merely because one feature is numerically larger. Distinguish implicit engagement from explicit preference; not every autoplay impression indicates satisfaction. Preserve exposure records where permitted so evaluation distinguishes rejected titles from titles the viewer never had an opportunity to discover. Test cold-start accounts and new content separately.
+
+Apply eligibility constraints before serving, not only during training. Recommendations can be unavailable because of territory, tier, time-limited licensing, maturity restrictions, or withdrawal. Version rules and test expiration boundaries. Provide a safe fallback when personalization is unavailable or not permitted. The analytical warehouse does not automatically provide recommendation-API latency or availability; export, serving cache, entitlement checks, monitoring, and rollback require implementation and acceptance criteria. Recheck eligibility after retrieving cached candidates so expired rights cannot persist through a stale recommendation list.
+
+For child profiles, a kids-catalog filter alone does not establish privacy compliance. The proposed policy excludes child behavior from collaborative training and user-level segments; verify this through ingestion, features, training, exports, and serving logs. Prevent shared household embeddings from reintroducing child activity. Use appropriately reviewed contextual discovery where allowed and minimize data before Bronze storage. Unknown age or missing permission needs conservative routing rather than automatic adult treatment. Test these decisions at the collector as well as in downstream analytical transformations.
+
+### Advertising and Content Economics
+
+Define ad opportunity, request, filled response, start, impression, completion, and billable impression separately. A filled slot that never renders is not necessarily revenue. Reconcile internal events with settlement rules and deduplicate by ad transaction identity. With 10,000 eligible opportunities and 9,000 filled slots, fill rate is ninety percent. If 8,000 impressions are billable and realized CPM is fifteen dollars, gross billable revenue is 120 dollars, not 135 dollars based on fills. Record partner adjustments and settlement period separately.
+
+Ad-related drop-off requires an attribution window and control comparison. Viewers can stop because content ends, networks fail, or they were already about to leave. Label departures after ads as association until an experiment supports causality. Randomize at a stable unit, protect restricted populations, and include reliability and user-experience guardrails. Optimize net value rather than impressions without regard to renewals, support costs, partner fees, or lawful processing. Keep the experimental assignment stable during reconnects so retries do not switch treatment.
+
+Match content cost allocation to viewing period and rights scope. Dividing a multiyear license cost by one day's hours is not comparable with monthly amortized production cost. Specify accounting policy, currency conversion, territories, window, and bundled rights. If allocated cost is 40,000 dollars and viewing is 100,000 hours, cost per viewing hour is forty cents. With zero viewing, report an undefined ratio and stranded cost separately rather than showing zero cost or hiding the title. Finance should approve allocation rules before comparing acquisition alternatives.
+
+Incremental acquisition value requires more than identifying the first title a subscriber watched. Campaigns, bundles, seasonality, and existing demand can explain both subscription and viewing. Treat first-title attribution as descriptive unless causal evidence supports incrementality. Avoid counting the same retained subscriber across recommendation, marketing, and catalog programs when adding benefits. Maintain a benefit ledger with ownership, baseline, overlap exclusions, realization period, and evidence before replacing illustrative ROI figures with an investment claim. Document uncertainty rather than presenting a single unsupported return estimate.
+
+### Privacy Lifecycle and Deletion Verification
+
+Review privacy requirements for jurisdiction, purpose, and actual service design. The consent categories above are not a blanket determination of lawful basis; necessary service processing and optional personalization may use different approved grounds. Pseudonymized identifiers can still be personal data. Restrict the mapping service and identifiable histories, and prevent small-cohort reports from exposing individuals. Thirty-day and ninety-day periods are proposed policy limits, not universal legal requirements or automatically configured settings. Review exceptional retention separately and specify who can approve it.
+
+Minimize before collection and raw persistence, not only in Silver. Fields removed in Silver can remain in Bronze, Eventhouse, dead-letter queues, logs, exports, or backups. Specify permitted fields and purposes in a versioned collector contract. Test missing consent, revoked consent, child routing, and stale profile metadata. Apply retention to every controlled copy, documenting lawful exceptions. Archives remain retained data and must not become a workaround for deletion deadlines. Measure retention job failures rather than assuming a configured schedule proves deletion occurred.
+
+Treat erasure as a workflow with independently verified destination states. Test partial completion, repeated requests, identifier changes, backup restoration, and source replay. Prevent historical reprocessing from restoring erased subjects to derived tables. Restrict the audit itself: retain sufficient evidence of handling without copying erased histories into logs. Model and aggregate handling requires a documented assessment; removing a segment row does not prove trained artifacts and exports were addressed. Completion notification must reflect verified scope and unresolved exceptions, not merely successful dispatch of deletion commands.
+
+### Capacity Planning and Release Gates
+
+Two billion events per day average approximately 23,148 events per second. At an illustrative 500 bytes each, raw payload is about one decimal terabyte daily before overhead, indexes, replicas, or compression. Ninety days represent ninety terabytes uncompressed, so the earlier fifteen-terabyte assumption needs measured compression, filtering, and retention evidence. Record size distribution and peak-to-average ratios. Live sports can stress partitions despite manageable daily averages. Include replay traffic and schema growth when budgeting ingestion rather than measuring only the smallest synthetic event.
+
+Do not infer that F64 or thirty-two partitions sustain this scenario from the drawing. Measure ingress, routing, Spark, Eventhouse queries, and semantic-model activity concurrently under realistic skew. Test backlog drain after outages, not just steady-state ingestion. Separate hot-cache duration from retention. Direct Lake needs a supported Delta representation and validated semantic model, not direct reading of arbitrary KQL results. Benchmark curated aggregates instead of assuming raw history belongs in every dashboard. Document workload limits and the evidence required before increasing production traffic.
+
+Release fixtures should cover duplicates, simultaneous household streams, pauses, seeks, missing stops, offline playback, rights expiration, failed ad rendering, incomplete churn follow-up, and revoked permission. Record expected durations, keys, counts, denominators, exclusions, and serving outcomes. Check conservation of additive totals and recomputation of nonadditive distinct counts. Reconcile dashboard filters with independent calculations. A plausible visual is not evidence of correct sessionization or attribution. Include negative fixtures demonstrating that forbidden fields and ineligible recommendations are rejected, not simply omitted from the happy-path demonstration.
+
+Assign operators and stop conditions for stale data, schema drift, exclusion spikes, lag, and privacy failures. Retain the last accepted report with visible freshness when publication fails. Version collector contracts, transformations, metric definitions, models, and evidence together, and exercise rollback without replaying data that must remain deleted. Documentation checks do not establish throughput, lawful processing, or production erasure completion. Those remain deployment acceptance activities requiring named owners, explicit evidence, and an agreed response when an acceptance condition fails.
+
+## Fabric capability refresh (verified 2026-12-04)
+
+This section adds the Power BI authoring, distribution and consumption capabilities to the media audience scenario. Content, programming and marketing teams consume the same audience and engagement models in different places (the web, Teams, Outlook, a phone, Excel), and the 2026 releases change how those reports are built and delivered. It describes a proposed design on synthetic audience data: nothing here was executed in Fabric, and status labels come from Microsoft Learn and the Power BI monthly update pages as of 2026-12-04. Preview items are labelled as preview. Walkthrough for the whole section: [Semantic models, Direct Lake and reports](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md).
+
+!!! info "Third-party references - publicly sourced, good-faith comparison"
+    This section names a non-Microsoft product (IBM Netezza) only as a driver example. That information is drawn from Microsoft's publicly available documentation and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric perspective and does not claim authority over any third-party product; verify against the vendor's current documentation.
+
+### 1. Build audience reports faster and more accessibly
+
+**Outcome.** Analysts build the subscriber, retention and content-performance pages with fewer clicks, a consistent look, and accessible defaults, so the executive deck and the programming dashboard share one visual language.
+
+- **Modern visual defaults and customizable theme formatting panes (GA).** Learn's monthly entries from March to July 2026 call this preview, and the August 2026 entry calls it GA, so the later entry wins. Tooltip sentence options, plot-area background and slicer colors are grouped under this parent.
+- **Visual style presets, list slicer modes, date picker defaults and high-contrast conditional icons (GA, November 2026).**
+- **Visual calculations, including small multiples, and custom totals (GA).** Custom totals "None and Average" were also GA in May 2026 after a March preview. Use visual calculations for running totals and per-title ranks without adding model measures.
+- **Input slicer (GA).** Filter or enter values on numeric columns, with conditional formatting, for what-if inputs such as a target churn rate.
+- **Card visual trend charts, Gantt updates and the table or matrix filter action button (public preview, November 2026).** Do not put preview visuals on an executive page that must be stable.
+- **Report ribbon on the web, on-object interaction updates and the design ribbon (mixed).** The design ribbon is GA; the other two are preview.
+- **Azure Maps visual updates (GA)** for markers, the formatting pane, reference layers, selections and the style picker, which help audience-by-region maps.
+- **DAX user-defined functions (GA from the June 2026 release).** Reusable measures such as a retention-cohort calculation can be defined once; the model needs compatibility level 1702 or higher, and recursion and overloading are not supported. Canonical page: [DAX user-defined functions](../features/dax-user-defined-functions.md).
+
+**Prerequisites.** Power BI Desktop at the matching monthly release. **Verify.** Open a sample report in the current Desktop release, switch the theme, and confirm presets, input slicer and visual calculations render; confirm preview visuals are labelled in the page notes.
+
+Coverage rows: `analytics-pbi-modern-visual-defaults-themes`, `analytics-pbi-visual-style-presets-slicers-accessibility`, `analytics-pbi-visual-calculations-custom-totals`, `analytics-pbi-input-slicer`, `analytics-pbi-report-authoring-preview-items`, `analytics-pbi-report-ribbon-on-object-web`, `analytics-pbi-azure-maps-visual-updates`, `analytics-pbi-dax-user-defined-functions`.
+
+### 2. Author with AI assistance, within governance
+
+**Outcome.** Report authors describe the page they want and review what an agent produces, instead of building every visual by hand.
+
+- **Agentic authoring (GA).** Agentic experiences, the Skills for Fabric report skill and custom visuals are GA, and they supersede the June "AI-powered report authoring agent skills" preview item. The report skill needs Skills for Fabric installed; skills are static instruction files that an AI coding tool follows, so review every change it proposes. Overview: [Skills for Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/skills-for-fabric-overview).
+- **Remote Power BI Authoring MCP server and Microsoft 365 Copilot in Power BI (public preview).** The authoring-side MCP server lets an agent edit a report; it acts with the caller's permissions. The consumption-side Fabric IQ MCP server and Fabric IQ in Microsoft 365 Copilot are covered with the AI capabilities in the fraud use case.
+- **Copilot within reports (GA).** Copilot summary and narrative, Explore, mobile Copilot, and the control for which semantic models Copilot may use ("Prepped for AI" was renamed "Approved for Copilot" in January 2026). Embedding the Copilot narrative visual in customer-facing apps is preview. **Standalone and app-scoped Copilot are deprecated and end by January 2027**, with Fabric IQ in Microsoft 365 Copilot as the replacement, so do not build new designs on them.
+
+**Prerequisites.** Skills for Fabric installed for the report skill, tenant Copilot settings, and a decision on which models are approved for Copilot. **Verify.** An agent-generated page is reviewed against the model (field names, measures), no confidential columns appear, and a user without model access sees nothing.
+
+Coverage rows: `analytics-pbi-agentic-authoring-skills`, `analytics-pbi-remote-authoring-mcp-m365-copilot`, `analytics-pbi-copilot-in-reports`.
+
+### 3. Distribute to the people who need it, where they already work
+
+**Outcome.** A programming executive reads the weekly audience summary in Teams, a regional sales lead in Outlook, a field team on a phone, and an analyst in Excel, without anyone exporting stale files.
+
+- **Org apps (GA).** A Fabric item with up to 25 audiences, CI/CD support and mobile; they coexist with workspace apps, can include Fabric Apps (preview) and notebooks, do not support single sign-on for custom visuals, and audiences exist only in new apps. The November 2026 updates (drag-and-drop navigation, multitasking, convert to audiences, embed in SharePoint) are GA, while the Apps page updates are "coming soon" and should not be promised.
+- **Paginated reports (GA), including in org apps.** Use them for fixed-layout deliverables such as ad-sales invoices and affiliate statements. Subscriptions are not supported inside org apps. Canonical page: [Paginated reports](../features/paginated-reports.md).
+- **Scorecards and metrics (GA).** Track audience goals with connected goals. Scorecards cannot be included in org apps, and **scorecard Hierarchies and the Heatmap view were retired on 2026-04-15**, so do not design around them. Canonical page: [Scorecards and metrics](../features/scorecards-metrics.md).
+- **Power BI in Microsoft 365 (mixed).** Teams tabs and SharePoint Online embedding of workspace apps are GA; live visual sharing in Outlook on the web is preview; Teams preview cards are "coming soon".
+- **OneDrive and SharePoint integration (GA)** to view, save and share PBIX files.
+- **Subscriptions in org apps (public preview)**, subscription email delivery changes, and an Export to Excel row limit that is "coming soon" (not shipped).
+- **Power BI mobile apps (GA)** with org app audiences, export to Excel, Copilot expansion and rotate view; the mobile page indicator is rolling out and flagged preview.
+- **OneLake data in Excel (public preview).** The OneLake catalog is embedded in Excel for Windows and the modern Get Data experience reads OneLake tables directly; neither Learn article carries a stage label, so treat it as preview.
+
+**Prerequisites.** Permissions on the semantic model for each audience (an org app audience does not grant data access by itself) and the tenant setting that allows the integration. **Verify.** A user in one audience sees only that audience's pages; a user outside the audience sees nothing; the Teams tab and mobile view open the same report.
+
+Coverage rows: `analytics-pbi-org-apps`, `analytics-pbi-org-apps-nov-2026`, `analytics-pbi-paginated-reports`, `analytics-pbi-scorecards-metrics`, `analytics-pbi-teams-sharepoint-outlook`, `analytics-pbi-onedrive-sharepoint-integration`, `analytics-pbi-subscriptions-export`, `analytics-pbi-mobile-apps`, `analytics-spark-excel-onelake-get-data`.
+
+### 4. Connect to more sources with fewer driver surprises
+
+**Outcome.** Audience data comes from several systems, and the connector layer is changing under the report.
+
+- **New Power Query experience toggle from Get Data (public preview).**
+- **Connectivity previews (public preview):** the new Get Data experience, the Outlook Mail connector and Data Privacy Firewall query patterns. All three are flagged "currently in preview".
+- **ODBC to ADBC driver transition (GA).** Supported connectors move from ODBC to ADBC drivers. The drivers are available to validate before they become the default, so test refreshes against a copy first. The built-in Netezza ODBC driver was deprecated in April 2026 and the IBM Netezza ODBC driver reached GA in March 2026; Netezza is a non-Microsoft product named here only as a driver example.
+
+**Verify.** A scheduled refresh of a copy of the model succeeds with the new driver, and row counts and a column checksum match the previous driver's output.
+
+Coverage rows: `analytics-pbi-power-query-new-experience`, `analytics-pbi-connectivity-previews`, `analytics-pbi-odbc-to-adbc-transition`.
+
+### 5. Maps in sovereign clouds (note only)
+
+Azure Maps support in Azure Government (GCC and GCC High) is GA per the Power BI monthly update. The commercial documentation does not establish a FedRAMP or other compliance posture for this repository, so treat it as an availability note, not a control. Coverage rows: `analytics-pbi-azure-maps-sovereign`.
 
 ---
 

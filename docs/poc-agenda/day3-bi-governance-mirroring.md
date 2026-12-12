@@ -572,12 +572,15 @@ Database mirroring in Microsoft Fabric provides near real-time replication of op
 *Source: [CI/CD for Data Pipelines](https://learn.microsoft.com/en-us/fabric/data-factory/cicd-data-pipelines)*
 
 ```
-Source Database → Change Data Capture → OneLake → Delta Tables
-      │                    │                │           │
-   SQL Server         Continuous         Automatic   Query with
-   Snowflake          Replication        Conversion   Spark/SQL
-   Cosmos DB
+Source Database → Source-specific change capture → OneLake → Delta Tables
+      │                    │                          │           │
+   Azure SQL DB       Change tracking (managed)     Automatic   Query with
+   SQL Server         CDC (2016-2022) or            Conversion   Spark/SQL
+   Snowflake          change feed (2025)
+   Cosmos DB          Polling replicator (Snowflake)
 ```
+
+The capture mechanism differs per source, so the "CDC" label only fits some of them. Azure SQL Database mirroring does **not** use CDC (a database with CDC enabled cannot be mirrored); SQL Server 2016 to 2022 mirroring **requires** CDC; SQL Server 2025 uses a change feed through Azure Arc; Snowflake mirroring is a polling replicator that backs off up to an hour on idle tables. See the [mirroring feature page](../features/mirroring.md) and the [mirroring walkthrough](../tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md).
 
 **Benefits:**
 
@@ -593,10 +596,12 @@ Source Database → Change Data Capture → OneLake → Delta Tables
 ### 📝 Activity 12.2: SQL Server Mirroring Demo (40 min)
 
 **Prerequisites (if available):**
-- SQL Server 2016+ or Azure SQL Database
-- CDC enabled on source
+- Azure SQL Database (the demo path below), or SQL Server 2016 to 2022 with CDC
+- **Azure SQL Database:** do **not** enable CDC. Mirroring uses change tracking that it manages, and a database with CDC (or Azure Synapse Link) enabled cannot be mirrored. The connecting principal needs `ALTER ANY EXTERNAL MIRROR` (included in `db_owner`/`CONTROL`), and the logical server's system-assigned (or user-assigned, preview) managed identity must be enabled and primary.
+- **SQL Server 2016 to 2022 only:** CDC must be enabled on the source (sysadmin to set it up), the database must be the primary of its availability group, tables need primary keys, and an on-premises data gateway or virtual network data gateway is required.
+- Both: up to 1,000 tables per mirror (an earlier revision of the feature page said 500).
 
-**Enable CDC on Source:**
+**Enable CDC on a SQL Server 2016-2022 source (skip for Azure SQL Database):**
 
 ```sql
 -- Enable CDC on database
@@ -658,10 +663,15 @@ df.filter(col("transaction_time") > "2024-01-01") \
 
 ### 📝 Activity 12.4: Snowflake & Cosmos DB Overview (20 min)
 
+> **Third-party notice.** Snowflake is a non-Microsoft product. The notes below come from Microsoft's public mirroring documentation and are offered for honest, good-faith comparison only; verify against the vendor's current documentation.
+
 **Snowflake Mirroring:**
 - Connect to Snowflake account
 - Select databases/schemas/tables
 - Automatic data type mapping
+- Mirroring is a **polling replicator**, not log-based CDC: idle tables back off up to an hour, and the replicator can reseed a table. Cap of 1,000 tables per mirror. Identifiers are case sensitive when configuring the connection.
+- Views and materialized views mirror through the "mirroring views" extended capability (GA), which refreshes every 12 hours, is billed as extended capabilities, and needs F2 or a trial capacity. Iceberg tables need a storage connection. Workspace identity and direct Private Link are not supported (use a gateway).
+- Snowflake security-role mirroring is public preview.
 
 **Cosmos DB Mirroring:**
 - Uses Change Feed
@@ -695,6 +705,35 @@ df.filter(col("transaction_time") > "2024-01-01") \
 │                                                              │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+### 📝 Activity 12.5: Choose the Right Mirroring Source (15 min, discussion)
+
+Use the table to match each source system in the customer's estate to a mirroring path, and to set expectations on status and limits. Statuses were verified against Microsoft Learn and the release tracker on 2026-12-04; nothing here was executed in Fabric. Walkthroughs: [database sources](../tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md) and [catalogs and open mirroring](../tutorials/capability-refresh/data-movement/03-mirroring-catalog-and-open/README.md).
+
+| Source | Status | Capture mechanism and key limits |
+|---|---|---|
+| Azure SQL Database | GA | Change tracking, no CDC; 1,000 tables; single workspace per database |
+| Azure SQL Managed Instance | GA | Update policy must be Always up to date or SQL Server 2025; no geo-DR; 1,000 tables; no CDC or replication on source |
+| SQL Server 2016-2022 | GA | CDC required; gateway required; primary of availability group; primary keys |
+| SQL Server 2025 | GA | Change feed; needs Azure Arc and the SQL extension; on-premises only (not Azure VM, not Linux); incompatible with CDC or replication on the source |
+| Azure Cosmos DB (NoSQL API) | GA | NoSQL API only; not available in sovereign clouds |
+| Azure Database for PostgreSQL | GA | Earlier feature page labelled it preview; Learn lists it without a preview label |
+| Azure Database for MySQL | Public preview | Public or Private Link servers only; VNet-injected and HA servers and Burstable tier not supported |
+| Oracle | GA | LogMiner, archive log and supplemental logging; gateway 3000.282.5 or later; 1,000 tables; names under 30 characters |
+| SAP via SAP Datasphere | GA | Replication flow writes Parquet; SAP Datasphere outbound pricing applies |
+| Google BigQuery | GA | Earlier feature page labelled it preview |
+| SharePoint list | GA per the release tracker | Learn mirroring overview link text still says preview; treat as GA only after rechecking. Document libraries use metadata mirroring through shortcuts |
+| Azure Databricks catalog | GA | Metadata mirroring through shortcuts, no data replication; views and non-Delta external tables not shown |
+| Open mirroring | GA | Landing-zone files plus public API |
+| Dremio, AWS Glue, Google Lakehouse Runtime catalogs; Azure Monitor Logs | Public preview | Catalog or log mirroring; verify region and outbound access protection support |
+
+Extended capabilities to mention: Delta change data feed on mirrored tables (GA, paid add-on compute and extra `_change_data` storage), mirroring views for Snowflake (GA, 12-hour refresh), and the mirrored-database change feed as an Eventstream source (public preview). Choose the source family by capture mechanism first; the table cap and the source-side prerequisites are the usual blockers.
+
+### 📝 Activity 12.6: Release Governance Teaser, Deployment Plans (10 min, optional)
+
+If the audience asks how the semantic model, reports and notebooks move between workspaces, show that deployment plans (public preview, tenant setting "Users can create deployment plan (preview) items", Contributor or higher) can sequence Notebook, Pipeline, Dataflow Gen2, Copy job and User data function actions. Caveats to state: fabric-cicd does not support plans, there is no rollback, and one plan runs per operation. Use deployment pipelines or fabric-cicd for production releases until the preview is validated. See the [operations walkthrough](../tutorials/capability-refresh/operations/06-devops-lifecycle/README.md).
 
 ---
 
@@ -844,7 +883,7 @@ flowchart TB
 | Resource | Link |
 |----------|------|
 | Microsoft Fabric Docs | [learn.microsoft.com/fabric](https://learn.microsoft.com/fabric/) |
-| Direct Lake Overview | [Direct Lake Mode](https://learn.microsoft.com/fabric/data-warehouse/direct-lake-mode) |
+| Direct Lake Overview | [Direct Lake Mode](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
 | Microsoft Purview | [Purview Docs](https://learn.microsoft.com/purview/) |
 | Database Mirroring | [Mirroring Docs](https://learn.microsoft.com/fabric/database/mirrored-database/) |
 

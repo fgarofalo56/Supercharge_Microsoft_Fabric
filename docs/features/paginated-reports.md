@@ -11,15 +11,29 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Reporting-orange?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-21` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability.
+
+| Capability | Availability | Restrictions | Official source |
+|---|---|---|---|
+| Paginated reports (Power BI / Fabric) | **GA** | Requires a paid capacity (Fabric, Premium or PPU) for the service | [Paginated reports overview](https://learn.microsoft.com/power-bi/paginated-reports/paginated-reports-report-builder-power-bi) |
+| Paginated reports inside **org apps** | **GA** (org apps are GA) | **Subscriptions are not supported** for paginated reports in org apps (they are supported only for Power BI reports); access to a paginated report in an org app automatically grants access to its semantic model, including across workspaces; the dependency of an RDL visual on a paginated report item is not propagated | [Get started with org apps](https://learn.microsoft.com/power-bi/explore-reports/org-app-items) |
+| Paginated reports in GCC High | Listed as available in GCC High (Power BI row) | Commercial documentation does not establish GCC or FedRAMP availability for your tenant | [Fabric for GCC High](https://learn.microsoft.com/fabric/enterprise/us-government-community-cloud-high) |
+
+**Verified 2026-12-04.** The page body (subscriptions, RLS, export) was not re-audited line by line against every Report Builder article; the corrections made are the org-app subscription limitation and the availability split above.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md) (created by a later lane).
 
 ## 🎯 Overview
 
@@ -38,7 +52,7 @@ Interactive Power BI dashboards excel at exploration but fall short when the out
 | **Parameters** | User-selectable filters that drive query-time data retrieval |
 | **Subreports** | Embed reports within reports for master-detail patterns |
 | **Export Formats** | PDF, Excel, Word, CSV, XML, MHTML, TIFF |
-| **Subscriptions** | Scheduled delivery to email, SharePoint, or Teams |
+| **Subscriptions** | Scheduled delivery to email, SharePoint, or Teams (subscriptions are **not supported for paginated reports inside org apps**) |
 | **RDL Standard** | Report Definition Language — open XML format authored in Report Builder |
 | **RLS Enforcement** | Row-Level Security from the semantic model is enforced at render time |
 

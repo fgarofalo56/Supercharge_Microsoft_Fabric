@@ -44,6 +44,24 @@ VALID_TOR_F_SCALES = {"EF0", "EF1", "EF2", "EF3", "EF4", "EF5"}
 class TestNOAAGenerator:
     """Tests for NOAAGenerator covering weather observation and storm event domains."""
 
+    def test_default_schema_describes_weather(self, noaa_generator):
+        """The inherited schema remains a flat field-to-type mapping."""
+        schema = noaa_generator.schema
+        assert schema == noaa_generator.domain_schemas["weather"]
+        assert "observation_id" in schema
+        assert "event_id" not in schema
+        assert all(isinstance(dtype, str) for dtype in schema.values())
+        assert set(schema) <= noaa_generator.generate_record().keys()
+
+    def test_domain_schemas_describe_records(self, noaa_generator):
+        """Both domain schemas describe their corresponding generated records."""
+        assert set(noaa_generator.domain_schemas) == {"weather", "storm"}
+        for domain, schema in noaa_generator.domain_schemas.items():
+            assert schema
+            assert all(isinstance(dtype, str) for dtype in schema.values())
+            assert set(schema) <= noaa_generator.generate_record(domain=domain).keys()
+        assert "event_id" in noaa_generator.domain_schemas["storm"]
+
     def test_generate_weather_record(self, noaa_generator):
         """Generated weather record contains required observation identification fields."""
         record = noaa_generator.generate_record(domain="weather")

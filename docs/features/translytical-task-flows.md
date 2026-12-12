@@ -11,13 +11,33 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Power_BI-yellow?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-GA_(Cosmos_DB_variant_Preview)-green?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
+
+---
+
+!!! info "Third-party references — publicly sourced, good-faith comparison"
+    This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+
+## 🏷️ Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability.
+
+| Capability | Availability | Official source | Verified | Restrictions |
+|------------|--------------|-----------------|----------|--------------|
+| Translytical task flows (write-back to SQL database in Fabric, warehouse, lakehouse files) | **GA** (March 2026 Power BI update) | [Translytical task flow overview](https://learn.microsoft.com/power-bi/create-reports/translytical-task-flow-overview) | 2026-12-04 | Calls Fabric user data functions; see [User Data Functions](user-data-functions.md) for its own limits |
+| Translytical task flows with Cosmos DB in Fabric | **Public preview** | [Cosmos DB translytical task flows](https://learn.microsoft.com/fabric/database/cosmos-db/how-to-create-translytical-task-flows) | 2026-12-04 | The Cosmos DB variant article still describes public preview; see [Cosmos DB in Fabric](cosmos-db-in-fabric.md) |
+
+Commercial documentation does not establish GCC or FedRAMP availability.
+
+> 🧪 **Hands-on walkthrough:** [Apps and write-back](../tutorials/capability-refresh/data-movement/08-apps-writeback/README.md)
 
 ---
 
@@ -877,7 +897,7 @@ Every Task Flow execution generates an audit record:
 | **Error handling** | Retry once; then fail with notification | Add custom retry logic in notebooks |
 | **Cross-workspace** | Task Flows cannot span workspaces | Use Data Factory pipelines for cross-workspace orchestration |
 | **Versioning** | No built-in version history for Task Flow definitions | Export JSON definitions to Git |
-| **API access** | No REST API for Task Flow management (Preview) | Expected at GA |
+| **API access** | No REST API for task flow management is documented in the official overview (an earlier revision called the feature Preview here, which contradicted its GA status) | Check the translytical overview before assuming automation support |
 | **Power BI Embedded** | Write-back not supported in embedded scenarios | Use Power BI service (app.powerbi.com) |
 | **Dataverse** | Cannot write back to Dataverse directly | Write to Lakehouse then sync via Dataflow Gen2 |
 

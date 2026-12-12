@@ -324,7 +324,7 @@ _WESTERN_STATES = {
 }
 
 # ── Designations by agency ────────────────────────────────────────────────────
-_DESIGNATIONS: dict[str, list[str]] = {
+_DESIGNATIONS: dict[str, list[str | None]] = {
     "BLM": [
         "National Monument",
         "National Conservation Area",
@@ -640,9 +640,7 @@ class DOIGenerator(BaseGenerator):
 
         # ── designation ───────────────────────────────────────────────────────
         desig_pool = _DESIGNATIONS.get(agency, [None])
-        designation: str | None = str(self.rng.choice(desig_pool))
-        if designation == "None":
-            designation = None
+        designation = desig_pool[int(self.rng.choice(len(desig_pool)))]
 
         # Designation date only when there is a designation
         designation_date: str | None = None
@@ -653,9 +651,9 @@ class DOIGenerator(BaseGenerator):
             designation_date = desig_dt.strftime("%Y-%m-%d")
 
         # ── permit ────────────────────────────────────────────────────────────
-        permit_type: str | None = str(self.rng.choice(_PERMIT_TYPES, p=_PERMIT_WEIGHTS))
-        if permit_type == "None":
-            permit_type = None
+        permit_type = _PERMIT_TYPES[
+            int(self.rng.choice(len(_PERMIT_TYPES), p=_PERMIT_WEIGHTS))
+        ]
 
         permit_holder: str | None = None
         if permit_type not in (None, "NONE"):
@@ -682,9 +680,7 @@ class DOIGenerator(BaseGenerator):
         if self.rng.random() < 0.85:
             weights = _FIRE_RISK_WEST if state in _WESTERN_STATES else _FIRE_RISK_EAST
             w = weights / weights.sum()
-            fire_risk = str(self.rng.choice(_FIRE_RISK, p=w))
-            if fire_risk == "None":
-                fire_risk = None
+            fire_risk = _FIRE_RISK[int(self.rng.choice(len(_FIRE_RISK), p=w))]
 
         # ── last inspection date (optional, 65 %) ────────────────────────────
         last_inspection: str | None = None

@@ -11,15 +11,31 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Power_BI-yellow?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-September_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-09-07` | **Version:** 1.1.0
+**Last Updated:** `2026-12-04` | **Version:** 1.2.0
 
 ---
+
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability. Status is split per subfeature:
+
+| Capability | Availability | Restrictions | Official source (verified 2026-12-04) |
+|---|---|---|---|
+| TMDL view in Power BI Desktop | **GA** | TMDL scripts are saved with the report (and as `.tmdl` files under `TMDLScripts` in a PBIP); the initial workspace-to-repository connection omits saved TMDL scripts | [Work with TMDL view](https://learn.microsoft.com/power-bi/transform-model/desktop-tmdl-view) |
+| TMDL view on the web (Power BI service) | **Public preview** | View mode vs Edit mode; scripts are not persisted; requires write permission on the semantic model | [Work with TMDL view](https://learn.microsoft.com/power-bi/transform-model/desktop-tmdl-view) |
+| Power BI Projects (PBIP) and PBIR report format | **GA** (September 2026 update; PBIR is the default format) | PBIR-Legacy reports convert automatically on edit-and-save, with a backup | [PBIR format](https://learn.microsoft.com/power-bi/developer/projects/projects-report#pbir-format) |
+| Detect and reload external PBIP changes in Desktop | **Public preview** | August 2026 Desktop or later; enable the preview feature | [Edit PBIP files outside Desktop](https://learn.microsoft.com/power-bi/developer/projects/projects-external-editing) |
+| Direct Lake in a Power BI Project (remote modeling) | **Public preview** | Direct Lake models only; you can export the definition to a PBIP, but **publishing directly from Desktop is not available** (publish through the Fabric source-control integration). Each developer should use a private remote semantic model | [Direct Lake in Power BI Project (preview)](https://learn.microsoft.com/fabric/fundamentals/direct-lake-power-bi-project) |
+
+**Verified 2026-12-04.** Corrections made on this date: the instruction to enable PBIR under *Preview features* was replaced (PBIR is GA and default), the custom totals heading was updated to GA (May 2026), and the web-preview split and Direct Lake remote modeling were added. Commercial documentation does not establish GCC or FedRAMP availability.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md) (created by a later lane).
 
 ## Overview
 
@@ -54,7 +70,7 @@ PBIR advantages over PBIR-Legacy (`report.json`):
 3. **Annotations** — name-value pairs on `visual`, `page`, and `report` objects for CI/CD automation (e.g., a `defaultPage` consumed by a deployment script)
 4. **Service restore** — reports converted to PBIR in the service keep a PBIR-Legacy backup for 28 days (restore via **Report settings → Restore as PBIR-Legacy**)
 
-Enable PBIR in Power BI Desktop via **File → Options and settings → Options → Preview features → "Store reports using enhanced metadata format (PBIR)"** (a separate checkbox covers PBIX files). Check the [PBIR limitations](https://learn.microsoft.com/power-bi/developer/projects/projects-report#pbir-considerations-and-limitations) before adopting — they change over time.
+PBIR is **generally available and the default report format** (verified 2026-12-04). PBIR-Legacy reports still open in Power BI Desktop and the service; when you edit and save one, Power BI converts it to PBIR automatically after creating a backup (Desktop keeps it 30 days, the service 28 days; restore with **Report settings > Restore as PBIR-Legacy**). To keep a report in PBIR-Legacy, do not edit it in the service or use a Desktop release from before September 2026. Check the [PBIR limitations](https://learn.microsoft.com/power-bi/developer/projects/projects-report#pbir-considerations-and-limitations) before adopting them. The earlier instruction to enable PBIR under *Preview features* no longer applies. Power BI Projects (PBIP) are also GA (September 2026 update); detecting and reloading external PBIP changes in Desktop is still **preview**.
 
 ---
 
@@ -585,7 +601,7 @@ New reports use **Fluent 2** visual defaults: updated typography, spacing, color
 - **Theme files** — if the POC ships custom JSON themes, validate them against Fluent 2 defaults; some legacy theme properties are superseded by the new defaults.
 - **Screenshots in docs** — tutorial screenshots pre-Fluent 2 will look dated; regenerate when a tutorial is next revised.
 
-### Custom Totals (Preview, Mar 2026)
+### Custom Totals (GA, May 2026; Preview in Mar 2026)
 
 Table and matrix visuals now support **custom totals**: instead of the total row always re-evaluating the measure over the full filter context, you can set the total to the **sum, min, max, count, or distinct count of the displayed rows**. Right-click a numeric column or use the Build pane → **Customize total calculation**.
 

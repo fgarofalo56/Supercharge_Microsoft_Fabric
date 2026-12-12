@@ -1,0 +1,70 @@
+# VA Mission Showcase: long-tail health use case (VA Health Programs - Long-Term Care). Synthetic data only.
+id: va-long-term-care
+title: VA Health Programs - Long-Term Care
+workspace: VA - Health Programs
+description: Community living center-style census and occupancy, home-based primary care enrolment, average daily census and quality star-style scores by facility from synthetic aggregate counts.
+generators:
+- key: va_ltc
+  records: 6120
+uploads:
+- source: bronze_va_ltc_facilities.parquet
+  target: Files/output/va_ltc/bronze_va_ltc_facilities.parquet
+- source: bronze_va_ltc_clc_census.parquet
+  target: Files/output/va_ltc/bronze_va_ltc_clc_census.parquet
+- source: bronze_va_ltc_hbpc.parquet
+  target: Files/output/va_ltc/bronze_va_ltc_hbpc.parquet
+notebooks:
+  bronze:
+  - notebooks/bronze/85_va_ltc_census.py
+  silver:
+  - notebooks/silver/85_va_ltc_census_cleansed.py
+  gold:
+  - notebooks/gold/85_va_ltc_census_kpis.py
+gold_tables:
+- gold_va_ltc_clc_kpis
+- gold_va_ltc_hbpc_kpis
+measures:
+- name: Average Daily Census
+  table: gold_va_ltc_clc_kpis
+  expression: DIVIDE(SUM(gold_va_ltc_clc_kpis[adc_total]), DISTINCTCOUNT(gold_va_ltc_clc_kpis[month]))
+  format: '#,0'
+- name: Occupancy Rate
+  table: gold_va_ltc_clc_kpis
+  expression: DIVIDE(SUM(gold_va_ltc_clc_kpis[adc_total]), SUM(gold_va_ltc_clc_kpis[bed_capacity]))
+  format: 0.0%
+- name: Avg Quality Stars
+  table: gold_va_ltc_clc_kpis
+  expression: DIVIDE(SUM(gold_va_ltc_clc_kpis[star_total]), SUM(gold_va_ltc_clc_kpis[facility_months]))
+  format: '0.00'
+- name: Avg Monthly HBPC Enrolled
+  table: gold_va_ltc_hbpc_kpis
+  expression: DIVIDE(SUM(gold_va_ltc_hbpc_kpis[hbpc_enrolled]), DISTINCTCOUNT(gold_va_ltc_hbpc_kpis[month]))
+  format: '#,0'
+- name: HBPC Utilization
+  table: gold_va_ltc_hbpc_kpis
+  expression: DIVIDE(SUM(gold_va_ltc_hbpc_kpis[hbpc_enrolled]), SUM(gold_va_ltc_hbpc_kpis[hbpc_capacity]))
+  format: 0.0%
+visual:
+  category_table: gold_va_ltc_clc_kpis
+  category_column: network_id
+  value_measure: Average Daily Census
+  table_columns:
+  - facility_name
+  - state
+  - month
+  - bed_capacity
+  - adc_total
+  - occupancy_rate
+  - avg_quality_star
+dax_smoke: EVALUATE ROW("Average Daily Census", [Average Daily Census], "Occupancy Rate", [Occupancy Rate], "Avg Quality Stars", [Avg Quality Stars], "Avg Monthly HBPC Enrolled", [Avg Monthly HBPC Enrolled], "HBPC Utilization", [HBPC Utilization])
+agent:
+  instructions: 'You answer questions about synthetic VA-style long-term care using the gold lakehouse tables: gold_va_ltc_clc_kpis (community living center facility x month with bed_capacity, adc_total as the average daily census, admissions, discharges, occupancy_rate as a 0-1 fraction, star_total, facility_months and avg_quality_star on a 1-5 scale) and gold_va_ltc_hbpc_kpis (facility x month with hbpc_capacity, hbpc_enrolled, hbpc_visits, hbpc_utilization and visits_per_enrolled). Census and enrolment are monthly snapshots, so average them across months rather than summing. Only facility-level aggregates exist, and facilities are fictional. Demo built with synthetic data. Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. All data is synthetic. Prefer aggregates, state the period used, and never fabricate data.'
+  fewshots:
+  - question: Which community living centers have the lowest occupancy?
+    query: SELECT TOP 10 facility_name, state, SUM(adc_total) * 1.0 / SUM(bed_capacity) AS occupancy_rate FROM gold_va_ltc_clc_kpis GROUP BY facility_name, state ORDER BY occupancy_rate ASC
+  - question: How has the average quality star score changed by month?
+    query: SELECT month, SUM(star_total) * 1.0 / SUM(facility_months) AS avg_quality_star FROM gold_va_ltc_clc_kpis GROUP BY month ORDER BY month
+  - question: How has home-based primary care utilization changed over time?
+    query: SELECT month, SUM(hbpc_enrolled) * 1.0 / SUM(hbpc_capacity) AS hbpc_utilization, SUM(hbpc_enrolled) AS hbpc_enrolled FROM gold_va_ltc_hbpc_kpis GROUP BY month ORDER BY month
+  - question: What is the average daily census by network?
+    query: SELECT network_id, SUM(adc_total) * 1.0 / COUNT(DISTINCT month) AS avg_daily_census FROM gold_va_ltc_clc_kpis GROUP BY network_id ORDER BY avg_daily_census DESC

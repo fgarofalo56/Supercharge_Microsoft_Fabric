@@ -8,7 +8,9 @@ _none_
 
 ## Backlog
 
-_none_
+| PRP | Priority | Order | Depends on | Blockers | Models | Review |
+|---|---|---|---|---|---|---|
+| [example-feature](backlog/example-feature.md) | P3 | 99 | - | - | opus / sonnet | none |
 
 ## Blocked
 
@@ -18,7 +20,14 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [demo-hub-followups](shipped/demo-hub-followups.md) | 2026-12-10 | #208 |
+| [demo-hub-publication](shipped/demo-hub-publication.md) | 2026-12-08 | #189 |
+| [fabric-capability-refresh](shipped/fabric-capability-refresh.md) | 2026-12-06 | #184 |
+| [phase14-one-stop-shop](shipped/phase14-one-stop-shop.md) | 2026-12-06 | #183 |
+| [va-mission-showcase](shipped/va-mission-showcase.md) | 2026-12-03 | #180 |
+| [innovation-program-demo-pack](shipped/innovation-program-demo-pack.md) | 2026-12-02 | #175 |
 | [use-case-demo-deployments](shipped/use-case-demo-deployments.md) | 2026-12-01 | #168 |
+| [phase15-layout-visual-content](shipped/phase15-layout-visual-content.md) | 2026-05-05 | #77 |
 
 ## Abandoned
 

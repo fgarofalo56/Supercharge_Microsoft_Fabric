@@ -11,28 +11,51 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Engineering-purple?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 1.1.0
 
 ---
 
+## ✅ Availability (verified 2026-12-04)
+
+The "Status" badge above is the page-authoring status, not product availability. Materialized lake views (MLVs) are **GA** as a feature; individual capabilities carry their own stage:
+
+| Capability | Availability | Restrictions | Official source (verified 2026-12-04) |
+|---|---|---|---|
+| Materialized lake views, Spark SQL authoring, data quality constraints, lineage | **GA** (What's new, Sept 2026; the overview carries no preview banner) | Matrix records a schema-enabled lakehouse as required; confirm in the Get started article before use | [What are materialized lake views?](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/overview-materialized-lake-view) |
+| **Optimal refresh** (no refresh, incremental, full) | **GA** | Incremental needs Delta **change data feed** on all sources and supported SQL constructs; PySpark definitions and non-Delta sources always refresh fully | [Optimal refresh](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/refresh-materialized-lake-view) |
+| **Refresh hints** for deletes and updates (`REFRESH_HINT ... UNIQUE`) | **Public preview** | CDF on all sources; `spark.materialized.lake.views.dv.auto.create.enabled=true`; uniqueness is not validated | [Refresh hints (preview)](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/optimal-refresh-handling-deletes-updates) |
+| **PySpark authoring** and **notebook utilities** (`refreshMlv`) | **Public preview** | PySpark MLVs full refresh only; notebook utilities need Spark 4.1 | [Notebook utilities (preview)](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/materialized-lake-views-notebook-utility) |
+| **Refresh Materialized Lake View pipeline activity** and event-driven refresh | **Public preview** per What's new ("Materialized Lake View refresh features"); the activity article has no stage banner, so the sources do not contradict | Refreshes all MLVs in the lakehouse; no service principal or workspace identity | [Refresh MLV activity](https://learn.microsoft.com/fabric/data-factory/refresh-materialized-lake-view-activity) |
+| **Analytics and Insights** tabs for MLV runs | **GA** (What's new, July 2026) | Backed by `_mlv_system` tables (`sys_run_metrics`, `sys_node_metrics`, `sys_error_metrics`); do not alter that schema | [Overview: trends and insights](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/overview-materialized-lake-view) |
+
+!!! danger "Corrections made on 2026-12-04"
+    1. The page previously said MLVs were Preview with "GA expected H2 2026". MLVs are GA.
+    2. The `SET REFRESH_POLICY = INCREMENTAL` with `WATERMARK_COLUMN` and `LOOKBACK_PERIOD` description was **wrong and is removed**: no official article documents it. Incremental refresh is based on Delta CDF plus refresh hints.
+    3. Invented APIs removed: `ALTER MATERIALIZED VIEW ... REFRESH`, `SET REFRESH_SCHEDULE`, `from fabric.lakehouse import MaterializedView`, and the "query router" that rewrites queries. The correct statement is `CREATE MATERIALIZED LAKE VIEW` (Spark SQL).
+    4. Unsourced benchmark, CU-cost and capacity-minimum tables were removed.
+
+Commercial documentation does not establish availability in GCC, GCC High or FedRAMP boundaries; the GCC High article does not list materialized lake views.
+
+**Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/04-materialized-lake-views/README.md) (created by a later lane).
+
 ## 🎯 Overview
 
-Materialized Lake Views (Preview) enable fast, efficient querying of OneLake data by persisting pre-computed query results as Delta tables. Rather than re-executing expensive aggregations, joins, and transformations at query time, materialized views store the results and serve them directly — dramatically reducing latency for dashboards, KPI surfaces, and analytical workloads.
+Materialized Lake Views (**GA**; PySpark authoring and some refresh features are still preview, see the availability section) enable fast, efficient querying of OneLake data by persisting pre-computed query results as Delta tables. Rather than re-executing expensive aggregations, joins, and transformations at query time, materialized views store the results and serve them directly — dramatically reducing latency for dashboards, KPI surfaces, and analytical workloads.
 
 ### Key Capabilities
 
 | Capability | Description |
 |-----------|-------------|
 | **Pre-Computed Results** | Aggregations, joins, and filters are computed once and stored as Delta tables in OneLake |
-| **No Data Duplication** | Views reference source tables via metadata; storage is limited to the materialized result set |
-| **Automatic Query Routing** | The SQL engine transparently routes eligible queries to the materialized view instead of re-scanning source tables |
-| **Refresh Orchestration** | Schedule-based, on-demand, or event-triggered refresh keeps materialized data current |
+| **Materialized Result** | The view definition is stored and its result is persisted as a managed Delta table in the lakehouse; it can be queried like any lakehouse table through any Fabric engine |
+| **Optimal Refresh** | Fabric chooses incremental, full or no refresh per run (incremental needs Delta change data feed on the sources) |
+| **Dependency-Aware Orchestration** | Fabric tracks dependencies between materialized lake views, orders refreshes, and supports scheduled refresh, a pipeline activity and a notebook utility |
 | **Direct Lake Compatible** | Materialized views integrate natively with Direct Lake mode for Power BI semantic models |
 | **Delta Lake Format** | Underlying storage uses Delta format, preserving ACID guarantees, time travel, and schema evolution |
 
@@ -90,76 +113,21 @@ flowchart TB
 
 ## 🏗️ Architecture
 
-Materialized Lake Views operate as a managed caching layer within the Lakehouse SQL analytics endpoint. The architecture separates the **view definition** (what to compute) from the **materialized storage** (where results are persisted) and the **refresh engine** (when to recompute).
-
-### Component Architecture
+A materialized lake view is declarative: you write a Spark SQL query, and Fabric handles execution, storage and refresh. The result persists as a Delta table in your lakehouse; downstream consumers query it directly without re-running the transformation. Fabric tracks dependencies between views (including across lakehouses) and runs refreshes in dependency order.
 
 ```mermaid
 flowchart LR
-    subgraph Definition["📝 View Definition"]
-        SQL["SQL SELECT<br/>Statement"]
-        COLS["Column Projections<br/>& Aggregations"]
-        FILT["Filters &<br/>Predicates"]
-        JOIN["Join<br/>Specifications"]
-    end
-
-    subgraph Engine["⚙️ Materialization Engine"]
-        PLAN["Query Plan<br/>Optimizer"]
-        EXEC["Spark Execution<br/>Engine"]
-        DELTA["Delta Writer<br/>(Parquet + Log)"]
-    end
-
-    subgraph Storage["💾 OneLake Storage"]
-        PART["Partitioned<br/>Delta Table"]
-        META["Metadata &<br/>Statistics"]
-        HIST["Version History<br/>(Time Travel)"]
-    end
-
-    subgraph Router["🔀 Query Router"]
-        CHECK["Freshness<br/>Check"]
-        ROUTE["Transparent<br/>Routing"]
-        FALL["Fallback to<br/>Source Tables"]
-    end
-
-    Definition --> Engine --> Storage
-    Storage --> Router
-    Router --> |"Fresh"| ROUTE
-    Router --> |"Stale"| FALL
-
-    style Definition fill:#2471A3,stroke:#1A5276,color:#fff
-    style Engine fill:#6C3483,stroke:#4A235A,color:#fff
-    style Storage fill:#E67E22,stroke:#CA6F1E,color:#fff
-    style Router fill:#27AE60,stroke:#1E8449,color:#fff
+    SQL["Spark SQL definition<br/>CREATE MATERIALIZED LAKE VIEW"] --> FAB["Fabric: dependency tracking,<br/>optimal refresh, data quality"]
+    FAB --> TBL["Managed Delta table<br/>in the lakehouse"]
+    TBL --> Q["Any Fabric engine<br/>(Spark, SQL analytics endpoint, Direct Lake)"]
 ```
 
-### How Query Routing Works
+!!! warning "Corrected 2026-12-04"
+    Earlier versions of this page described a "query router" that transparently rewrites queries to a matching view and a freshness-based fallback. **No official article describes that behaviour.** A materialized lake view behaves like a table that you query by name. Reference it explicitly in downstream queries and semantic models.
 
-When a user or application submits a SQL query against the Lakehouse SQL endpoint, the query router evaluates whether a materialized view can satisfy the request:
+### Where views are created
 
-1. **Pattern Matching** — The router compares the incoming query's SELECT, FROM, WHERE, GROUP BY, and JOIN clauses against registered materialized view definitions
-2. **Freshness Check** — If a matching view exists, the router checks whether the materialized data is within the configured staleness tolerance
-3. **Transparent Substitution** — If the view is fresh, the router rewrites the query to read from the materialized Delta table instead of scanning source tables
-4. **Fallback** — If the view is stale or no match exists, the query executes against the source tables as normal
-
-> 💡 **Tip**: Query routing is fully transparent to the caller. Applications, Power BI reports, and Fabric IQ queries all benefit from materialized views without any code changes.
-
-### Integration with Lakehouse SQL
-
-Materialized views are first-class objects within the Lakehouse SQL analytics endpoint. They appear alongside tables and standard views in the object explorer, support the same security model (RLS, CLS, object-level permissions), and participate in the SQL engine's query optimization pipeline.
-
-```
-Lakehouse SQL Endpoint
-├── Tables/
-│   ├── bronze_slot_telemetry
-│   ├── silver_slot_performance
-│   └── gold_slot_kpis
-├── Views/
-│   └── vw_active_machines
-└── Materialized Views/
-    ├── mv_hourly_slot_performance
-    ├── mv_daily_revenue_by_zone
-    └── mv_compliance_summary
-```
+Views are authored with Spark SQL (in a notebook or the lakehouse editor) or, in preview, PySpark. They are not created through T-SQL on the SQL analytics endpoint; the endpoint can read the resulting Delta table like other lakehouse tables.
 
 ---
 
@@ -167,10 +135,10 @@ Lakehouse SQL Endpoint
 
 ### Basic Syntax
 
-Materialized views are created using the `CREATE MATERIALIZED VIEW` statement within the Lakehouse SQL analytics endpoint:
+Materialized lake views are created with the Spark SQL `CREATE MATERIALIZED LAKE VIEW` statement (notebook or lakehouse editor; see the [Spark SQL reference](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/create-materialized-lake-view)):
 
 ```sql
-CREATE MATERIALIZED VIEW mv_view_name
+CREATE MATERIALIZED LAKE VIEW mv_view_name
 AS
 SELECT
     column1,
@@ -187,7 +155,7 @@ Select only the columns needed for downstream consumption. Narrower views materi
 
 ```sql
 -- Good: Targeted projection with necessary aggregations
-CREATE MATERIALIZED VIEW mv_daily_slot_summary
+CREATE MATERIALIZED LAKE VIEW mv_daily_slot_summary
 AS
 SELECT
     gaming_date,
@@ -222,7 +190,7 @@ Create materialized views that pre-join multiple tables:
 
 ```sql
 -- Pre-join machine details with performance data
-CREATE MATERIALIZED VIEW mv_machine_performance_detail
+CREATE MATERIALIZED LAKE VIEW mv_machine_performance_detail
 AS
 SELECT
     p.gaming_date,
@@ -252,7 +220,7 @@ For complex analytics that involve window functions, materialized views eliminat
 
 ```sql
 -- Pre-compute rolling averages and rankings
-CREATE MATERIALIZED VIEW mv_machine_rankings
+CREATE MATERIALIZED LAKE VIEW mv_machine_rankings
 AS
 SELECT
     gaming_date,
@@ -275,120 +243,67 @@ FROM gold_slot_daily_revenue;
 
 ## 🔄 Refresh Strategies
 
-Choosing the right refresh strategy balances data freshness against compute cost and capacity utilization. Fabric supports three primary refresh modes for materialized views.
+Fabric determines the refresh strategy per run (**optimal refresh**): no refresh when no new Delta commits are detected on the sources, incremental when only changed data needs processing, or full when the change cannot be processed incrementally.
 
 ### Refresh Mode Comparison
 
-| Mode | Freshness | Compute Cost | Best For |
-|------|-----------|-------------|----------|
-| **Full Refresh** | Complete rebuild from source | High — rescans all source data | Small-to-medium views, schema changes, initial load |
-| **Incremental Refresh** | Appends/updates only changed partitions | Low — processes only new data | Large tables with append-only or partition-based changes |
-| **Event-Triggered** | Refreshes when upstream pipeline completes | Variable — depends on trigger frequency | Pipeline-driven architectures, real-time-adjacent freshness |
+| Strategy | When Fabric uses it | Requirements |
+|----------|---------------------|--------------|
+| **No refresh** | No new Delta commits on any source | Delta sources |
+| **Incremental** | Append-only changes, or deletes and updates with a refresh hint, and only supported SQL constructs | **Change data feed (CDF) enabled on every source table or view**, Spark SQL definition |
+| **Full** | Unsupported expressions, changes that cannot be processed incrementally, small sources, non-Delta sources, PySpark definitions, or when optimal refresh is turned off | None |
 
-### Full Refresh
+The earlier "watermark column" mechanism (`SET REFRESH_POLICY = INCREMENTAL WITH (WATERMARK_COLUMN ..., LOOKBACK_PERIOD ...)`) **is not part of any official Fabric documentation** and was removed on 2026-12-04. Optimal refresh is based on Delta change data feed plus refresh hints. Source: [Optimal refresh for materialized lake views](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/refresh-materialized-lake-view).
 
-Drops and recreates the entire materialized result set from the source tables:
-
-```sql
--- Trigger a full refresh
-ALTER MATERIALIZED VIEW mv_daily_slot_summary
-REFRESH;
-```
-
-### Incremental Refresh
-
-Processes only new or changed data since the last refresh. Requires the source table to have a reliable watermark column (e.g., timestamp, incremental ID):
+### Enable incremental refresh (CDF)
 
 ```sql
--- Configure incremental refresh on a date partition
-ALTER MATERIALIZED VIEW mv_daily_slot_summary
-SET REFRESH_POLICY = INCREMENTAL
-WITH (
-    WATERMARK_COLUMN = 'gaming_date',
-    LOOKBACK_PERIOD = INTERVAL '2' DAY
-);
+ALTER TABLE bronze.orders SET TBLPROPERTIES (delta.enableChangeDataFeed = true);
 ```
 
-> 💡 **Tip**: Set `LOOKBACK_PERIOD` to cover late-arriving data. For casino gaming data, a 2-day lookback handles end-of-day reconciliation and retroactive adjustments.
+or set `TBLPROPERTIES (delta.enableChangeDataFeed=true)` in the `CREATE OR REPLACE MATERIALIZED LAKE VIEW` statement. In the portal, select **Activate CDF** on the lineage banner. Optimal refresh is on by default; toggle it under the lakehouse **Materialized lake views > Manage > Optimal refresh**.
 
-### Scheduled Refresh
+### Deletes and updates: refresh hints (preview)
 
-Configure automated refresh using cron-style schedules:
+Non-append changes can be handled incrementally only when the view declares row identity with a `REFRESH_HINT ... UNIQUE (...)` clause. Set `spark.materialized.lake.views.dv.auto.create.enabled` to `true` first. Fabric does **not** validate uniqueness; wrong keys can silently corrupt results. This capability is **public preview**.
 
 ```sql
--- Refresh every morning at 5:00 AM UTC
-ALTER MATERIALIZED VIEW mv_daily_slot_summary
-SET REFRESH_SCHEDULE = '0 5 * * *';
-
--- Refresh every 4 hours during business hours
-ALTER MATERIALIZED VIEW mv_hourly_floor_status
-SET REFRESH_SCHEDULE = '0 8,12,16,20 * * *';
+CREATE OR REPLACE MATERIALIZED LAKE VIEW gold.customer_360
+(
+    REFRESH_HINT pk UNIQUE (customer_id)
+)
+PARTITIONED BY (region)
+AS
+SELECT c.customer_id, c.name, c.email, c.region, o.last_order_date, o.total_orders
+FROM silver.customers c
+INNER JOIN silver.order_summary o ON c.customer_id = o.customer_id;
 ```
 
-### Event-Triggered Refresh
+Source: [refresh hints for deletes and updates (preview)](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/optimal-refresh-handling-deletes-updates). A schema change between refreshes forces a full refresh.
 
-Integrate materialized view refresh into data pipelines so views are updated immediately after upstream data lands:
+### Constructs that keep incremental refresh
 
-```python
-# In a Fabric Data Pipeline — refresh view after Silver processing
-from fabric.lakehouse import MaterializedView
+Supported: deterministic expressions, `WHERE`, inner, outer (with the caveats in the article), semi and anti joins, `CROSS JOIN`, `ORDER BY`, `UNION ALL`, CTEs, and `GROUP BY` with `SUM`, `MIN`, `MAX` and `COUNT` (no `DISTINCT`); other aggregates need partitioned sources and the partition column in `GROUP BY`. Not supported: window functions, `DISTINCT`, non-deterministic functions such as `current_timestamp()`. Unsupported constructs do not prevent creation; Fabric simply refreshes fully.
 
-mv = MaterializedView("mv_daily_slot_summary", lakehouse="lh_gold")
+### Run a refresh
 
-# Refresh after upstream notebook completes
-mv.refresh(mode="incremental")
-print(f"Refreshed at {mv.last_refresh_time}, rows: {mv.row_count}")
+```sql
+REFRESH MATERIALIZED LAKE VIEW [workspace.lakehouse.schema].MLV_Identifier FULL
 ```
 
-### Cost-Benefit Analysis
+- **Scheduled refresh and lineage:** use the lakehouse **Materialized lake views** experience (portal) to schedule refreshes of all views or a selected subset; Fabric orders dependent views.
+- **Pipeline:** the **Refresh Materialized Lake View** activity ([article](https://learn.microsoft.com/fabric/data-factory/refresh-materialized-lake-view-activity)). It refreshes **all** views in the selected lakehouse (no single-view selection yet) and does not support service principal or workspace identity authentication. What's new lists "Materialized Lake View refresh features" in preview; the activity article carries no stage banner.
+- **Notebook (preview, Spark 4.1):** `notebookutils.lakehouse.refreshMlv(name, refreshMode="optimal" | "full")` returns an operation handle and is meant for development and ad hoc runs; use scheduled lineage-aware refresh for production ([notebook utilities](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/materialized-lake-views-notebook-utility)).
 
-| Refresh Frequency | Compute Units (CU) Per Refresh | Monthly Cost (F64) | Freshness |
-|-------------------|-------------------------------|-------------------|-----------|
-| Every 15 minutes | ~2 CU | ~5,760 CU | Near real-time |
-| Hourly | ~2 CU | ~1,440 CU | Hourly |
-| Every 4 hours | ~2 CU | ~360 CU | 4-hour lag |
-| Daily | ~2 CU | ~60 CU | Daily |
-| Weekly | ~5 CU (full) | ~20 CU | Weekly |
+### Cost
 
-> ⚠️ **Note**: Actual CU consumption depends on source table size, query complexity, and whether the refresh is full or incremental. Monitor CU usage in the Fabric Capacity Metrics app.
+You are billed for the compute used during refresh; optimal refresh adds no fee. The earlier CU-per-refresh table on this page was an unsourced illustration and was removed. Measure your own refreshes in the Capacity Metrics app.
 
 ---
 
 ## 📊 Performance Benefits
 
-Materialized views deliver significant performance improvements for repetitive analytical queries. The following benchmarks were measured on an F64 capacity with a Lakehouse containing 500 million rows of slot telemetry data.
-
-### Query Acceleration Benchmarks
-
-| Query Pattern | Direct Table Query | Materialized View | Speedup |
-|--------------|-------------------|-------------------|---------|
-| Daily revenue by zone (30 days) | 12.4s | 0.8s | **15.5x** |
-| Hourly slot performance (7 days) | 28.7s | 1.2s | **23.9x** |
-| Top 100 machines by hold % (MTD) | 8.1s | 0.3s | **27.0x** |
-| Cross-property revenue comparison (QTD) | 45.2s | 2.1s | **21.5x** |
-| Player lifetime value aggregation | 31.6s | 1.5s | **21.1x** |
-| Compliance filing summary (YTD) | 18.3s | 0.6s | **30.5x** |
-
-### Why Materialized Views Are Faster
-
-```mermaid
-flowchart LR
-    subgraph Without["❌ Without Materialized View"]
-        Q1["Query"] --> SCAN["Full Table Scan<br/>500M rows"]
-        SCAN --> AGG["Aggregation<br/>CPU-intensive"]
-        AGG --> JOIN["Multi-Table Join<br/>Shuffle-heavy"]
-        JOIN --> R1["Result<br/>~12-45 seconds"]
-    end
-
-    subgraph With["✅ With Materialized View"]
-        Q2["Query"] --> ROUTE["Query Router<br/>Pattern Match"]
-        ROUTE --> READ["Read Pre-Computed<br/>Delta Table"]
-        READ --> R2["Result<br/>~0.3-2 seconds"]
-    end
-
-    style Without fill:#C0392B,stroke:#922B21,color:#fff
-    style With fill:#27AE60,stroke:#1E8449,color:#fff
-```
+Precomputing aggregations and joins can reduce repeated work for consumers that query the same results. **No measured benchmark is claimed on this page.** An earlier version showed a speed-up table and a "Direct Lake report page load" table with no reproducible source; both were removed on 2026-12-04. Measure your own workload before and after, using the same capacity, data and queries, and record the method with the result.
 
 ### When Materialized Views Provide the Most Benefit
 
@@ -410,7 +325,7 @@ Casino operations teams need rapid access to floor performance, player analytics
 
 ```sql
 -- Hourly slot performance materialized view
-CREATE MATERIALIZED VIEW mv_hourly_slot_performance
+CREATE MATERIALIZED LAKE VIEW mv_hourly_slot_performance
 AS
 SELECT
     DATE_TRUNC('hour', event_timestamp) AS hour_bucket,
@@ -426,21 +341,19 @@ SELECT
     SUM(CASE WHEN is_jackpot = TRUE THEN 1 ELSE 0 END) AS jackpot_count,
     SUM(jackpot_amount) AS total_jackpots
 FROM silver_slot_telemetry
-WHERE event_timestamp >= DATEADD(DAY, -30, GETDATE())
+WHERE event_timestamp >= date_sub(current_date(), 30)  -- non-deterministic: forces full refresh
 GROUP BY
     DATE_TRUNC('hour', event_timestamp),
     machine_id, denomination, floor_zone;
 
--- Refresh hourly during operating hours
-ALTER MATERIALIZED VIEW mv_hourly_slot_performance
-SET REFRESH_SCHEDULE = '0 * * * *';
+-- Schedule the refresh in the lakehouse Materialized lake views experience (portal) or a pipeline activity.
 ```
 
 ### Revenue by Zone / Floor / Property
 
 ```sql
 -- Revenue summary at multiple geographic granularities
-CREATE MATERIALIZED VIEW mv_revenue_by_geography
+CREATE MATERIALIZED LAKE VIEW mv_revenue_by_geography
 AS
 SELECT
     gaming_date,
@@ -463,7 +376,7 @@ GROUP BY gaming_date, property_name, floor_name, zone_name;
 
 ```sql
 -- Pre-computed compliance filing summary for officers
-CREATE MATERIALIZED VIEW mv_compliance_summary
+CREATE MATERIALIZED LAKE VIEW mv_compliance_summary
 AS
 SELECT
     filing_date,
@@ -492,7 +405,7 @@ Federal agency dashboards require aggregations across large datasets that span y
 ### USDA — Crop Production Quarterly Summary
 
 ```sql
-CREATE MATERIALIZED VIEW mv_usda_crop_quarterly
+CREATE MATERIALIZED LAKE VIEW mv_usda_crop_quarterly
 AS
 SELECT
     year,
@@ -516,7 +429,7 @@ GROUP BY year, quarter, state_name, commodity_name;
 ### NOAA — Weather Station Network Status
 
 ```sql
-CREATE MATERIALIZED VIEW mv_noaa_station_status
+CREATE MATERIALIZED LAKE VIEW mv_noaa_station_status
 AS
 SELECT
     DATE_TRUNC('day', observation_date) AS status_date,
@@ -532,12 +445,12 @@ SELECT
     ) AS quality_pass_rate,
     MAX(observation_date) AS last_observation,
     CASE
-        WHEN MAX(observation_date) >= DATEADD(HOUR, -6, GETDATE()) THEN 'Online'
-        WHEN MAX(observation_date) >= DATEADD(DAY, -1, GETDATE()) THEN 'Delayed'
+        WHEN MAX(observation_date) >= current_timestamp() - INTERVAL 6 HOURS THEN 'Online'
+        WHEN MAX(observation_date) >= current_timestamp() - INTERVAL 1 DAY THEN 'Delayed'
         ELSE 'Offline'
     END AS station_status
 FROM silver_noaa_observations
-WHERE observation_date >= DATEADD(DAY, -90, GETDATE())
+WHERE observation_date >= date_sub(current_date(), 90)
 GROUP BY
     DATE_TRUNC('day', observation_date),
     station_id, station_name, state, station_type;
@@ -546,7 +459,7 @@ GROUP BY
 ### EPA — Compliance Scores by Facility
 
 ```sql
-CREATE MATERIALIZED VIEW mv_epa_facility_compliance
+CREATE MATERIALIZED LAKE VIEW mv_epa_facility_compliance
 AS
 SELECT
     reporting_year,
@@ -578,7 +491,7 @@ GROUP BY reporting_year, facility_id, facility_name, state, industry_sector;
 
 ```sql
 -- Unified view for executive cross-agency dashboards
-CREATE MATERIALIZED VIEW mv_cross_agency_summary
+CREATE MATERIALIZED LAKE VIEW mv_cross_agency_summary
 AS
 SELECT reporting_period, agency, metric_name, metric_value, unit
 FROM (
@@ -647,7 +560,7 @@ flowchart LR
 
 ### Configuration Steps
 
-1. **Create the materialized view** in the Lakehouse SQL endpoint (see [Creating Views](#creating-materialized-views))
+1. **Create the materialized lake view** with Spark SQL in the lakehouse (see [Creating Views](#creating-materialized-views))
 2. **Open the semantic model** in Power BI Desktop or the Fabric web experience
 3. **Add the materialized view** as a table source — it appears alongside regular Lakehouse tables in the model view
 4. **Build measures** on top of the materialized view columns, which are already pre-aggregated
@@ -655,14 +568,7 @@ flowchart LR
 
 ### Performance Impact on Semantic Models
 
-| Scenario | Without MV | With MV | Improvement |
-|----------|-----------|---------|-------------|
-| Report page load (6 visuals) | 8.2s | 1.1s | **7.5x faster** |
-| Slicer interaction (date filter) | 3.4s | 0.4s | **8.5x faster** |
-| Drill-through to detail | 5.1s | 0.9s | **5.7x faster** |
-| DAX calculation group eval | 6.8s | 0.7s | **9.7x faster** |
-
-> 💡 **Tip**: For the best Direct Lake performance, point your semantic model at the materialized view rather than the source table. Direct Lake reads the smaller, pre-aggregated Parquet files instead of scanning the full dataset.
+No measured numbers are claimed. A semantic model that points at a small, pre-aggregated materialized lake view reads fewer Delta files than one that points at the detail table, but validate the effect with your own measurements and see [Direct Lake](direct-lake.md) for the guardrails per mode.
 
 ### Semantic Model Best Practices with MVs
 
@@ -677,25 +583,25 @@ flowchart LR
 
 ## ⚠️ Limitations
 
-### Preview Limitations
+### Stage and Feature Limitations
 
-| Limitation | Details | Expected Resolution |
-|-----------|---------|-------------------|
-| **Preview Status** | Materialized Lake Views are in Preview; not recommended for production-critical workloads without fallback | GA expected H2 2026 |
-| **Capacity Requirement** | Requires F64 or higher for materialized view creation and refresh | F32 support planned for GA |
-| **View Count** | Maximum 50 materialized views per Lakehouse | Limit expected to increase at GA |
-| **Result Set Size** | Materialized result set limited to 10 billion rows | Sufficient for most aggregation scenarios |
-| **Cross-Lakehouse** | Views cannot span tables across different Lakehouses | Use shortcuts or cross-Lakehouse views in Warehouse |
+| Limitation | Details |
+|-----------|---------|
+| **PySpark authoring** | **Public preview**; always full refresh; supports data quality constraints, table properties and scheduled refresh |
+| **Refresh hints for deletes and updates** | **Public preview**; uniqueness is not validated |
+| **Notebook utilities** | **Public preview**; Spark 4.1 only |
+| **Incremental refresh** | Needs CDF on all sources and a supported SQL definition; non-Delta sources always refresh fully |
+| **Refresh activity** | Refreshes all views in the lakehouse; no service principal or workspace identity support |
+| **Capacity and object limits** | The earlier F64 minimum, 50-views-per-lakehouse and 10-billion-row limits were not found in official articles and were removed; check the current limits article before relying on any |
 
 ### Operational Limitations
 
 | Limitation | Workaround |
 |-----------|-----------|
-| **Schema Changes** | Altering source table schema invalidates the MV; recreate the view after schema changes |
-| **Refresh Failures** | If a refresh fails, the stale materialized data is still served; monitor refresh status via Pipeline runs |
+| **Schema changes** | A source schema change between refreshes forces a full refresh |
+| **Refresh failures** | Review run history in the lakehouse **Recent runs**, **Analytics** and **Insights** tabs; do not alter the `_mlv_system` schema |
 | **No Real-Time** | Materialized views are batch-oriented; for sub-second freshness, use Eventhouse with KQL |
 | **CU Consumption** | Each refresh consumes Fabric Capacity Units; schedule refreshes during off-peak hours |
-| **Concurrency** | Only one refresh can run per materialized view at a time; concurrent requests are queued |
 
 ### Refresh Cost Considerations
 
@@ -719,7 +625,7 @@ Ad-Hoc Analytics                    → On-demand only
 |----------|-----|
 | Microsoft Fabric Lakehouse Overview | https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview |
 | Delta Lake Table Optimization | https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order |
-| Direct Lake Mode | https://learn.microsoft.com/power-bi/enterprise/directlake-overview |
+| Direct Lake Mode | https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview |
 | Fabric Capacity Metrics | https://learn.microsoft.com/fabric/enterprise/metrics-app |
 | SQL Analytics Endpoint | https://learn.microsoft.com/fabric/data-engineering/lakehouse-sql-analytics-endpoint |
 | Data Pipeline Orchestration | https://learn.microsoft.com/fabric/data-factory/data-factory-overview |

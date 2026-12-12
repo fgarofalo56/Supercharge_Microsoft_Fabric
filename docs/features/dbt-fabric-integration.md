@@ -11,22 +11,38 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Engineering-green?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-dbt_job_GA_%7C_Fusion_Preview-green?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
 
+## 🏷️ Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability.
+
+| Capability | Availability | Official source | Verified | Restrictions |
+|------------|--------------|-----------------|----------|--------------|
+| dbt job in Fabric Data Factory (dbt Core) | **GA** | [dbt job in Microsoft Fabric](https://learn.microsoft.com/fabric/data-factory/dbt-job-overview) | 2026-12-04 | Runtime V1.0 with dbt Core 1.11 and Python 3.12. Adapters: Fabric Data Warehouse (`dbt-fabric`), Fabric Lakehouse (`dbt-fabricspark`), Azure SQL Database (`dbt-sqlserver`), PostgreSQL (`dbt-postgres`), Snowflake (`dbt-snowflake`). Contributor or higher on the workspace; read/write on the target warehouse |
+| dbt Fusion 2.0.0 in dbt job | **Public preview** | [Configure dbt Fusion 2.0.0 (Preview)](https://learn.microsoft.com/fabric/data-factory/dbt-v2-public-preview) | 2026-12-04 | Version `2.0.0-preview.218`; Fabric Data Warehouse and Snowflake adapters only. Detail article not re-fetched; stage taken from the overview |
+
+Official limitations to plan around: no build caching (each run compiles from source), partner adapters not yet all supported, projects above 5,000 files cannot be imported (connect from GitHub or split), `dbt_project.yml` must be at the repository root, and GitHub connections support classic personal access tokens only. Commercial documentation does not establish GCC or FedRAMP availability.
+
+> 🧪 **Hands-on walkthrough:** [Pipelines, orchestration and gateways](../tutorials/capability-refresh/data-movement/06-pipelines-orchestration-gateways/README.md)
+
+---
+
 ## 🎯 Overview
 
-The **dbt Job in Fabric Data Factory** (Preview, announced at Microsoft Ignite 2025) brings the dbt (data build tool) transformation framework natively into the Microsoft Fabric ecosystem. Teams can now author, schedule, and monitor dbt projects directly within Data Factory without provisioning external compute or managing separate orchestration infrastructure.
+The **dbt Job in Fabric Data Factory** (generally available; announced in preview at Microsoft Ignite 2025) brings the dbt (data build tool) transformation framework natively into the Microsoft Fabric ecosystem. Teams can now author, schedule, and monitor dbt projects directly within Data Factory without provisioning external compute or managing separate orchestration infrastructure.
 
 ### Key Capabilities
 
@@ -156,7 +172,7 @@ dbt's layered modeling conventions map directly onto the medallion architecture 
 Navigate to your Fabric workspace and create the dbt Job:
 
 ```
-Workspace → + New → Data Factory → dbt Job (Preview)
+Workspace → + New → Data Factory → dbt Job
   Name: dbt-casino-transforms
   Description: dbt transformations for casino analytics medallion architecture
 ```
@@ -1285,14 +1301,14 @@ If migrating an existing Silver or Gold PySpark notebook to dbt:
 
 ## ⚠️ Limitations
 
-### Current Limitations (Preview)
+### Current Limitations
 
 | Limitation | Details | Workaround |
 |-----------|---------|-----------|
-| **Preview Status** | dbt Job in Data Factory is in Preview as of April 2026 | Use for non-critical workloads; keep PySpark notebooks as fallback |
+| **Stage** | dbt job is GA; dbt Fusion 2.0.0 is Public preview (Fabric Data Warehouse and Snowflake adapters only) | Use dbt Core for production; trial Fusion in non-critical workspaces |
 | **Adapter Maturity** | `dbt-fabric` adapter may lag behind `dbt-sqlserver` features | Check adapter release notes for supported dbt features |
 | **No Streaming** | dbt is batch-only; cannot process streaming data | Use PySpark Structured Streaming or Eventstreams for real-time |
-| **Warehouse Required** | dbt targets Fabric Warehouse or Lakehouse SQL endpoint (not Spark) | Ensure SQL analytics endpoint is enabled on Lakehouse |
+| **Supported targets** | Fabric Data Warehouse, Fabric Lakehouse (`dbt-fabricspark`), Azure SQL Database, PostgreSQL, Snowflake | Pick the adapter from the availability table; confirm adapter versions in the official overview |
 | **Python Models** | dbt Python models (using `dbt.ref()` in Python) have limited support | Use PySpark notebooks for Python-heavy transformations |
 | **Snapshot Limitations** | SCD Type 2 snapshots may have performance constraints on large dimensions | Consider incremental merge patterns for very large dimensions |
 | **Macro Compatibility** | Not all community dbt macros are compatible with Fabric SQL dialect | Test macros in dev before deploying; use `dbt-fabric`-specific alternatives |
@@ -1319,7 +1335,7 @@ The Fabric Warehouse SQL engine supports most T-SQL syntax but has some differen
 
 | Resource | URL |
 |----------|-----|
-| dbt Job in Fabric Data Factory (Preview) | https://learn.microsoft.com/fabric/data-factory/dbt-job |
+| dbt job in Microsoft Fabric (GA) | https://learn.microsoft.com/fabric/data-factory/dbt-job-overview |
 | dbt-fabric Adapter | https://github.com/microsoft/dbt-fabric |
 | dbt Core Documentation | https://docs.getdbt.com/ |
 | dbt Best Practices Guide | https://docs.getdbt.com/best-practices |

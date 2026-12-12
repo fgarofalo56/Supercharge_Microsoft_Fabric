@@ -1,0 +1,72 @@
+# VA Mission Showcase: acquisition and supply chain (NN 87). All data is synthetic; vendors and orders are invented.
+id: va-acquisition-supply-chain
+title: Acquisition and Supply Chain
+workspace: VA - Enterprise
+description: Purchase-order spend, on-time delivery, vendor performance and supply risk from synthetic orders. All data is synthetic.
+generators:
+  - {key: va_acquisition, records: 60000}
+uploads:
+  - {source: bronze_va_acq_vendors.parquet, target: Files/output/va_acquisition/bronze_va_acq_vendors.parquet}
+  - {source: bronze_va_acq_orders.parquet, target: Files/output/va_acquisition/bronze_va_acq_orders.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/87_va_acq.py
+  silver:
+    - notebooks/silver/87_va_acq_cleansed.py
+  gold:
+    - notebooks/gold/87_va_acq_kpis.py
+gold_tables:
+  - gold_va_acq_spend_kpis
+  - gold_va_acq_vendor_scorecard
+  - gold_va_acq_state_supply
+measures:
+  - {name: Total Spend, table: gold_va_acq_spend_kpis, expression: "SUM(gold_va_acq_spend_kpis[spend])", format: "$#,0"}
+  - {name: Total Orders, table: gold_va_acq_spend_kpis, expression: "SUM(gold_va_acq_spend_kpis[orders])", format: "#,0"}
+  - {name: On-Time Delivery Rate, table: gold_va_acq_spend_kpis, expression: "DIVIDE(SUM(gold_va_acq_spend_kpis[delivered_orders]) - SUM(gold_va_acq_spend_kpis[late_orders]), SUM(gold_va_acq_spend_kpis[delivered_orders]))", format: "0.0%"}
+  - {name: Open-Market Share, table: gold_va_acq_spend_kpis, expression: "DIVIDE(CALCULATE(SUM(gold_va_acq_spend_kpis[spend]), gold_va_acq_spend_kpis[contract_vehicle] = \"Open Market\"), SUM(gold_va_acq_spend_kpis[spend]))", format: "0.0%"}
+relationships: []
+visual:
+  category_table: gold_va_acq_spend_kpis
+  category_column: category
+  value_measure: On-Time Delivery Rate
+  table_columns: [month_start, category, contract_vehicle, orders, spend, delivered_orders, late_orders, open_orders]
+dax_smoke: >-
+  EVALUATE ROW("Spend", [Total Spend], "Orders", [Total Orders], "On Time", [On-Time Delivery Rate], "Open Market", [Open-Market Share])
+agent:
+  instructions: >-
+    You answer questions about synthetic purchase orders using the gold lakehouse tables:
+    gold_va_acq_spend_kpis (one row per month_start, fiscal_year, category and
+    contract_vehicle Federal Schedule/Enterprise IDIQ/Open Market: orders, spend,
+    delivered_orders, late_orders, open_orders, total_delay_days),
+    gold_va_acq_vendor_scorecard (one row per vendor_id with vendor_name, primary_category,
+    is_small_business, orders, spend, delivered_orders, late_orders, avg_delay_days,
+    on_time_pct, spend_share_pct, spend_rank) and gold_va_acq_state_supply (state,
+    fiscal_year, category: orders, spend, delivered_orders, late_orders, open_orders).
+    On-time rate is delivered orders minus late orders, divided by delivered orders; cancelled
+    orders are excluded. Vendors and categories are invented. Demo built with synthetic data.
+    Not an official U.S. Department of Veterans Affairs system and not endorsed by VA. Say that
+    the data is synthetic whenever you quote numbers, state the period used, prefer aggregates,
+    and never fabricate data.
+  fewshots:
+    - question: What is the on-time delivery rate by category?
+      query: >-
+        SELECT category, (SUM(delivered_orders) - SUM(late_orders)) * 100.0 / NULLIF(SUM(delivered_orders), 0) AS on_time_pct,
+        SUM(spend) AS spend
+        FROM gold_va_acq_spend_kpis GROUP BY category ORDER BY on_time_pct ASC
+    - question: Which 10 vendors have the lowest on-time rate among vendors with at least 20 delivered orders?
+      query: >-
+        SELECT TOP 10 vendor_name, primary_category, delivered_orders, on_time_pct, avg_delay_days, spend
+        FROM gold_va_acq_vendor_scorecard WHERE delivered_orders >= 20 ORDER BY on_time_pct ASC
+    - question: How has open-market spend changed as a share of total spend by fiscal year?
+      query: >-
+        SELECT fiscal_year, SUM(CASE WHEN contract_vehicle = 'Open Market' THEN spend ELSE 0 END) * 100.0 / NULLIF(SUM(spend), 0) AS open_market_pct,
+        SUM(spend) AS spend
+        FROM gold_va_acq_spend_kpis GROUP BY fiscal_year ORDER BY fiscal_year
+    - question: How concentrated is spend in the top 10 vendors?
+      query: >-
+        SELECT SUM(spend_share_pct) AS top10_spend_share_pct
+        FROM gold_va_acq_vendor_scorecard WHERE spend_rank <= 10
+    - question: Which states have the most open orders in medical supplies?
+      query: >-
+        SELECT TOP 10 state, SUM(open_orders) AS open_orders, SUM(late_orders) AS late_orders
+        FROM gold_va_acq_state_supply WHERE category = 'Medical Supplies' GROUP BY state ORDER BY open_orders DESC

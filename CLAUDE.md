@@ -6,7 +6,7 @@
 **Type:** Infrastructure + Documentation + Data Engineering
 **Primary Stack:** Bicep, Python, PySpark, KQL, DAX
 **Target Platform:** Microsoft Fabric (F64 SKU)
-**Phase Status:** Phase 14 ("One-Stop Shop Completion") Complete (2026-04-27, 119 features across 9 waves — see `validation/phase14_regression_report.md`) and Phase 15 Complete (Layout, Visual Impact & CSA-in-a-Box, 2026-05-05). Since then: doc-site polish, tutorial-57 (Databricks Better Together), positioning/branding/CI fixes, and a repo-grounded Copilot agent (2026-05 to 2026-09) have shipped as unphased maintenance — see `git log --since=2026-05-05`. **Maintenance reconciliation (2026-09-11):** The Phase 14 plan already records COMPLETE. The SOC 2 matrix exists as `docs/compliance-templates/soc2-control-matrix.md` rather than the originally planned filename. The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md` and is linked from Tutorial 41 and site navigation; it still requires commit/review. These documentation deliverables do not establish cloud migration or audit validation.
+**Phase Status:** Phase 14 ("One-Stop Shop Completion") Complete (2026-04-27, 119 features across 9 waves — see `validation/phase14_regression_report.md`) and Phase 15 Complete (Layout, Visual Impact & CSA-in-a-Box, 2026-05-05). Since then: doc-site polish, tutorial-57 (Databricks Better Together), positioning/branding/CI fixes, and a repo-grounded Copilot agent (2026-05 to 2026-09) have shipped as unphased maintenance — see `git log --since=2026-05-05`. **Maintenance reconciliation (2026-09-11):** The Phase 14 plan already records COMPLETE. The SOC 2 matrix exists as `docs/compliance-templates/soc2-control-matrix.md` rather than the originally planned filename. The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md` and is linked from Tutorial 41 and site navigation; it still requires commit/review. These documentation deliverables do not establish cloud migration or audit validation. **Local revalidation (2026-11-17):** `uv run pytest -q` reports 777 passed and 6 skipped; documentation/path contracts pass (28), and the isolated Great Expectations 0.18.22 runner passes all six generator-backed suites. It requires `FABRIC_POC_HASH_SALT` for player/compliance generation; sample CSVs remain unchanged. See `validation/great_expectations/README.md` and the dated regression report. Phase 14 remains in the PRP backlog pending publication review.
 
 ## Key Technologies
 
@@ -24,19 +24,23 @@
 infra/              - Bicep IaC modules and deployments
 docs/               - Architecture, deployment, best practices, feature docs
   best-practices/   - Error handling, alerting, performance, governance, CI/CD, CMK, OAP, capacity, BCDR, testing, RBAC, network, medallion, migration, observability, multi-tenant, sharing, CDC
-  features/         - 55 feature docs: Fabric IQ, RTI, Copilot, Data Mesh, DTB, Data Agents, OneLake Security, Mirroring, Direct Lake, SQL DB, GraphQL, Semantic Link, Catalog, AutoML, Translytical, MCP, Monitoring, Copy Job, Iceberg, dbt, MLV, Vector DB
-tutorials/          - 58 step-by-step tutorials (00-57)
-poc-agenda/         - 3-day workshop materials
-data_generation/    - 17 Python data generators (casino, federal, streaming, analytics)
+  features/         - 94 feature pages at 2026-12-05 (incl. index, whats-new): Fabric IQ, RTI, Copilot, Data Mesh, DTB, Data Agents, OneLake Security, Mirroring, Direct Lake, SQL DB, GraphQL, Semantic Link, Catalog, AutoML, Translytical, MCP, Monitoring, Copy Job, Iceberg, dbt, MLV, Vector DB
+  tutorials/        - 58 numbered tutorials (00-57) plus capability-refresh/ (4 bundles, 32 groups)
+  poc-agenda/       - 3-day workshop materials
+  validation/       - Capability coverage matrix, audit, ownership map, phase reports
+data_generation/    - 73 generator modules at 2026-12-05 (casino, federal, streaming, analytics, industry verticals, VA)
   open_data/        - Real federal dataset download scripts (USDA, SBA, NOAA, EPA, DOI, DOJ)
-notebooks/          - 58+ Fabric-importable notebooks (medallion + streaming + federal + AI)
-  bronze/           - 18 Bronze ingestion notebooks (casino + 6 federal agencies + shortcuts)
-  silver/           - 17 Silver transformation notebooks
-  gold/             - 19 Gold KPI/analytics notebooks (+ digital twin, AI functions)
+notebooks/          - 211 Fabric-importable notebook sources (.py) at 2026-12-05 (medallion + streaming + federal + AI)
+  bronze/           - 60 Bronze ingestion notebooks
+  silver/           - 59 Silver transformation notebooks
+  gold/             - 65 Gold KPI/analytics notebooks (+ digital twin, AI functions)
   docs/use-cases/   - Applied analytics use cases with published references
 scripts/            - Deployment scripts (fabric-cicd)
-validation/         - 431 unit tests + 9 Great Expectations suites
+  demos/fabric-capability-refresh/ - 32 local-validation demo groups (analytics, data-movement, intelligence, operations)
+validation/         - 1,327 collected unit tests (`validation/unit_tests`) + 40 Great Expectations suite files at 2026-12-05
 ```
+
+Counts above were taken on 2026-12-05 (`ls`/`find`, `pytest --collect-only`); they drift, so recount before quoting them elsewhere.
 
 ## Coding Conventions
 
@@ -102,14 +106,18 @@ validation/         - 431 unit tests + 9 Great Expectations suites
 # Validate Bicep
 az bicep build --file infra/main.bicep
 
-# Run all 431 unit tests
+# Run all unit tests (1,327 collected at 2026-12-05)
 pytest validation/unit_tests/ -v
 
-# Run by category
+# Run by category (collected counts at 2026-12-05)
 pytest validation/unit_tests/test_generators.py -v      # Casino (30 tests)
-pytest validation/unit_tests/federal/ -v                 # Federal (54 tests)
-pytest validation/unit_tests/streaming/ -v               # Streaming (20 tests)
+pytest validation/unit_tests/federal/ -v                 # Federal (125 tests)
+pytest validation/unit_tests/streaming/ -v               # Streaming (45 tests)
 pytest validation/unit_tests/analytics/ -v               # Analytics (30 tests)
+
+# Capability-refresh contracts (top-level tests/ is not in pytest testpaths; name files explicitly)
+uv run pytest tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --noconftest -q
+uv run pytest tests/test_documentation_contracts.py tests/test_maintenance_contract.py --noconftest -q
 
 # Run data quality tests
 great_expectations checkpoint run bronze_checkpoint
@@ -238,6 +246,25 @@ Phase 11 is a pure audit remediation — no new features, only correctness fixes
 | Test suite | Restored full suite to 431 passing tests |
 | Documentation | Fixed broken tutorial nav links, Tutorial 19/36 false terminals, Tutorial 15 progress tracker, clone URL typos |
 
+## Capability refresh (2026-12-05)
+
+PRP `fabric-capability-refresh` (`PRPs/active/fabric-capability-refresh.md`) audited this repo against the Fabric release tracker and Power BI monthly updates, with a cutoff of 2026-12-05.
+
+**Delivered (authoring, local):**
+
+- **Coverage matrix:** `docs/validation/fabric-capability-coverage.yaml` has 455 rows (255 GA, 186 public preview, 7 unconfirmed, 4 deprecated, 2 roadmap, 1 retired), each with an official URL, status, owner and walkthrough. Companion pages: `fabric-capability-audit.md` and `fabric-capability-ownership.md` in `docs/validation/`.
+- **Demo bundles:** 4 bundles (analytics, data-movement, intelligence, operations) with 32 groups. Walkthroughs are in `docs/tutorials/capability-refresh/<bundle>/<NN-group>/`; runnable local validation is in `scripts/demos/fabric-capability-refresh/<bundle>/`. Every group has a local simulation, a portal checklist and a dry-run-by-default cloud smoke script.
+- **Contract tests:** `tests/test_fabric_capability_coverage.py` (matrix schema, completeness, destinations) and `tests/test_fabric_capability_demos.py` (bundle structure, not-executed labels, zero-cloud defaults, unsafe-side-effect checks). Both run explicitly in CI.
+- **CI:** mypy is now blocking (124 pre-existing errors fixed, no ignores), and ruff covers the new demos and tests.
+- **Corrected claims:** Database Hub is GA (database agents preview), Copy job CDC is GA, Business Events publisher and consumer are tracked separately (Activator publisher preview), and workspace-level surge protection is GA. See `docs/features/whats-new.md`.
+
+**Honest limits:**
+
+- **Not executed in Fabric.** Local simulation is not Fabric execution. No cloud smoke test ran, and no tenant setting, permission or resource was changed.
+- **Not published.** The GitHub Pages site still shows the pre-refresh content until a separately approved deploy.
+- **Local only until pushed.** The work sits on `feat/fabric-capability-refresh`; CI has not run on it.
+- Where the release tracker and the matrix disagree (for example Copy job SCD Type 2), `docs/features/whats-new.md` flags the conflict instead of guessing; confirm on Microsoft Learn.
+
 ## Task tracking
 
 Work items are **GitHub issues** (`gh issue list`). The execution graph is
@@ -261,3 +288,61 @@ The project previously tracked tasks in an Archon MCP server
 installed, and is not the intended system. The id is recorded here only so that
 older references in `PRPs/plans/` can be recognised as dead. Do not try to
 connect to it.
+
+<!-- MANAGED:hygiene BEGIN sha256=c032cdd810ac -- maintained by claude-tools; edit templates/managed/hygiene.md, not this block -->
+## Repo hygiene
+
+These rules are fleet-wide and maintained centrally in agent-command-center
+(`templates/managed/hygiene.md`). Edit them there, not here.
+
+### Files and folders
+
+- Source lives in the directories this repo already uses. Before creating a new
+  top-level directory or a file at the repo root, check whether an existing
+  location fits.
+- Scratch, probes, logs and one-off scripts go in `temp/` (gitignored) — never
+  the repo root, never committed.
+- Generated artefacts (build output, coverage, caches, `__pycache__`,
+  `node_modules`) are never committed. If one appears in `git status`, fix
+  `.gitignore` rather than deleting it by hand each time.
+- Delete what you replace. A superseded script, a dead shim or a backup copy
+  left beside the real file is a future wrong answer.
+
+### Worktrees and branches
+
+- Remove a worktree once its branch is merged or abandoned
+  (`git worktree remove <path>`, then `git worktree prune`). Never remove one
+  that has uncommitted changes or unpushed commits without saying so first.
+- A worktree untouched for 14 days is a cleanup candidate; report it rather
+  than deleting it.
+- Delete local branches after their PR merges.
+
+### Documentation stays true
+
+- A change to behaviour updates the docs that describe it **in the same PR**.
+- A doc that names a file, command, flag or path that no longer exists is a
+  bug, not stale prose.
+- Record decisions and their reasons where the next reader will look;
+  don't restate what the code, `git log` or `gh` already say.
+
+### Changes and versions
+
+- Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:` …).
+- User-visible changes are recorded in `CHANGELOG.md`. Where release-please
+  manages it, do not hand-edit the changelog or version numbers.
+<!-- MANAGED:hygiene END -->
+
+## Project notes
+
+<!-- Per-repo facts: stack, how to run it, deployment gotchas.
+     Gate commands live in .claude/hooks/config.ps1, NOT here.
+     The orchestration constitution (operating mode, verification, asking vs
+     proceeding, WIP limit) is global, in ~/.claude/CLAUDE.md. Do not copy it
+     here - duplicating it is how constitutions drift. -->
+
+- Stack:
+- Run locally:
+- Gates: `powershell -NoProfile -ExecutionPolicy Bypass -File ~/.claude/hooks/verify-gates.ps1 -Mode full`
+  (The `~/` spelling is deliberate: agents run this through **bash**, where
+  `$env:USERPROFILE\...` expands `$env` to empty and exits 127 before any
+  gate runs. Do not "correct" it back.)

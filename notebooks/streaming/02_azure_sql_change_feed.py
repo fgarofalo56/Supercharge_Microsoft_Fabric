@@ -16,11 +16,29 @@
 # MAGIC | Preferred GA Method | Fabric Database Mirroring |
 # MAGIC | Sink | `lh_bronze.bronze_cdc_azure_sql` |
 # MAGIC | Write Mode | MERGE (upsert) |
+# MAGIC
+# MAGIC > **Status and validation (reconciled 2026-12-04; lane candidate, rows below).**
+# MAGIC > **Not executed in Fabric.** Native options verified against the matrix on this date:
+# MAGIC > - **Mirroring for Azure SQL Database** (`dm-mirror-azure-sql-db`, GA): a single-workspace mirror that is
+# MAGIC >   Change-Tracking based, with table limits per the source article
+# MAGIC >   ([Mirroring Azure SQL Database](https://learn.microsoft.com/fabric/mirroring/azure-sql-database)).
+# MAGIC >   Walkthrough: `docs/tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md`.
+# MAGIC > - **Copy job CDC** (`dm-copyjob-cdc-azure-sql-sqlserver`, GA; net changes only, mixed CDC/non-CDC tables fall back to
+# MAGIC >   watermark for all) and **Eventstream database CDC** (`intel-eventstream-source-database-cdc`, GA for Azure SQL DB).
+# MAGIC >   Walkthrough: `docs/tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md`.
+# MAGIC > - **Change event streaming from Fabric SQL database** (`dm-sqldb-change-event-streaming`, **public preview**)
+# MAGIC >   publishes CloudEvents to Eventstream or Event Hubs; it applies to the Fabric SQL database item, not Azure SQL DB.
+# MAGIC >
+# MAGIC > The JDBC Change Tracking polling below is a **fallback**, retained because it shows version-based incremental
+# MAGIC > reads with explicit MERGE semantics.
 
 # MAGIC ## Related Docs
 # MAGIC
 # MAGIC - `docs/features/real-time-intelligence.md`
 # MAGIC - `docs/features/copy-job-cdc.md`
+# MAGIC - `docs/features/mirroring.md`
+# MAGIC - `docs/tutorials/capability-refresh/data-movement/02-mirroring-database-sources/README.md`
+# MAGIC - `docs/tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md`
 # MAGIC
 # COMMAND ----------
 # MAGIC %md
@@ -153,8 +171,10 @@ print(CHANGE_TRACKING_SQL)
 # MAGIC 1. Open the Fabric workspace → **+ New** → **Mirrored Azure SQL Database**
 # MAGIC 2. Provide the Azure SQL connection details
 # MAGIC 3. Select tables: `dbo.Orders`, `dbo.CustomerActivity`
-# MAGIC 4. Fabric creates a managed Lakehouse with Delta tables automatically
-# MAGIC 5. Tables land under `lh_mirrored_casino.dbo_Orders` etc.
+# MAGIC 4. Fabric creates a **mirrored database item** that holds the replicated data as Delta in OneLake
+# MAGIC    (not a Lakehouse). Query it through its SQL analytics endpoint, or add a OneLake shortcut
+# MAGIC    to a Lakehouse (for example `lh_bronze`) to read the tables from Spark.
+# MAGIC 5. Exact item and table names depend on what you choose in the portal.
 # MAGIC
 # MAGIC NOTE: When using Fabric Mirroring the JDBC polling sections below are
 # MAGIC       NOT needed. This notebook's JDBC approach is a fallback for

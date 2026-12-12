@@ -11,22 +11,60 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Factory-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-GA_(some_features_Preview)-green?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
 
+## 🏷️ Availability (as of 2026-12-04)
+
+The **Status** badge above is this page's authoring status, not product availability. Copy job and its CDC capability are **generally available**; individual sub-features are split below. Every row was checked against the cited Microsoft Learn article on 2026-12-04.
+
+| Capability | Availability | Official source | Restrictions |
+|------------|--------------|-----------------|--------------|
+| Copy job: full copy and watermark incremental copy | **GA** | [What is Copy job?](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) | Watermark columns: ROWVERSION, datetime, date, integer, string read as datetime. Reset to full copy per job or per table |
+| CDC: Azure SQL DB, Azure SQL MI, SQL Server | **GA** | [CDC in copy job](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) | Net change capture only; mixing CDC and non-CDC tables falls back to watermark for all tables |
+| CDC: Oracle | **Public preview** | [CDC from Oracle](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle) | Documented as Preview in the connector article (the release tracker lists Oracle initial-load improvements as GA). SCD Type 2 not supported |
+| CDC: Snowflake | **Public preview** | [CDC from Snowflake](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake) | The tutorial title reads "(Preview)"; the September 2026 release notes list read-only Snowflake CDC as GA, and the specific article wins. Change tracking retention must exceed the schedule interval |
+| CDC: Google BigQuery | **Public preview** | [CDC from BigQuery](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-bigquery) | Listed as a CDC source in the connector table, but the dedicated tutorial is titled "(Preview)". Earlier matrix inference of GA from the absence of a label is superseded by that title. Change history retention must exceed the schedule interval |
+| CDC: SAP Datasphere Outbound | **GA** | [SAP Datasphere tutorial](https://learn.microsoft.com/fabric/data-factory/copy-job-tutorial-sap-datasphere) | Replication flow must use Group Delta = None, Parquet, load type Initial and Delta; SAP Datasphere Premium Outbound licensing; sources only (ADLS Gen2, S3, GCS) |
+| SCD Type 2 write method | **Public preview** | [CDC in copy job: SCD Type 2](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job#scd-type-2-historical-tracking-preview) | Source conflict: the article header and note say Preview; the September 2026 release notes list "Copy job SCD Type 2 (Generally Available)". This page follows the article banner. Not for Oracle CDC or user-created destination schemas; adds `Valid_From`, `Valid_To`, `Is_Current` and soft-deletes |
+| Custom capture instance names (SQL Server, Azure SQL DB/MI) | **Availability unconfirmed — official sources conflict (as of 2026-12-04)** | [CDC in copy job: Known limitations](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job#known-limitations); [Azure SQL CDC tutorial](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database) | Not runnable until resolved. See the quoted statements below |
+| Audit columns | **GA** | [Audit columns in Copy job](https://learn.microsoft.com/fabric/data-factory/audit-columns-copy-job) | Appends extraction time, source file path, workspace/job/run IDs, incremental window bounds, custom values |
+| Custom Copy job staging | **GA** (per release notes) | [Release notes, September 2026](https://learn.microsoft.com/fabric/fundamentals/whats-new) | Evidence is the tracker entry; the dedicated article was not independently re-fetched |
+| Change data feed on destination | **GA** | [What is Copy job?: Change data feed](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job#change-data-feed) | Only Lakehouse tables Copy job creates; **Enable CDF on destination** in Write settings |
+| Workspace monitoring for Copy job | **GA** | [Workspace monitoring for Copy job](https://learn.microsoft.com/fabric/data-factory/copy-job-workspace-monitoring) | Requires workspace monitoring enabled |
+| Auto-partitioning | **Public preview** | [What is Copy job?: Performance](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job#performance) | Watermark-based copy only; connectors listed in the article (SQL Server family, Oracle, SAP HANA, Fabric Warehouse and Lakehouse tables) |
+| Copy job and Eventstream integration | **Public preview** | [Release notes (preview table)](https://learn.microsoft.com/fabric/fundamentals/whats-new) | Evidence is the tracker entry; the dedicated article was not independently re-fetched |
+| Upsert to Delta tables with the Lakehouse connector | **Public preview** | [Lakehouse connector](https://learn.microsoft.com/fabric/data-factory/connector-lakehouse-copy-activity) | Merge on the Lakehouse destination carries the connector's preview label |
+| New connectors: multi-folder, SharePoint folder, PostgreSQL | **GA** | [Copy job connectors](https://learn.microsoft.com/fabric/data-factory/copy-job-connectors) | PostgreSQL: full and watermark incremental only |
+| Operations: multiple schedules, event triggers (via pipeline Copy job activity), on-premises or VNet gateway hosting, Git/CI-CD and Variable library | **GA** | [What is Copy job?](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) | See the operations section below |
+
+**Custom capture names — the two conflicting statements:**
+
+- CDC in copy job, Known limitations: "Custom capture instances aren't supported; only the default capture instance is supported."
+- Azure SQL CDC tutorial note, and the September 2026 release notes entry "SQL CDC custom capture names (Generally Available)": Copy job supports choosing a custom capture instance under **Advanced settings > Read settings**.
+
+Until Microsoft corrects one of the articles this page treats the capability as unconfirmed and gives no runnable steps for it.
+
+Commercial documentation does not establish GCC, GCC High or FedRAMP availability; Copy job follows [Fabric regional availability](https://learn.microsoft.com/fabric/admin/region-availability).
+
+> 🧪 **Hands-on walkthrough:** [Copy job incremental copy and CDC](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md)
+
+---
+
 ## 🎯 Overview
 
-Copy Job is a Microsoft Fabric workspace item (Preview) designed for **continuous, low-code data ingestion with built-in change data capture (CDC)**. It fills a critical gap in the Fabric data movement spectrum -- between the one-shot Copy Activity (which runs once per pipeline execution) and database Mirroring (which provides full real-time replication). Copy Job provides a middle ground: **scheduled incremental ingestion** that automatically tracks what has changed since the last run and loads only the delta.
+Copy Job is a Microsoft Fabric workspace item (generally available; see the availability table for per-feature stage) designed for **continuous, low-code data ingestion with built-in change data capture (CDC)**. It fills a critical gap in the Fabric data movement spectrum -- between the one-shot Copy Activity (which runs once per pipeline execution) and database Mirroring (which provides full real-time replication). Copy Job provides a middle ground: **scheduled incremental ingestion** that automatically tracks what has changed since the last run and loads only the delta.
 
 Think of Copy Job as a managed, low-code alternative to building custom watermark-based incremental notebooks. Instead of writing PySpark logic to track high-water marks, manage checkpoints, and handle schema drift, Copy Job handles all of this through a visual configuration experience.
 
@@ -51,11 +89,11 @@ flowchart LR
 
 | Capability | Description |
 |-----------|-------------|
-| **Scheduled Incremental Loads** | Configure load frequency from every 5 minutes to daily; only changed/new data is loaded |
+| **Scheduled Incremental Loads** | Run once or on one or more schedules; incremental runs load only new or changed data |
 | **Automatic Watermark Tracking** | Copy Job manages high-water mark state internally -- no manual checkpoint management |
 | **Multi-Table Support** | Ingest multiple tables from the same source in a single Copy Job with independent watermarks |
 | **Schema Mapping** | Visual column mapping with support for type conversion and column renaming |
-| **Change Tracking Integration** | Native support for SQL Server Change Tracking and timestamp-based incremental detection |
+| **Watermark and CDC Read Methods** | Watermark-based incremental copy (ROWVERSION, datetime, date, integer) and log-based CDC where the source has CDC enabled and the connector supports it |
 | **Delta Lake Output** | All data lands in OneLake as Delta tables, ready for Lakehouse querying |
 | **Built-In Monitoring** | Execution history, rows loaded, duration, and error details per table per run |
 | **Low-Code Experience** | No PySpark or SQL required -- fully visual configuration in the Fabric portal |
@@ -164,7 +202,7 @@ stateDiagram-v2
 ### Step 1: Create the Copy Job Item
 
 ```
-Workspace → + New → Copy Job (Preview)
+Workspace → + New → Copy job
   Name: cj-casino-slot-logs
   Description: Incremental ingestion of slot machine transaction logs from Oracle
 ```
@@ -263,7 +301,7 @@ Copy Job → Run → Initial Load
 
 ## 🔄 CDC Patterns
 
-Copy Job supports three change data capture patterns. Choose the pattern that matches your source system's capabilities.
+Copy Job supports two read methods: **watermark-based** incremental copy and **CDC-based** incremental copy (patterns 1-2 and 3 below). Choose the one that matches your source system's capabilities.
 
 ### Pattern Comparison
 
@@ -271,7 +309,7 @@ Copy Job supports three change data capture patterns. Choose the pattern that ma
 |---------|-----------|-------------------|----------|-------------|
 | **Watermark (Timestamp)** | Query rows where `modified_date > last_watermark` | Table has a reliable `modified_date` column | High (if timestamp is always updated) | Good (index on timestamp column recommended) |
 | **Watermark (Integer)** | Query rows where `id > last_watermark` | Table has a monotonically increasing integer column | High (for append-only tables) | Excellent (primary key scan) |
-| **Change Tracking** | Query SQL Server Change Tracking system tables | SQL Server with Change Tracking enabled on source tables | Exact (includes deletes) | Good (CT overhead on source) |
+| **Log-based CDC** | Source-native CDC read by Copy job (official CDC read method) | CDC enabled on the source tables and a connector that supports CDC | Exact net changes (includes deletes) | Good (no incremental column, no table scans) |
 
 ### Pattern 1: Timestamp-Based Watermark
 
@@ -346,55 +384,38 @@ Best for append-only tables with an auto-increment primary key. The watermark tr
 - Only works for append-only tables (no updates to existing rows)
 - ID gaps (from rollbacks or deletes) are harmless but may seem unexpected
 
-### Pattern 3: SQL Server Change Tracking
+### Pattern 3: Log-Based CDC (Official CDC Read Method)
 
-For SQL Server sources with Change Tracking enabled, Copy Job can query the CT system tables directly. This is the most accurate pattern because it captures inserts, updates, and deletes.
+The official CDC read method in Copy job uses the change data capture that the **source** provides, not a custom query over system tables. When a source table has CDC enabled and the connector supports it, Copy job shows a CDC icon next to the table, needs no incremental column, defaults the update method to **Merge** (keys default to the source primary key), runs a full load first and then applies inserts, updates and deletes on each run. Official walkthroughs: [Azure SQL DB](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database), [Oracle](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle), [Snowflake](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake), [SAP Datasphere](https://learn.microsoft.com/fabric/data-factory/copy-job-tutorial-sap-datasphere).
+
+> ⚠️ **Correction (2026-12-04).** An earlier revision of this page described a "SQL Server Change Tracking" pattern in which Copy job reads the Change Tracking system tables. That mechanism is **not documented** in the official Copy job CDC article, so it is no longer presented as a Copy job feature. SQL Server **Change Tracking** (a lightweight, key-only change feature) and SQL Server **CDC** (a log-based feature that writes capture tables) are different SQL Server features. The documented Copy job CDC path for SQL Server and Azure SQL is CDC. If you rely on Change Tracking elsewhere (for example in Fabric mirroring prerequisites for Azure SQL Database) follow that feature's own article.
 
 ```mermaid
 flowchart LR
-    subgraph Source["📡 SQL Server"]
-        CT["Change Tracking<br/>System Tables"]
-        TBL["Source Table"]
+    subgraph Source["Source with CDC enabled"]
+        LOG["Transaction log / source change history"]
+        TBL["Source tables"]
     end
-
-    subgraph CopyJob["📋 Copy Job"]
-        QRY["CHANGETABLE(CHANGES ..., @last_version)"]
-        MERGE["Merge Logic:<br/>INSERT / UPDATE / DELETE"]
+    subgraph CopyJob["Copy job (CDC read method)"]
+        FULL["First run: full load"]
+        INC["Later runs: inserts, updates, deletes"]
     end
-
-    subgraph Target["💾 Delta Table"]
-        UP["Upsert changed rows"]
-        DEL["Soft-delete removed rows"]
+    subgraph Dest["Destination"]
+        M["SCD Type 1 merge (default)"]
+        H["SCD Type 2 history (Preview)"]
     end
-
-    CT --> QRY --> MERGE --> Target
-
-    style CopyJob fill:#6C3483,stroke:#4A235A,color:#fff
+    TBL --> FULL
+    LOG --> INC
+    FULL --> M
+    INC --> M
+    INC --> H
 ```
-
-**Configuration:**
-
-```json
-{
-    "table": "COMPLIANCE_EVENTS",
-    "incremental_column": null,
-    "incremental_type": "change_tracking",
-    "write_mode": "upsert",
-    "upsert_key": ["event_id"],
-    "handle_deletes": "soft_delete",
-    "soft_delete_column": "_is_deleted"
-}
-```
-
-**Advantages:**
-- Captures inserts, updates, AND deletes
-- Exact change detection (no false positives or missed rows)
-- Minimal source query impact (reads CT tables, not full table scans)
 
 **Considerations:**
-- SQL Server only (not available for Oracle, PostgreSQL, MySQL)
-- Change Tracking must be enabled on the source database and tables
-- CT retention on source must be longer than the Copy Job schedule interval
+
+- Net change capture only today; mixed CDC and non-CDC tables in one job fall back to watermark for all tables.
+- Source retention (for example Snowflake change tracking, BigQuery change history) must be longer than the schedule interval.
+- Choose watermark when CDC is unavailable and you only need inserts and updates; choose CDC when deletes, continuous sync, SCD Type 2 or low scan load on high-change tables matter.
 
 ### Upsert (Merge) Write Mode
 
@@ -423,37 +444,30 @@ WHEN NOT MATCHED THEN
 
 ## 📐 Source & Destination Mapping
 
-### Supported Sources
+The authoritative lists are the [Copy job connectors](https://learn.microsoft.com/fabric/data-factory/copy-job-connectors) page and the CDC connector table in [CDC in copy job](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job). Verified 2026-12-04.
 
-| Source | Version | Auth Methods | Change Detection |
-|--------|---------|-------------|-----------------|
-| **SQL Server** | 2016+ | SQL Auth, Windows Auth, Entra ID | Timestamp, Integer, Change Tracking |
-| **Azure SQL Database** | All | SQL Auth, Entra ID, Managed Identity | Timestamp, Integer, Change Tracking |
-| **Oracle** | 12c+ | Oracle Auth | Timestamp, Integer |
-| **PostgreSQL** | 12+ | PostgreSQL Auth, Entra ID | Timestamp, Integer |
-| **MySQL** | 8.0+ | MySQL Auth | Timestamp, Integer |
-| **Azure Blob Storage** | All | Account Key, SAS, Managed Identity | File modified date |
-| **Azure Data Lake Gen2** | All | Account Key, SAS, Managed Identity | File modified date |
-| **Amazon S3** | All | Access Key, IAM Role | File modified date |
-| **REST API** | HTTP/HTTPS | API Key, OAuth, Bearer Token | Response-based (pagination token) |
-| **Snowflake** | All | Snowflake Auth | Timestamp, Integer |
+### CDC sources and destinations (log-based or source-native CDC)
 
-### Destination Configuration
+| Connector | CDC source | CDC destination | SCD Type 2 write (Preview) |
+|-----------|:---------:|:--------------:|:-------------------------:|
+| Azure SQL Database | Yes | Yes | Yes |
+| Azure SQL Managed Instance | Yes | Yes | Yes |
+| SQL Server (on-premises) | Yes | Yes | Yes |
+| Oracle | Yes | Yes | **No** |
+| Snowflake | Yes | Yes | Yes |
+| Google BigQuery | Yes | Yes | Yes |
+| Fabric Lakehouse table | Yes | Yes | Yes |
+| Fabric Data Warehouse / Synapse Data Warehouse | No | Yes | Yes |
+| SQL database in Fabric | No | Yes | Yes |
+| SAP Datasphere Outbound (ADLS Gen2, AWS S3, Google Cloud Storage) | Yes | No | No |
 
-All Copy Job destinations are Delta tables in a Fabric Lakehouse:
+### Other source connectors (full and watermark incremental copy)
 
-```
-Destination:
-  Lakehouse: lh_bronze
-  Schema: dbo (default)
-  Table Prefix: bronze_ (optional, applied to all tables)
-  
-  Delta Settings:
-  ├── Optimize Write: true (auto-compact small files)
-  ├── Auto-Compact: true (merge small Delta files)
-  ├── Liquid Clustering: false (configure post-load)
-  └── Partition Columns: none (configure post-load)
-```
+PostgreSQL supports full and watermark incremental copy only. This release also adds multi-folder and SharePoint folder sources (see the availability table). For file and object stores, REST sources and the rest of the catalog, use the connectors page rather than this summary.
+
+### Destinations
+
+Destinations are not limited to Lakehouse Delta tables. Copy job writes to databases (append, merge, overwrite or SCD Type 2 where supported) and to storage (new files; an existing file with the same name is replaced). Automatic table creation and truncate-before-full-load are supported for Azure SQL DB, Azure SQL MI, Azure Synapse SQL pool, Fabric Lakehouse tables, Fabric Warehouse, SQL Server, Oracle, Snowflake and SQL database in Fabric.
 
 ### Type Mapping Reference
 
@@ -780,55 +794,55 @@ Copy Job → Monitor → Watermark State
 
 ### Copy Job Tuning
 
-| Setting | Default | Recommendation | Description |
-|---------|---------|----------------|-------------|
-| **Concurrent Tables** | 4 | 4-8 (depends on source capacity) | Number of tables loaded in parallel per run |
-| **Batch Size** | 10,000 rows | 50,000-100,000 for high-volume tables | Rows per write batch to Delta Lake |
-| **Timeout per Table** | 10 minutes | Adjust based on expected load time | Fail individual table if it exceeds timeout |
-| **Schedule Frequency** | 15 minutes | Match to source change velocity | More frequent = lower latency but more CU |
-| **Optimize Write** | On | Keep On | Auto-compacts small Delta files during write |
+Copy job optimizes performance automatically based on data volume, and the official articles do not document user-tunable concurrency, batch-size or timeout settings. Earlier revisions listed such settings and per-scenario CU estimates; they are unpublished figures and were removed. The documented levers are:
 
-### CU Consumption Estimates
+- **Auto-partitioning (Preview):** parallel reads on large watermark-based copies (Advanced settings).
+- **Subset queries:** filter at the source with a database query.
+- **Staging:** custom Copy job staging for connectors that need it (see availability table).
+- **Measure, do not assume:** use run history and [pricing for Copy job](https://learn.microsoft.com/fabric/data-factory/pricing-copy-job) with your own workload to estimate capacity use.
 
-| Scenario | Tables | Rows/Run | Schedule | Est. CU/Day |
-|----------|--------|----------|----------|-------------|
-| **Casino Slot Logs** | 4 tables | ~13K rows | Every 15 min | 2-4% of F64 |
-| **USDA Daily Load** | 2 tables | ~50K rows | Daily | < 0.5% of F64 |
-| **NOAA Observations** | 3 tables | ~200K rows | Every 30 min | 1-2% of F64 |
-| **Full Federal (6 agencies)** | 12 tables | ~550K rows | Mixed | 3-5% of F64 |
+---
 
-> 💡 **Tip**: Copy Job is significantly more CU-efficient than running equivalent Spark notebooks for simple incremental loads. The managed execution engine avoids Spark session startup overhead (which can add 30-60 seconds per run).
+## 🧰 Write Settings, Observability and Operations
+
+Documented in [What is Copy job?](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) (verified 2026-12-04). Portal settings only; no REST or CLI calls are shown because none are documented for these options.
+
+| Area | What to know |
+|------|--------------|
+| **Update methods** | Append (default), Merge (key columns default to the primary key), Overwrite, SCD Type 2 (Preview, CDC only). Storage destinations write new files and replace same-name files |
+| **Subset copy** | Use a database query to copy a region, top N rows, or to cast a column (for example numeric `varchar` to integer) so it can serve as the watermark |
+| **Audit columns** | Enable to add extraction time, source file path, workspace, job and run IDs, incremental window bounds and custom values to each destination row |
+| **Change data feed** | In **Write settings** select **Enable CDF on destination**; applies to Lakehouse tables Copy job creates |
+| **Auto-partitioning (Preview)** | Toggle under **Advanced settings** for large watermark-based copies |
+| **Schedules and triggers** | Multiple schedules per job; **Run** at any time (incremental still moves only new changes). Use the Copy job activity in a pipeline for event triggers |
+| **Hosting** | Choose cloud, on-premises data gateway or virtual network data gateway on the connection page |
+| **CI/CD** | Git integration and deployment pipelines; a Variable library can parameterize connections per stage |
+| **Monitoring** | Run history in the Copy job pane; with workspace monitoring enabled, query Copy job logs with KQL (see [Workspace Monitoring](workspace-monitoring.md)) |
+| **Cost** | Serverless; see [pricing for Copy job](https://learn.microsoft.com/fabric/data-factory/pricing-copy-job). Earlier CU estimates on this page were removed because they are not published figures |
 
 ---
 
 ## ⚠️ Limitations
 
-### Current Limitations (Preview)
+Limits below come from the official [CDC in copy job](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) and [What is Copy job?](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) articles (verified 2026-12-04). Earlier revisions of this page listed numeric caps (tables per job, parallelism, schedule minimum) that are not stated in those articles; they were removed rather than carried forward.
 
-| Limitation | Details | Workaround |
-|-----------|---------|-----------|
-| **Preview Status** | Feature is in Public Preview; API and configuration may change | Avoid production-critical workflows during preview |
-| **Supported Sources** | Limited to sources listed in the Supported Sources section | Use Copy Activity in a pipeline for unsupported sources |
-| **Delta Output Only** | Cannot write to Parquet, CSV, or Warehouse tables | Use Delta Lake; convert downstream if needed |
-| **No Complex Transforms** | Column mapping and type conversion only; no expressions or lookups | Use Silver-layer notebooks for complex transformations |
-| **Max Tables per Job** | 50 tables per Copy Job | Create multiple Copy Jobs for larger source systems |
-| **Max Parallelism** | 8 concurrent table loads per Copy Job | Split into multiple jobs if more parallelism is needed |
-| **No Delete Detection** | Timestamp and Integer patterns do not detect source deletes | Use Change Tracking pattern (SQL Server only) or periodic full refresh |
-| **Schedule Minimum** | 5 minutes minimum schedule interval | Use Mirroring or Eventstream for sub-minute latency requirements |
-| **Watermark Reset** | Resetting watermark requires manual intervention in portal | No API for programmatic watermark reset (expected at GA) |
-| **Schema Evolution** | New columns in source are not auto-added to mapping | Manually update column mapping when source schema changes |
+| Limitation | Details |
+|-----------|---------|
+| **Mixed CDC and non-CDC tables** | If a job selects both CDC-enabled and non-CDC tables, Copy job treats **all** tables as watermark-based incremental copy |
+| **Net change capture only** | Full change capture is "coming later" per the official article |
+| **Custom capture instances** | The CDC limitations list says only the default capture instance is supported. See the unconfirmed row above; do not rely on custom capture names |
+| **SCD Type 2** | Preview. Not supported for Oracle CDC sources or when the destination schema was created by the user |
+| **Change data feed** | The CDF toggle applies only to Lakehouse tables Copy job creates; CDF state on existing Lakehouse tables cannot be detected automatically |
+| **Schema changes** | With column mapping, new source columns are ignored and a deleted or renamed mapped column fails the run. Without mapping, new columns are not synced and deleted columns stop syncing without removing destination data. Type changes must remain castable |
+| **PostgreSQL** | Full and watermark incremental copy only (no CDC) |
+| **Retention windows** | Snowflake change tracking and BigQuery change history retention must exceed the schedule interval or changes can be lost |
+| **Region and sovereign clouds** | Same regional availability as Fabric; commercial documentation does not establish GCC or FedRAMP availability |
 
-### Feature Roadmap
+### Reset and recovery
 
-| Enhancement | Expected Timeline | Description |
-|------------|------------------|-------------|
-| **Expression Columns** | GA (H2 2026) | Add computed columns during ingestion (e.g., `CONCAT`, `UPPER`) |
-| **CDC for All Sources** | GA (H2 2026) | Log-based CDC for Oracle, PostgreSQL (beyond SQL Server) |
-| **API Management** | GA (H2 2026) | Programmatic Copy Job management via REST API |
-| **Auto-Schema Evolution** | Post-GA | Automatically add new source columns to mapping |
-| **Cross-Workspace Target** | Post-GA | Write to Lakehouses in different workspaces |
+A failed run does not change the state Copy job manages, and the next run resumes from the end of the last successful run. You can reset incremental copy back to a full copy at any time, for the whole job or per table.
 
-> 📝 **Note**: Copy Job is designed for structured, incremental ingestion. For complex ETL with transformations, joins, and business logic, continue using Spark notebooks or Dataflow Gen2 in the Silver layer.
+> 📝 **Note**: Copy job is designed for incremental ingestion and replication. For complex transformation, joins and business logic continue to use Spark notebooks or Dataflow Gen2 in the Silver layer.
 
 ---
 
@@ -836,17 +850,23 @@ Copy Job → Monitor → Watermark State
 
 | Resource | URL |
 |----------|-----|
-| Copy Job Overview | https://learn.microsoft.com/fabric/data-factory/copy-job-overview |
-| Data Factory in Fabric | https://learn.microsoft.com/fabric/data-factory/data-factory-overview |
-| Copy Activity (comparison) | https://learn.microsoft.com/fabric/data-factory/copy-data-activity |
-| Database Mirroring (comparison) | https://learn.microsoft.com/fabric/database/mirrored-database/overview |
-| Delta Lake MERGE | https://learn.microsoft.com/fabric/data-engineering/lakehouse-delta-merge |
-| SQL Server Change Tracking | https://learn.microsoft.com/sql/relational-databases/track-changes/about-change-tracking-sql-server |
+| What is Copy job? | https://learn.microsoft.com/fabric/data-factory/what-is-copy-job |
+| CDC in copy job | https://learn.microsoft.com/fabric/data-factory/cdc-copy-job |
+| Incremental copy in Copy job | https://learn.microsoft.com/fabric/data-factory/incremental-copy-job |
+| Audit columns in Copy job | https://learn.microsoft.com/fabric/data-factory/audit-columns-copy-job |
+| Workspace monitoring for Copy job | https://learn.microsoft.com/fabric/data-factory/copy-job-workspace-monitoring |
+| Copy job connectors | https://learn.microsoft.com/fabric/data-factory/copy-job-connectors |
+| Pricing for Copy job | https://learn.microsoft.com/fabric/data-factory/pricing-copy-job |
+| SAP Datasphere CDC tutorial | https://learn.microsoft.com/fabric/data-factory/copy-job-tutorial-sap-datasphere |
 
 ---
 
 ## 🔗 Related Documents
 
+- [Mirroring](mirroring.md) -- near-real-time replication when a Copy job schedule is not enough
+- [Mirrored Catalogs and Extended Capabilities](mirrored-catalogs-and-extended-capabilities.md) -- Delta change data feed on mirrored data
+- [Workspace Monitoring](workspace-monitoring.md) -- KQL logs for Copy job runs
+- [Data Factory Pipeline Orchestration](data-factory-pipeline-orchestration.md) -- Copy job activity inside pipelines
 - [Real-Time Intelligence](real-time-intelligence.md) -- For sub-second latency, use Eventstreams instead of Copy Job
 - [Fabric IQ](fabric-iq.md) -- Query Copy Job-loaded Bronze tables with natural language
 - [Data Governance Deep Dive](../best-practices/data-governance-deep-dive.md) -- Governance for incremental ingestion
@@ -860,4 +880,4 @@ Copy Job → Monitor → Watermark State
 > - **Author**: Documentation Team
 > - **Reviewers**: Data Engineering, Data Factory, Platform Operations
 > - **Classification**: Internal
-> - **Next Review**: 2026-07-13
+> - **Verified**: 2026-12-04 against Microsoft Learn

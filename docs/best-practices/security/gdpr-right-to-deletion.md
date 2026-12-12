@@ -947,7 +947,7 @@ Before declaring "GDPR Article 17 ready":
 - [Microsoft Online Services DPA](https://www.microsoft.com/licensing/docs/view/Microsoft-Products-and-Services-Data-Protection-Addendum-DPA)
 - [Microsoft Purview — Data Subject Requests](https://learn.microsoft.com/purview/privacy-management-subject-rights-requests)
 - [Microsoft Fabric Security Documentation](https://learn.microsoft.com/fabric/security/)
-- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/onelake-security)
+- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 - [Eventhouse `.delete` operator](https://learn.microsoft.com/kusto/management/data-purge)
 
 ### Sector-Specific Retention References (Illustrative)

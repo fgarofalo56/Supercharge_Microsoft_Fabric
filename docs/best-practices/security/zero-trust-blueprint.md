@@ -1124,7 +1124,7 @@ Before declaring "zero-trust ready":
 - [Entra ID Protection — risk policies](https://learn.microsoft.com/entra/id-protection/concept-identity-protection-policies)
 - [Privileged Identity Management (PIM)](https://learn.microsoft.com/entra/id-governance/privileged-identity-management/pim-configure)
 - [Workspace Identity for Fabric](https://learn.microsoft.com/fabric/security/workspace-identity)
-- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/onelake-security)
+- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 - [Microsoft Defender for Cloud](https://learn.microsoft.com/azure/defender-for-cloud/)
 - [Microsoft Defender for Identity](https://learn.microsoft.com/defender-for-identity/)
 - [Microsoft Sentinel for Fabric](https://learn.microsoft.com/azure/sentinel/)

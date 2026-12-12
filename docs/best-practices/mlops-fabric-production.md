@@ -121,16 +121,29 @@ flowchart LR
 
 Fabric's MLflow tracking server is workspace-scoped. The **ML Model item** wraps an MLflow registered model with Fabric-native governance, lineage, and access control.
 
-### Registry Stages
+### Release Lifecycle: Versions and Tags (not registry stages)
+
+> **Corrected 2026-12-04.** An earlier revision of this page promoted models with MLflow registry stages (`None` / `Staging` / `Production` / `Archived`, `transition_model_version_stage`, `models:/{name}/Production`). Fabric's [ML model article](https://learn.microsoft.com/fabric/data-science/machine-learning-model) documents versions (`mlflow.register_model`), model-version tags (`tags=` at registration, editable on the version page), version comparison and `search_registered_models()`. It does not document registry stages or aliases, so stage usage is **unconfirmed in Fabric**: do not build a rollout on it until you have run it in your own workspace.
+
+The documented interface gives you three building blocks:
+
+| Need | Documented in Fabric | Pattern |
+|------|----------------------|---------|
+| Immutable release identity | Model **version** number | Consumers pin `models:/{name}/{version}` |
+| Lifecycle label | Model-version **tags** (key-value) | Set `lifecycle=candidate\|production\|retired`, `approved_by`, `validation_run` at registration or on the version page |
+| Rollout without redeploying consumers | Not documented as a registry feature | Keep the pinned version in a [Variable Library](../features/variable-libraries.md) value (one value set per workspace) and change it through the CI/CD promotion; consumers read the variable |
 
 ```
-   None ──▶ Staging ──▶ Production ──▶ Archived
-              ▲             │
-              └─────────────┘
-              (rollback path)
+   register (new version, tag lifecycle=candidate)
+        │  validation gates pass (CI)
+        ▼
+   tag lifecycle=production  +  update pinned version in the workspace's variable
+        │  regression / rollback
+        ▼
+   re-pin the previous version (versions are immutable; nothing is deleted)
 ```
 
-Use stage transitions, not version-pinning, for rollouts. Consumers reference `models:/{name}/Production` rather than a hardcoded version.
+Version pinning is the default recommendation: a rollback is a one-line change to the pinned version, and the version number is the audit-trail identifier. Tags are metadata for people and queries, they do not change which version a `models:/` URI resolves to.
 
 ### Naming Conventions
 
@@ -148,7 +161,8 @@ healthcare-readmission-xgboost
 import mlflow
 from mlflow.models.signature import infer_signature
 
-mlflow.set_experiment("/Shared/casino-slot-revenue-forecast")
+# Plain experiment name: Fabric docs use a bare name, not a /Shared/... path
+mlflow.set_experiment("casino-slot-revenue-forecast")
 
 with mlflow.start_run() as run:
     mlflow.log_params({
@@ -186,19 +200,24 @@ with mlflow.start_run() as run:
 
 ### Promoting to Production
 
-Use the MLflow client; never click-promote in the UI for production models.
+Promote from CI, not by clicking in the UI. Register the candidate with tags, then record approval by pinning the version.
 
 ```python
-from mlflow.tracking import MlflowClient
-client = MlflowClient()
+import mlflow
 
-client.transition_model_version_stage(
-    name="casino-slot-revenue-forecast-prophet",
-    version=42,
-    stage="Production",
-    archive_existing_versions=True,  # auto-archive old prod
+# Documented in Fabric: register a model version with tags
+mv = mlflow.register_model(
+    f"runs:/{run.info.run_id}/model",
+    "casino-slot-revenue-forecast-prophet",
+    tags={"lifecycle": "candidate", "git_sha": git_sha, "validation_run": ci_run_id},
 )
+
+# After the validation gates pass, CI writes mv.version into the workspace's
+# pinned-version variable (variable library value set). Consumers load that version:
+model_uri = f"models:/casino-slot-revenue-forecast-prophet/{pinned_version}"
 ```
+
+Re-tagging an existing version is a UI action on the model-version page in the Fabric article; if you need it from code, test the MLflow client call in your workspace first (not documented in the Fabric article, not executed in Fabric here).
 
 Promotion **must** be gated by [Validation Gates](#model-validation-gates) (CI check before merge). Manual promotion is only allowed for hotfixes via the [tenant migration runbook](../runbooks/tenant-migration-dev-staging-prod.md#hotfix-procedure).
 
@@ -379,7 +398,8 @@ jobs:
 
 ```python
 # notebooks/ml/batch_score.py
-model_uri = f"models:/casino-slot-revenue-forecast-prophet/Production"
+# Version comes from the workspace variable (variable library), not a registry stage
+model_uri = f"models:/casino-slot-revenue-forecast-prophet/{pinned_version}"
 model = mlflow.prophet.load_model(model_uri)
 
 unscored = spark.table("lh_silver.daily_slot_aggregates").filter("predicted_revenue IS NULL")
@@ -420,7 +440,7 @@ Use online endpoints when:
 # Eventstream → notebook activity → predict → Eventhouse
 from pyspark.sql.functions import udf
 
-model_uri = "models:/casino-fraud-detection-lightgbm/Production"
+model_uri = f"models:/casino-fraud-detection-lightgbm/{pinned_version}"
 model = mlflow.lightgbm.load_model(model_uri)
 
 @udf("double")
@@ -462,8 +482,8 @@ Continuous evaluation: production = champion. New candidate = challenger. Both s
 
 ```python
 # Daily challenger evaluation
-champion = mlflow.load_model("models:/{name}/Production")
-challenger = mlflow.load_model("models:/{name}/Staging")
+champion = mlflow.pyfunc.load_model(f"models:/{name}/{champion_version}")
+challenger = mlflow.pyfunc.load_model(f"models:/{name}/{challenger_version}")
 
 for _ in range(num_days):
     today = ...  # today's actual data
@@ -580,11 +600,11 @@ For regulated federal use cases (DOJ, lending), the [Responsible AI Framework](r
 | Anti-Pattern | Why It Hurts | What to Do Instead |
 |--------------|--------------|--------------------|
 | **Notebook-only model** | Not reproducible; no version, no rollback | Register every prod model in MLflow |
-| **Manual UI promotion to Production** | No audit trail, no validation gates | CI-driven promotion via MLflow client |
+| **Manual UI promotion to Production** | No audit trail, no validation gates | CI-driven registration with tags and a version pin |
 | **Same model serves dev + prod traffic** | Bad deploy = customer impact | Separate workspaces; canary rollout |
 | **No holdout set** | Reported metrics overfit to dev/test split | Permanent, never-touched holdout in OneLake |
 | **Drift detection without retraining trigger** | Alerts fatigue, no action | Wire alerts to retraining pipeline |
-| **Single-version pin in client code** | Forces redeploy for every model update | Use stage references (`models:/{name}/Production`) |
+| **Version hardcoded in notebook code** | Forces a code change for every model update | Read the pinned version from a variable library value; registry stages are unconfirmed in Fabric |
 | **Logging metrics but not data version** | Can't reproduce a bad run | Always log Delta version of training data |
 | **No fairness check on regulated models** | Legal/compliance liability | Mandatory gate for lending, healthcare, hiring |
 | **AutoML in production without review** | Hidden complexity, hidden failure modes | Use AutoML for baseline; productionize as Pattern 1 or 2 |
@@ -594,10 +614,10 @@ For regulated federal use cases (DOJ, lending), the [Responsible AI Framework](r
 
 ## 📋 Production Readiness Checklist
 
-Before promoting any model to Production stage:
+Before promoting any model to production use:
 
 - [ ] Code in Git, on `main` branch, PR reviewed
-- [ ] Model registered in MLflow with name, version, stage
+- [ ] Model registered in MLflow with name, version, lifecycle tag
 - [ ] Training data version logged (Delta version or partition spec)
 - [ ] Code SHA logged
 - [ ] Environment captured (Spark runtime, lib versions, env file)

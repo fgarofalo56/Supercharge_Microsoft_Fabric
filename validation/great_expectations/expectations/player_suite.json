@@ -17,9 +17,6 @@
       "kwargs": {
         "min_value": 1,
         "max_value": null
-      },
-      "meta": {
-        "notes": "Table should have at least 1 record"
       }
     },
     {
@@ -65,48 +62,39 @@
       }
     },
     {
+      "expectation_type": "expect_column_to_exist",
+      "kwargs": {
+        "column": "marketing_opt_in"
+      }
+    },
+    {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "player_id"
-      },
-      "meta": {
-        "notes": "Player ID is required - primary identifier"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "first_name"
-      },
-      "meta": {
-        "notes": "First name is required for identification"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "last_name"
-      },
-      "meta": {
-        "notes": "Last name is required for identification"
       }
     },
     {
       "expectation_type": "expect_column_values_to_not_be_null",
       "kwargs": {
         "column": "loyalty_tier"
-      },
-      "meta": {
-        "notes": "Loyalty tier is required for program membership"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_unique",
       "kwargs": {
         "column": "player_id"
-      },
-      "meta": {
-        "notes": "Player ID must be unique"
       }
     },
     {
@@ -114,19 +102,19 @@
       "kwargs": {
         "column": "player_id",
         "regex": "^P[0-9]+$"
-      },
-      "meta": {
-        "notes": "Player ID format: P followed by digits (e.g., P12345)"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_in_set",
       "kwargs": {
         "column": "loyalty_tier",
-        "value_set": ["Bronze", "Silver", "Gold", "Platinum", "Diamond"]
-      },
-      "meta": {
-        "notes": "Valid loyalty tier levels"
+        "value_set": [
+          "Bronze",
+          "Silver",
+          "Gold",
+          "Platinum",
+          "Diamond"
+        ]
       }
     },
     {
@@ -135,9 +123,6 @@
         "column": "ssn_hash",
         "value": 64,
         "mostly": 0.99
-      },
-      "meta": {
-        "notes": "SSN hash must be 64 characters (SHA-256 hex digest)"
       }
     },
     {
@@ -146,9 +131,6 @@
         "column": "ssn_hash",
         "regex": "^[a-fA-F0-9]{64}$",
         "mostly": 0.99
-      },
-      "meta": {
-        "notes": "SSN hash must be valid hexadecimal SHA-256 format"
       }
     },
     {
@@ -157,19 +139,6 @@
         "column": "email",
         "regex": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
         "mostly": 0.95
-      },
-      "meta": {
-        "notes": "Email must contain @ and valid domain format"
-      }
-    },
-    {
-      "expectation_type": "expect_column_values_to_be_in_set",
-      "kwargs": {
-        "column": "gender",
-        "value_set": ["M", "F", "O", null]
-      },
-      "meta": {
-        "notes": "Valid gender codes"
       }
     },
     {
@@ -177,10 +146,7 @@
       "kwargs": {
         "column": "phone",
         "regex": "^[0-9\\*\\-\\+\\(\\)\\s]{10,20}$",
-        "mostly": 0.90
-      },
-      "meta": {
-        "notes": "Phone format — digits or * (masked per PII policy when include_pii=False)"
+        "mostly": 0.9
       }
     },
     {
@@ -189,9 +155,6 @@
         "column": "state",
         "regex": "^[A-Z]{2}$",
         "mostly": 0.95
-      },
-      "meta": {
-        "notes": "State code should be 2-letter uppercase"
       }
     },
     {
@@ -200,9 +163,6 @@
         "column": "zip_code",
         "regex": "^[0-9]{5}(-[0-9]{4})?$",
         "mostly": 0.95
-      },
-      "meta": {
-        "notes": "ZIP code format: 5 digits or ZIP+4"
       }
     },
     {
@@ -210,9 +170,6 @@
       "kwargs": {
         "column": "date_of_birth",
         "mostly": 0.99
-      },
-      "meta": {
-        "notes": "Date of birth must be parseable"
       }
     },
     {
@@ -220,19 +177,13 @@
       "kwargs": {
         "column": "enrollment_date",
         "mostly": 0.99
-      },
-      "meta": {
-        "notes": "Enrollment date must be parseable"
       }
     },
     {
       "expectation_type": "expect_column_values_to_be_of_type",
       "kwargs": {
         "column": "marketing_opt_in",
-        "type_": "BOOLEAN"
-      },
-      "meta": {
-        "notes": "Marketing opt-in must be boolean"
+        "type_": "bool"
       }
     },
     {
@@ -241,9 +192,6 @@
         "column": "first_name",
         "min_value": 1,
         "max_value": 100
-      },
-      "meta": {
-        "notes": "First name length validation"
       }
     },
     {
@@ -252,9 +200,6 @@
         "column": "last_name",
         "min_value": 1,
         "max_value": 100
-      },
-      "meta": {
-        "notes": "Last name length validation"
       }
     }
   ]

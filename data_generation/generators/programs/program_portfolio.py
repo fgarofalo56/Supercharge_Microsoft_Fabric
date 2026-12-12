@@ -90,7 +90,7 @@ class ProgramPortfolioGenerator(BaseGenerator):
 
     def generate_record(self) -> dict[str, Any]:
         """Return one intake record."""
-        return self._intake().iloc[0].to_dict()
+        return {str(k): v for k, v in self._intake().iloc[0].to_dict().items()}
 
     def _intake(self) -> pd.DataFrame:
         rng = self.rng
@@ -120,7 +120,10 @@ class ProgramPortfolioGenerator(BaseGenerator):
         for p in intake.itertuples(index=False):
             scale = float(rng.uniform(300, 2500))
             others = [c for c in CLOUDS if c != p.primary_cloud]
-            providers = [(p.primary_cloud, 1.0), (others[int(rng.integers(2))], 0.12)]
+            providers = [
+                (str(p.primary_cloud), 1.0),
+                (others[int(rng.integers(2))], 0.12),
+            ]
             for provider, share in providers:
                 for svc in SERVICES[provider]:
                     svc_w = float(rng.uniform(0.1, 0.5))
@@ -150,7 +153,7 @@ class ProgramPortfolioGenerator(BaseGenerator):
                     {
                         "usage_date": days,
                         "workspace_id": guid(rng),
-                        "workspace_name": f"ws_{p.name.split()[-1].lower()}",
+                        "workspace_name": f"ws_{str(p.name).split()[-1].lower()}",
                         "program_id": p.program_id,
                         "capacity_name": FABRIC_CAPACITY_NAME,
                         "cu_seconds": np.round(F64_CU_PER_DAY * share * noise, 0),

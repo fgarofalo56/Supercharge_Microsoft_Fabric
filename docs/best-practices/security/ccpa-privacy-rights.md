@@ -809,7 +809,7 @@ Before declaring CCPA/CPRA-ready:
 
 - [Microsoft Compliance — CCPA](https://learn.microsoft.com/compliance/regulatory/offering-ccpa)
 - [Microsoft Purview Sensitivity Labels](https://learn.microsoft.com/purview/sensitivity-labels)
-- [OneLake Security — Row & Column Filters](https://learn.microsoft.com/fabric/onelake/security/onelake-security)
+- [OneLake Security — Row & Column Filters](https://learn.microsoft.com/fabric/onelake/security/table-column-row-security)
 - [Fabric Workspace Identity](https://learn.microsoft.com/fabric/security/workspace-identity)
 
 ### Related Wave 5 Docs (this Wave)

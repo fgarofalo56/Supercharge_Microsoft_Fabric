@@ -714,12 +714,12 @@ class SynapseWorkloadInventoryGenerator(BaseGenerator):
             # Dependencies: tables this pipeline reads/writes.
             dep_pool = bronze_silver_tables if bronze_silver_tables else tables
             dep_size = min(source_count + sink_count, max(1, len(dep_pool)))
-            sampled = (
-                self.rng.choice([t.fqn for t in dep_pool], size=dep_size, replace=False)
-                if dep_pool
-                else []
-            )
-            dependencies = [str(d) for d in sampled]
+            dependencies: list[str] = []
+            if dep_pool:
+                sampled = self.rng.choice(
+                    [t.fqn for t in dep_pool], size=dep_size, replace=False
+                )
+                dependencies = [str(d) for d in sampled]
 
             # 10 % of pipelines have an Execute Pipeline edge to an upstream pipeline.
             if i > 0 and self.rng.random() < 0.10:

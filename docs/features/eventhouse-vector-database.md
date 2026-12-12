@@ -24,6 +24,34 @@ type: feature
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
 
+## ✅ Availability and Verification (2026-12-04)
+
+> The page's authoring status is not a product availability statement. Verified **2026-12-04** on Microsoft Learn. All external model calls on this page are illustrative and opt-in; use synthetic text only and never send PII to an embedding or chat endpoint.
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Eventhouse as a vector database (`dynamic` vectors, `Vector16` encoding, `series_cosine_similarity()`) | **GA** (no preview banner) | [Vector databases](https://learn.microsoft.com/fabric/real-time-intelligence/vector-database) | Brute-force similarity, no ANN index |
+| `ai_embeddings` plugin (Azure OpenAI embeddings from KQL) | Public preview (Eventhouse OpenAI plugins) | [Vector databases](https://learn.microsoft.com/fabric/real-time-intelligence/vector-database), [ai_embeddings](https://learn.microsoft.com/kusto/query/ai-embeddings-plugin?view=microsoft-fabric) | Azure OpenAI deployment, callout policy, managed identity or impersonation |
+| `ai_chat_completion` and `ai_chat_completion_prompt` plugins | Public preview | [ai_chat_completion](https://learn.microsoft.com/kusto/query/ai-chat-completion-plugin?view=microsoft-fabric) | Cognitive Services OpenAI User role; callout policy |
+| `slm_embeddings_fl()` (small language model embeddings, no Azure OpenAI) | See Learn function page | [slm_embeddings_fl](https://learn.microsoft.com/kusto/functions-library/slm-embeddings-fl?view=microsoft-fabric) | Python plugin enabled (3.11.7 sandbox); SLM artifacts uploaded to a lakehouse |
+| Vector indexes in SQL database in Fabric | **GA** (September 2026) | [SQL database in Fabric](https://learn.microsoft.com/fabric/database/sql/overview) | Applies to SQL database, not Eventhouse |
+
+Hands-on walkthrough: [Eventhouse operations and security](../tutorials/capability-refresh/intelligence/03-eventhouse-operations-security/README.md) (created by the tutorial lanes).
+
+### Choosing an embedding method
+
+| Consideration | `ai_embeddings` (LLM) | `slm_embeddings_fl()` (SLM) |
+|---|---|---|
+| Quality | Highest (for example `text-embedding-3-large`) | Good (open models such as `harrier-v1-270m`, `jina-v2-small`, `e5-small-v2`) |
+| External dependency | Azure OpenAI resource and deployment | None; runs in the Kusto Python sandbox |
+| Cost | Per-request Azure OpenAI pricing | No per-embedding cost |
+| Throughput | Azure OpenAI rate limits | Cluster compute |
+| Max context | Model dependent (8,192 tokens for `text-embedding-3-large`) | 32,768 (`harrier-v1-270m`), 8,192 (`jina-v2-small`), 512 (`e5-small-v2`) |
+
+> **Corrections (2026-12-04):** earlier revisions called the plugin `ai_embed_text(text, endpoint, deployment)`. The documented plugin is `ai_embeddings(text, connection_string)` where the connection string is `<ModelDeploymentUri>;<AuthenticationMethod>`, for example `...;impersonate`. Chat completion uses `ai_chat_completion` (messages array) or `ai_chat_completion_prompt` (prompt string), not a three-argument form.
+
+---
+
 ## 🎯 Overview
 
 Microsoft Fabric's Eventhouse — the core engine behind Real-Time Intelligence — can function as a **vector database** for AI and machine learning scenarios. By combining KQL's powerful analytical capabilities with vector storage, embedding generation, and similarity search, Eventhouse enables Retrieval-Augmented Generation (RAG), semantic search, and AI-powered analytics directly within the Fabric ecosystem.
@@ -234,13 +262,12 @@ Set up the connection to your Azure OpenAI resource for embedding generation:
 ```kql
 // Create an external connection to Azure OpenAI
 .create-or-alter function with (
-    docstring = "Generate embeddings using Azure OpenAI",
+    docstring = "Generate embeddings using Azure OpenAI (ai_embeddings plugin)",
     skipvalidation = "true"
 ) GenerateEmbedding(text: string) {
-    let endpoint = 'https://your-aoai-resource.openai.azure.com';
-    let deployment = 'text-embedding-3-small';
-    let result = evaluate ai_embed_text(text, endpoint, deployment);
-    result
+    // The connection string is <ModelDeploymentUri>;<AuthenticationMethod>; ';impersonate' uses the caller's identity
+    let model_endpoint = 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate';
+    toscalar(evaluate ai_embeddings(text, model_endpoint))
 }
 ```
 
@@ -415,19 +442,15 @@ DocumentVectors
 
 ---
 
-## 📝 AI Embed Text Plugin
+## 📝 AI Embeddings Plugin
 
-The `ai_embed_text()` plugin generates text embeddings directly within KQL queries, eliminating the need for external embedding pipelines for ad-hoc queries and small-batch operations.
+The `ai_embeddings` plugin generates text embeddings directly within KQL queries, eliminating the need for external embedding pipelines for ad-hoc queries and small-batch operations.
 
 ### Plugin Syntax
 
 ```kql
 // Generate an embedding for a query string
-evaluate ai_embed_text(
-    'Find all reports about cash structuring patterns',
-    'https://your-aoai-resource.openai.azure.com',
-    'text-embedding-3-small'
-)
+evaluate ai_embeddings('Find all reports about cash structuring patterns', 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate')
 ```
 
 ### Inline Embedding + Search (Single Query)
@@ -437,12 +460,8 @@ The most powerful pattern: embed the user's query and search in a single KQL sta
 ```kql
 // End-to-end: Embed query → Search → Return results
 let query_text = 'transactions that appear to be structuring to avoid CTR';
-let query_result = evaluate ai_embed_text(
-    query_text,
-    'https://your-aoai-resource.openai.azure.com',
-    'text-embedding-3-small'
-);
-let query_vector = toscalar(query_result | project embedding);
+let query_result = evaluate ai_embeddings(query_text, 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate');
+let query_vector = toscalar(query_result);
 DocumentVectors
 | extend similarity = series_cosine_similarity(embedding, query_vector)
 | top 10 by similarity desc
@@ -516,17 +535,13 @@ Example (Casino Compliance):
 
 ## 💬 AI Chat Completion Plugin
 
-The `ai_chat_completion()` plugin invokes Azure OpenAI chat completions directly from KQL, enabling full RAG (Retrieval-Augmented Generation) pipelines within a single Eventhouse query.
+The `ai_chat_completion_prompt` plugin (public preview) invokes Azure OpenAI chat completions directly from KQL, enabling full RAG (Retrieval-Augmented Generation) pipelines within a single Eventhouse query.
 
 ### Plugin Syntax
 
 ```kql
 // Basic chat completion
-evaluate ai_chat_completion(
-    'Summarize the following compliance filing in plain language.',
-    'https://your-aoai-resource.openai.azure.com',
-    'gpt-4o'
-)
+evaluate ai_chat_completion_prompt('Summarize the following compliance filing in plain language.', 'https://<resource>.openai.azure.com/openai/deployments/gpt-4o/chat/completions?api-version=2024-10-21;impersonate')
 ```
 
 ### RAG Pattern: Retrieve Context → Generate Response
@@ -537,12 +552,8 @@ The complete RAG pipeline in KQL — retrieve relevant documents via vector sear
 // Full RAG pipeline in a single KQL query
 // Step 1: Embed the user's question
 let user_question = 'What structuring patterns were detected in Q1 2026?';
-let query_result = evaluate ai_embed_text(
-    user_question,
-    'https://your-aoai-resource.openai.azure.com',
-    'text-embedding-3-small'
-);
-let query_vector = toscalar(query_result | project embedding);
+let query_result = evaluate ai_embeddings(user_question, 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate');
+let query_vector = toscalar(query_result);
 // Step 2: Retrieve top-K relevant documents
 let context_docs = DocumentVectors
 | where document_type == "SAR"
@@ -561,28 +572,21 @@ let prompt = strcat(
     'Question: ', user_question, '\n\n',
     'Provide a concise summary with specific patterns identified.'
 );
-evaluate ai_chat_completion(
-    prompt,
-    'https://your-aoai-resource.openai.azure.com',
-    'gpt-4o'
-)
+evaluate ai_chat_completion_prompt(prompt, 'https://<resource>.openai.azure.com/openai/deployments/gpt-4o/chat/completions?api-version=2024-10-21;impersonate')
 ```
 
 ### Chat Completion with System Prompts
 
 ```kql
-// Chat completion with structured system prompt for compliance officer
-let system_prompt = 'You are a compliance analysis assistant for a casino gaming '
-    'operation. You analyze CTR and SAR filings to identify patterns. '
-    'Always cite specific filing IDs. Flag any potential BSA violations.';
+// Chat completion (public preview plugin) with a system message: Chat is a dynamic array of messages
+let system_prompt = 'You are a compliance analysis assistant for a casino gaming operation. Cite specific filing IDs.';
 let user_message = 'Summarize unusual transaction patterns from the last 30 days.';
 // ... (retrieve context via vector search) ...
-evaluate ai_chat_completion(
-    user_message,
-    'https://your-aoai-resource.openai.azure.com',
-    'gpt-4o',
-    system_message = system_prompt
-)
+let chat = dynamic([
+    {"role": "system", "content": system_prompt},
+    {"role": "user", "content": user_message}
+]);
+evaluate ai_chat_completion(chat, 'https://<resource>.openai.azure.com/openai/deployments/gpt-4o/chat/completions?api-version=2024-10-21;impersonate')
 ```
 
 ### Integration with Data Agents
@@ -597,14 +601,14 @@ flowchart LR
     end
 
     subgraph Retrieve["🔍 Retrieval"]
-        EMB["ai_embed_text()<br/>Query → Vector"]
+        EMB["ai_embeddings<br/>Query → Vector"]
         SEARCH["Cosine Similarity<br/>Search"]
         TOPK["Top-K<br/>Documents"]
     end
 
     subgraph Generate["💬 Generation"]
         CTX["Context<br/>Assembly"]
-        CHAT["ai_chat_completion()<br/>Generate Response"]
+        CHAT["ai_chat_completion_prompt<br/>Generate Response"]
         CITE["Citation<br/>Extraction"]
     end
 
@@ -665,11 +669,7 @@ let known_pattern = 'Multiple cash transactions of $9,500 each over three '
     'consecutive days at different cage windows. Patron used '
     'different player cards for each transaction.';
 let pattern_embedding = toscalar(
-    evaluate ai_embed_text(
-        known_pattern,
-        'https://your-aoai-resource.openai.azure.com',
-        'text-embedding-3-small'
-    ) | project embedding
+    evaluate ai_embeddings(known_pattern, 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate') | project embedding
 );
 ComplianceDocVectors
 | where filing_type == "SAR"
@@ -697,11 +697,7 @@ let officer_query = 'patron making multiple sub-threshold cash deposits '
 
 // Step 2: Embed and search
 let q_vec = toscalar(
-    evaluate ai_embed_text(
-        officer_query,
-        'https://your-aoai-resource.openai.azure.com',
-        'text-embedding-3-small'
-    ) | project embedding
+    evaluate ai_embeddings(officer_query, 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate') | project embedding
 );
 
 // Step 3: Find similar filings with compliance context
@@ -732,11 +728,7 @@ ComplianceDocVectors
 let unusual_pattern = 'large cash transaction immediately followed by chip purchase '
     'and cashout at different cage window';
 let q_vec = toscalar(
-    evaluate ai_embed_text(
-        unusual_pattern,
-        'https://your-aoai-resource.openai.azure.com',
-        'text-embedding-3-small'
-    ) | project embedding
+    evaluate ai_embeddings(unusual_pattern, 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate') | project embedding
 );
 ComplianceDocVectors
 | where filing_type == "CTR"
@@ -819,11 +811,7 @@ flowchart TB
 let query = 'What are the eligibility requirements for federal crop insurance '
     'under the Federal Crop Insurance Act?';
 let q_vec = toscalar(
-    evaluate ai_embed_text(
-        query,
-        'https://your-aoai-resource.openai.azure.com',
-        'text-embedding-3-small'
-    ) | project embedding
+    evaluate ai_embeddings(query, 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate') | project embedding
 );
 FederalPolicyVectors
 | where agency == "USDA"
@@ -844,11 +832,7 @@ FederalPolicyVectors
 // Search EPA regulations about toxic release reporting thresholds
 let query = 'What are the TRI reporting thresholds for lead and mercury releases?';
 let q_vec = toscalar(
-    evaluate ai_embed_text(
-        query,
-        'https://your-aoai-resource.openai.azure.com',
-        'text-embedding-3-small'
-    ) | project embedding
+    evaluate ai_embeddings(query, 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate') | project embedding
 );
 FederalPolicyVectors
 | where agency == "EPA"
@@ -866,11 +850,7 @@ FederalPolicyVectors
 // Find related policies across agencies for environmental impact
 let query = 'environmental impact assessment requirements for federal projects';
 let q_vec = toscalar(
-    evaluate ai_embed_text(
-        query,
-        'https://your-aoai-resource.openai.azure.com',
-        'text-embedding-3-small'
-    ) | project embedding
+    evaluate ai_embeddings(query, 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate') | project embedding
 );
 FederalPolicyVectors
 | extend similarity = series_cosine_similarity(embedding, q_vec)
@@ -893,11 +873,7 @@ FederalPolicyVectors
 let analyst_question = 'What are the requirements for environmental impact '
     'statements under NEPA for DOI land management projects?';
 let q_vec = toscalar(
-    evaluate ai_embed_text(
-        analyst_question,
-        'https://your-aoai-resource.openai.azure.com',
-        'text-embedding-3-small'
-    ) | project embedding
+    evaluate ai_embeddings(analyst_question, 'https://<resource>.openai.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2024-10-21;impersonate') | project embedding
 );
 let context = toscalar(
     FederalPolicyVectors
@@ -913,11 +889,7 @@ let prompt = strcat(
     'Policy Context:\n', context, '\n\n',
     'Question: ', analyst_question
 );
-evaluate ai_chat_completion(
-    prompt,
-    'https://your-aoai-resource.openai.azure.com',
-    'gpt-4o'
-)
+evaluate ai_chat_completion_prompt(prompt, 'https://<resource>.openai.azure.com/openai/deployments/gpt-4o/chat/completions?api-version=2024-10-21;impersonate')
 ```
 
 ---
@@ -940,7 +912,7 @@ flowchart LR
     end
 
     subgraph VectorSearch["⚡ Eventhouse Vector"]
-        EMB3["Embed Query<br/>ai_embed_text()"]
+        EMB3["Embed Query<br/>ai_embeddings"]
         SIM2["Similarity<br/>Search"]
         TOPK2["Top-K<br/>Documents"]
     end
@@ -952,7 +924,7 @@ flowchart LR
 
     subgraph Response2["💬 Response"]
         MERGE["Merge Context<br/>(Vector + Structured)"]
-        GEN["Generate Answer<br/>ai_chat_completion()"]
+        GEN["Generate Answer<br/>ai_chat_completion_prompt"]
         OUT["Grounded Response<br/>With Citations"]
     end
 
@@ -1116,7 +1088,7 @@ ComplianceDocVectors
 |-----------|---------|-----------|
 | **No Native ANN Index** | Eventhouse uses brute-force cosine similarity, not approximate nearest neighbor (ANN) indexes like HNSW | Pre-filter with structured KQL to reduce search space; effective up to ~10M vectors |
 | **Vector Dimension Limit** | Maximum 16,384 dimensions per vector | Use `text-embedding-3-small` (1536 dims) for most scenarios |
-| **Plugin Rate Limits** | `ai_embed_text()` and `ai_chat_completion()` subject to Azure OpenAI TPM limits | Batch operations; use dedicated AOAI deployments for high-throughput |
+| **Plugin Rate Limits** | `ai_embeddings` and `ai_chat_completion_prompt` subject to Azure OpenAI TPM limits | Batch operations; use dedicated AOAI deployments for high-throughput |
 | **No Cross-Database Vector Search** | Vector search is scoped to a single KQL database | Consolidate vectors into a single database or use federated queries |
 | **Embedding Model Changes** | Changing the embedding model requires re-embedding all documents | Plan embedding model selection carefully; version your vector tables |
 | **Preview Features** | Some AI plugins may change behavior between Fabric updates | Pin to specific API versions; test after Fabric updates |

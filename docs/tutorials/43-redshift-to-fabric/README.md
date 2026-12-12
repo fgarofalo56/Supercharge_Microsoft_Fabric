@@ -140,7 +140,7 @@ flowchart LR
     RBKP -->|shortcut, no copy| Shortcut
     Shortcut --> OL
     SPEC -->|same S3 prefix| Shortcut
-    GLUE -->|metadata sync| OLC
+    GLUE -->|mirrored catalog, preview| OLC
     OL --> Validate
     FW --> Validate
     WLM -.->|capacity governance| FCAP
@@ -164,10 +164,18 @@ flowchart LR
 | Materialized views | Materialized Lake Views (Wave 9) | Recreate in Fabric MLV |
 | Redshift Spectrum (S3 external tables) | OneLake shortcut to S3 | **No copy** — same S3 prefix, read in place |
 | Redshift Data Sharing | Fabric data sharing | Recreate share targets |
-| AWS Glue Data Catalog | OneLake Catalog | Metadata sync; rebuild lineage in Purview |
-| Federated queries (RDS / Aurora) | Fabric Mirroring + cross-DB queries | Replace federation with Mirroring |
+| AWS Glue Data Catalog | Mirrored AWS Glue catalog (**public preview**, Iceberg tables only) or OneLake Catalog for discovery | Catalog structure mirrors to Fabric and the Iceberg data stays in S3 behind shortcuts; rebuild lineage in Purview (see note below) |
+| Federated queries (RDS / Aurora) | Cross-database queries over data brought in with Copy job, pipelines or open mirroring | RDS and Aurora engines are not in the Learn mirroring source list; use Mirroring only for a source it lists |
 | Identity (IAM users, roles) | Microsoft Entra ID | Map IAM roles → Entra groups |
 | Backup/snapshot to S3 | OneLake retention + RA-GRS | Use OneLake retention policies |
+
+!!! info "Capability refresh note (2026-12-04): Copy job, mirroring and catalog alternatives for Redshift estates"
+    Verified against Microsoft Learn on 2026-12-04; **not executed in Fabric**. Amazon Redshift and AWS are third-party products named for good-faith comparison (see the notice at the top of this page).
+
+    - **Mirroring:** Amazon Redshift is not in the source list on the [Learn mirroring overview](https://learn.microsoft.com/fabric/mirroring/overview), so there is no database mirror for a Redshift cluster. This tutorial's UNLOAD to S3 route, an S3 shortcut, or a Copy activity remain the documented ways in.
+    - **Copy activity / Copy job:** the [Amazon Redshift connector](https://learn.microsoft.com/fabric/data-factory/connector-amazon-redshift-overview) is documented for the pipeline **Copy** and **Lookup** activities and as a **Dataflow Gen2** source; the capability table does not list Copy job. Use a pipeline when you need a direct Redshift read.
+    - **Mirrored AWS Glue catalog (public preview):** [Learn](https://learn.microsoft.com/fabric/mirroring/catalog-mirroring/aws-glue) describes mirroring only the **Glue catalog structure**: Iceberg table data stays in Amazon S3 and is read through shortcuts, with no data movement or duplication. It authenticates with an AWS IAM user key that needs read access to the Glue catalog and the S3 buckets (plus Lake Formation grants when Lake Formation governs the catalog), and *Automatically sync future tables* is on by default. It does not migrate Redshift-native tables or non-Iceberg Spectrum tables, and as a preview it should not be a production dependency.
+    - Walkthrough: [Capability refresh 03: mirroring catalogs, open mirroring and platform sources](../capability-refresh/data-movement/03-mirroring-catalog-and-open/README.md); for Copy job patterns see [01: Copy job incremental and CDC](../capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md) and the [Mirroring feature page](../../features/mirroring.md).
 
 ---
 
@@ -389,34 +397,26 @@ You have two paths. Pick based on the table's role.
 
 Best for: Spectrum tables, large fact tables read once-or-rarely from Fabric, archive data.
 
+Create the shortcut in the Lakehouse UI (**Get data > New shortcut > Amazon S3**), or with the documented OneLake shortcuts REST API ([Create Shortcut](https://learn.microsoft.com/rest/api/fabric/core/onelake-shortcuts/create-shortcut)):
+
 ```bash
-# Create a OneLake shortcut to the S3 prefix
-az fabric onelake-shortcut create \
-    --workspace-id "$WS_ID" \
-    --lakehouse-id "$LH_ID" \
-    --name "redshift-fact_player_session" \
-    --path "Files/redshift_export/fact_player_session" \
-    --target-s3 "{ \"location\": \"https://s3.us-east-1.amazonaws.com\", \"bucket\": \"your-fabric-staging-bucket\", \"subpath\": \"/redshift-export/fact_player_session/\" }" \
-    --connection-id "$S3_CONNECTION_ID"
-```
-
-Or via Bicep:
-
-```bicep
-resource shortcut 'Microsoft.Fabric/workspaces/items/shortcuts@2024-01-01' = {
-  name: 'redshift-fact_player_session'
-  properties: {
-    target: {
-      s3: {
-        location: 'https://s3.${awsRegion}.amazonaws.com'
-        bucket: 'your-fabric-staging-bucket'
-        subpath: '/redshift-export/fact_player_session/'
+# Create a OneLake shortcut to the S3 prefix (REST; $TOKEN is a Fabric API access token you obtained)
+curl -X POST "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$LH_ID/shortcuts" \
+    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -d '{
+      "path": "Files/redshift_export",
+      "name": "fact_player_session",
+      "target": {
+        "amazonS3": {
+          "location": "https://your-fabric-staging-bucket.s3.us-east-1.amazonaws.com",
+          "subpath": "/redshift-export/fact_player_session",
+          "connectionId": "'"$S3_CONNECTION_ID"'"
+        }
       }
-    }
-    connectionId: s3ConnectionId
-  }
-}
+    }'
 ```
+
+> **Capability refresh note (2026-12-04):** do not use an `az fabric onelake-shortcut` command or a `Microsoft.Fabric/workspaces/items/shortcuts` Bicep resource. Neither is documented: the `az fabric` reference covers capacities only and the ARM template reference has no workspace-level shortcut resource type. Use the UI or the REST API above (request shape taken from the Learn *Create Shortcut* AmazonS3 example; not executed in Fabric).
 
 **Why this is huge:**
 - Petabyte-scale data is *not* copied across clouds (no Azure ingress, no AWS egress on every query)
@@ -645,7 +645,7 @@ When validation has been green for 7 consecutive days:
 2. **Final delta UNLOAD** — capture the last incremental window
 3. **Switch BI** — repoint Power BI / QuickSight to Fabric semantic model
 4. **Switch consumers** — apps, APIs, integrations move to Fabric Warehouse endpoint
-5. **Update Glue Catalog references** — repoint or retire entries; sync to OneLake Catalog
+5. **Update Glue Catalog references** — repoint or retire entries; if you adopt the mirrored AWS Glue catalog (preview), confirm the mirrored tables resolve before retiring Glue entries
 6. **Monitor for 48 hours** — close on-call bridge after no incidents
 7. **Decommission** (Step 14)
 
@@ -821,8 +821,11 @@ aws s3 rm s3://your-fabric-staging-bucket/redshift-export/ --recursive
 - [Redshift data type reference](https://docs.aws.amazon.com/redshift/latest/dg/c_Supported_data_types.html)
 
 ### Microsoft Documentation
-- [Migrate to Fabric Warehouse](https://learn.microsoft.com/fabric/data-warehouse/migration-redshift) (preview)
-- [OneLake S3 shortcuts](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts-s3)
+- Migrate to Fabric Warehouse: the previously cited Learn URL (`data-warehouse/migration-redshift`) returned 404 on 2026-12-04 and no replacement Redshift-specific article was found; see [Fabric Migration Assistant for Data Warehouse](https://learn.microsoft.com/fabric/data-warehouse/migration-assistant) for the documented assistant (confirm its source-engine support before relying on it)
+- [Create an Amazon S3 shortcut](https://learn.microsoft.com/fabric/onelake/create-s3-shortcut)
+- [Mirrored AWS Glue catalog (preview)](https://learn.microsoft.com/fabric/mirroring/catalog-mirroring/aws-glue)
+- [Create Shortcut REST API](https://learn.microsoft.com/rest/api/fabric/core/onelake-shortcuts/create-shortcut)
+- [Amazon Redshift connector overview](https://learn.microsoft.com/fabric/data-factory/connector-amazon-redshift-overview)
 - [Fabric Warehouse T-SQL surface area](https://learn.microsoft.com/fabric/data-warehouse/data-warehousing)
 - [`COPY INTO` for Fabric Warehouse](https://learn.microsoft.com/fabric/data-warehouse/ingest-data-copy)
 - [V-Order optimization](https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order)

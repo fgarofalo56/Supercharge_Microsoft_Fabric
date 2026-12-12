@@ -1,0 +1,2 @@
+# The repo-wide *.csv ignore must not hide this committed, synthetic fixture.
+!*.csv

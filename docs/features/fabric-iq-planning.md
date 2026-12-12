@@ -21,6 +21,17 @@ type: feature
 
 ---
 
+## ✅ Availability and Verification (2026-12-04)
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Planning in Fabric IQ: planning sheets, PowerTable sheets, intelligence sheets, Infobridge | **GA** (since July 2026; PowerTable billing personas GA August 2026) | [What is planning in Fabric?](https://learn.microsoft.com/fabric/iq/plan/overview) | Available worldwide with the Fabric SKU; write-back to a SQL database in Fabric; see the known-limitations page |
+| Native Planning Engine | Public preview | same | Preview terms |
+
+The page's **Status** badge is an authoring marker. [Fabric IQ](fabric-iq.md) previously said "Plan (Preview)"; that was incorrect. Hands-on walkthrough: [Ontology, graph, plan and twin](../tutorials/capability-refresh/intelligence/06-iq-ontology-graph-plan-twin/README.md) (created by the tutorial lanes). Commercial documentation does not establish GCC or FedRAMP availability.
+
+---
+
 ## 🎯 Overview
 
 Planning in Fabric IQ is an **Enterprise and Corporate Performance Management (EPM/CPM) solution built directly into Microsoft Fabric**. It enables organizations to create, manage, and analyze plans — budgets, forecasts, and scenarios — within the same governed platform used for data, analytics, and AI. Planning reached **General Availability in July 2026** and is available worldwide as part of the Microsoft Fabric SKU, with dedicated billing meters.

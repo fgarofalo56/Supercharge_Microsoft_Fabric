@@ -9,12 +9,17 @@ from __future__ import annotations
 
 import base64
 import json
+import os
+import re
 import shutil
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
+
+from .state import ci_mask
 
 API = "https://api.fabric.microsoft.com/v1/"
 PBI_API = "https://api.powerbi.com/v1.0/myorg/"
@@ -28,12 +33,94 @@ _tokens: dict[str, tuple[str, float]] = {}
 
 
 def az_json(args: list[str]) -> Any:
-    """Run an ``az`` command and parse its JSON output."""
+    """Run an ``az`` command and parse its JSON output.
+
+    On failure only the Entra ``AADSTS`` codes from stderr are surfaced, never the
+    raw stderr (it can carry tenant/app ids into a public CI log).
+    """
     exe = shutil.which("az") or "az"
-    out = subprocess.run(
-        [exe, *args, "-o", "json"], capture_output=True, text=True, check=True
-    ).stdout
+    res = subprocess.run(
+        [exe, *args, "-o", "json"], capture_output=True, text=True, check=False
+    )
+    if res.returncode != 0:
+        codes = sorted(set(re.findall(r"AADSTS\d+", res.stderr or "")))
+        raise RuntimeError(
+            f"az {args[0]} {args[1] if len(args) > 1 else ''} failed "
+            f"(exit {res.returncode}{', ' + ', '.join(codes) if codes else ''})"
+        )
+    out = res.stdout
     return json.loads(out) if out.strip() else {}
+
+
+# ------------------------------------------------------- GitHub OIDC refresh
+# azure/login signs az in with GitHub's OIDC id token as a client assertion, and
+# that assertion is valid for minutes. Once it expires az cannot get a token for
+# a new resource (or refresh one), so a long `hub up` failed mid-run. In Actions,
+# re-login with a fresh id token before fetching tokens. Needs `id-token: write`
+# and AZURE_CLIENT_ID / AZURE_TENANT_ID in the step env.
+_OIDC_REFRESH_EVERY = 240.0
+_oidc_login_at = 0.0
+
+
+def _oidc_available() -> bool:
+    env = os.environ
+    return env.get("GITHUB_ACTIONS") == "true" and all(
+        env.get(k)
+        for k in (
+            "ACTIONS_ID_TOKEN_REQUEST_URL",
+            "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
+            "AZURE_CLIENT_ID",
+            "AZURE_TENANT_ID",
+        )
+    )
+
+
+def refresh_oidc_login(force: bool = False) -> bool:
+    """Re-run ``az login`` with a fresh GitHub OIDC token; no-op outside Actions.
+
+    Returns whether a login is in place. The id token is a credential: it is
+    masked and passed only to ``az``, never printed.
+    """
+    global _oidc_login_at
+    if not _oidc_available():
+        return False
+    if not force and time.time() - _oidc_login_at < _OIDC_REFRESH_EVERY:
+        return True
+    env = os.environ
+    req = urllib.request.Request(
+        env["ACTIONS_ID_TOKEN_REQUEST_URL"]
+        + "&audience="
+        + urllib.parse.quote("api://AzureADTokenExchange", safe=""),
+        headers={"Authorization": "Bearer " + env["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        id_token = str(json.loads(resp.read().decode())["value"])
+    ci_mask(id_token)
+    exe = shutil.which("az") or "az"
+    res = subprocess.run(
+        [
+            exe,
+            "login",
+            "--service-principal",
+            "--username",
+            env["AZURE_CLIENT_ID"],
+            "--tenant",
+            env["AZURE_TENANT_ID"],
+            "--federated-token",
+            id_token,
+            "--allow-no-subscriptions",
+            "-o",
+            "none",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0:
+        codes = sorted(set(re.findall(r"AADSTS\d+", res.stderr or "")))
+        raise RuntimeError(f"az OIDC re-login failed ({', '.join(codes) or 'no code'})")
+    _oidc_login_at = time.time()
+    return True
 
 
 def token(resource: str = RES_FABRIC) -> str:
@@ -41,7 +128,13 @@ def token(resource: str = RES_FABRIC) -> str:
     cached = _tokens.get(resource)
     if cached and cached[1] > time.time() + 300:
         return cached[0]
-    data = az_json(["account", "get-access-token", "--resource", resource])
+    refresh_oidc_login()
+    try:
+        data = az_json(["account", "get-access-token", "--resource", resource])
+    except RuntimeError:
+        if not refresh_oidc_login(force=True):
+            raise
+        data = az_json(["account", "get-access-token", "--resource", resource])
     expires = float(data.get("expires_on", time.time() + 3000))
     _tokens[resource] = (data["accessToken"], expires)
     return str(data["accessToken"])
@@ -151,6 +244,7 @@ def ensure_workspace(name: str, capacity_id: str) -> str:
         if status not in (200, 201):
             raise RuntimeError(f"create workspace {name}: HTTP {status} {res}")
         ws = str(res["id"])
+    ci_mask(ws)  # before any error below can echo it into a public CI log
     status, _, res = call(
         "POST", f"workspaces/{ws}/assignToCapacity", {"capacityId": capacity_id}
     )
@@ -287,9 +381,7 @@ def pipeline_activity_runs(ws: str, job: str) -> list[dict[str, Any]]:
 
 
 # ----------------------------------------------------------------- Power BI
-def pbi(
-    method: str, path: str, body: dict[str, Any] | None = None
-) -> tuple[int, Any]:
+def pbi(method: str, path: str, body: dict[str, Any] | None = None) -> tuple[int, Any]:
     status, _, text = _request(method, PBI_API + path, body, RES_PBI, 300)
     try:
         return status, json.loads(text) if text.strip() else {}

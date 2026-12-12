@@ -30,6 +30,8 @@ Despite this wealth of data, most analysis remains siloed: storm events in one s
 - **Climate anomaly monitoring** computing departure-from-normal metrics for temperature, precipitation, and sea level against 30-year climate normals
 - **Coastal and marine observation** integrating tide gauge and buoy data for sea level trend analysis and coastal hazard early warning
 
+> **Scope note — shipped vs. proposed.** This POC repository ships a working Bronze/Silver/Gold pipeline for three NOAA domains — weather observations, storm events, and station climate summaries — as `notebooks/bronze/14_bronze_noaa.py`, `notebooks/silver/14_silver_noaa.py`, and `notebooks/gold/14_gold_noaa_analytics.py`, backed by JSON Schema contracts in `data_generation/schemas/federal/` and Great Expectations suites in `validation/great_expectations/expectations/`. Tide-gauge (CO-OPS) and buoy (NDBC) ingestion is **schema-defined but not yet pipeline-implemented**: a data contract (`noaa_tide_data_suite.json`) and a downloader (`download_tide_data` in `data_generation/open_data/noaa_download.py`) exist, but there is no corresponding Bronze/Silver/Gold notebook. Sections below that describe seasonal-boundary detection, climate-anomaly-to-normals joins, sea-level trending, and coastal hazard scoring are **proposed methodology** illustrating how the shipped medallion pattern extends to those questions — they are written as worked conceptual procedures, not as descriptions of code currently in this repository. Each such section is labeled accordingly so readers can tell what they can run today from what they would need to build.
+
 ---
 
 ## Data Sources
@@ -575,6 +577,105 @@ JOIN gold_doi_managed_lands d
     AND d.site_type IN ('National Wildlife Refuge', 'National Seashore')
 ORDER BY t.sea_level_trend_mm_yr DESC
 ```
+
+---
+
+## Methodology and Release Acceptance
+
+### Distinguish Observations, Forecasts, and Warnings
+
+Define the analytical product before combining NOAA records. Historical observations describe measurements, forecasts describe expectations issued at a particular time, and warnings communicate an agency's assessment requiring attention. These records have different clocks and responsibilities. Revised historical observations support retrospective research, but they do not reconstruct exactly what an operator knew during an emergency. Keep the three products separately identifiable throughout ingestion, transformation, and reporting. This demonstration is not an official warning service or a substitute for emergency management procedures.
+
+Start with a specific decision and geography. A county planner might examine which months contain the largest share of documented flash floods. A utility scheduler might compare tomorrow's forecast temperature with the value eventually observed at selected stations. Write down the action supported, acceptable source age, owner of interpretation, and minimum evidence required. A historical dashboard should not become an operational dependency merely because it refreshes frequently. Alert delivery, outage handling, and after-hours ownership require their own acceptance process and named operators.
+
+The earlier snippets are unvalidated design sketches rather than deployment instructions. Their storage addresses require real workspace and item identifiers, their proposed tables require implementation, and their analytical shortcuts require the controls below. Interpreting missing damage as zero, comparing incomplete decades, averaging unweighted station anomalies, joining coastal sites only by state, and imposing a universal one-year crop lag are not suitable production defaults. Use these procedures to establish testable contracts before adapting an example to a deployed notebook. Do not treat successful execution as analytical approval.
+
+### Acquisition Contracts and Observation Identity
+
+For every extraction, retain request parameters, acquisition time, source publication or revision time when available, checksum, record count, schema version, and reporting period. Keep credentials outside manifests. Record pagination and extraction completeness so an interrupted download cannot be mistaken for a complete quiet-weather interval. When a provider revises past records, preserve both the acquired version and the rule selecting the current accepted interpretation. Reprocessing a source release should reproduce the same analytical records without doubling events or losing the acquisition audit trail.
+
+Define keys from the source's documented grain. A station observation commonly needs station, variable, observation time, and relevant method or product identifiers; station and calendar date alone are insufficient for hourly records. Storm event identifiers and episode identifiers represent different groupings. An episode may contain multiple event records, and those records may have dependent location or fatality records. Document each relationship before joining. Preserve unmatched records for review instead of dropping them through an inner join and reporting a deceptively clean result.
+
+Keep observation time, forecast issue time, valid time, ingestion time, and publication vintage distinct. Store normalized timestamps together with the original representation and its documented zone. Daily climate summaries may follow source observation conventions rather than midnight-to-midnight UTC. Do not silently reassign those summaries to a different date. Include daylight-saving transitions, ambiguous local times, and year boundaries in fixtures, especially when combining daily totals with hourly forecasts or reporting months. Record any unavoidable temporal approximation in the resulting data product.
+
+Publish acquisition coverage separately from observations. Identify expected intervals, returned intervals, rejected records, source outages, and periods intentionally excluded. A row with no storm reports is not automatically a verified zero-event period. An absent measurement does not prove an instrument observed calm conditions. Analysts need to see whether a gap means no recorded event, unavailable source data, failed acquisition, or a quality exclusion. These distinctions must survive aggregation into dashboard coverage indicators instead of being collapsed into a single empty cell.
+
+### Damage, Casualties, and Historical Comparisons
+
+Parse damage values with explicit dispositions: valid amount, reported zero, missing, and invalid encoding. A malformed suffix must produce a reviewable exception rather than zero, and blanks must remain unknown unless source documentation explicitly defines them otherwise. Test ordinary numeric strings, supported multipliers, whitespace, decimals, unexpected characters, and overflow. Preserve the original field beside the parsed amount. For currency comparisons, record whether values are nominal or adjusted and identify the deflator, reference year, and method used. Reject incompatible currencies rather than adding them.
+
+An illustrative fixture can contain property damage of 25K, crop damage of 1.5M, and another event with missing damage. The first event's known combined damage is 1,525,000 in source currency units. The missing event contributes neither a fabricated zero nor an invented estimate. Publish known damage total, number of events with complete damage information, and total event count together. If one component is missing, label a sum of known components as partial rather than presenting it as complete total loss.
+
+Keep deaths and injuries separate from financial loss, and retain direct and indirect classifications where supplied. Summing casualties can be useful for a clearly named workload measure, but it is not a universally accepted severity standard. The example tiers above are project-defined screening rules, not NOAA classifications. Document thresholds, boundary behavior, missing-input handling, and intended action. Unknown financial loss should not automatically produce a reassuring minor classification because numerical inputs became zero. Show the evidence supporting each assigned tier to the reviewer.
+
+Historical comparisons require a coverage design. Changes in event reporting, detection technology, population, built assets, and valuation affect observed counts and losses. Compare like categories over periods with suitable reporting coverage, show complete years separately from partial years, and preserve fixed geography where possible. Increased documented storms do not alone establish increased meteorological frequency. Increased nominal damage does not alone establish increased physical intensity. Explain these alternatives beside trend charts rather than hiding them in a footnote, and retain the comparable-period selection as configuration.
+
+### Seasonal Boundaries and Complete Calendars
+
+Build a complete calendar for each geography and event category before calculating seasonal distributions. Mark unavailable periods as unavailable; insert zero counts only when the reporting contract supports interpreting absence as zero. A cumulative distribution over returned rows can otherwise hide missing months. Publish usable years and events behind each estimate. Do not compare a complete historical decade with a recent decade containing only a few years without explicitly changing the comparison design. Annualized counts still require comparable reporting coverage and event definitions.
+
+Define the season's year origin. Calendar months work for some event types but split winter across December and January. Choose a documented seasonal year for winter analysis and map it consistently to reporting labels. The first month crossing ten percent and the first crossing ninety percent of cumulative events describe concentration within the chosen year, not physical onset and termination. Changing the origin can substantially change those values. Report sensitivity before declaring a season has shifted, and distinguish a descriptive boundary from an operational warning threshold.
+
+For a calendar fixture, suppose monthly counts in seasonal order are 0, 1, 1, 3, 4, 1, followed by six zeros. Ten events give cumulative shares of zero, ten, twenty, fifty, ninety, and one hundred percent. Under a first-crossing convention, the second month is the ten-percent boundary and the fifth the ninety-percent boundary. Specify equality behavior. If a month is unavailable rather than zero, reject or explicitly qualify the estimate. This fixture also checks that empty but covered months survive the calendar join.
+
+Quantify uncertainty using a method appropriate to the sampling structure. Resampling whole years or storm episodes can preserve dependence better than pretending every record is independent. Compare alternative thresholds and report event counts alongside intervals. A one-month difference with broad uncertainty is weaker evidence than a stable shift repeated across comparable periods. Sparse regions may need larger geographic or temporal groups, but aggregation must be transparent rather than selected after inspecting which choice produces the strongest signal. Keep exploratory and confirmatory analyses distinguishable.
+
+### Climate Normals and Anomaly Aggregation
+
+Treat a climate normal as a versioned reference product. Match station or approved spatial unit, variable, units, calendar period, and baseline period before calculating departure. A thirty-year normal is not interchangeable with the average of observations that happened to load successfully. Preserve the normal's identifier and completeness rules alongside anomalies. If the baseline changes, publish a new method version and explain whether history was recomputed. Otherwise a reporting discontinuity can masquerade as physical change and confuse users comparing successive dashboard exports.
+
+Distinguish absolute departure from percentage of normal. If illustrative monthly precipitation is 60 millimeters and its matched normal is 80 millimeters, departure is minus 20 millimeters and percentage of normal is 75 percent. These are different measures with different units. A zero or unavailable normal requires an undefined ratio; do not replace it with zero percent. For temperature, specify Celsius or Fahrenheit differences, and avoid confusing absolute temperatures with temperature differences during conversion. Include both kinds of conversions in implementation tests.
+
+Apply source scaling and quality flags before aggregation. A numeric field stored in tenths of a degree is not already degrees, and a sentinel for missing precipitation is not physically negative rainfall. Require a minimum valid-observation policy for the selected product. Report completeness separately from anomaly. A monthly average calculated from two unusually hot days is not comparable with a full month merely because both have the same column name. Retain exclusion reasons so analysts can distinguish missing instruments from rejected measurements.
+
+Spatial aggregation needs defensible weighting. An unweighted station mean overrepresents dense monitoring areas and changes when stations open or close. Choose fixed stations, area weights, gridded products, or another documented design. Include station relocation, instrument changes, elevation, and urban influences in interpretation. Conduct sensitivity checks using stable station subsets. The goal is not removing inconvenient observations but distinguishing environmental signals from measurement-network changes. Show coverage and weighting on maps, especially where interpolated values could otherwise appear indistinguishable from direct measurements.
+
+### Forecast Evaluation Without Future Information
+
+Store every forecast issue as an immutable analytical version with valid time and lead time. A forecast retrieved after the target hour may incorporate information unavailable when the decision occurred. Backtests must select the issue available before the cutoff, not the latest forecast for that valid time. Retain the selection rule and ingestion evidence. Where historical forecast vintages were not archived, state that limitation rather than implying a hindsight comparison measures operational skill. Later corrections may improve historical truth without changing what was originally forecast.
+
+Choose metrics for the forecast product. For continuous temperature predictions, report bias and absolute error with sample counts and coverage. For event probabilities, evaluate calibration and a proper scoring rule against a defined observed event. For threshold alerts, report false alarms, missed events, and lead time rather than accuracy alone. A rare-event predictor always saying no can have high accuracy and no operational value. Compare with a relevant baseline, such as persistence or seasonal climatology, using identical eligible records and cutoffs.
+
+Separate training, tuning, and evaluation chronologically and by meaningful event groups. Do not place observations from one storm episode into both training and evaluation and call the estimate independent. Preserve an untouched evaluation period and report performance by season, geography, lead time, and severity group. Aggregate performance can conceal failures where response capacity is most constrained. Choose thresholds with operational owners using named costs of misses and false alarms, not only the best statistical score. Record the threshold decision before evaluating the final holdout.
+
+### Coastal Measurements and Cross-Domain Evidence
+
+For tide gauges, preserve station, water-level product, units, vertical datum, time zone, and quality status. Observed water level, predicted tide, and their residual are distinct measures. Align observations and predictions to the same datum and time before subtraction; a datum mismatch can create false surge. Buoy wave height is not interchangeable with coastal water level. Keep processes separate until their analytical relationship and spatial representation have been defined and reviewed. Document interpolation gaps rather than treating distant observations as simultaneous measurements.
+
+A local sea-level trend needs an adequate record, uncertainty estimate, and interpretation of relative versus absolute change. Land motion and station history matter. A trend above three millimeters per year does not establish acceleration; acceleration requires analysis of changing rate. Neither a threshold exceedance nor a nearby gauge trend independently establishes habitat loss or a managed-retreat decision. Such decisions require site-specific ecological, elevation, infrastructure, legal, and community evidence beyond this demonstration. Reports should describe screening evidence without prescribing unsupported land-management actions.
+
+Replace state-only coastal matching with a reviewed site-to-gauge relationship. Record distance, coastal setting, representativeness rationale, effective dates, and uncertainty. Multiple gauges per site require an aggregation rule; multiple sites per gauge must not multiply observations in regional totals. Test join cardinality and conservation of counts. A state association can support exploratory discovery, but label it as such rather than presenting it as a refuge's exposure estimate. Preserve unmatched sites so areas without representative gauges remain visible as coverage gaps.
+
+For agriculture, align exposure with crop, growing region, planting and harvest calendar, irrigation, and outcome year. A universal prior-year lag is not justified because both tables contain a year column. For aviation, align weather with airport location and operational windows before adjusting for traffic exposure. Annual state correlations can prioritize investigation but cannot attribute individual cancellations or yield losses to storms. Predefine alternative explanations, eligible populations, and the distinction between association and causal inference. If the necessary data are unavailable, narrow the question rather than claiming attribution.
+
+### Release Gates and Recovery Evidence
+
+Before publication, execute fixtures for duplicate acquisition, revised events, missing damage, invalid units, incomplete months, zero normals, year-crossing seasons, forecast issue selection, and datum mismatches. Each fixture needs expected keys, counts, values, and exclusion reasons. Reconcile selected locations and periods with authoritative summaries using matching definitions and vintages. A successful notebook run proves execution finished, not analytical correctness. Record reviewer decisions for permitted exceptions and prevent silent overrides. A failed reconciliation should block the affected publication instead of merely creating an unattended log entry.
+
+Version source manifests, baselines, quality policies, and report releases together. During failed acquisition or transformation, retain the last accepted publication with a freshness indicator rather than substituting partial data. Exercise a source outage, delayed interval, and historical correction through the publication workflow. Check historical reporting and operational alerting separately, including delivery acknowledgment and recovery ownership. Documentation checks can validate text structure and references; they cannot certify forecasting skill, emergency readiness, or a deployed warning service. Record those operating limitations alongside the release evidence.
+
+## Fabric capability refresh (verified 2026-12-04)
+
+This section records one Spark capability that matters to the weather and climate scenario, because NOAA station observations and storm-event records are frequently delivered as JSON. It is a proposed design: nothing here was executed in Fabric, and the status below is deliberately labelled unconfirmed where Microsoft's own pages disagree.
+
+### Native Execution Engine JSON acceleration (public preview, unconfirmed behaviour)
+
+**Outcome.** If JSON parsing is accelerated, the Bronze step that reads raw NOAA JSON responses and the Silver step that flattens them could run faster at the same capacity. For a pipeline that re-reads years of station observations, parse time is a visible share of the run.
+
+**Why this is marked unconfirmed.** The release tracker lists "Native Execution Engine JSON acceleration" as a **preview** feature. Two Microsoft Learn pages say otherwise or are silent: the Native Execution Engine overview still lists, under limitations, that the engine "doesn't accelerate queries against JSON and XML", and the Runtime 2.0 article says vectorized JSON parsing is "planned for future updates". Both articles pre-date the preview announcement, so the most likely reading is that the preview supersedes them, but that has not been confirmed in the documentation. Until the pages agree, treat JSON acceleration as a preview whose behaviour you must verify yourself, and do not quote a speed-up for it. The conflict is recorded in the capability matrix rather than resolved here.
+
+**Prerequisites.** The Native Execution Engine runs on Runtime 1.3 and Runtime 2.0. It is enabled at the environment level or per session (`spark.native.enabled`). Operators the engine cannot run fall back to the JVM, and the Fabric Spark Advisor shows fallback alerts, so a query that appears to benefit may in fact be falling back. Preview features carry no production service level; use a non-production workspace and synthetic or public-domain NOAA samples only. Related NEE capabilities such as user-defined functions and complex types are covered on the [Spark compute and drivers](../features/spark-compute-and-drivers.md) page.
+
+**Walkthrough.** [Spark runtime, compute and performance](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md). The walkthrough compares two comparable runs of the same JSON read, with and without the engine, and records row counts and elapsed time instead of claiming acceleration from configuration alone.
+
+**How to verify.**
+
+1. Run the same JSON parse and flatten twice on identical sample data, once with `spark.native.enabled` off and once on, and confirm the output row counts and a checksum are identical.
+2. Compare elapsed time over several repetitions; a difference inside run-to-run noise is not acceleration.
+3. Open the Spark Advisor or the query plan and check whether the JSON scan ran natively or fell back.
+4. Record the result with the runtime version, because the answer can change between runtimes.
+
+Coverage rows: `analytics-spark-nee-json-acceleration`.
 
 ---
 

@@ -50,6 +50,12 @@ Microsoft Fabric enables a unified analytics platform for tribal health intellig
 - Make claims about specific tribes, communities, or individuals
 - Override tribal authority over health data governance
 
+### Why Aggregate-Only Is a Design Principle, Not a Limitation
+
+The decision to use only publicly available aggregate federal data is the most consequential architectural choice in this use case, and it is worth being explicit about why it is a feature rather than a compromise. Tribal data sovereignty is not a compliance checkbox to be routed around with enough de-identification; it is a recognition that AI/AN health data has been extracted from Native communities for generations without their consent or benefit, and that the corrective is tribal control over collection, ownership, and use. A demonstration that quietly pulled patient-level IHS records — even legally, even de-identified — would reproduce exactly the extractive pattern the sovereignty framework exists to end. The aggregate-only constraint is how this use case avoids that.
+
+The constraint also turns out to be analytically honest. The questions this use case answers — where are the worst disparities, which areas have capacity gaps, which disease burdens are accelerating — are population-level questions, and population-level questions are correctly answered with population-level data. CDC WONDER mortality rates and BRFSS prevalence estimates are the same sources the federal government itself uses to allocate IHS funding; building the analysis on them means the conclusions are reproducible by anyone, auditable by the tribes concerned, and free of the consent and IRB overhead that patient-level work would carry. The patterns demonstrated here — disparity indexing, trend detection, capacity benchmarking — are deliberately portable: a tribe that *does* want to run them against its own sovereign data can lift the notebooks wholesale and point them at its own lakehouse, under its own governance, which is precisely the outcome the CARE principles are meant to produce.
+
 ### Regulatory Compliance Framework
 
 | Regulation | Applicability | Implementation |
@@ -185,6 +191,14 @@ severe = df_hdi.filter(F.col("disparity_level") == "SEVERE").count()
 print(f"IHS Area-years with SEVERE health disparities: {severe}")
 ```
 
+### Why a Composite Index, and Why These Weights
+
+A composite index exists because no single disparity tells a decision-maker where to act. Chronic liver disease mortality runs 368% above the national rate; suicide runs 60% above. Both are urgent, but they are not the same magnitude of problem, and a program officer allocating a fixed prevention budget needs a single ranked list, not six separate ratios that each demand attention. The composite HDI collapses the six domain ratios into one number per IHS area so that areas can be ranked and the worst can be triaged first. That is the entire justification for compositing — it is a prioritization device, not a scientific measurement, and it should be read that way.
+
+The weights are judgment, and the doc shows them explicitly for that reason. All-cause mortality carries the most weight (0.25) because it is the most complete signal — it captures everything the specific causes miss. Diabetes and heart disease follow because they are the largest *modifiable* burdens, the conditions where screening and treatment programs demonstrably move the number. Suicide and unintentional injury carry less weight not because they matter less to the families affected, but because they are smaller absolute contributors to the mortality gap and are addressed by different interventions (behavioral health, injury prevention) than the chronic-disease programs this index is meant to steer. A reader who disagrees with the weights can change them and recompute — the code is transparent — but the weights must be stated, because an unstated weighting is an unstated value judgment about which deaths count most.
+
+The disparity thresholds (SEVERE at ≥2.0, SIGNIFICANT at ≥1.5) are calibrated so that SEVERE means "the average AI/AN person in this area dies of these causes at twice the national rate." That is a defensible line for escalation: at 2× the benchmark, the disparity is no longer a tail effect or a coding artifact but a structural gap that warrants a structural response.
+
 ---
 
 ## Chronic Disease Prevalence Modeling
@@ -269,6 +283,12 @@ df_trends.write.format("delta").mode("overwrite").option(
 accelerating = df_trends.filter(F.col("acceleration_flag") == "ACCELERATING").count()
 print(f"Condition-area-years with accelerating prevalence: {accelerating}")
 ```
+
+### Why Rolling Averages, and Why the Acceleration Flag
+
+BRFSS is a telephone survey, and its AI/AN subsample in any single state and year is small — sometimes a few hundred respondents. A prevalence estimate built on that few people has a wide confidence interval, and a single-year spike is as likely to be sampling noise as a real change in disease burden. The 3-year rolling average is the standard epidemiological answer: pooling three years of respondents triples the effective sample and smooths the noise, at the cost of blurring genuine year-over-year movement. That tradeoff is worth making here because the decision this analysis feeds — where to expand screening capacity — is a multi-year capital decision, not a weekly operational one. A planner does not need to know that prevalence ticked up last quarter; they need to know whether the trend over several years is rising, and the rolling average answers exactly that question.
+
+The acceleration flag is the analytically important output, and it is deliberately conservative. A condition is flagged ACCELERATING only when the current year sits *above* an already-rising 3-year average — that is, when the trend is not just increasing but bending upward. This is the distinction that matters for resource timing: a steadily rising prevalence can be met with planned capacity growth, but an accelerating one means the plan you made two years ago is now too small, and the gap will widen faster than the budget cycle can react. The 2% threshold on the trend direction exists to suppress flag-flapping from trivial fluctuations; without it, a condition hovering at the boundary would oscillate between INCREASING and STABLE year to year, and the flag would lose credibility with the analysts who depend on it.
 
 ---
 
@@ -362,6 +382,12 @@ gaps = df_benchmarked.filter(F.col("capacity_assessment") == "CAPACITY_GAP").cou
 print(f"IHS Area-years with capacity gaps: {gaps}")
 ```
 
+### Why the Capacity-Gap Signal Is a Combination, Not a Single Metric
+
+The capacity assessment is the most decision-relevant output in this section, and it is deliberately a *combination* of two ratios rather than either one alone. Low outpatient utilization by itself is ambiguous — it could mean the population is underserved, or it could mean the population is healthy, or it could mean they are getting care elsewhere. High ER utilization by itself is equally ambiguous — it could reflect an access problem, or a genuinely sicker population, or a trauma-heavy service area. But low outpatient *and* high ER together is a specific and well-documented signature: people who cannot get timely primary care defer problems until they become emergencies, then present to the ED. That combination is what health-services researchers call the "ambulatory-care-sensitive" pattern, and it is the strongest signal available from aggregate data that a capacity gap — not a demand shortfall — is the binding constraint.
+
+The thresholds (outpatient below 0.7× national, ER above 1.3× national) are set asymmetrically on purpose. The outpatient bar is below parity because the question is not "is this area average" but "is this area meaningfully behind"; 0.7 is the point at which the shortfall is large enough to be structural rather than statistical. The ER bar is above parity because ER overreliance is the *consequence* that confirms the access story. An area that trips both is flagged CAPACITY_GAP and routed to the top of the facility-expansion and workforce-recruitment list — which is the entire point of the exercise. The other categories (UNDERSERVED, ER_OVERRELIANCE) are real but lower-confidence signals, and keeping them distinct prevents a single ambiguous reading from triggering a capital commitment it cannot support.
+
 ---
 
 !!! note "Deployment environment (US Government)"
@@ -407,6 +433,12 @@ print(f"IHS Area-years with capacity gaps: {gaps}")
 13. `13_gold_tribal_chronic_disease.py` — Chronic disease prevalence trend analysis
 14. `14_gold_tribal_utilization.py` — Facility utilization benchmarking
 15. `15_gold_tribal_sdoh_composite.py` — Social determinants composite scoring
+
+### Why Multi-Year Pooling Lives in Silver, Not Gold
+
+The BRFSS pooling step is placed in the Silver layer deliberately, and the placement encodes a data-quality principle worth naming. Pooling multiple survey years to reach an adequate AI/AN sample is a *cleaning and validity* operation — it changes the statistical reliability of the estimate, not its business meaning. Silver is where raw data becomes trustworthy data, so that is where pooling belongs. If it were deferred to Gold, every downstream consumer would have to know that the single-year prevalence figures were unreliable and re-implement the pooling themselves; some would, some would not, and the same question would get different answers depending on which analyst asked it. By pooling once, in Silver, the use case guarantees that every Gold table and every Power BI visual built on `silver_tribal_brfss_prevalence` inherits the same adequate sample, and the small-numbers problem is solved in one place rather than rediscovered in every report.
+
+This is the general medallion discipline applied to a domain-specific hazard. Bronze preserves the raw single-year records exactly as published — nothing is lost, and the unpooled data remains available for any analysis that genuinely needs annual resolution. Silver applies the transformation that makes the data safe to use. Gold consumes only the safe version. The layering is what makes it possible to say, of any number in a dashboard, "this estimate is based on an adequate sample" without re-deriving that fact each time — which, for a population whose small subsamples are the central data-quality challenge, is the difference between an analysis people can act on and one they have to caveat every time they present it — and in a domain where trust in the data is as important as the data itself, that difference is decisive, not incidental, and it compounds over time.
 
 ---
 
@@ -467,6 +499,12 @@ CALCULATE(
 ---
 
 ## Cross-Domain Analysis
+
+### Why Cross-Domain, and Why the Caution Matters
+
+The three hypotheses below share a single analytical move: join a tribal health outcome against a *different* federal domain — food access, environmental burden, land geography — to test whether a social or environmental determinant explains the health disparity. This is where the unified platform earns its keep. Each of these datasets lives in a different agency, in a different format, at a different geographic grain; the reason these questions are rarely asked is not that they are uninteresting but that assembling the data to ask them has historically been a research project in itself. With USDA, EPA, DOI, and HHS data already conformed into the same lakehouse, the join is a notebook cell, and the question becomes cheap enough to ask routinely rather than once a decade.
+
+The caution is the ecological fallacy, and it is not optional. These analyses correlate *area-level* exposures with *area-level* outcomes — a tract's food-desert percentage against a county's diabetes prevalence. A correlation at that grain does not establish that the individuals without food access are the same individuals with diabetes, and it does not establish causation in either direction. What it does establish is a *prioritized hypothesis*: an area where high food insecurity and high diabetes prevalence coincide is a place where a food-sovereignty or nutrition intervention is worth a closer, possibly individual-level, look. That is the correct epistemic status of these outputs — they are screening tools that tell a program officer where to point the next, deeper investigation, not evidence that an intervention will work. The doc labels them "hypotheses" rather than "findings" for exactly this reason, and any downstream use should preserve that framing. It is also why these joins are run on aggregate public data only: the ecological grain is the correct grain for a screening question, and attempting them at finer resolution would require the patient-level tribal data this use case has deliberately chosen not to touch.
 
 ### Hypothesis 1: Tribal Health × USDA — Food Access and Diabetes Prevalence
 
@@ -546,6 +584,83 @@ JOIN silver_tribal_hrsa_workforce w
 WHERE u.capacity_assessment IN ('CAPACITY_GAP', 'UNDERSERVED')
 ORDER BY h.composite_hdi DESC
 ```
+
+---
+
+## Fabric Capability Refresh (verified 2026-12-04)
+
+The use case above is built on public aggregate data, and its governing principle is respect for tribal data sovereignty. If a tribe, an IHS service unit or a partner health program later contributes **its own record-level data under a data sharing agreement**, the platform must be able to prove where that data can travel, who can read it and who holds the keys. This section maps the 2026 Fabric network-isolation, outbound-protection, key-management and access-control capabilities onto that need. All guidance is **authored from Microsoft Learn and the [coverage matrix](../validation/fabric-capability-coverage.yaml) and was not executed in Fabric**; the controls below are safeguards that support an agreement and a risk assessment, not a HIPAA, 42 CFR Part 2 or sovereignty certification. Preview items are marked and should not be presented as production controls.
+
+Hands-on walkthroughs: [Network isolation and keys](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md) and [OneLake data security](../tutorials/capability-refresh/operations/03-onelake-data-security/README.md). Canonical page: [Network isolation, OAP and keys](../features/network-isolation-oap-and-keys.md). Before any demo, check the per-item [security feature availability matrix](https://learn.microsoft.com/fabric/security/security-feature-availability), because private link, CMK and OAP support differ by item type.
+
+### Group 1: Reach the data only from approved networks
+
+**Business outcome.** Clinical-informatics staff reach the Tribal Health workspace from the health program's network (or a partner tribe's, by agreement) and not from the public internet.
+
+| Control | Status | Prerequisites and limits |
+|---|---|---|
+| Tenant-level Private Link and Block Public Internet Access | GA | Fabric admin tenant settings (Azure Private Links, Block Public Internet Access); about 10-20 minutes to apply; some scenarios are unsupported and blocked when public access is blocked; the Azure private link service uses type `Microsoft.PowerBI/privateLinkServicesForPowerBI` with target sub-resource `Tenant` |
+| Workspace-level private link (inbound) | GA | F SKU only; tenant setting *Configure workspace-level inbound network rules*; re-register the `Microsoft.Fabric` resource provider; about 30 minutes to apply; one private link service per workspace using type `Microsoft.Fabric/privateLinkServicesForFabric` with sub-resource `workspace`; extensibility workloads are blocked; not available in GCC High |
+| Workspace inbound access protection (deny public access) | GA | Tenant setting required; set through the communication policy API |
+| Cross-tenant workspace private link | GA | `Microsoft.Fabric` resource provider registered in **both** tenants; the route for a partner tribe's tenant |
+| Workspace IP firewall rules and inbound trusted resource instances | **Stage unconfirmed** | Current Learn text carries no stage label for the IP firewall (the inbound trusted resources setting is labelled preview); keep a private-link or break-glass path; do not make it the only control |
+| Eventhouse workspace private link | GA per matrix | Covers supported ingestion, querying and monitoring in a private-link workspace; the underlying article was not fetched when the matrix was built |
+| Conditional Access | GA | Configured in Microsoft Entra, not Fabric; target Power BI Service, Azure Data Explorer, Azure SQL Database, Azure Storage and Azure Cosmos DB with one common policy; continuous access evaluation session control is not supported |
+
+**How to verify (read-only first, role-negative).** From an address on the approved network, open the workspace and read `gold_tribal_community_kpis`; from a public address the same request must be refused. For the workspace IP firewall (preview), repeat from an allowed and a disallowed address and label the result preview. Check that each item type you use appears as supported in the availability matrix. Rollback: restore the saved inbound policy and keep an admin path available before you change it.
+
+**Coverage rows:** `ops-tenant-private-link`, `ops-workspace-private-link`, `ops-workspace-inbound-access-protection`, `ops-cross-tenant-workspace-private-link`, `ops-workspace-ip-firewall`, `ops-eventhouse-workspace-private-link`, `ops-conditional-access`, `ops-security-feature-availability-matrix`.
+
+### Group 2: Keep the data from leaving, even by an authorized user's mistake
+
+**Business outcome.** A notebook author with legitimate access should not be able to send tribal data to an unapproved storage account, web endpoint or partner tenant. Outbound access protection (OAP) makes the workspace default-deny for outbound connections and lets administrators allow only approved destinations.
+
+| Scope | Allow-list mechanism | Status | Key limits |
+|---|---|---|---|
+| Workspace OAP core (block outbound public access, Git toggle) | Communication policy | GA | Admin role; F SKU; takes up to 15 minutes; not in GCC High; turning the tenant setting off disables OAP everywhere |
+| Data connection rules (connectors, gateways, Git access) | Cloud and gateway connection rules | GA | Data Factory and mirrored databases; the portal cannot edit them while private links are enabled, so use the REST API |
+| Managed private endpoints (Spark, lakehouse, notebooks, OneLake shortcuts) | Managed private endpoints | GA | Needs custom pools; data source admin approves each endpoint; Eventstream managed private endpoints are **preview** |
+| Eventhouse OAP | Data connection rules | GA per matrix | Eventhouse-specific article not fetched at matrix time |
+| Eventstream and Activator | Data connection rules | **Public preview** | Same-workspace destinations only; cross-workspace and external destinations blocked |
+| Data agent and Operations agent | Data connection rules | **Public preview** | Operations agent is GA but its OAP support is preview; Power Automate and cross-workspace actions blocked; a data agent cannot publish to Copilot with OAP |
+| Mirrored catalogs and Snowflake database items | Data connection rules | **Public preview** | Needs a rule for the catalog connection |
+| Data Science (ML experiments and models) | None needed | **Public preview** | Notebook code stays under Data Engineering OAP |
+| Admin posture API: List Networking Communication Policies | Tenant admin API | GA | `Tenant.Read.All`; Fabric admin or service principal |
+
+**Runnable asset.** [Network isolation and keys walkthrough](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md) (read-only posture assessment by default) and the best-practice page [Outbound access protection](../best-practices/outbound-access-protection.md), which includes the rollout, verification and rollback checklist.
+
+**How to verify (including the negative test).** Export the workspace's communication policy and confirm outbound is `Deny`; from a notebook or pipeline in the protected workspace connect to an approved destination (succeeds) and to a synthetic destination that is not allowed (fails). For the preview item types, repeat and label the result preview. Rollback: PUT the saved policy back and allow 15 minutes. A workspace with unsupported items cannot enable OAP, so inventory items first.
+
+**Coverage rows:** `ops-outbound-access-protection-core`, `ops-oap-data-connection-rules`, `ops-oap-list-networking-policies-admin-api`, `ops-oap-realtime-intelligence`, `ops-oap-agents`, `ops-oap-mirrored-catalogs-snowflake`, `ops-oap-data-science`, `ops-managed-private-endpoints`, `ops-managed-private-endpoints-eventstream`, `ops-eventhouse-outbound-access-protection`.
+
+### Group 3: Reach a firewalled data steward's storage, and hold the keys
+
+**Business outcome.** A partner health program keeps its data in a firewalled ADLS Gen2 account and wants Fabric to read it without opening the firewall to the internet, and wants the program, not Microsoft, to control the encryption key for the workspace that holds the data.
+
+- **Workspace identity (GA).** An automatically managed service principal Fabric creates for a workspace (workspace admin; any workspace except My workspace; no workspace role by default). It is used for connection authentication and for trusted workspace access. It is **not supported in GCC High or for cross-tenant B2B**, has a default cap of 10,000 identities per tenant, and cannot be restored once deleted.
+- **Trusted workspace access (GA, F SKU only).** The firewalled storage account trusts the workspace through a resource instance rule created with an ARM template or PowerShell. It works for shortcuts, pipelines, `COPY`, semantic models and AzCopy, **not Spark** (use managed private endpoints), not across tenants, and not for shortcuts created before October 10, 2023.
+- **Customer-managed keys for workspaces (GA).** Tenant setting *Apply customer-managed keys*; F SKU only (no trial); versionless RSA keys in Key Vault or Managed HSM (soft delete and purge protection on); not supported in GCC High. Spark temporary data, attached libraries, pipeline and copy-job metadata, ML metadata and policy-set items are **not** protected, and workspaces with unsupported items cannot enable it. Revoking the key makes workspace reads and writes fail within about 60 minutes. The assign, get and reset encryption APIs and the audit operations `ApplyWorkspaceEncryption` and `DisableWorkspaceEncryption` support automation and review.
+- **Eventhouse CMK and CMK in BYOK-capacity workspaces.** Listed as **preview** and recorded as `unconfirmed` in the matrix; do not present these as production controls.
+
+**Runnable asset.** [Network isolation and keys walkthrough](../tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md), [Identity and RBAC patterns](../best-practices/identity-rbac-patterns.md) and [Customer-managed keys](../best-practices/customer-managed-keys.md).
+
+**How to verify.** For trusted workspace access, create a shortcut to the firewalled account and read one row, then confirm a workspace **without** a resource instance rule is refused. For CMK, read the encryption status (Active, Enable in progress or Failed) and review the audit entry; do not revoke a production key as a test. Rollback: delete the resource instance rule; for CMK, disable it only through the documented path while no encryption is in progress.
+
+**Coverage rows:** `ops-trusted-workspace-access`, `ops-workspace-identity`, `ops-workspace-customer-managed-keys`, `ops-workspace-cmk-apis`, `ops-workspace-cmk-eventhouse-and-byok`.
+
+### Group 4: Decide who inside the program may see which tables
+
+**Business outcome.** Within the program, an epidemiologist, a clinic manager and a partner liaison need different views of `gold_tribal_population_health` and `gold_tribal_patient_360`, and the data steward must be able to audit those grants quickly.
+
+- **Workspace roles (GA).** Admin, Member, Contributor and Viewer can be assigned to users, groups, Microsoft 365 groups, distribution lists and service principals; the highest role wins. A Viewer reads through the SQL endpoint (ReadData) but not OneLake files (ReadAll) unless OneLake security grants it.
+- **Item permissions and sharing (GA).** Fabric evaluates three levels (Entra, Fabric, data). Sharing grants Read by default (metadata only); ReadData, ReadAll and Write gate SQL and OneLake data; compute-engine permissions and OneLake security are evaluated in order, and cross-tenant shares need explicit OneLake permissions.
+- **OneLake catalog Secure tab (GA).** Admins and Members can bulk-manage workspace role assignments and create, edit and delete OneLake security roles across items; Contributors and Viewers see only their own access.
+
+**Runnable asset.** [OneLake data security walkthrough](../tutorials/capability-refresh/operations/03-onelake-data-security/README.md) and [OneLake security in context](../best-practices/security/onelake-defense-in-depth.md).
+
+**How to verify (role-negative).** Create three test groups and confirm each persona can read only the intended table; confirm a user with Read-only sharing sees metadata but not data; confirm the steward can list every grant from the Secure tab.
+
+**Coverage rows:** `ops-workspace-roles`, `ops-item-permissions-and-sharing`, `ops-onelake-catalog-secure-tab`.
 
 ---
 

@@ -10,7 +10,7 @@ type: feature
 **Visually Explore Relationships and Data Flow Across Your KQL Database**
 
 ![Category](https://img.shields.io/badge/Category-Real--Time_%26_Streaming-blue?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status-Preview-orange?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
 ![Last Updated](https://img.shields.io/badge/Updated-August_2026-blue?style=for-the-badge)
 
 </div>
@@ -21,14 +21,27 @@ type: feature
 
 ---
 
+!!! info "Third-party references — publicly sourced, good-faith comparison"
+    This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
+
+## ✅ Availability and Verification (2026-12-04)
+
+| Capability | Stage | Official source | Restrictions |
+|---|---|---|---|
+| Eventhouse entity diagram | **GA** (September 2026) | [Eventhouse overview](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse) | None observed; commercial documentation does not establish GCC or FedRAMP availability |
+
+Hands-on walkthrough: [Eventhouse operations and security](../tutorials/capability-refresh/intelligence/03-eventhouse-operations-security/README.md) (created by the tutorial lanes).
+
+---
+
 ## 🎯 Overview
 
 **Entity diagrams** in Real-Time Intelligence render the lineage and relationships of KQL database items as an interactive graph. Instead of reconstructing data flow from memory or documentation, you can see — at a glance — how tables, materialized views, functions, external tables, and data connections relate, from source to destination.
 
 The diagram simplifies database management: track dependencies before changing a schema, spot orphaned entities, understand ingestion paths, and take action directly from the visual.
 
-!!! info "Preview feature"
-    Entity diagrams are in [preview](https://learn.microsoft.com/fabric/fundamentals/preview). Behavior and availability may change before GA.
+!!! success "Generally available (September 2026)"
+    Eventhouse entity diagrams are generally available (verified 2026-12-04 against [What's new](https://learn.microsoft.com/fabric/fundamentals/whats-new) and the [Eventhouse overview](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse)). Earlier revisions of this page labelled them Preview.
 
 ### What the Diagram Shows
 
@@ -101,7 +114,7 @@ For workspace-level lineage across *all* Fabric item types (not just KQL entitie
 
 | Consideration | Detail |
 |---------------|--------|
-| **Preview** | Not yet covered by production SLAs; validate before relying on it operationally |
+| **Stage** | GA since September 2026; ingestion statistics still depend on database role permissions |
 | **KQL scope** | Shows entities within one KQL database — cross-database and cross-item lineage lives in workspace lineage |
 | **Permissions-gated detail** | Ingestion stats require elevated database roles; viewers see structure only |
 

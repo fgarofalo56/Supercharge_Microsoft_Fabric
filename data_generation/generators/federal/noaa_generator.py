@@ -317,7 +317,7 @@ class NOAAGenerator(BaseGenerator):
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        self._schema = {
+        self.domain_schemas: dict[str, dict[str, str]] = {
             "weather": {
                 "observation_id": "string",
                 "station_id": "string",
@@ -361,6 +361,10 @@ class NOAAGenerator(BaseGenerator):
                 "load_time": "datetime",
             },
         }
+
+        # BaseGenerator.schema describes the default record domain.
+        # Both domain schemas remain available through domain_schemas.
+        self._schema = self.domain_schemas["weather"]
 
     # ------------------------------------------------------------------
     # Override generate() to accept domain kwarg

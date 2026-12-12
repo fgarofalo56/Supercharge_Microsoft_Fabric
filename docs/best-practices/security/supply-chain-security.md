@@ -872,7 +872,7 @@ Before declaring "supply chain secure":
 
 - [Microsoft Fabric Security Documentation](https://learn.microsoft.com/fabric/security/)
 - [Workspace Identity](https://learn.microsoft.com/fabric/security/workspace-identity)
-- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/onelake-security)
+- [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 - [fabric-cicd Library](https://pypi.org/project/fabric-cicd/)
 - [Microsoft SDL](https://www.microsoft.com/en-us/securityengineering/sdl)
 

@@ -1175,7 +1175,7 @@ Set-AzStorageBlobContent -File $csvPath `
 - [Microsoft Service Trust Portal](https://servicetrust.microsoft.com/)
 - [Microsoft Fabric Security Documentation](https://learn.microsoft.com/fabric/security/)
 - [Microsoft Fabric Workspace Identity](https://learn.microsoft.com/fabric/security/workspace-identity)
-- [Microsoft Fabric OneLake Security](https://learn.microsoft.com/fabric/onelake/security/onelake-security)
+- [Microsoft Fabric OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 - [Microsoft Purview Sensitivity Labels](https://learn.microsoft.com/purview/sensitivity-labels)
 
 ### Companion Templates (this directory)

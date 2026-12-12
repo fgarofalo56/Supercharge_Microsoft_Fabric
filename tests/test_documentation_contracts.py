@@ -10,6 +10,74 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 
 
+def test_use_case_depth() -> None:
+    """Every substantive use case retains the agreed minimum depth."""
+    pages = sorted((DOCS / "use-cases").glob("*.md"))
+    pages = [page for page in pages if page.name != "index.md"]
+    assert len(pages) == 18
+    for page in pages:
+        words = len(page.read_text(encoding="utf-8").split())
+        assert words >= 5000, f"{page.name}: {words} words; expected at least 5000"
+
+
+def test_notebook_related_document_destinations() -> None:
+    """Related Docs sections must exist and name real documentation files."""
+    notebooks = sorted((ROOT / "notebooks").rglob("*.py"))
+    assert len(notebooks) >= 117
+    for notebook in notebooks:
+        text = notebook.read_text(encoding="utf-8")
+        heading = re.search(
+            r"^# MAGIC ## Related Doc(?:s|uments)\s*$", text, re.MULTILINE
+        )
+        assert heading, f"Missing Related Docs: {notebook.relative_to(ROOT)}"
+        section = re.split(
+            r"^# COMMAND|^# MAGIC ## ",
+            text[heading.end() :],
+            maxsplit=1,
+            flags=re.MULTILINE,
+        )[0]
+        targets = re.findall(r"(?:\.\./)*docs/[\w./-]+\.md", section)
+        assert targets, f"No documentation targets: {notebook.relative_to(ROOT)}"
+        for target in targets:
+            destination = (
+                notebook.parent / target if target.startswith("../") else ROOT / target
+            ).resolve()
+            assert (
+                destination.is_relative_to(DOCS.resolve()) and destination.is_file()
+            ), f"{notebook.relative_to(ROOT)}: missing documentation {target}"
+
+
+def test_runbooks_have_operational_sections() -> None:
+    """Operational runbooks document triggers, response, verification, rollback, and escalation."""
+    runbooks = sorted((DOCS / "runbooks").glob("*.md"))
+    runbooks = [
+        page
+        for page in runbooks
+        if page.name not in {"index.md", "incident-response-template.md"}
+    ]
+    assert len(runbooks) >= 10
+    sections = {
+        "trigger conditions": r"^##+\s+.*(trigger|symptom|pre-requisite|use case)",
+        "response procedure": (
+            r"^##+\s+.*(step-by-step procedure|diagnostic steps|"
+            r"resolution procedures|failover procedure|promotion procedure)"
+        ),
+        "verification": r"^##+\s+.*(verification|verify|validation|validate)",
+        "rollback": r"^##+\s+.*(rollback|failback|recovery)",
+        "escalation": r"^##+\s+.*escalation",
+    }
+    for page in runbooks:
+        headings = [
+            line
+            for line in page.read_text(encoding="utf-8").splitlines()
+            if line.startswith("#")
+        ]
+        for section, pattern in sections.items():
+            assert any(
+                re.search(pattern, heading, re.IGNORECASE) for heading in headings
+            ), f"{page.name}: missing {section} section"
+
+
 def test_parent_navigation() -> None:
     """Parent labels resolve to existing parent pages, never themselves."""
     checked = 0
@@ -139,6 +207,25 @@ def test_react_app_documented_location() -> None:
     assert (ROOT / match.group(1) / "package.json").is_file()
 
 
+@pytest.mark.parametrize("tutorial", ["24-snowflake-to-fabric", "25-ibm-db2-source"])
+def test_migration_tutorial_inline_resources(tutorial: str) -> None:
+    """Resource tables reference real sections rather than nonexistent downloads."""
+    page = DOCS / "tutorials" / tutorial / "README.md"
+    text = page.read_text(encoding="utf-8")
+    section = text.split("## 📁 Tutorial Resources\n", 1)[1].split("\n---", 1)[0]
+    assert "not supplied with this tutorial" in section
+    assert "not downloadable companion files" in section
+    assert f"/tree/main/tutorials/{tutorial}" not in text
+    assert "## 📁 Included Resources" not in text
+    references = re.findall(
+        r"^\| [^|]+ \| (Step \d+: [^|]+) \|$", section, re.MULTILINE
+    )
+    assert len(references) == 5
+    headings = re.findall(r"^## 🛠️ (Step \d+: .+)$", text, re.MULTILINE)
+    for reference in references:
+        assert reference in headings, f"{tutorial}: missing section {reference}"
+
+
 def test_published_gx_contracts() -> None:
     """Published compatibility and input contracts match the source."""
     source = (ROOT / "validation/great_expectations/README.md").read_text(
@@ -157,4 +244,76 @@ def test_published_gx_contracts() -> None:
         )
     assert (
         'pd.read_csv("docs/sample-data/bronze/slot_telemetry_sample.csv")' in published
+    )
+
+
+UNDOCUMENTED_SHARES_CALL = re.compile(
+    r"""(?:api\.(?:fabric\.microsoft|powerbi)\.com/[^\s"'`]*|f?["'])/shares\b"""
+)
+
+
+def test_no_undocumented_item_share_endpoints() -> None:
+    """Docs must not call a made-up ``…/shares`` REST path (#203, #205).
+
+    Neither Fabric Core Items nor Power BI Reports has an operation that shares
+    an item. The documented sharing APIs are ``externalDataShares`` (cross-tenant)
+    and Power BI ``datasets/{id}/users`` (semantic models).
+    """
+    offenders = [
+        f"{page.relative_to(ROOT)}:{line_no}"
+        for page in sorted(DOCS.rglob("*.md"))
+        for line_no, line in enumerate(
+            page.read_text(encoding="utf-8").splitlines(), start=1
+        )
+        if UNDOCUMENTED_SHARES_CALL.search(line)
+    ]
+    assert not offenders, f"Undocumented /shares API call in: {offenders}"
+
+
+def test_no_dfs_path_used_as_iceberg_catalog() -> None:
+    """The OneLake Iceberg REST Catalog is onelake.table.fabric.microsoft.com/iceberg,
+    not the onelake.dfs storage path; onelake-iceberg-support is a dead Learn URL (#215)."""
+    claim = re.compile(
+        r"CATALOG_URI\s*=\s*'https://onelake\.dfs"
+        r"|format\(\"iceberg\"\)\.load\(\s*\"https://onelake\.dfs"
+        r"|Iceberg endpoint URL format"
+        r"|/onelake/onelake-iceberg-support\b",
+        re.I,
+    )
+    offenders = [
+        str(page.relative_to(ROOT))
+        for page in sorted(DOCS.rglob("*.md"))
+        if claim.search(page.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, f"OneLake DFS path used as Iceberg catalog in: {offenders}"
+
+
+def test_no_native_fabric_delta_sharing_provider_claim() -> None:
+    """Fabric has no Delta Sharing server; docs must not configure one (#206)."""
+    claim = re.compile(r"Delta Sharing (?:provider|server|share) in Fabric", re.I)
+    offenders = [
+        str(page.relative_to(ROOT))
+        for page in sorted(DOCS.rglob("*.md"))
+        if claim.search(page.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, (
+        f"Native Fabric Delta Sharing provider claimed in: {offenders}"
+    )
+
+
+def test_no_delta_sharing_shortcut_or_credential_claim() -> None:
+    """OneLake shortcuts have no Delta Sharing source; the documented consumer
+    route is the Dataflow Gen2 Delta Sharing connector (#214)."""
+    claim = re.compile(
+        r"Delta Sharing credential in Fabric"
+        r"|shortcuts? (?:with|via|using) (?:a |the )?Delta Sharing",
+        re.I,
+    )
+    offenders = [
+        str(page.relative_to(ROOT))
+        for page in sorted(DOCS.rglob("*.md"))
+        if claim.search(page.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, (
+        f"Delta Sharing shortcut or Fabric credential claimed in: {offenders}"
     )

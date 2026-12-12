@@ -1,0 +1,49 @@
+name: Demo Hub CI
+
+on:
+  pull_request:
+    paths:
+      - 'demo-hub/**'
+      - '.github/workflows/demo-hub-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'demo-hub/**'
+      - '.github/workflows/demo-hub-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  hub:
+    name: Lint, test, build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: demo-hub
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: demo-hub/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build

@@ -11,13 +11,13 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Governance-red?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-04` | **Version:** 2.0.0
 
 ---
 
@@ -40,12 +40,13 @@ OneLake Catalog sits at the intersection of data discovery and data governance. 
 | **Faceted Filtering** | Filter by item type (Lakehouse, Warehouse, Semantic Model, etc.), endorsement status, domain, workspace, and sensitivity label |
 | **Endorsement Badges** | Promote items as recommended or certify them as authoritative through approval workflows |
 | **Sensitivity Labels** | View and apply Microsoft Purview Information Protection labels to classify data sensitivity |
-| **Govern Tab** | Dashboard for domain owners showing label coverage, endorsement gaps, and governance health |
+| **Govern Tab** | Governance insights, recommended actions and admin experiences (capacities, workspaces, configurations) |
+| **Secure Tab** | Workspace roles and OneLake security roles across items |
 | **Recently Accessed** | Quick access to items you recently opened or queried |
 | **Trending Items** | Discover popular items based on workspace-wide usage signals |
 | **Lineage Integration** | View upstream and downstream dependencies for any catalog item |
 | **Tags and Descriptions** | Add custom tags and rich descriptions to improve discoverability |
-| **Search API (Preview)** | Programmatic access to catalog search for automation and AI agent integration |
+| **Search API (Preview)** | Programmatic metadata discovery via `POST /v1/catalog/search` |
 
 ### Why OneLake Catalog Matters
 
@@ -138,7 +139,6 @@ flowchart LR
     subgraph Integration["🔌 Integrations"]
         PURVIEW["Microsoft Purview<br/>Classification"]
         API["Search API<br/>(Preview)"]
-        MCP["MCP Tool<br/>(Preview)"]
         PORTAL["Fabric Portal<br/>UI"]
     end
 
@@ -151,7 +151,6 @@ flowchart LR
     LINEAGE --> IDX
     IDX --> PORTAL
     IDX --> API
-    API --> MCP
     ENDORSE --> PORTAL
     LABEL <--> PURVIEW
 
@@ -382,245 +381,85 @@ Fabric Admin Portal > Tenant Settings > Content Certification
 
 ---
 
-## 🛡️ Govern Tab
+## 🛡️ Govern and Secure Tabs
 
-The Govern tab provides domain owners and workspace admins with a governance dashboard that surfaces compliance gaps, endorsement coverage, and sensitivity label status across all items in their scope.
+The OneLake catalog has three experiences: **Explore** (find and inspect items), **Govern** (governance health and administration) and **Secure** (workspace roles and OneLake security roles across items). Govern and Secure are GA but roll out by region; if they are not yet available in your region use the Admin portal during the rollout.
 
-### Governance Dashboard Metrics
+### Availability (verified 2026-12-04)
 
-| Metric | Description | Target |
-|--------|-------------|--------|
-| **Items with Endorsement** | Percentage of items that are Promoted or Certified | >80% for Gold layer |
-| **Items with Sensitivity Labels** | Percentage of items with a Purview sensitivity label applied | 100% for regulated data |
-| **Items with Descriptions** | Percentage of items with a non-empty description | >90% |
-| **Stale Items** | Items not accessed in 90+ days | Investigate and archive |
-| **Orphan Items** | Items with no owner or whose owner has left the organization | Reassign immediately |
-| **Lineage Coverage** | Percentage of items with documented upstream lineage | >95% |
+| Capability | Availability | Official source | Restrictions |
+|---|---|---|---|
+| Explore, Govern and Secure experiences (overview) | **GA** | [OneLake catalog overview](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview) | Embedded in Teams, Excel and Copilot Studio; shows only items the user can access |
+| Govern tab: governance insights, recommended actions, Govern report | **GA** | [Govern and manage your Fabric data estate](https://learn.microsoft.com/fabric/governance/onelake-catalog-govern) | Rolling out by region; not available when Private Link is active; no cross-tenant or guest users; estate data refreshes daily from admin monitoring storage (up to a day stale); subitems such as tables excluded; viewers of the admin monitoring workspace need Pro unless it is on a capacity |
+| Govern: admin experiences (Capacities, Workspaces, Configurations, Azure connections, Workloads, Fabric identities, Branding, Organizational themes) | **GA** | same article | Entries shown depend on your admin roles |
+| Secure tab | **GA** per [capability audit](../validation/fabric-capability-audit.md) | [Secure your data](https://learn.microsoft.com/fabric/governance/secure-your-data) | Admin or Member sees data per workspace; Contributors and Viewers see only their own access; only OneLake security roles supported |
+| Tags | **GA** per [capability audit](../validation/fabric-capability-audit.md) | [Tags overview](https://learn.microsoft.com/fabric/governance/tags-overview) | Fabric admin defines tags (these are Fabric item tags, not the Bicep resource tags used elsewhere in this repo) |
+| Metadata scanning (scanner APIs) | **GA** per [capability audit](../validation/fabric-capability-audit.md) | [Metadata scanning overview](https://learn.microsoft.com/fabric/governance/metadata-scanning-overview) | Tenant admin setting required |
+| Lineage view | **GA** per [capability audit](../validation/fabric-capability-audit.md) | [Lineage](https://learn.microsoft.com/fabric/governance/lineage) | Any workspace role can open it; Viewers do not see data sources; downstream items in other workspaces appear only in impact analysis |
+| Impact analysis | **GA** per [capability audit](../validation/fabric-capability-audit.md) | [Impact analysis](https://learn.microsoft.com/fabric/governance/impact-analysis) | Needs write permission on the item; inaccessible downstream items show as Limited access |
+| Catalog Search REST API | **Public preview** | [Catalog - Search](https://learn.microsoft.com/rest/api/fabric/core/catalog/search) | Delegated scope `Catalog.Read.All`; returns only entries with Read or higher control-plane permission; 50 calls/min (500/min unified platform quota) |
 
-### Governance by Domain
+**Verified 2026-12-04.** The overview, Govern and Search API rows were verified against fetched articles; rows marked "per [capability audit](../validation/fabric-capability-audit.md)" were not re-fetched in this lane. Commercial documentation does not establish GCC or FedRAMP availability.
 
-The Govern tab supports domain-scoped views. When domains are configured (see Data Mesh patterns), domain admins see governance metrics only for items within their domain:
+**Hands-on walkthroughs:** [Governance, catalog and policies](../tutorials/capability-refresh/operations/02-governance-catalog-policies/README.md) and [OneLake data security](../tutorials/capability-refresh/operations/03-onelake-data-security/README.md) (created by later lanes of this refresh; links resolve once those tutorials land).
 
-```mermaid
-flowchart TB
-    subgraph GovernTab["🛡️ Govern Tab"]
-        OVERALL["Overall Health Score<br/>87/100"]
-    end
+### What Govern provides
 
-    subgraph Domains["📁 Domain Views"]
-        D1["🎰 Casino Domain<br/>Score: 92/100"]
-        D2["🌾 USDA Domain<br/>Score: 85/100"]
-        D3["💼 SBA Domain<br/>Score: 78/100"]
-        D4["🌀 NOAA Domain<br/>Score: 90/100"]
-        D5["🌊 EPA Domain<br/>Score: 88/100"]
-    end
+- **All data estate** view (tenant-wide) or **My items** view, with **Governance insights**, **Recommended actions** cards (issue, why it matters, how to fix) and a **View more** report with three tabs: manage your data estate, protect/secure/comply (sensitivity label coverage and DLP), and discover/trust/reuse (freshness, curation, descriptions, endorsement, sharing).
+- Governance capabilities in one place: Domains, Tags, Endorsement, Metadata scanning, cross-tenant sharing discovery and Policies (see [Fabric Policies and Connection Governance](fabric-policies-and-connection-governance.md)).
+- **Administrative experiences**: Capacities, Workspaces, Configurations (tenant settings; see [Tenant Settings Reference](tenant-settings-reference.md)), Azure connections, Workloads, Fabric identities, Branding, Organizational themes. Quick access cards open the Admin monitoring workspace, Manage users and Audit logs. Earlier versions of this page pointed admins to the Admin portal path; the documented path is now **OneLake catalog > Govern > Configurations**.
 
-    subgraph Metrics["📊 Per-Domain Metrics"]
-        M1["Endorsement Coverage"]
-        M2["Label Coverage"]
-        M3["Description Coverage"]
-        M4["Stale Items"]
-    end
+Do not edit the autogenerated Govern report or its semantic model; copy the report to customize it.
 
-    GovernTab --> Domains
-    Domains --> Metrics
+### Secure tab
 
-    style GovernTab fill:#6C3483,stroke:#4A235A,color:#fff
-    style Domains fill:#2471A3,stroke:#1A5276,color:#fff
-    style Metrics fill:#27AE60,stroke:#1E8449,color:#fff
-```
+Review who has access, bulk-add or manage workspace role assignments, and create, edit or delete OneLake security roles across items from one place. See [OneLake Security](onelake-security.md) for the role model.
 
-### Sensitivity Label Integration
+### Prerequisites and permissions
 
-OneLake Catalog integrates with Microsoft Purview Information Protection to display and manage sensitivity labels:
+| Experience | Minimum |
+|---|---|
+| Explore | Any Fabric user (sees only accessible items) |
+| Govern estate view and admin experiences | Fabric admin; domain admins and capacity admins see Domains or Capacities respectively |
+| Secure | Workspace Admin or Member to manage data access and roles |
+| Search API | `Catalog.Read.All` delegated scope; user, service principal or managed identity |
 
-| Label | Meaning | Auto-Applied When |
-|-------|---------|-------------------|
-| **Public** | Data can be shared externally | Open data datasets (NOAA weather, DOI visitation) |
-| **General** | Internal use, no restrictions | Internal aggregations, non-PII data |
-| **Confidential** | Restricted to authorized users | Player PII, financial records, compliance reports |
-| **Highly Confidential** | Strictest controls, encryption required | SSN data, SAR reports, CTR filings, healthcare (HIPAA) |
+### Rollback
 
-> 💡 **Tip**: Use Purview auto-labeling policies to automatically classify new Lakehouse tables based on column names (e.g., any table with an `ssn` or `social_security_number` column gets labeled "Highly Confidential" automatically).
-
-### Quality Score Calculation
-
-The governance health score (0-100) is calculated as a weighted average:
-
-| Component | Weight | Calculation |
-|-----------|--------|-------------|
-| Endorsement coverage | 25% | % of Gold items with Promoted or Certified status |
-| Sensitivity label coverage | 30% | % of items with a label (weighted by data sensitivity) |
-| Description coverage | 15% | % of items with non-empty descriptions |
-| Freshness | 15% | % of items refreshed within expected SLA |
-| Ownership | 15% | % of items with an assigned, active owner |
+Governance insights are read-only, so there is nothing to roll back. For Secure tab role changes use the role list to delete or edit the role (see [OneLake Security](onelake-security.md) for rollback guidance). If the Govern report stops refreshing, delete the generated report and semantic model from My workspaces and reopen Govern to regenerate them.
 
 ---
 
-## 🔍 Search API & MCP
+## 🔍 Catalog Search REST API (Preview)
 
-### OneLake Catalog Search API (Preview)
-
-The Search API provides programmatic access to OneLake Catalog for automation, CI/CD validation, and AI agent integration. As of April 2026, the API is in **Public Preview**.
-
-### API Endpoints
+The Catalog Search API provides programmatic discovery of catalog entries (items, workspaces and tables) across workspaces. It returns only entries the caller can read, and entries are metadata only: they do not grant access to data.
 
 ```http
-# Search catalog items
 POST https://api.fabric.microsoft.com/v1/catalog/search
-Content-Type: application/json
-Authorization: Bearer {access_token}
 
 {
-    "query": "slot telemetry",
-    "filters": {
-        "itemType": ["Lakehouse", "Warehouse"],
-        "endorsement": ["Certified"],
-        "domain": ["Casino"]
-    },
-    "top": 10,
-    "skip": 0,
-    "orderBy": "relevance"
+  "search": "sales",
+  "pageSize": 4,
+  "filter": "Type eq 'Report' or Type eq 'Lakehouse' or Type eq 'Workspace' or Type eq 'Table'"
 }
 ```
 
-**Response:**
+Notes from the official reference:
 
-```json
-{
-    "value": [
-        {
-            "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-            "name": "lh_bronze",
-            "itemType": "Lakehouse",
-            "workspaceId": "ws-casino-001",
-            "workspaceName": "Casino Analytics",
-            "description": "Bronze layer Lakehouse for raw casino floor telemetry",
-            "endorsement": "Certified",
-            "sensitivityLabel": "Confidential",
-            "domain": "Casino",
-            "owner": "jdoe@contoso.com",
-            "lastModified": "2026-04-10T14:30:00Z",
-            "tags": ["bronze", "slot-telemetry", "compliance"],
-            "tables": [
-                {
-                    "name": "bronze_slot_telemetry",
-                    "columns": ["machine_id", "timestamp", "event_type", "coin_in", "coin_out"]
-                }
-            ]
-        }
-    ],
-    "totalCount": 3,
-    "continuationToken": null
-}
-```
+- `search` matches display name, workspace display name and description (table entries also match column names and descriptions). Operators: `" "` exact phrase, `*` and `?` wildcards, `&&` require every term.
+- `filter` supports `Type` and `WorkspaceId` with `eq`, `ne`, `and`, `or` and parentheses.
+- `pageSize` is 1 to 1000 (default 50). A `continuationToken` carries the earlier search, filter and page size and **must not** be combined with `search` or `filter`.
+- Entries carry `id`, `type`, `catalogEntryType` (`FabricItem`, `Workspace` or `Object`), `displayName`, `description` and `hierarchy`. They do not carry endorsement, sensitivity label, domain or owner fields; read governance metadata from the owning item.
+- Throttling: 50 calls per minute for this API; a `429` response includes a `Retry-After` header.
 
-### Python SDK Integration
-
-```python
-import requests
-from azure.identity import DefaultAzureCredential
-
-credential = DefaultAzureCredential()
-token = credential.get_token("https://api.fabric.microsoft.com/.default")
-
-# Search for certified Lakehouses in the Casino domain
-response = requests.post(
-    "https://api.fabric.microsoft.com/v1/catalog/search",
-    headers={
-        "Authorization": f"Bearer {token.token}",
-        "Content-Type": "application/json"
-    },
-    json={
-        "query": "slot",
-        "filters": {
-            "itemType": ["Lakehouse"],
-            "endorsement": ["Certified"],
-            "domain": ["Casino"]
-        },
-        "top": 10
-    }
-)
-
-results = response.json()
-for item in results["value"]:
-    print(f"  {item['endorsement']}: {item['name']} ({item['workspaceName']})")
-    print(f"    {item['description']}")
-```
-
-### CI/CD Validation: Ensure Endorsement Before Deployment
-
-```python
-# Validate that all Gold-layer items are endorsed before production deployment
-def validate_endorsement(workspace_name: str, layer: str = "gold") -> bool:
-    """Ensure all items matching the layer pattern are endorsed."""
-    response = requests.post(
-        "https://api.fabric.microsoft.com/v1/catalog/search",
-        headers={"Authorization": f"Bearer {token.token}",
-                 "Content-Type": "application/json"},
-        json={
-            "query": layer,
-            "filters": {
-                "workspace": [workspace_name],
-                "endorsement": ["None"]
-            },
-            "top": 100
-        }
-    )
-
-    unendorsed = response.json()["value"]
-    if unendorsed:
-        print(f"❌ {len(unendorsed)} {layer}-layer items are NOT endorsed:")
-        for item in unendorsed:
-            print(f"  - {item['name']} ({item['itemType']})")
-        return False
-
-    print(f"✅ All {layer}-layer items in {workspace_name} are endorsed")
-    return True
-
-# Use in deployment pipeline
-assert validate_endorsement("Casino Analytics", "gold"), \
-    "Deployment blocked: unendorsed Gold items"
-```
-
-### MCP Tool Integration (Preview)
-
-The OneLake Catalog MCP tool enables AI agents (such as Fabric Data Agents or external MCP clients) to search the catalog using natural language, discover relevant datasets, and understand data lineage programmatically.
-
-```python
-# MCP tool definition for OneLake Catalog search
-# Registered as an MCP server tool
-{
-    "name": "onelake_catalog_search",
-    "description": "Search OneLake Catalog for Fabric items by keyword, type, domain, or endorsement status",
-    "parameters": {
-        "query": "string - Search keywords",
-        "item_type": "string - Filter by item type (optional)",
-        "domain": "string - Filter by domain (optional)",
-        "endorsed_only": "boolean - Return only endorsed items (optional)"
-    }
-}
-```
-
-**Agent interaction example:**
-
-```
-User: "Find the certified slot telemetry dataset"
-
-Agent → MCP Tool → OneLake Catalog API:
-  query="slot telemetry", endorsement=["Certified"]
-
-Agent: "I found the certified Bronze Lakehouse 'lh_bronze' in the 
-Casino Analytics workspace. It contains the 'bronze_slot_telemetry' 
-table with columns: machine_id, timestamp, event_type, coin_in, 
-coin_out. Last updated April 10, 2026."
-```
-
-> 💡 **Tip**: Combining the OneLake Catalog MCP tool with Fabric Data Agents creates a powerful self-service data discovery experience. Analysts can ask "What certified datasets do we have for EPA compliance?" and the agent uses the catalog API to return relevant, trusted items.
+The earlier request shape on this page (`query`, `filters`, `top`, `orderBy`) and its response example were not documented and were removed, as was the invented MCP tool definition. For MCP-based discovery see [Fabric MCP](fabric-mcp.md) and the official MCP tools reference.
 
 ---
 
 ## 🎰 Casino Implementation
+
+!!! note "Illustrative scenarios"
+    The casino and federal sections below are domain design scenarios for this POC, not official product behavior. Endorsement, sensitivity label and domain steps follow the portal; the earlier API call shapes were replaced by the documented Catalog Search API above.
 
 ### Domain Setup for Gaming
 
@@ -809,32 +648,17 @@ The federal governance dashboard aggregates metrics across all agency domains:
 
 ## ⚠️ Limitations
 
-### Current Limitations
+| Limitation | Details |
+|---|---|
+| Govern availability | Rolls out by region; unavailable when Private Link is active; no cross-tenant or guest-user scenarios |
+| Data freshness | Estate insights and recommended actions are built from admin monitoring storage refreshed daily, so they can be up to a day behind |
+| Subitems | Tables and other subitems are excluded from Govern insights |
+| Search API | Public preview; 50 calls per minute; metadata discovery only |
+| Endorsement | Applies to items, not columns; levels are None, Promoted and Certified |
+| Multi-cloud cataloging | The catalog covers Fabric items only; use Microsoft Purview for non-Fabric sources |
+| Not a data access control | Discovering an item does not grant access to its data; see [OneLake Security](onelake-security.md) |
 
-| Limitation | Details | Workaround |
-|-----------|---------|------------|
-| **Cross-tenant discovery not supported** | OneLake Catalog only indexes items within the current Fabric tenant; external tenant items are not discoverable | Use Azure Data Share or Purview cross-tenant scanning for multi-tenant scenarios |
-| **Search API in Preview** | The REST API for catalog search is in Public Preview and subject to breaking changes | Pin API version in production code; monitor release notes |
-| **Column-level endorsement not supported** | Endorsement applies to items (Lakehouse, Semantic Model) not individual tables or columns | Use tags and descriptions to annotate column-level quality |
-| **No custom endorsement levels** | Only three levels (None, Promoted, Certified) are supported; cannot add organization-specific levels | Use tags (e.g., "compliance-approved", "privacy-reviewed") to add custom trust signals |
-| **Indexing delay** | New or modified items may take up to 15 minutes to appear in catalog search results | Allow indexing latency in CI/CD validation scripts |
-| **Limited search operators** | Full-text search supports basic keyword matching but not complex Boolean logic or regex | Use API with multiple filter parameters for precise queries |
-| **No API for endorsement management** | Cannot programmatically set endorsement status via API (UI only) | Automate via Power Automate with UI flows, or wait for API GA |
-| **Tag limits** | Maximum 50 tags per item; tag names limited to 128 characters | Use hierarchical tag naming (e.g., `compliance/ctr`, `compliance/sar`) |
-| **MCP tool in Preview** | MCP integration for AI agents is experimental and may change | Test thoroughly before production AI agent deployments |
-
-### What is Not Supported
-
-| Capability | Alternative |
-|-----------|-------------|
-| Cross-tenant catalog federation | Microsoft Purview Data Catalog for multi-tenant discovery |
-| Data quality scoring (automated) | Great Expectations + custom governance pipeline |
-| Automated endorsement workflows | Power Automate approval flows with manual certification |
-| Schema change detection alerts | Data Factory monitoring + custom alerts |
-| Data access governance (fine-grained) | OneLake Security + workspace RBAC |
-| External data source cataloging | Microsoft Purview for non-Fabric data sources |
-
-> ⚠️ **Warning**: OneLake Catalog is not a replacement for Microsoft Purview Data Catalog in multi-cloud or hybrid environments. For organizations that need to catalog data assets across Azure, AWS, GCP, and on-premises systems, use Purview Data Catalog with OneLake Catalog as the Fabric-specific complement.
+Statements in earlier versions of this page about a 15-minute indexing delay, a 50-tag-per-item limit and the absence of an endorsement API were not found in the official documentation and were removed.
 
 ---
 
@@ -847,7 +671,7 @@ The federal governance dashboard aggregates metrics across all agency domains:
 | Sensitivity Labels in Fabric | https://learn.microsoft.com/fabric/governance/information-protection |
 | Fabric Domains | https://learn.microsoft.com/fabric/governance/domains |
 | Microsoft Purview Integration | https://learn.microsoft.com/fabric/governance/use-microsoft-purview-hub |
-| OneLake Catalog Search API (Preview) | https://learn.microsoft.com/rest/api/fabric/core/onelake-catalog |
+| OneLake Catalog Search API (Preview) | https://learn.microsoft.com/rest/api/fabric/core/catalog/search |
 | Fabric Admin Portal Settings | https://learn.microsoft.com/fabric/admin/admin-center |
 | Data Governance Best Practices | https://learn.microsoft.com/fabric/governance/governance-compliance-overview |
 
@@ -859,6 +683,10 @@ The federal governance dashboard aggregates metrics across all agency domains:
 - [Data Mesh Enterprise Patterns](data-mesh-enterprise-patterns.md) -- Domain-based organization that drives catalog structure
 - [Data Agents](data-agents.md) -- AI agents that use catalog search for data discovery
 - [Fabric IQ](fabric-iq.md) -- Natural language querying that can leverage catalog metadata
+- [Fabric Policies and Connection Governance](fabric-policies-and-connection-governance.md) -- Policies surfaced in Govern
+- [Tenant Settings Reference](tenant-settings-reference.md) -- Configurations under Govern
+- [Fabric Unified Admin Monitoring](fabric-unified-admin-monitoring.md) -- Admin monitoring workspace behind the Govern report
+- [External Data Sharing](external-data-sharing.md) -- Cross-tenant sharing discovery
 - [Architecture](../architecture.md) -- System architecture overview
 
 ---
