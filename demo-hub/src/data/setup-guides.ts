@@ -357,7 +357,8 @@ const guides: SetupGuide[] = [
                 body: [
                     "The upstream dashboard and pipelines refer to items by their source-repo logical ids, and the dashboard's 'Activity Events' source points at the author's workspace, so the publish failed.",
                     "This repo's repair script clones fabric-platform-monitoring v0.2.3, swaps in the real ids of the deployed notebooks and KQL databases, and publishes 'Platform Monitoring' plus 'Refresh Inventory', 'Refresh Refreshables' and 'Refresh Scanner API'.",
-                    "The dashboard's 'Activity Events' tiles bind to the Activity Events Jumpstart's database when that workspace exists; otherwise the script drops those two tiles. It is a dry run until you add --apply.",
+                    "The dashboard's 'Activity Events' tiles bind to the Activity Events Jumpstart's database when that workspace exists; otherwise the script drops the tiles that read it. It is a dry run until you add --apply.",
+                    "It also sets the default time range to 7 days and patches 'Monitoring Extraction Inventory', whose tenant-settings load breaks with current semantic-link-labs versions and leaves the Tenant Settings tiles empty. If the pipelines ran before the patch, run 'Refresh Inventory' once more. Existing pipelines and their schedules are left alone.",
                 ],
                 laptopOnly: true,
                 links: [{ label: "Repair script", href: `${REPO}/blob/main/scripts/demo_deploy/extras/fpm_inventory_repair.py` }],
