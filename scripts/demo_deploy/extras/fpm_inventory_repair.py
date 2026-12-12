@@ -16,6 +16,20 @@ in this tenant) and creates the four items. The "Activity Events" source is
 pointed at the ``fpm-activity-events`` Jumpstart's KQL database when that
 workspace exists; otherwise that source and the tiles that use it are dropped.
 
+It also fixes three faults that leave tiles empty once the data is loaded:
+
+- four tiles query ``database("Activity Events")`` from the Platform Inventory
+  database, which fails when the two Jumpstarts have separate Eventhouses. The
+  reference gets an explicit ``cluster()``;
+- the time range defaults to one hour, which is empty between daily loads. It
+  becomes seven days;
+- "Monitoring Extraction Inventory" ingests tenant settings by column position,
+  and semantic-link-labs has since added columns, so ``scanTime`` lands as null
+  and the ``TenantSettings`` table stays empty. The deployed notebook is patched
+  to select the table's columns by name.
+
+Existing pipelines are left alone so that a rerun can't disturb their schedules.
+
 Dry run by default: prints what it would create. ``--apply`` calls Fabric.
 Runs from a laptop with ``az login`` (tenant Private Link blocks this from Spark)::
 
@@ -28,6 +42,7 @@ No tenant, workspace or item id is stored here; everything is resolved by name.
 from __future__ import annotations
 
 import argparse
+import base64
 import copy
 import json
 import subprocess
@@ -48,6 +63,20 @@ ACTIVITY_DB = "Activity Events"
 DASHBOARD = "Platform Monitoring"
 PIPELINES = ("Refresh Inventory", "Refresh Refreshables", "Refresh Scanner API")
 ZERO_GUID = "00000000-0000-0000-0000-000000000000"
+ACTIVITY_REF = f'database("{ACTIVITY_DB}")'
+# Seven days. The dashboard schema doesn't enumerate its units; upstream uses "hours".
+TIME_RANGE = {"kind": "dynamic", "count": 168, "unit": "hours"}
+INVENTORY_NOTEBOOK = "Monitoring Extraction Inventory"
+SETTINGS_CALL = "df = labs.admin.list_tenant_settings()"
+# Column order of the TenantSettingsHistory table, less scanTime (appended later).
+SETTINGS_COLUMNS = (
+    "Setting Name",
+    "Title",
+    "Enabled",
+    "Can Specify Security Groups",
+    "Tenant Setting Group",
+    "Enabled Security Groups",
+)
 
 
 # ------------------------------------------------------------------ pure rewrites
@@ -64,6 +93,16 @@ def rewrite_pipeline(content: str, id_map: dict[str, str], workspace_id: str) ->
     return content.replace(ZERO_GUID, workspace_id)
 
 
+def patch_settings_notebook(content: str) -> str | None:
+    """Select the tenant-settings columns by name. None when already patched."""
+    patched = f"{SETTINGS_CALL}[{list(SETTINGS_COLUMNS)!r}]"
+    if patched in content:
+        return None
+    if content.count(SETTINGS_CALL) != 1:
+        raise ValueError(f"expected one {SETTINGS_CALL!r} in {INVENTORY_NOTEBOOK!r}")
+    return content.replace(SETTINGS_CALL, patched)
+
+
 def rewrite_dashboard(
     dash: dict[str, Any],
     inventory: dict[str, str],
@@ -72,9 +111,10 @@ def rewrite_dashboard(
     """Bind the dashboard's data sources to real KQL databases.
 
     ``inventory`` and ``activity`` are ``{"clusterUri", "database", "workspace"}``.
-    When ``activity`` is None the "Activity Events" source, its queries and the
-    tiles that render them are removed. Returns the new dashboard and the titles
-    of any dropped tiles.
+    When ``activity`` is None the "Activity Events" source is removed, with every
+    query that reads that database (directly or by cross-database reference) and
+    the tiles that render them. Returns the new dashboard and the titles of any
+    dropped tiles.
     """
     out = copy.deepcopy(dash)
     bindings = {INVENTORY_DB: inventory, ACTIVITY_DB: activity}
@@ -91,12 +131,21 @@ def rewrite_dashboard(
             kept_sources.append(src)
     out["dataSources"] = kept_sources
 
+    for param in out.get("parameters", []):
+        if param.get("kind") == "duration":
+            param["defaultValue"] = dict(TIME_RANGE)
+    if activity:
+        remote = f'cluster("{activity["clusterUri"]}").{ACTIVITY_REF}'
+        for query in out.get("queries", []):
+            query["text"] = query["text"].replace(ACTIVITY_REF, remote)
+
     dropped_titles: list[str] = []
     if dropped_sources:
         dropped_queries = {
             q["id"]
             for q in out.get("queries", [])
             if q.get("dataSource", {}).get("dataSourceId") in dropped_sources
+            or ACTIVITY_REF in q["text"]
         }
         out["queries"] = [
             q for q in out.get("queries", []) if q["id"] not in dropped_queries
@@ -146,8 +195,29 @@ def kql_binding(ws: str, db_name: str) -> dict[str, str] | None:
     }
 
 
+def notebook_patch(ws: str) -> dict[str, Any] | None:
+    """The patched definition of the deployed Inventory notebook, if it needs one."""
+    item = f.find(ws, INVENTORY_NOTEBOOK, "Notebook")
+    res = f.lro(
+        "POST",
+        f"workspaces/{ws}/items/{item}/getDefinition?format=fabricGitSource",
+        label=f"read {INVENTORY_NOTEBOOK}",
+    )
+    for p in res["definition"]["parts"]:
+        if p["path"] == "notebook-content.py":
+            source = base64.b64decode(p["payload"]).decode("utf-8")
+            patched = patch_settings_notebook(source)
+            if patched is None:
+                return None
+            return {
+                "format": "fabricGitSource",
+                "parts": [f.part("notebook-content.py", patched)],
+            }
+    raise RuntimeError(f"{INVENTORY_NOTEBOOK!r} has no notebook-content.py part")
+
+
 def plan(src: Path) -> dict[str, Any]:
-    """Resolve every id and build the four item definitions (no writes)."""
+    """Resolve every id and build the item definitions (no writes)."""
     ws = f.find_workspace(INVENTORY_WS)
     if not ws:
         raise SystemExit(f"workspace not found: {INVENTORY_WS!r}")
@@ -184,12 +254,20 @@ def plan(src: Path) -> dict[str, Any]:
         "dashboard": dashboard,
         "dropped": dropped,
         "activity": bool(activity),
+        "notebook": notebook_patch(ws),
+        "existing": {n for n in PIPELINES if f.find(ws, n, "DataPipeline")},
     }
 
 
 def apply(p: dict[str, Any]) -> None:
     ws = p["ws"]
+    if p["notebook"]:
+        f.ensure_item(ws, INVENTORY_NOTEBOOK, "Notebook", p["notebook"])
+        print(f"  notebook {INVENTORY_NOTEBOOK!r}: tenant-settings columns patched")
     for name, content in p["pipelines"].items():
+        if name in p["existing"]:
+            print(f"  pipeline {name!r}: exists, left as is")
+            continue
         f.ensure_item(
             ws,
             name,
@@ -226,7 +304,10 @@ def main(argv: list[str] | None = None) -> int:
         src = args.source / SOLUTION if args.source else clone_source(Path(tmp) / "fpm")
         p = plan(src)
         print(f"workspace {INVENTORY_WS!r}: resolved")
-        print(f"  pipelines to publish: {', '.join(p['pipelines'])}")
+        new = [n for n in p["pipelines"] if n not in p["existing"]]
+        print(f"  pipelines to publish: {', '.join(new) or 'none, all exist'}")
+        state = "to patch" if p["notebook"] else "already patched"
+        print(f"  notebook {INVENTORY_NOTEBOOK!r}: {state}")
         print(f"  dashboard {DASHBOARD!r}: {len(p['dashboard']['tiles'])} tiles")
         if p["activity"]:
             print(f"  'Activity Events' tiles bound to {ACTIVITY_WS!r}")

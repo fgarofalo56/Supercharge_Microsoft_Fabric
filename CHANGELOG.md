@@ -85,6 +85,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `fpm_inventory_repair.py` now also fixes the faults that left "Platform Monitoring" dashboard tiles empty or failing after the data had loaded. Applied to the demo tenant on 2026-12-11, where all 22 tile queries then ran without errors:
+  - four tiles read the Activity Events database by a cross-database reference that fails when the two Jumpstarts have separate Eventhouses; the reference now names the cluster, and those tiles are dropped when Activity Events isn't installed;
+  - the default time range is 7 days instead of 1 hour;
+  - the "Monitoring Extraction Inventory" notebook is patched to select tenant-settings columns by name. semantic-link-labs added columns, which left `scanTime` null and the `TenantSettings` table empty;
+  - existing pipelines are left alone, so a rerun can't disturb their schedules.
 - Demo Hub status notes: Capacity Events and Workspace Item Events no longer claim to need a service principal and Key Vault. They need a capacity admin and a tenant admin respectively.
 - `docs/best-practices/data-sharing-federation.md`:
   - "Cross-tenant: future support planned" is replaced with cited guidance on OneLake external data sharing;

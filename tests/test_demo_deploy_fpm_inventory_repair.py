@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from scripts.demo_deploy.extras import fpm_inventory_repair as r
 
 NB_LOGICAL = "logical-notebook-id"
@@ -83,6 +85,85 @@ def test_rewrite_dashboard_drops_activity_tiles_without_that_jumpstart() -> None
     assert dropped == ["Top 10 Activities"]
 
 
+def _with_cross_db_tile() -> dict:
+    dash = _dashboard()
+    dash["queries"].append(
+        {
+            "id": "q-views",
+            "dataSource": {"kind": "inline", "dataSourceId": INV_SRC},
+            "text": 'database("Activity Events").ItemsViews(1h) | count',
+        }
+    )
+    dash["tiles"].append(
+        {
+            "id": "t3",
+            "title": "Items Views",
+            "queryRef": {"kind": "query", "queryId": "q-views"},
+        }
+    )
+    return dash
+
+
+def test_rewrite_dashboard_names_the_activity_cluster_in_cross_db_queries() -> None:
+    out, dropped = r.rewrite_dashboard(_with_cross_db_tile(), INV, ACT)
+    text = {q["id"]: q["text"] for q in out["queries"]}
+    assert text["q-views"] == (
+        'cluster("https://act.kusto").database("Activity Events")'
+        ".ItemsViews(1h) | count"
+    )
+    assert text["q-inv"] == "Workspaces | count"
+    assert dropped == []
+
+
+def test_rewrite_dashboard_drops_cross_db_tiles_without_activity_events() -> None:
+    out, dropped = r.rewrite_dashboard(_with_cross_db_tile(), INV, None)
+    assert [t["id"] for t in out["tiles"]] == ["t1"]
+    assert dropped == ["Top 10 Activities", "Items Views"]
+
+
+def test_rewrite_dashboard_widens_only_the_time_range() -> None:
+    dash = _dashboard()
+    hour = {"kind": "dynamic", "count": 1, "unit": "hours"}
+    dash["parameters"] = [
+        {"kind": "duration", "defaultValue": hour},
+        {"kind": "string", "defaultValue": {"kind": "all"}},
+    ]
+    out, _ = r.rewrite_dashboard(dash, INV, ACT)
+    assert [p["defaultValue"] for p in out["parameters"]] == [
+        r.TIME_RANGE,
+        {"kind": "all"},
+    ]
+
+
+def test_patch_settings_notebook_selects_columns_once() -> None:
+    src = f"    x = 1\r\n        {r.SETTINGS_CALL}\r\n    y = 2\r\n"
+    out = r.patch_settings_notebook(src)
+    assert out is not None
+    assert f"{r.SETTINGS_CALL}[['Setting Name', 'Title'," in out
+    assert out.count("\r\n") == 3  # line endings kept
+    assert r.patch_settings_notebook(out) is None  # idempotent
+
+
+def test_patch_settings_notebook_refuses_unknown_source() -> None:
+    with pytest.raises(ValueError, match="expected one"):
+        r.patch_settings_notebook("df = something_else()")
+
+
+def test_apply_leaves_existing_pipelines_alone(monkeypatch) -> None:
+    sent: list[str] = []
+    monkeypatch.setattr(r.f, "ensure_item", lambda ws, name, *a: sent.append(name))
+    r.apply(
+        {
+            "ws": "w",
+            "pipelines": {"Refresh Inventory": "{}", "Refresh Scanner API": "{}"},
+            "existing": {"Refresh Inventory"},
+            "notebook": None,
+            "dashboard": {"tiles": []},
+        }
+    )
+    assert sent == ["Refresh Scanner API", r.DASHBOARD]
+
+
 def test_logical_id_reads_platform_file(tmp_path: Path) -> None:
     item = tmp_path / "X.Notebook"
     item.mkdir()
@@ -103,6 +184,8 @@ def test_main_dry_run_sends_nothing(monkeypatch, tmp_path: Path, capsys) -> None
             "dashboard": {"tiles": []},
             "dropped": [],
             "activity": True,
+            "notebook": None,
+            "existing": set(),
         },
     )
     monkeypatch.setattr(r, "apply", lambda p: sent.append("apply"))
