@@ -56,7 +56,7 @@ const VA_SHOWCASE = "https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/
 const FABRIC_TENANT_SETTINGS: SetupLink = { label: "Fabric admin portal (Tenant settings)", href: "https://app.fabric.microsoft.com/admin-portal" };
 
 const PRIVATE_LINK_NOTE =
-    "If your tenant has tenant-level Private Link on, Spark notebooks that call the Fabric REST API get 403 (RequestDeniedByInboundPolicy). Do the steps marked 'Run from a laptop' outside Fabric.";
+    "If your tenant has tenant-level Private Link on, Spark notebooks that call the Fabric REST API can get 403 (RequestDeniedByInboundPolicy). We have seen both outcomes in one such tenant, so if a step marked 'Run from a laptop' fails in Spark, do it outside Fabric.";
 
 const EVENTSTREAM_PRIVATE_LINK =
     "Under tenant-level Private Link, Learn lists the Eventstream destinations 'Eventhouse (direct ingestion mode)' and 'Custom Endpoint' as not supported. This Jumpstart's eventstream uses them, so expect it to fail in such a tenant until the destination is switched to preprocessing mode. Untested here.";
@@ -123,6 +123,7 @@ function fpmServicePrincipal(): SetupStep[] {
             body: [
                 "The notebooks read three secrets from Key Vault: tenant id, client id and client secret. You choose the secret names; the setup notebook only stores the names.",
                 "Whoever runs the notebooks and pipelines (you, or the pipeline owner) needs 'Key Vault Secrets User' on the vault.",
+                "If a policy keeps the vault's public network access off, 'az keyvault secret set' from a laptop fails as well. Write the secrets through Azure Resource Manager instead (the third block), which works while the vault is private, then do the private endpoint step below.",
             ],
             where: { label: "Learn: Key Vault RBAC", href: `${LEARN}/azure/key-vault/general/rbac-guide` },
             code: [
@@ -151,12 +152,49 @@ function fpmServicePrincipal(): SetupStep[] {
                         'New-AzRoleAssignment -SignInName <runner-upn> -RoleDefinitionName "Key Vault Secrets User" -Scope $kv.ResourceId',
                     ].join("\n"),
                 },
+                {
+                    lang: "bash",
+                    label: "Private vault: write the secrets through Azure Resource Manager",
+                    text: [
+                        'KV_ID=$(az keyvault show -n <kv-name> --query id -o tsv)',
+                        "put_secret() {",
+                        '  az rest --method put --url "https://management.azure.com$KV_ID/secrets/$1?api-version=2023-07-01" \\',
+                        '    --body "{\\"properties\\":{\\"value\\":\\"$2\\"}}" -o none',
+                        "}",
+                        'put_secret fpm-tenant-id "$(az account show --query tenantId -o tsv)"',
+                        'put_secret fpm-client-id "$APP_ID"',
+                        'put_secret fpm-client-secret "$SP_SECRET"; unset SP_SECRET',
+                    ].join("\n"),
+                },
             ],
         },
         {
             id: "workspace-member",
             title: "Add the service principal to the workspace as Member",
             body: ["Open the Jumpstart workspace > Manage access > Add people or groups, search for the app by name and give it the Member role."],
+        },
+        {
+            id: "kv-private-endpoint",
+            title: "Private vault only: add a managed private endpoint to it",
+            body: [
+                "Skip this if the vault allows public network access. Otherwise the notebooks fail at the first secret read with 'ForbiddenByConnection: Public network access is disabled'.",
+                "In the Jumpstart workspace, open Workspace settings > Network security > Managed private endpoints > Create. Use the vault's resource id and the sub-resource 'vault'. The vault's subscription needs the Microsoft.Network resource provider registered.",
+                "Then approve the pending connection on the vault (Networking > Private endpoint connections), or use the commands below. The endpoint was ready about two minutes after approval when we tried it.",
+                "The first managed private endpoint gives the workspace a managed virtual network. Starter pools aren't available there, so Spark sessions take a few minutes to start.",
+            ],
+            where: { label: "Learn: managed private endpoints", href: `${LEARN}/fabric/security/security-managed-private-endpoints-create` },
+            code: [
+                {
+                    lang: "bash",
+                    label: "Approve the connection on the vault",
+                    text: [
+                        'KV_ID=$(az keyvault show -n <kv-name> --query id -o tsv)',
+                        'PEC=$(az network private-endpoint-connection list --id "$KV_ID" \\',
+                        "  --query \"[?properties.privateLinkServiceConnectionState.status=='Pending'].id | [0]\" -o tsv)",
+                        'az network private-endpoint-connection approve --id "$PEC" --description "Fabric Jumpstart workspace"',
+                    ].join("\n"),
+                },
+            ],
         },
     ];
 }
@@ -169,6 +207,7 @@ function fpmSetupNotebook(notebook: string, kqlDb: string): SetupStep {
         body: [
             `Fill in the config cell and run the notebook. It looks up the '${kqlDb}' KQL database and writes its query and ingestion URIs plus your Key Vault details into the 'Fabric Platform Monitoring' variable library.`,
             "It calls the Fabric REST API through semantic-link-labs. If that is blocked, open the variable library and set the six variables by hand instead: kusto_query_uri and kusto_ingest_uri (from the KQL database page), key_vault_uri, key_vault_tenant_id, key_vault_client_id and key_vault_client_secret (the three secret names).",
+            "If you set them by hand, replace both Kusto URIs. As shipped they point at the upstream author's cluster, not your KQL database.",
         ],
         laptopOnly: true,
         open: [
@@ -216,7 +255,8 @@ const guides: SetupGuide[] = [
                 title: "Turn on the 'Refresh Activity Events' schedule",
                 body: [
                     "The pipeline ships with its schedule off (cron, every 5 minutes). Open it > Schedule > turn it on.",
-                    "Parameters: DAILY (default false: pulls the last hour; the update policy deduplicates), specific_date (backfills one day hour by hour), kusto_db (default 'Activity Events'). To backfill, run it once by hand with specific_date set.",
+                    "Parameters: DAILY (default false: pulls the last hour; the update policy deduplicates), specific_date (backfills one day: hour by hour, or in one call when DAILY is true), kusto_db (default 'Activity Events').",
+                    "For a light demo cadence, set the DAILY default to true and schedule the pipeline once a day. Each run then loads the whole previous UTC day. To backfill, run it by hand once per day with DAILY true and specific_date set. The API keeps 28 days.",
                 ],
                 open: [{ label: "Refresh Activity Events", type: "DataPipeline", name: "Refresh Activity Events" }],
             },
@@ -233,7 +273,7 @@ const guides: SetupGuide[] = [
         },
         gotchas: [
             "Activity events reach the admin API after a delay, and the API throttles requests per hour. Don't schedule it more often than the 5 minutes it ships with.",
-            "The scheduled extractor notebook also calls the admin API from Spark on every run. Under tenant-level Private Link that call is expected to be blocked too, so setting it up from a laptop doesn't make the schedule work. Untested here.",
+            "The scheduled extractor notebook also calls the admin API from Spark on every run. In a tenant with tenant-level Private Link on (and 'Block Public Internet Access' off), the pipeline ran from Spark and loaded a full day of events (checked 2026-12-11). If yours gets 403 (RequestDeniedByInboundPolicy), setting it up from a laptop won't fix the schedule.",
         ],
         sources: [
             { label: "Jumpstart source: activity-events (v0.2.3)", href: `${FPM_SRC}/activity-events/src` },
@@ -300,7 +340,7 @@ const guides: SetupGuide[] = [
         title: "Fabric Platform Monitoring: Fabric Inventory",
         minutes: 60,
         summary:
-            "Builds a tenant inventory (workspaces, items, refreshables, tenant settings, capacities) with the Scanner and admin APIs. The install also stopped before publishing the 'Platform Monitoring' dashboard and the three refresh pipelines; step 6 publishes them.",
+            "Builds a tenant inventory (workspaces, items, refreshables, tenant settings, capacities) with the Scanner and admin APIs. The install also stopped before publishing the 'Platform Monitoring' dashboard and the three refresh pipelines; step 7 publishes them.",
         prerequisites: [
             "Fabric administrator, to change tenant settings.",
             "Rights to create an Entra app registration and a security group.",
@@ -341,6 +381,7 @@ const guides: SetupGuide[] = [
                     "'Refresh Refreshables' runs 'Monitoring Extraction Refreshables' every 5 minutes.",
                     "'Refresh Scanner API' runs 'Monitoring Extraction Scanner' every 120 minutes.",
                     "Set each schedule in the pipeline's Schedule pane; the repair script leaves them off.",
+                    "Each run starts its own Spark session, which takes a few minutes without starter pools. On a small capacity, a 5-minute schedule keeps a session busy almost all the time. For a demo, Inventory and Scanner once a day plus Refreshables every 2 hours is enough.",
                 ],
                 open: [
                     { label: "Refresh Inventory", type: "DataPipeline", name: "Refresh Inventory" },
@@ -362,7 +403,7 @@ const guides: SetupGuide[] = [
         gotchas: [
             "The Scanner runs 15 parallel batches of 100 workspaces. The Scanner API has hourly and concurrency limits, so a large tenant can see 429 responses.",
             "Gateways and connections come from non-admin APIs: the service principal only sees the ones it has rights on.",
-            "The extractor notebooks call the admin APIs from Spark on every run. Under tenant-level Private Link that is expected to be blocked as well. Untested here.",
+            "The extractor notebooks call the admin APIs from Spark on every run. In a tenant with tenant-level Private Link on (and 'Block Public Internet Access' off), all three pipelines ran from Spark and filled the database (checked 2026-12-11).",
         ],
         sources: [
             { label: "Jumpstart source: fabric-inventory (v0.2.3)", href: `${FPM_SRC}/fabric-inventory/src` },
@@ -383,7 +424,7 @@ const guides: SetupGuide[] = [
             PRIVATE_LINK_NOTE,
         ],
         steps: [
-            ...fpmServicePrincipal().filter((s) => s.id !== "key-vault"),
+            ...fpmServicePrincipal().filter((s) => s.id !== "key-vault" && s.id !== "kv-private-endpoint"),
             {
                 id: "gateway-admin",
                 title: "Make the service principal Admin on each gateway",
