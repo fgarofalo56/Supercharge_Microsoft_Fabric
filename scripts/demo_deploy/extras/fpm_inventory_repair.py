@@ -23,10 +23,10 @@ It also fixes three faults that leave tiles empty once the data is loaded:
   reference gets an explicit ``cluster()``;
 - the time range defaults to one hour, which is empty between daily loads. It
   becomes seven days;
-- "Monitoring Extraction Inventory" ingests tenant settings by column position,
-  and semantic-link-labs has since added columns, so ``scanTime`` lands as null
-  and the ``TenantSettings`` table stays empty. The deployed notebook is patched
-  to select the table's columns by name.
+- "Monitoring Extraction Inventory" ingests tenant settings and apps by column
+  position, and semantic-link-labs has since added columns to both, so
+  ``scanTime`` lands as null and the ``TenantSettings`` and ``Apps`` tables stay
+  empty. The deployed notebook is patched to select the tables' columns by name.
 
 Existing pipelines are left alone so that a rerun can't disturb their schedules.
 
@@ -67,16 +67,25 @@ ACTIVITY_REF = f'database("{ACTIVITY_DB}")'
 # Seven days. The dashboard schema doesn't enumerate its units; upstream uses "hours".
 TIME_RANGE = {"kind": "dynamic", "count": 168, "unit": "hours"}
 INVENTORY_NOTEBOOK = "Monitoring Extraction Inventory"
-SETTINGS_CALL = "df = labs.admin.list_tenant_settings()"
-# Column order of the TenantSettingsHistory table, less scanTime (appended later).
-SETTINGS_COLUMNS = (
-    "Setting Name",
-    "Title",
-    "Enabled",
-    "Can Specify Security Groups",
-    "Tenant Setting Group",
-    "Enabled Security Groups",
-)
+# Library calls whose result is ingested by position, with the column order of the
+# target history table, less scanTime (the notebook appends it later).
+POSITIONAL_CALLS = {
+    "df = labs.admin.list_tenant_settings()": [
+        "Setting Name",
+        "Title",
+        "Enabled",
+        "Can Specify Security Groups",
+        "Tenant Setting Group",
+        "Enabled Security Groups",
+    ],
+    "df_temp = labs.admin.list_apps(top=5000, skip=skip)": [
+        "App Name",
+        "App Id",
+        "Description",
+        "Published By",
+        "Last Update",
+    ],
+}
 
 
 # ------------------------------------------------------------------ pure rewrites
@@ -93,14 +102,17 @@ def rewrite_pipeline(content: str, id_map: dict[str, str], workspace_id: str) ->
     return content.replace(ZERO_GUID, workspace_id)
 
 
-def patch_settings_notebook(content: str) -> str | None:
-    """Select the tenant-settings columns by name. None when already patched."""
-    patched = f"{SETTINGS_CALL}[{list(SETTINGS_COLUMNS)!r}]"
-    if patched in content:
-        return None
-    if content.count(SETTINGS_CALL) != 1:
-        raise ValueError(f"expected one {SETTINGS_CALL!r} in {INVENTORY_NOTEBOOK!r}")
-    return content.replace(SETTINGS_CALL, patched)
+def patch_inventory_notebook(content: str) -> str | None:
+    """Select the ingested columns by name. None when already patched."""
+    out = content
+    for call, columns in POSITIONAL_CALLS.items():
+        patched = f"{call}[{columns!r}]"
+        if patched in out:
+            continue
+        if out.count(call) != 1:
+            raise ValueError(f"expected one {call!r} in {INVENTORY_NOTEBOOK!r}")
+        out = out.replace(call, patched)
+    return out if out != content else None
 
 
 def rewrite_dashboard(
@@ -206,7 +218,7 @@ def notebook_patch(ws: str) -> dict[str, Any] | None:
     for p in res["definition"]["parts"]:
         if p["path"] == "notebook-content.py":
             source = base64.b64decode(p["payload"]).decode("utf-8")
-            patched = patch_settings_notebook(source)
+            patched = patch_inventory_notebook(source)
             if patched is None:
                 return None
             return {
@@ -263,7 +275,7 @@ def apply(p: dict[str, Any]) -> None:
     ws = p["ws"]
     if p["notebook"]:
         f.ensure_item(ws, INVENTORY_NOTEBOOK, "Notebook", p["notebook"])
-        print(f"  notebook {INVENTORY_NOTEBOOK!r}: tenant-settings columns patched")
+        print(f"  notebook {INVENTORY_NOTEBOOK!r}: columns patched")
     for name, content in p["pipelines"].items():
         if name in p["existing"]:
             print(f"  pipeline {name!r}: exists, left as is")

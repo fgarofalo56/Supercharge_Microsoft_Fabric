@@ -135,18 +135,30 @@ def test_rewrite_dashboard_widens_only_the_time_range() -> None:
     ]
 
 
-def test_patch_settings_notebook_selects_columns_once() -> None:
-    src = f"    x = 1\r\n        {r.SETTINGS_CALL}\r\n    y = 2\r\n"
-    out = r.patch_settings_notebook(src)
+SETTINGS_CALL, APPS_CALL = r.POSITIONAL_CALLS
+
+
+def test_patch_inventory_notebook_selects_columns_once() -> None:
+    src = f"    {SETTINGS_CALL}\r\n        {APPS_CALL}\r\n    y = 2\r\n"
+    out = r.patch_inventory_notebook(src)
     assert out is not None
-    assert f"{r.SETTINGS_CALL}[['Setting Name', 'Title'," in out
+    assert f"{SETTINGS_CALL}[['Setting Name', 'Title'," in out
+    assert f"{APPS_CALL}[['App Name', 'App Id'," in out
     assert out.count("\r\n") == 3  # line endings kept
-    assert r.patch_settings_notebook(out) is None  # idempotent
+    assert r.patch_inventory_notebook(out) is None  # idempotent
 
 
-def test_patch_settings_notebook_refuses_unknown_source() -> None:
+def test_patch_inventory_notebook_finishes_a_partial_patch() -> None:
+    settings = f"{SETTINGS_CALL}[{r.POSITIONAL_CALLS[SETTINGS_CALL]!r}]"
+    out = r.patch_inventory_notebook(f"{settings}\n{APPS_CALL}\n")
+    assert out == f"{settings}\n{APPS_CALL}[{r.POSITIONAL_CALLS[APPS_CALL]!r}]\n"
+
+
+@pytest.mark.parametrize("missing", [SETTINGS_CALL, APPS_CALL])
+def test_patch_inventory_notebook_refuses_unknown_source(missing: str) -> None:
+    src = "\n".join(call for call in r.POSITIONAL_CALLS if call != missing)
     with pytest.raises(ValueError, match="expected one"):
-        r.patch_settings_notebook("df = something_else()")
+        r.patch_inventory_notebook(src)
 
 
 def test_apply_leaves_existing_pipelines_alone(monkeypatch) -> None:
