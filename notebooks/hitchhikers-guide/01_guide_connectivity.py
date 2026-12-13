@@ -32,6 +32,56 @@
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Cloud endpoints (commercial by default)
+# MAGIC
+# MAGIC Set `CLOUD = "gcc-high"` for Fabric in GCC High (Azure US Government).
+# MAGIC Hosts below marked *not documented* are `None` on purpose: Microsoft Learn
+# MAGIC does not publish them for GCC High, so set them in `ENDPOINT_OVERRIDES`
+# MAGIC once you have confirmed them for your tenant. Not tested in GCC High.
+# MAGIC Sources: [Fabric for GCC High](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high),
+# MAGIC [Azure Government vs global Azure](https://learn.microsoft.com/en-us/azure/azure-government/compare-azure-government-global-azure).
+
+# COMMAND ----------
+
+CLOUD = "commercial"  # parameter: "commercial" | "gcc-high"
+ENDPOINT_OVERRIDES = {}  # e.g. {"fabric_audience": "<confirmed audience>"}
+
+_CLOUDS = {
+    "commercial": {
+        "login": "https://login.microsoftonline.com",
+        "fabric_api": "https://api.fabric.microsoft.com",
+        "fabric_audience": "https://api.fabric.microsoft.com",
+        "pbi_api": "https://api.powerbi.com",
+        "pbi_audience": "https://analysis.windows.net/powerbi/api",
+        "pbi_xmla": "powerbi://api.powerbi.com",
+        "onelake": "onelake.dfs.fabric.microsoft.com",
+    },
+    "gcc-high": {
+        # Documented on Microsoft Learn:
+        "login": "https://login.microsoftonline.us",
+        "fabric_api": "https://highapi.fabric.microsoft.us",
+        "pbi_api": "https://api.high.powerbigov.us",
+        # Not documented on Microsoft Learn (set via ENDPOINT_OVERRIDES):
+        "fabric_audience": None,
+        "pbi_audience": None,
+        "pbi_xmla": None,
+        "onelake": None,
+    },
+}
+
+
+def ep(name: str) -> str:
+    """Endpoint for the selected cloud; fails loudly instead of guessing."""
+    value = ENDPOINT_OVERRIDES.get(name, _CLOUDS[CLOUD][name])
+    if value is None:
+        raise ValueError(
+            f"'{name}' is not documented for CLOUD={CLOUD!r}; set ENDPOINT_OVERRIDES[{name!r}]."
+        )
+    return value
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## A — ADLS Gen2
 # MAGIC
 # MAGIC ✅ **Best: workspace identity (no creds)** — give the workspace
@@ -80,7 +130,7 @@ spark.conf.set(f"fs.azure.account.oauth2.client.id.{acct}.dfs.core.windows.net",
 spark.conf.set(f"fs.azure.account.oauth2.client.secret.{acct}.dfs.core.windows.net", client_secret)
 spark.conf.set(
     f"fs.azure.account.oauth2.client.endpoint.{acct}.dfs.core.windows.net",
-    f"https://login.microsoftonline.com/{tenant}/oauth2/token",
+    f"{ep('login')}/{tenant}/oauth2/token",
 )
 df = spark.read.format("delta").load(f"abfss://c@{acct}.dfs.core.windows.net/path")
 
@@ -94,7 +144,7 @@ df = spark.read.format("delta").load(f"abfss://c@{acct}.dfs.core.windows.net/pat
 # COMMAND ----------
 
 import json, requests
-token = notebookutils.credentials.getToken("https://api.fabric.microsoft.com")
+token = notebookutils.credentials.getToken(ep("fabric_audience"))
 hdr = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 ws  = notebookutils.runtime.context.currentWorkspaceId
 lh  = "<lakehouseId>"
@@ -110,7 +160,7 @@ body = {
   },
 }
 r = requests.post(
-  f"https://api.fabric.microsoft.com/v1/workspaces/{ws}/items/{lh}/shortcuts",
+  f"{ep('fabric_api')}/v1/workspaces/{ws}/items/{lh}/shortcuts",
   headers=hdr, data=json.dumps(body), timeout=30,
 )
 print(r.status_code, r.text[:400])
@@ -212,7 +262,7 @@ df = (spark.read.format("snowflake").options(**sfopts).option("dbtable", "DIM_CU
 import struct, pyodbc
 
 token_bytes = notebookutils.credentials.getToken(
-    "https://analysis.windows.net/powerbi/api"
+    ep("pbi_audience")
 ).encode("utf-16-le")
 token_struct = struct.pack(f"<I{len(token_bytes)}s", len(token_bytes), token_bytes)
 SQL_COPT_SS_ACCESS_TOKEN = 1256
@@ -273,7 +323,7 @@ df = (
 )
 # Or read directly from OneLake-availability path:
 df = spark.read.format("delta").load(
-    "abfss://<ws-guid>@onelake.dfs.fabric.microsoft.com/<eh-guid>/Tables/MyTable"
+    f"abfss://<ws-guid>@{ep('onelake')}/<eh-guid>/Tables/MyTable"
 )
 # 🔗 https://learn.microsoft.com/en-us/fabric/real-time-intelligence/spark-connector
 # 🔗 https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-house-onelake-availability
@@ -286,7 +336,7 @@ df = spark.read.format("delta").load(
 # COMMAND ----------
 
 import requests
-token = notebookutils.credentials.getToken("https://analysis.windows.net/powerbi/api")
+token = notebookutils.credentials.getToken(ep("pbi_audience"))
 endpoint = "https://<graphql>.graphql.fabric.microsoft.com/v1/workspaces/<ws>/graphqlapis/<api>/graphql"
 query = "{ products(first: 5) { items { productId name listPrice } } }"
 r = requests.post(endpoint, headers={"Authorization": f"Bearer {token}"}, json={"query": query})
@@ -314,9 +364,9 @@ df = fabric.read_table("Customer Profitability Sample", "Customer")
 
 # COMMAND ----------
 
-token = notebookutils.credentials.getToken("https://api.fabric.microsoft.com")
+token = notebookutils.credentials.getToken(ep("fabric_audience"))
 r = requests.get(
-    "https://api.fabric.microsoft.com/v1/workspaces",
+    f"{ep('fabric_api')}/v1/workspaces",
     headers={"Authorization": f"Bearer {token}"},
 )
 r.json()
