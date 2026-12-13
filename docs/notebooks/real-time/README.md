@@ -313,4 +313,4 @@ by floor_section, x_coord, y_coord
 
 ---
 
-> **Next Steps**: After real-time pipeline is operational, configure [Activator alerts](../../features/data-activator.md) and build [Real-Time Dashboards](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/reports).
+> **Next Steps**: After real-time pipeline is operational, configure [Activator alerts](../../features/data-activator.md) and build [Real-Time Dashboards](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/docs/reports).
