@@ -17,6 +17,8 @@ type: feature
 
     **Creates:** workspace `UC - Natural Resources Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doi_seismic_risk`, `gold_doi_water_resources`, `gold_doi_park_performance`, `gold_doi_natural_resources_dashboard`, a report, and a published Data Agent.
 
+> **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline for USGS earthquakes, NWIS streamflow and NPS park visitation (`notebooks/bronze/16_bronze_doi.py`, `notebooks/silver/16_silver_doi.py`, `notebooks/gold/16_gold_doi_analytics.py`). Seismic cluster detection, Mann-Kendall streamflow trends, species habitat risk and the cross-agency joins on this page are **proposed methodology**. Their PySpark and SQL samples read and write illustrative `example_` tables that no notebook creates. See [Table Inventory](#table-inventory) for what exists.
+
 ---
 
 ## Executive Summary
@@ -90,7 +92,7 @@ from pyspark.sql.window import Window
 from math import radians
 
 # Read Silver earthquake data (validated, deduplicated)
-df_quakes = spark.read.format("delta").load("Tables/silver_doi_usgs_earthquakes")
+df_quakes = spark.read.format("delta").load("Tables/silver_doi_earthquakes")
 
 # Filter to significant events (M2.5+) in CONUS
 df_conus = (
@@ -149,7 +151,7 @@ df_classified = (
 
 df_classified.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).saveAsTable("lh_gold.gold_doi_seismic_clusters")
+).saveAsTable("lh_gold.example_doi_seismic_clusters")
 
 induced = df_classified.filter(F.col("cluster_type") == "POTENTIAL_INDUCED").count()
 print(f"Potential induced seismicity clusters: {induced}")
@@ -182,7 +184,7 @@ from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
 # Read Silver NWIS daily streamflow data
-df_flow = spark.read.format("delta").load("Tables/silver_doi_nwis_streamflow")
+df_flow = spark.read.format("delta").load("Tables/silver_doi_streamflow")
 
 # Calculate annual statistics per monitoring site
 df_annual = (
@@ -240,7 +242,7 @@ df_trends = (
 
 df_trends.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).saveAsTable("lh_gold.gold_doi_streamflow_trends")
+).saveAsTable("lh_gold.example_doi_streamflow_trends")
 
 drought = df_trends.filter(F.col("drought_flag") == "SEVERE_DROUGHT").count()
 print(f"Site-years in severe drought: {drought}")
@@ -272,9 +274,9 @@ The weighting is judgment, and the doc is explicit about that for a reason. A co
 from pyspark.sql import functions as F
 
 # Read Silver species and habitat data
-df_species = spark.read.format("delta").load("Tables/silver_doi_fws_species_listings")
-df_habitat = spark.read.format("delta").load("Tables/silver_doi_fws_critical_habitat")
-df_land_cover = spark.read.format("delta").load("Tables/silver_doi_usgs_land_cover")
+df_species = spark.read.format("delta").load("Tables/example_doi_fws_species_listings")
+df_habitat = spark.read.format("delta").load("Tables/example_doi_fws_critical_habitat")
+df_land_cover = spark.read.format("delta").load("Tables/example_doi_usgs_land_cover")
 
 # Species-level habitat risk assessment
 df_risk = (
@@ -334,7 +336,7 @@ df_scored = (
 
 df_scored.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).saveAsTable("lh_gold.gold_doi_species_habitat_risk")
+).saveAsTable("lh_gold.example_doi_species_habitat_risk")
 
 critical = df_scored.filter(F.col("recovery_priority") == "CRITICAL").count()
 print(f"Species with CRITICAL habitat risk: {critical}")
@@ -344,31 +346,31 @@ print(f"Species with CRITICAL habitat risk: {critical}")
 
 ## End-to-End Architecture
 
-The natural-resources pipeline follows the same medallion discipline as the other federal domains, but its analytical core is the stewardship of public lands and resources: seismic hazard, water availability, species habitat, and park demand. The domain spans five distinct DOI bureaus (USGS, FWS, NPS, BLM, and the NWIS water network), and the analytical value is in joining them — a species' habitat risk depends on land cover, water, and seismic context that no single bureau holds.
+The natural-resources pipeline follows the same medallion discipline as the other federal domains, but its analytical core is the stewardship of public lands and resources: seismic hazard, water availability, species habitat and park demand. The full domain spans several DOI bureaus (USGS, FWS, NPS, BLM and the NWIS water network), and the analytical value is in joining them, since a species' habitat risk depends on land cover, water and seismic context that no single bureau holds. The shipped notebooks cover three bureaus' data (USGS earthquakes, NWIS water and NPS visitation); FWS species, BLM land and land cover are **suggested extensions**.
 
 ### Source Systems
 
-Five federal publishers feed the pipeline:
+Five federal publishers are relevant to the full picture. The first three are ingested by the shipped notebooks:
 
-| Source | Bureau | Content | Scale |
-|--------|--------|---------|-------|
-| Earthquake catalog | USGS FDSN | Seismic events | Continuous |
-| Streamflow / groundwater | USGS NWIS | Water measurements | Continuous |
-| Species listings / habitat | FWS ECOS | ESA species and critical habitat | Ongoing |
-| Park visitation | NPS IRMA | Monthly park counts | Monthly |
-| Land cover | USGS GAP/NLCD | Land classification | Periodic |
+| Source | Bureau | Content | Scale | Shipped notebooks |
+|--------|--------|---------|-------|-------------------|
+| Earthquake catalog | USGS FDSN | Seismic events | Continuous | Yes (`bronze_doi_earthquakes`) |
+| Streamflow and monitoring sites | USGS NWIS | Water measurements and site reference data | Continuous | Yes (`bronze_doi_streamflow`, `bronze_doi_water_sites`) |
+| Park visitation | NPS IRMA | Monthly park counts | Monthly | Yes (`bronze_doi_park_visitation`) |
+| Species listings / habitat | FWS ECOS | ESA species and critical habitat | Ongoing | No |
+| Land cover | USGS GAP/NLCD | Land classification | Periodic | No |
 
-Each source lands raw in OneLake under `Files/landing/doi/<source>/` exactly as received — append-only, no transformation — and the Bronze notebooks apply schema enforcement and metadata columns (`batch_id`, ingestion timestamp). The continuous feeds (earthquakes, streamflow) arrive through the API on a polling cadence; the periodic ones (land cover, visitation) arrive as batch extracts.
+The Bronze notebook reads the generator parquet output from `Files/output/` and falls back to CSV downloads under `Files/open_data/`. It applies explicit schemas and adds load metadata, partitioned by `_bronze_load_date`. In a live deployment the continuous feeds (earthquakes, streamflow) would arrive through an API on a polling cadence and the periodic ones as batch extracts; the notebooks themselves are batch jobs that overwrite their targets, so reruns are idempotent.
 
 ### Medallion Layers
 
-- **Bronze** — raw API responses and extracts, one table per source, append-only. This is the durable record of what each bureau published.
-- **Silver** — validated, deduplicated, and standardized. Earthquakes are deduplicated on event ID; streamflow is quality-controlled and aggregated to daily; species are standardized to a common taxonomy; habitat is georeferenced.
-- **Gold** — the analytical products: seismic clusters, streamflow trends with drought/flood flags, composite species-habitat risk scores, and park-demand forecasts. These are the tables the dashboards and the cross-domain joins consume.
+- **Bronze** (`notebooks/bronze/16_bronze_doi.py`): four raw tables, `bronze_doi_earthquakes`, `bronze_doi_water_sites`, `bronze_doi_streamflow` and `bronze_doi_park_visitation`. This is the durable record of what each bureau published, as long as you retain the source files.
+- **Silver** (`notebooks/silver/16_silver_doi.py`): `silver_doi_earthquakes`, `silver_doi_water_sites`, `silver_doi_streamflow` and `silver_doi_park_visitation`. Earthquakes are validated (magnitude 0 to 10, depth above zero, valid coordinates), deduplicated on `event_id`, and given a derived `is_significant` flag (magnitude 4.5 and above) and a region. Streamflow is validated against known parameter ranges with units standardised. Park visitation is checked for non-negative counts and valid months, with `avg_daily_visitors` derived. Every record carries a data quality score.
+- **Gold** (`notebooks/gold/16_gold_doi_analytics.py`): `gold_doi_seismic_risk`, `gold_doi_water_resources`, `gold_doi_park_performance` and `gold_doi_natural_resources_dashboard`. These are the tables the dashboards and the cross-domain joins consume.
 
 ### Why the Join Across Bureaus Is the Point
 
-The domain's signature questions are cross-bureau. Is a species' habitat at risk? That depends on its designated critical habitat (FWS), the land cover changing under it (USGS), and the water availability sustaining it (NWIS). Is a park over capacity? That depends on visitation (NPS) and the surrounding land use (BLM/USGS). On separate systems each of these is a cross-agency data request; on one lakehouse with conformed geography and time dimensions, each is a join. The conformed-dimension discipline is what turns five bureau feeds into one stewardship platform.
+The domain's signature questions are cross-bureau. Is a species' habitat at risk? That depends on its designated critical habitat (FWS), the land cover changing under it (USGS), and the water availability sustaining it (NWIS). Is a park over capacity? That depends on visitation (NPS) and the surrounding land use (BLM/USGS). On separate systems each of these is a cross-agency data request; on one lakehouse with conformed geography and time keys, each is a join. The shipped Gold notebook shows the idea in miniature: `gold_doi_natural_resources_dashboard` is a cross-bureau Gold table that combines the seismic, water and park aggregates by year. The species and land-cover joins are the next step, and they are described in the methodology sections of this page as proposals.
 
 ---
 
@@ -376,15 +378,15 @@ The domain's signature questions are cross-bureau. Is a species' habitat at risk
 
 ### Continuous Path (Earthquakes, Streamflow)
 
-The USGS feeds arrive on a polling cadence and land in Bronze as raw event and measurement records. A Bronze earthquake row carries `event_id`, `magnitude`, `depth_km`, `latitude`, `longitude`, `event_time`, and the standard metadata. A Bronze streamflow row carries `site_no`, `parameter_cd`, `value`, `qualifiers`, `measurement_time`, and metadata. Because the APIs can re-publish the same event on a polling overlap, the Silver layer deduplicates on the natural key (`event_id` for earthquakes, `site_no` + `parameter_cd` + `measurement_time` for streamflow) before accepting a record.
+In a live deployment the USGS feeds arrive on a polling cadence and land in Bronze as raw event and measurement records. An earthquake record carries `event_id`, `magnitude`, depth, coordinates and event time. A streamflow record carries a site identifier, a parameter and a value. Because the APIs can re-publish the same event on a polling overlap, the Silver layer deduplicates earthquakes on `event_id` and streamflow readings on their natural key, which keeps repeated deliveries from inflating counts.
 
-### Batch Path (Species, Habitat, Visitation, Land Cover)
+### Batch Path (Park Visitation)
 
-The FWS, NPS, and land-cover feeds arrive as periodic extracts. Because species listings and habitat designations change slowly, Silver treats them as reference data with effective dating — a species' listing status is tracked over time so a habitat-risk score reflects the designation in force at the time. Land cover is the slowest-moving of all, and the Silver `land_cover_change` table computes the change between successive classifications rather than storing each as an isolated snapshot.
+NPS visitation arrives as a periodic extract. Silver validates counts and months and derives the daily average. Species listings, habitat designations and land cover would follow the same batch path if added: species and habitat change slowly and are best treated as reference data with effective dating, and land cover is the slowest-moving of all, so a change table that compares successive classifications is more useful than storing each as an isolated snapshot. No notebook builds those tables today.
 
 ### Gold Products
 
-The Gold layer is where the domain's analytical value concentrates. `gold_doi_seismic_clusters` groups earthquakes into spatiotemporal clusters and classifies them (mainshock/aftershock sequences versus background seismicity). `gold_doi_streamflow_trends` computes long-term flow trends and flags drought and flood conditions against historical baselines. `gold_doi_species_habitat_risk` joins species listings, critical habitat, land-cover change, and water availability into a composite risk score per species. `gold_doi_park_demand_forecast` projects visitation against park capacity.
+The Gold layer is where the domain's analytical value concentrates. `gold_doi_seismic_risk` summarises earthquakes by region and year: total events, significant events, maximum magnitude, tsunami events and a `seismic_risk_tier`. `gold_doi_water_resources` summarises streamflow by state and measurement year, with average streamflow, monitoring site coverage and a `drought_indicator`. `gold_doi_park_performance` reports visitation by park and year with peak month, year-over-year change and a `growth_category`. `gold_doi_natural_resources_dashboard` combines national totals from the other three by year. Spatiotemporal cluster detection, Mann-Kendall streamflow trends, species habitat risk scoring and park demand forecasting are described in the methodology sections above as **suggested extensions**: no notebook computes them.
 
 ---
 
@@ -402,18 +404,20 @@ The Gold layer is where the domain's analytical value concentrates. `gold_doi_se
 
 ### Data Quality Gates
 
-The Silver notebooks enforce the checks that keep the stewardship analytics trustworthy:
+The Silver notebook enforces the checks that keep the stewardship analytics trustworthy:
 
-- **Uniqueness** — earthquake `event_id` and streamflow natural keys must be unique after dedup.
-- **Spatial validity** — latitude/longitude must fall within plausible bounds; habitat geometry must be valid.
-- **Measurement sanity** — magnitude and streamflow values must be within physical ranges; qualifiers must be recognized codes.
+- **Uniqueness**: earthquake `event_id` and the streamflow natural key must be unique after dedup.
+- **Spatial validity**: latitude and longitude must fall within plausible bounds. Habitat geometry validity would be an additional check if FWS data were added.
+- **Measurement sanity**: magnitude must be within 0 to 10, and streamflow values must be within the parameter's known range.
 - **Temporal sanity** — event and measurement times must not be in the future.
 
 ### Alerting
 
-- **Significant seismic event** — a cluster exceeding a magnitude threshold triggers a notification to the hazard-monitoring team.
-- **Drought/flood flag** — a streamflow trend crossing a drought or flood threshold alerts the water-resources team.
-- **Habitat risk change** — a species' composite risk score crossing a threshold flags it for review.
+The notebooks do not raise alerts themselves. The following are suggested Data Activator rules to put on top of the Gold tables (see `docs/best-practices/alerting-data-activator.md`):
+
+- **Significant seismic event**: a region-year whose `significant_events` or `max_magnitude` exceeds a threshold notifies the hazard-monitoring team.
+- **Drought indicator**: a state whose `drought_indicator` moves to a drought value notifies the water-resources team.
+- **Habitat risk change** (needs the suggested species extension): a species' composite risk score crossing a threshold flags it for review.
 
 ---
 
@@ -423,9 +427,9 @@ The Silver notebooks enforce the checks that keep the stewardship analytics trus
 |---------|--------------|------------|
 | Earthquake counts double | Polling overlap re-published events | Verify Silver dedup on `event_id` is running |
 | Streamflow gaps | A NWIS site went offline | Check the site inventory; flag the gap rather than interpolating silently |
-| Species risk scores all zero | The habitat join failed on geometry | Verify the habitat boundaries are valid and the spatial join predicate is correct |
-| Land-cover change is zero everywhere | Successive classifications used the same vintage | Confirm the change calculation compares two different classification years |
-| Park forecast flat | The visitation history is too short to fit | Extend the history or fall back to a seasonal-naive forecast |
+| Species risk scores all zero (suggested species extension) | The habitat join failed on geometry | Verify the habitat boundaries are valid and the spatial join predicate is correct |
+| Land-cover change is zero everywhere (suggested land-cover extension) | Successive classifications used the same vintage | Confirm the change calculation compares two different classification years |
+| Park growth category is the same everywhere | The visitation history is too short for a year-over-year comparison | Extend the history, or fall back to a seasonal-naive forecast if you add one |
 
 ---
 
@@ -433,19 +437,19 @@ The Silver notebooks enforce the checks that keep the stewardship analytics trus
 
 ### Data Boundary
 
-The DOI data is public — earthquake catalogs, streamflow, species listings, and visitation are all published federal data — so the governance concern is not privacy but accuracy and attribution. The pipeline preserves the source qualifiers (a provisional streamflow reading is marked as such) so a downstream analysis does not treat a provisional value as final. Lineage from a Gold risk score back to the specific bureau records that produced it is automatic, which matters when a stewardship decision is challenged.
+The DOI data is public: earthquake catalogs, streamflow, species listings and visitation are all published federal data, so the governance concern is not privacy but accuracy and attribution. Source qualifiers matter (a provisional streamflow reading is not final), and the shipped Silver notebook does not carry NWIS qualifier codes through, so add them if a downstream analysis must distinguish provisional values. Lineage from a Gold table back to the Bronze records that produced it is automatic in Fabric, which matters when a stewardship decision is challenged.
 
 ### Responsible Use
 
-The species-habitat risk score is a composite model, and like all composites it embeds weighting choices that are judgment, not fact. A high risk score is a prioritization signal for review, not a determination that a species is endangered — that is a regulatory designation made under the ESA, not by a model. The score's value is in directing expert attention to the species and habitats where the data suggests the greatest pressure, and its limitations should travel with it.
+A species-habitat risk score, if you add the suggested species extension, is a composite model, and like all composites it embeds weighting choices that are judgment, not fact. A high risk score is a prioritization signal for review, not a determination that a species is endangered; that is a regulatory designation made under the ESA, not by a model. The same caution applies to the `seismic_risk_tier` and `growth_category` labels in the shipped Gold tables: they are screening categories, not hazard forecasts.
 
 ---
 
 ## Limitations & Data Caveats
 
 - **Public data lags.** The federal feeds are published on their own cadences, so the most recent period is always a partial view.
-- **Provisional measurements.** NWIS streamflow is published provisionally and revised later; the pipeline preserves the qualifier but a trend computed on provisional data can shift.
-- **Risk scores are composites.** The species-habitat risk score embeds weighting judgments; it is a prioritization screen, not a regulatory finding.
+- **Provisional measurements.** NWIS streamflow is published provisionally and revised later, so a trend computed on provisional data can shift.
+- **Risk tiers are screens.** `seismic_risk_tier` and `drought_indicator` use fixed thresholds in the Gold notebook; they are prioritization screens, not regulatory findings.
 - **Synthetic vs. real.** On the generator, seismic, water, and species patterns are realistic but invented — fine for demonstrating the architecture, not for real stewardship decisions.
 
 ---
@@ -456,41 +460,26 @@ The species-habitat risk score is a composite model, and like all composites it 
 
 | Layer | Table | Source | Description |
 |-------|-------|--------|-------------|
-| Bronze | `bronze_doi_usgs_earthquakes` | USGS FDSN API | Raw earthquake event catalog |
-| Bronze | `bronze_doi_nwis_streamflow` | NWIS API | Raw instantaneous streamflow values |
-| Bronze | `bronze_doi_nwis_groundwater` | NWIS API | Raw groundwater level measurements |
-| Bronze | `bronze_doi_fws_species_listings` | ECOS API | Raw ESA species listing data |
-| Bronze | `bronze_doi_fws_critical_habitat` | ECOS API | Raw critical habitat designations |
-| Bronze | `bronze_doi_nps_visitation` | NPS IRMA | Raw monthly park visitation counts |
-| Bronze | `bronze_doi_blm_land_stats` | BLM | Raw public land management statistics |
-| Bronze | `bronze_doi_usgs_land_cover` | GAP/NLCD | Raw land cover classification data |
-| Silver | `silver_doi_usgs_earthquakes` | USGS Bronze | Validated, deduplicated earthquake catalog |
-| Silver | `silver_doi_nwis_streamflow` | NWIS Bronze | Quality-controlled daily streamflow records |
-| Silver | `silver_doi_fws_species_listings` | FWS Bronze | Standardized species listings with taxonomy |
-| Silver | `silver_doi_fws_critical_habitat` | FWS Bronze | Georeferenced critical habitat boundaries |
-| Silver | `silver_doi_nps_visitation` | NPS Bronze | Validated park visitation with seasonality |
-| Silver | `silver_doi_usgs_land_cover` | Land Cover Bronze | Land use change calculations by county |
-| Gold | `gold_doi_seismic_clusters` | Earthquake Silver | Spatiotemporal seismic clusters with classification |
-| Gold | `gold_doi_streamflow_trends` | Streamflow Silver | Annual flow trends with drought/flood flags |
-| Gold | `gold_doi_species_habitat_risk` | Species + Habitat Silver | Composite habitat risk scores per species |
-| Gold | `gold_doi_park_demand_forecast` | Visitation Silver | Park visitation forecasts and capacity metrics |
+| Bronze | `bronze_doi_earthquakes` | USGS | Raw earthquake event records |
+| Bronze | `bronze_doi_water_sites` | NWIS | Raw monitoring-site reference data |
+| Bronze | `bronze_doi_streamflow` | NWIS | Raw daily discharge and gage-height readings |
+| Bronze | `bronze_doi_park_visitation` | NPS | Raw monthly park visitation records |
+| Silver | `silver_doi_earthquakes` | `bronze_doi_earthquakes` | Validated, deduplicated events with `is_significant` and region |
+| Silver | `silver_doi_water_sites` | `bronze_doi_water_sites` | Validated monitoring sites |
+| Silver | `silver_doi_streamflow` | `bronze_doi_streamflow` | Range-validated streamflow with standardised units |
+| Silver | `silver_doi_park_visitation` | `bronze_doi_park_visitation` | Validated visitation with `avg_daily_visitors` |
+| Gold | `gold_doi_seismic_risk` | `silver_doi_earthquakes` | Earthquakes by region and year: totals, significant events, maximum magnitude, tsunami events and `seismic_risk_tier` |
+| Gold | `gold_doi_water_resources` | `silver_doi_streamflow`, `silver_doi_water_sites` | Streamflow by state and measurement year with monitoring coverage and `drought_indicator` |
+| Gold | `gold_doi_park_performance` | `silver_doi_park_visitation` | Park visitation by park and year with peak month, year-over-year change and `growth_category` |
+| Gold | `gold_doi_natural_resources_dashboard` | the three Gold tables above | National totals by year across seismic, water and park data |
+
+The FWS species, critical habitat, BLM land statistics, NWIS groundwater and land cover feeds discussed earlier on this page are not ingested by any notebook. Tables they would need (for example a species habitat risk table or a land-cover change table) are **suggested extensions**, and the PySpark and SQL samples that use them read and write illustrative `example_` tables.
 
 ### Notebook Sequence
 
-1. `01_bronze_doi_earthquakes_ingest.py` — Ingest USGS FDSN earthquake catalog via API
-2. `02_bronze_doi_nwis_ingest.py` — Ingest NWIS streamflow and groundwater data
-3. `03_bronze_doi_species_ingest.py` — Ingest FWS ECOS species listings and habitats
-4. `04_bronze_doi_nps_visitation_ingest.py` — Ingest NPS IRMA visitation statistics
-5. `05_bronze_doi_land_cover_ingest.py` — Ingest USGS land cover classification data
-6. `06_silver_doi_earthquake_validation.py` — Validate and deduplicate earthquake records
-7. `07_silver_doi_nwis_qc.py` — Quality control and daily aggregation of streamflow
-8. `08_silver_doi_species_standardize.py` — Standardize species taxonomy and habitat geometry
-9. `09_silver_doi_nps_validate.py` — Validate and enrich visitation records
-10. `10_silver_doi_land_cover_change.py` — Calculate land use change metrics
-11. `11_gold_doi_seismic_clusters.py` — Spatiotemporal cluster detection and classification
-12. `12_gold_doi_streamflow_trends.py` — Long-term flow trend analysis with anomaly flags
-13. `13_gold_doi_species_risk.py` — Composite habitat risk scoring
-14. `14_gold_doi_park_demand.py` — Visitation forecasting and capacity planning
+1. `notebooks/bronze/16_bronze_doi.py`: ingest USGS earthquakes, NWIS monitoring sites and streamflow, and NPS park visitation (generator parquet with a CSV fallback) into the four Bronze tables.
+2. `notebooks/silver/16_silver_doi.py`: validate magnitudes, depths, coordinates, water parameter ranges and visitor counts; deduplicate earthquakes on `event_id`; derive `is_significant`, region and `avg_daily_visitors`; score data quality; write the four Silver tables.
+3. `notebooks/gold/16_gold_doi_analytics.py`: four sections (seismic risk, water resources, park performance and the cross-domain dashboard), each writing one Gold table.
 
 ---
 
@@ -498,77 +487,59 @@ The species-habitat risk score is a composite model, and like all composites it 
 
 ### Recommended Visuals
 
-| Page | Visual Type | Data | Purpose |
-|------|-------------|------|---------|
-| Seismic Overview | Azure Map with point clusters | `gold_doi_seismic_clusters` | Real-time earthquake map with magnitude-scaled markers |
-| Seismic Trends | Line + bar combo | `gold_doi_seismic_clusters` | Monthly event counts and maximum magnitudes over time |
-| Water Resources | Shape map (HUC8) | `gold_doi_streamflow_trends` | Watershed-level drought/flood status with color coding |
-| Streamflow Detail | Sparklines + KPI cards | `gold_doi_streamflow_trends` | Site-level flow anomalies with trend indicators |
-| Species Dashboard | Matrix heatmap | `gold_doi_species_habitat_risk` | Species risk scores by state and threat category |
-| Species Map | Azure Map with polygons | `gold_doi_species_habitat_risk` | Critical habitat boundaries with risk overlay |
-| Park Visitation | Decomposition tree | `gold_doi_park_demand_forecast` | Visitation drivers by park, season, and year |
-| Capacity Planning | Gauge + table | `gold_doi_park_demand_forecast` | Current utilization vs. capacity with forecasts |
+| Page | Visual Type | Table and columns | Purpose |
+|------|-------------|-------------------|---------|
+| Seismic Overview | Clustered column | `gold_doi_seismic_risk`: `region`, `total_earthquakes`, `significant_events` | Events and significant events by region |
+| Seismic Trends | Line + bar combo | `gold_doi_seismic_risk`: `event_year`, `total_earthquakes`, `max_magnitude` | Annual event counts and maximum magnitudes |
+| Water Resources | Filled map | `gold_doi_water_resources`: `site_state`, `avg_streamflow` | State-level average flow with `drought_indicator` colouring |
+| Streamflow Detail | KPI cards + table | `gold_doi_water_resources`: `monitoring_sites`, `avg_streamflow`, `drought_indicator` | Coverage and flow status by state and year |
+| Park Visitation | Decomposition tree | `gold_doi_park_performance`: `park_name`, `region`, `visit_year`, `total_visitors` | Visitation drivers by park, region and year |
+| Park Growth | Bar chart | `gold_doi_park_performance`: `park_name`, `yoy_change`, `growth_category` | Fastest-growing and declining parks |
+| National Dashboard | KPI cards | `gold_doi_natural_resources_dashboard`: `report_year` and the national totals | One-page national summary by year |
+
+Species risk, critical-habitat maps and capacity-versus-forecast gauges would need data the shipped Gold tables do not carry.
 
 ### DAX Measures
 
+The first four measures are defined in the demo manifest. The rest use real columns of the Gold tables.
+
 ```dax
-// Seismic Event Rate (events per month, trailing 12 months)
-Seismic Event Rate =
-VAR _Months = 12
-VAR _EndDate = MAX(gold_doi_seismic_clusters[year_month])
-VAR _Events =
-    CALCULATE(
-        SUM(gold_doi_seismic_clusters[event_count]),
-        DATESINPERIOD(
-            dim_date[Date],
-            _EndDate,
-            -_Months,
-            MONTH
-        )
-    )
-RETURN
-    DIVIDE(_Events, _Months, 0)
+Earthquakes = SUM(gold_doi_seismic_risk[total_earthquakes])
+
+Significant Earthquakes = SUM(gold_doi_seismic_risk[significant_events])
+
+Avg Streamflow Cfs = AVERAGE(gold_doi_water_resources[avg_streamflow])
+
+Park Visitors = SUM(gold_doi_park_performance[total_visitors])
 ```
 
 ```dax
-// Streamflow Drought Severity Index
-Drought Severity Index =
-VAR _SevereCount =
-    CALCULATE(
-        COUNTROWS(gold_doi_streamflow_trends),
-        gold_doi_streamflow_trends[drought_flag] = "SEVERE_DROUGHT"
-    )
-VAR _ModCount =
-    CALCULATE(
-        COUNTROWS(gold_doi_streamflow_trends),
-        gold_doi_streamflow_trends[drought_flag] = "MODERATE_DROUGHT"
-    )
-VAR _Total = COUNTROWS(gold_doi_streamflow_trends)
-RETURN
-    DIVIDE(_SevereCount * 2 + _ModCount, _Total, 0)
-```
-
-```dax
-// Species at Critical Risk (% of listed species)
-Critical Species Rate =
+// Significant Event Share: how much of the seismic activity is magnitude 4.5 and above
+Significant Event Share =
 DIVIDE(
-    CALCULATE(
-        DISTINCTCOUNT(gold_doi_species_habitat_risk[species_code]),
-        gold_doi_species_habitat_risk[recovery_priority] = "CRITICAL"
-    ),
-    DISTINCTCOUNT(gold_doi_species_habitat_risk[species_code]),
+    SUM(gold_doi_seismic_risk[significant_events]),
+    SUM(gold_doi_seismic_risk[total_earthquakes]),
     0
 )
-```
 
-```dax
-// Park Utilization Rate (actual vs. capacity)
-Park Utilization % =
-DIVIDE(
-    SUM(gold_doi_park_demand_forecast[actual_visitors]),
-    SUM(gold_doi_park_demand_forecast[carrying_capacity]),
-    BLANK()
-)
+// Park Visitor Growth: year-over-year change in total visitors
+Park Visitors YoY =
+VAR _CurrentYear = MAX(gold_doi_park_performance[visit_year])
+VAR _Current =
+    CALCULATE(
+        SUM(gold_doi_park_performance[total_visitors]),
+        gold_doi_park_performance[visit_year] = _CurrentYear
+    )
+VAR _Prior =
+    CALCULATE(
+        SUM(gold_doi_park_performance[total_visitors]),
+        gold_doi_park_performance[visit_year] = _CurrentYear - 1
+    )
+RETURN
+    DIVIDE(_Current - _Prior, _Prior, BLANK())
+
+// Monitored Sites: coverage of the streamflow network
+Monitored Sites = SUM(gold_doi_water_resources[monitoring_sites])
 ```
 
 ---
@@ -640,10 +611,10 @@ SELECT
     l.developed_land_pct_change,
     s.composite_risk_score,
     s.recovery_priority
-FROM gold_doi_species_habitat_risk s
-JOIN silver_doi_usgs_land_cover l
+FROM example_doi_species_habitat_risk s
+JOIN example_doi_usgs_land_cover l
     ON s.state_fips = l.state_fips AND s.county_fips = l.county_fips
-JOIN gold_usda_crop_production a
+JOIN example_usda_crop_production a
     ON l.state_fips = a.state_fips AND l.county_fips = a.county_fips
 WHERE s.recovery_priority IN ('CRITICAL', 'HIGH')
     AND a.cropland_change_pct_5yr > 3.0

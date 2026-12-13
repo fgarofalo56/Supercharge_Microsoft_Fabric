@@ -17,6 +17,8 @@ type: feature
 
     **Creates:** workspace `UC - Small Business Lending Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_sba_loan_portfolio`, `gold_sba_economic_impact`, `gold_sba_lender_scorecard`, a report, and a published Data Agent.
 
+> **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline for SBA PPP and 7(a)/504 loans (`notebooks/bronze/13_bronze_sba.py`, `notebooks/silver/13_silver_sba.py`, `notebooks/gold/13_gold_sba_analytics.py`). PPP fraud scoring, SAM.gov entity resolution, lender-concentration HHI, charge-off vintage, SBIR/STTR analysis and the cross-agency joins on this page are **proposed methodology**. Their PySpark, SQL and DAX samples read and write illustrative `example_` tables that no notebook creates. See [Table Inventory](#table-inventory) for what exists.
+
 ---
 
 ## Executive Summary
@@ -145,7 +147,7 @@ df_final = df_scored.withColumn(
 # Write to Silver
 df_final.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).save("abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_sba_ppp_fraud_scored")
+).save("abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/example_sba_ppp_fraud_scored")
 
 print(f"PPP loans scored: {df_final.count():,}")
 print(f"HIGH risk: {df_final.filter(F.col('fraud_risk_tier') == 'HIGH').count():,}")
@@ -180,7 +182,7 @@ from pyspark.sql.window import Window
 
 # Load Silver 7(a)/504 data
 df_loans = spark.read.format("delta").load(
-    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_sba_7a504_loans"
+    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_sba_7a_504_loans"
 )
 
 # --- Lender Concentration Index ---
@@ -232,10 +234,10 @@ df_chargeoff = df_loans.withColumn(
 
 # Write Gold tables
 state_hhi.write.format("delta").mode("overwrite").save(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_sba_lending_concentration"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_sba_lending_concentration"
 )
 df_chargeoff.write.format("delta").mode("overwrite").save(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_sba_chargeoff_vintage"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_sba_chargeoff_vintage"
 )
 
 print(f"States analyzed: {state_hhi.count()}")
@@ -268,10 +270,10 @@ from pyspark.sql import functions as F
 
 # Load SBIR awards and SBA lending data
 df_sbir = spark.read.format("delta").load(
-    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_sba_sbir_awards"
+    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/example_sba_sbir_awards"
 )
 df_loans = spark.read.format("delta").load(
-    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_sba_7a504_loans"
+    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_sba_7a_504_loans"
 )
 
 # --- SBIR Award Distribution by Agency and Phase ---
@@ -324,7 +326,7 @@ pipeline_stats = df_pipeline.groupBy("sbir_phase").agg(
 
 # Write Gold
 pipeline_stats.write.format("delta").mode("overwrite").save(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_sba_sbir_lending_pipeline"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_sba_sbir_lending_pipeline"
 )
 
 print(f"SBIR awardees matched to SBA loans: {df_pipeline.count():,}")
@@ -334,47 +336,47 @@ print(f"SBIR awardees matched to SBA loans: {df_pipeline.count():,}")
 
 ## End-to-End Architecture
 
-The SBA lending pipeline follows the same medallion discipline as the other federal domains, but its analytical core is access to capital: who gets loans, from which lenders, in which places, and — for the PPP data — which loans show the statistical fingerprints of fraud. The domain spans four distinct SBA programs (PPP, 7(a)/504, SBIR/STTR, disaster lending) plus the SAM.gov entity registry, and the analytical value is in joining them.
+The SBA lending pipeline follows the same medallion discipline as the other federal domains, but its analytical core is access to capital: who gets loans, from which lenders, in which places, and for the PPP data which loans show the statistical fingerprints of fraud. The full domain spans four SBA programs (PPP, 7(a)/504, SBIR/STTR, disaster lending) plus the SAM.gov entity registry. The shipped notebooks cover PPP and 7(a)/504 loans; SBIR/STTR, disaster lending and SAM.gov are **suggested extensions**.
 
 ### Source Systems
 
-Five federal publishers feed the pipeline:
+Five federal publishers are relevant to the full picture. The first two are ingested by the shipped notebooks:
 
-| Source | Publisher | Content | Scale |
-|--------|-----------|---------|-------|
-| PPP loan data | SBA FOIA | Paycheck Protection Program loans | ~11.5M records |
-| 7(a)/504 loan data | SBA FOIA | Guaranteed small-business loans | Ongoing |
-| SBIR/STTR awards | sbir.gov API | Innovation R&D grants | Ongoing |
-| Disaster loans | SBA FOIA | Disaster-assistance lending | Event-driven |
-| Entity registry | SAM.gov | Business registrations and exclusions | Ongoing |
+| Source | Publisher | Content | Scale | Shipped notebooks |
+|--------|-----------|---------|-------|-------------------|
+| PPP loan data | SBA FOIA | Paycheck Protection Program loans | ~11.5M records in the real file | Yes (`bronze_sba_ppp_loans`) |
+| 7(a)/504 loan data | SBA FOIA | Guaranteed small-business loans | Ongoing | Yes (`bronze_sba_7a_504_loans`) |
+| SBIR/STTR awards | sbir.gov API | Innovation R&D grants | Ongoing | No |
+| Disaster loans | SBA FOIA | Disaster-assistance lending | Event-driven | No |
+| Entity registry | SAM.gov | Business registrations and exclusions | Ongoing | No |
 
-Each source lands raw in OneLake under `Files/landing/sba/<source>/` exactly as received — append-only, no transformation — and the Bronze notebooks apply schema enforcement and metadata columns (`batch_id`, ingestion timestamp) on the way into `lh_bronze`. The PPP file is the largest at ~11.5M rows and is the one that supports the fraud-detection analysis, since PPP fraud left statistical fingerprints in the loan records themselves. The SAM.gov entity registry is the connective tissue — it validates that a borrower is a real, non-excluded business and maps it to a NAICS industry code.
+The Bronze notebook reads the generator parquet output from `Files/output/` and falls back to CSV downloads under `Files/open_data/sba/`, applies explicit schemas and adds load metadata, partitioned by `_bronze_load_date`. The PPP file is the largest in the real data and is the one that supports a fraud-detection analysis, since PPP fraud left statistical fingerprints in the loan records themselves. The SAM.gov entity registry would be the connective tissue in a fuller build, since it validates that a borrower is a real, non-excluded business and maps it to a NAICS industry code.
 
 ### Medallion Flow
 
-**Bronze** ingests each source into a raw Delta table with schema enforcement. The PPP and 7(a)/504 files are loan-grain; the SAM registry is entity-grain.
+**Bronze** (`notebooks/bronze/13_bronze_sba.py`) ingests the two loan programs into `bronze_sba_ppp_loans` and `bronze_sba_7a_504_loans`. Both are loan-grain tables, appended with load metadata.
 
-**Silver** does the conformance work: cleansing and deduplicating the loan records, validating borrowers against the SAM registry, mapping NAICS codes, and — for PPP — applying the fraud-indicator scoring that produces `silver_sba_ppp_fraud_scored`. The fraud score is computed here, in Silver, because it is a property of the cleansed loan record, not an aggregation.
+**Silver** (`notebooks/silver/13_silver_sba.py`) does the conformance work and writes `silver_sba_ppp_loans` and `silver_sba_7a_504_loans`. It casts `loan_amount` and `forgiveness_amount` to `DecimalType(18,2)` and `jobs_retained` to an integer, validates NAICS codes (2 to 6 digits) and loan status against known values, standardises state abbreviations and business type, deduplicates by `loan_id`, derives `forgiveness_rate` (forgiveness amount divided by loan amount) and scores data quality per record. The shipped Silver notebook does not compute a PPP fraud score.
 
-**Gold** builds the analytical products: lender concentration (HHI by state), charge-off vintage analysis, the SBIR-to-lending innovation pipeline, PPP fraud summaries, and the composite lender scorecard. These are the tables the Power BI dashboards query through Direct Lake.
+**Gold** (`notebooks/gold/13_gold_sba_analytics.py`) builds three analytical products: `gold_sba_loan_portfolio` (loans by state, NAICS sector, approval year and program), `gold_sba_economic_impact` (state-level lending volume, jobs supported and growth) and `gold_sba_lender_scorecard` (per-lender origination volume, portfolio default rate, forgiveness success and a tier). These are the tables the Power BI dashboards query through Direct Lake.
 
 ---
 
 ## Data Flow & Table Schemas
 
-The analytical spine is the progression from raw loans to validated, fraud-scored records to concentration and performance aggregations.
+The analytical spine is the progression from raw loans to validated, standardised records to portfolio, impact and lender aggregations.
 
-### Entity Resolution
+### Entity Resolution (Suggested Extension)
 
-The SAM.gov validation is the step that makes the rest trustworthy. `silver_sam_entity_validated` deduplicates the entity registry and maps each business to a NAICS code and an exclusion status. Every loan record in Silver is validated against it — a PPP loan to an entity that SAM.gov lists as excluded, or that doesn't resolve to a real registration, is a fraud indicator in itself. This is why the SAM feed, though it is reference data rather than lending data, is load-bearing for the whole domain.
+A SAM.gov validation step would be what makes fraud screening trustworthy. A Silver entity table would deduplicate the registry and map each business to a NAICS code and an exclusion status, and every loan would be validated against it: a PPP loan to an entity that SAM.gov lists as excluded, or that does not resolve to a real registration, is a fraud indicator in itself. No notebook in this repository ingests SAM.gov, so the shipped pipeline validates NAICS codes by format only.
 
-### Fraud Scoring
+### Fraud Scoring (Suggested Extension)
 
-The PPP fraud score is a composite of indicators computed over the cleansed loan record: velocity (multiple loans from one address in a short window), jobs-to-amount ratio (a loan disproportionate to the reported employee count), and entity-resolution failures. The score is a screen, not a finding — it surfaces loans worth review, and the Gold `gold_sba_ppp_fraud_summary` aggregates the scores by lender, state, and industry to show where the risk concentrated.
+A PPP fraud score would be a composite of indicators computed over the cleansed loan record: velocity (multiple loans from one address in a short window), jobs-to-amount ratio (a loan disproportionate to the reported employee count), and entity-resolution failures. The PySpark sample earlier on this page sketches it. The score would be a screen, not a finding. What ships today is the loan-level default and forgiveness information in `gold_sba_loan_portfolio` (`default_rate`, `forgiveness_rate`, a `risk_tier` and `performance_flags`, including a `HIGH_RISK_SECTOR` flag).
 
 ### Concentration and Performance
 
-`gold_sba_lending_concentration` computes the HHI over lender market share by state — the same concentration math as the antitrust domain, applied here to small-business lending to detect lending monopolies. `gold_sba_chargeoff_vintage` computes default rates by approval-year cohort, which is how you tell whether a lender's portfolio is deteriorating or a program year's underwriting was loose. The lender scorecard combines these into a composite per-lender measure.
+`gold_sba_loan_portfolio` groups loans by `state`, `naics_sector`, `approval_year` and `program_type`, with `default_rate`, `forgiveness_rate`, `avg_jobs_per_loan`, `unique_lenders` and `charged_off_loans`. `gold_sba_economic_impact` adds `yoy_growth`, `state_lending_rank` and a `growth_category` by state and year. `gold_sba_lender_scorecard` ranks lenders by volume and quality (`volume_rank`, `quality_rank`) and assigns a `lender_tier`. A lender-concentration HHI by state (the same math as the antitrust domain) and a charge-off analysis by approval-year vintage are **suggested extensions**: the data to support them is in Silver, but no Gold notebook computes them.
 
 ---
 
@@ -382,18 +384,18 @@ The PPP fraud score is a composite of indicators computed over the cleansed loan
 
 ### Pipeline Health
 
-The medallion notebooks log each run — row counts, duration, quarantine counts — to the pipeline execution log. The SBA feeds are a mix of ongoing (7(a)/504, SBIR, SAM) and event-driven (disaster lending spikes after a declared disaster), so the operational rhythm is mostly calendar-driven with surges. A failed Bronze batch — a FOIA extract changing a column layout — surfaces as a schema-enforcement error with rejected records preserved in quarantine.
+The medallion notebooks print row counts and quality summaries as they run, and the optional pipeline execution log (`notebooks/utils/pipeline_execution_log_setup.py`) can record batch ID, row counts and duration. The SBA feeds are a mix of ongoing (7(a)/504) and event-driven (disaster lending spikes after a declared disaster) sources, so the operational rhythm is mostly calendar-driven with surges. A failed Bronze batch, for example a FOIA extract changing a column layout, surfaces as a schema error in the notebook run. The shipped notebooks do not write rejected records to a quarantine path.
 
 ### Data Quality
 
-The Silver layer carries the quality gates, backed by the Great Expectations suites. For SBA lending the meaningful checks are:
+The Silver layer carries the quality gates, and the Great Expectations suites can be run against the tables as a separate check. For SBA lending the meaningful checks are:
 
-- **Entity resolution** — every borrower must resolve against the SAM registry or be flagged.
-- **NAICS validity** — every loan's industry code must map to a valid NAICS code.
-- **Amount sanity** — loan amounts positive and within program limits (PPP and 7(a) have statutory caps).
-- **Referential integrity** — geography and lender codes must resolve against the conformed dimensions.
+- **Entity resolution** (suggested SAM.gov extension): every borrower must resolve against the SAM registry or be flagged.
+- **NAICS validity**: every loan's industry code must be 2 to 6 digits, which the shipped Silver notebook enforces.
+- **Amount sanity**: loan amounts must be positive and within program limits (PPP and 7(a) have statutory caps), and the notebook casts them to `DecimalType(18,2)`.
+- **Status and state validity**: loan status must be one of the known values and the state must be a valid abbreviation.
 
-A suite failure blocks the Gold build, so a conformance break (a new NAICS code that doesn't map) is caught before it reaches a concentration or scorecard table.
+Treat a failing check as a blocker for the Gold run, so a conformance break (a new loan status that is not in the validation list) is caught before it reaches a portfolio or scorecard table.
 
 ### Refresh Cadence
 
@@ -403,13 +405,13 @@ Because the model is Direct Lake, there is no dataset refresh to schedule — th
 
 ## Troubleshooting
 
-### Entity resolution rate drops
+### Entity resolution rate drops (suggested SAM.gov extension)
 
 **Symptom:** an unusual share of loans fail SAM.gov validation in a Silver run.
 **Cause:** the SAM registry extract is stale, or a borrower-name normalization change broke the matching.
 **Fix:** confirm the SAM feed is current; a resolution-rate drop is usually a data-currency issue, not a surge in fraudulent borrowers. Check the normalization logic if the SAM data is current.
 
-### Fraud scores saturated or empty
+### Fraud scores saturated or empty (suggested fraud-scoring extension)
 
 **Symptom:** nearly all PPP loans score high, or nearly none do.
 **Cause:** a fraud-indicator feature has collapsed — usually the address-velocity or jobs-to-amount join stopped resolving.
@@ -417,7 +419,7 @@ Because the model is Direct Lake, there is no dataset refresh to schedule — th
 
 ### Dashboard suddenly slow
 
-**Symptom:** concentration or scorecard visuals that were instant now take seconds.
+**Symptom:** portfolio or scorecard visuals that were instant now take seconds.
 **Cause:** the Direct Lake model has fallen back to DirectQuery.
 **Fix:** run the `StorageMode` check in DAX Studio; any table not reporting mode 3 is the culprit. See `docs/features/direct-lake.md`.
 
@@ -454,34 +456,21 @@ The PPP fraud scores carry a real false-positive risk — a high score means a l
 
 | Layer | Table | Source | Description |
 |-------|-------|--------|-------------|
-| Bronze | `bronze_sba_ppp_loans` | PPP FOIA | Raw PPP loan records (11.5M rows) |
-| Bronze | `bronze_sba_7a504_loans` | 7(a)/504 FOIA | Raw SBA guaranteed loan records |
-| Bronze | `bronze_sba_sbir_awards` | sbir.gov API | Raw SBIR/STTR award records |
-| Bronze | `bronze_sba_disaster_loans` | Disaster FOIA | Raw disaster loan records |
-| Bronze | `bronze_sam_entities` | SAM.gov | Business entity registrations and exclusions |
-| Silver | `silver_sba_ppp_fraud_scored` | PPP Bronze | Cleansed PPP loans with fraud risk scoring |
-| Silver | `silver_sba_7a504_loans` | 7(a)/504 Bronze | Validated loans with lender enrichment |
-| Silver | `silver_sba_sbir_awards` | SBIR Bronze | Normalized awards with phase classification |
-| Silver | `silver_sam_entity_validated` | SAM Bronze | Deduplicated entities with NAICS mapping |
-| Gold | `gold_sba_lending_concentration` | Silver 7(a)/504 | HHI by state, lender market share |
-| Gold | `gold_sba_chargeoff_vintage` | Silver 7(a)/504 | Default rates by approval year cohort |
-| Gold | `gold_sba_sbir_lending_pipeline` | Silver SBIR + 7(a) | Innovation-to-capital access correlation |
-| Gold | `gold_sba_ppp_fraud_summary` | Silver PPP | Fraud risk aggregations by lender, state, industry |
-| Gold | `gold_sba_lender_scorecard` | Silver 7(a)/504 + PPP | Lender performance composite scores |
+| Bronze | `bronze_sba_ppp_loans` | PPP FOIA | Raw PPP loan records |
+| Bronze | `bronze_sba_7a_504_loans` | 7(a)/504 FOIA | Raw SBA guaranteed loan records |
+| Silver | `silver_sba_ppp_loans` | `bronze_sba_ppp_loans` | Typed, validated, deduplicated PPP loans with `forgiveness_rate` and a data quality score |
+| Silver | `silver_sba_7a_504_loans` | `bronze_sba_7a_504_loans` | Validated 7(a) and 504 loans with known statuses and program types |
+| Gold | `gold_sba_loan_portfolio` | both Silver tables | Loans by state, NAICS sector, approval year and program: amounts, jobs retained, forgiveness, default rate, `performance_flags` and `risk_tier` |
+| Gold | `gold_sba_economic_impact` | both Silver tables | Lending volume, jobs supported, year-over-year growth, state rank and `growth_category` by state and year |
+| Gold | `gold_sba_lender_scorecard` | both Silver tables | Per-lender origination volume, portfolio default rate, forgiveness success, ranks and `lender_tier` |
+
+SBIR/STTR awards, SBA disaster loans and the SAM.gov entity registry are not ingested by any notebook. The PPP fraud scoring, lender-concentration HHI, charge-off vintage and SBIR-to-lending analyses on this page are **suggested extensions**, and their samples read and write illustrative `example_` tables.
 
 ### Notebook Sequence
 
-1. `01_bronze_sba_ppp_ingest.py` - Ingest PPP FOIA CSV/Parquet into Delta Bronze
-2. `02_bronze_sba_7a504_ingest.py` - Ingest 7(a)/504 loan data into Delta Bronze
-3. `03_bronze_sba_sbir_ingest.py` - Pull SBIR awards from sbir.gov API into Bronze
-4. `04_bronze_sam_entity_ingest.py` - Ingest SAM.gov entity extracts into Bronze
-5. `05_silver_ppp_fraud_scoring.py` - Cleanse PPP data and apply fraud indicator scoring
-6. `06_silver_7a504_validation.py` - Validate and enrich 7(a)/504 loan records
-7. `07_silver_sbir_normalization.py` - Normalize SBIR awards with phase and agency mapping
-8. `08_gold_lending_concentration.py` - Calculate HHI and lender market share by state
-9. `09_gold_chargeoff_analysis.py` - Compute vintage cohort charge-off rates
-10. `10_gold_sbir_lending_pipeline.py` - Correlate SBIR awardees with subsequent SBA loans
-11. `11_gold_lender_scorecard.py` - Build composite lender performance scores
+1. `notebooks/bronze/13_bronze_sba.py`: ingest PPP and 7(a)/504 loan data (generator parquet with a CSV fallback) into the two Bronze tables.
+2. `notebooks/silver/13_silver_sba.py`: two parts, PPP loans and 7(a)/504 loans. Cast types, validate NAICS codes, loan status and state, deduplicate by `loan_id`, derive `forgiveness_rate` and score data quality.
+3. `notebooks/gold/13_gold_sba_analytics.py`: three sections (loan portfolio, economic impact and lender scorecard), each writing one Gold table.
 
 ---
 
@@ -489,68 +478,65 @@ The PPP fraud scores carry a real false-positive risk — a high score means a l
 
 ### Recommended Visuals
 
-| Page | Visual Type | Data | Purpose |
-|------|-------------|------|---------|
-| PPP Overview | Filled Map | `gold_sba_ppp_fraud_summary` | Loan distribution and fraud density by state |
-| PPP Overview | Stacked Bar | `silver_sba_ppp_fraud_scored` | Fraud risk tier distribution by NAICS sector |
-| PPP Fraud Drill | Scatter Plot | `silver_sba_ppp_fraud_scored` | Loan amount vs. jobs reported with risk tier color |
-| PPP Fraud Drill | Table | `silver_sba_ppp_fraud_scored` | Top HIGH-risk loans with detail columns |
-| Lending Trends | Line Chart | `gold_sba_chargeoff_vintage` | Charge-off rates by vintage year and program |
-| Lending Trends | Clustered Bar | `gold_sba_lending_concentration` | Top/bottom 10 states by lending HHI |
-| Lender Scorecard | KPI Cards + Table | `gold_sba_lender_scorecard` | Top lenders ranked by composite performance score |
-| Innovation Pipeline | Sankey Diagram | `gold_sba_sbir_lending_pipeline` | SBIR Phase I -> Phase II -> SBA Loan flow |
-| Innovation Pipeline | Treemap | `gold_sba_sbir_lending_pipeline` | SBIR funding by agency and technology area |
+| Page | Visual Type | Table and columns | Purpose |
+|------|-------------|-------------------|---------|
+| Portfolio Overview | Filled Map | `gold_sba_loan_portfolio`: `state`, `total_amount` | Lending volume by state |
+| Portfolio Overview | Stacked Bar | `gold_sba_loan_portfolio`: `naics_sector`, `risk_tier`, `total_loans` | Risk tier mix by NAICS sector |
+| Portfolio Detail | Scatter Plot | `gold_sba_loan_portfolio`: `avg_loan_size`, `avg_jobs_per_loan`, `risk_tier` | Loan size against jobs per loan |
+| Portfolio Trends | Line Chart | `gold_sba_loan_portfolio`: `approval_year`, `default_rate`, `program_type` | Default rate by approval year and program |
+| Economic Impact | Clustered Bar | `gold_sba_economic_impact`: `state`, `jobs_supported`, `yoy_growth` | States by jobs supported and growth |
+| Lender Scorecard | KPI Cards + Table | `gold_sba_lender_scorecard`: `lender_name`, `portfolio_default_rate`, `lender_tier` | Top lenders ranked by volume and quality |
+
+A PPP fraud density map, lending HHI chart and SBIR-to-loan Sankey would need the suggested-extension tables.
 
 ### DAX Measures
 
+The first four measures are defined in the demo manifest. The rest use real columns of the Gold tables.
+
 ```dax
-// PPP Fraud Rate by Lender
-PPP Fraud Rate =
-VAR _HighRisk =
-    CALCULATE(
-        COUNTROWS('silver_sba_ppp_fraud_scored'),
-        'silver_sba_ppp_fraud_scored'[fraud_risk_tier] = "HIGH"
-    )
-VAR _Total =
-    COUNTROWS('silver_sba_ppp_fraud_scored')
-RETURN
-    DIVIDE(_HighRisk, _Total, 0)
+Total Loans = SUM(gold_sba_loan_portfolio[total_loans])
+
+Total Loan Amount = SUM(gold_sba_loan_portfolio[total_amount])
+
+Jobs Retained = SUM(gold_sba_loan_portfolio[total_jobs_retained])
+
+Charged Off Loans = SUM(gold_sba_loan_portfolio[charged_off_loans])
 ```
 
 ```dax
-// Weighted Charge-Off Severity
-Weighted Chargeoff Severity =
-SUMX(
-    'gold_sba_chargeoff_vintage',
-    'gold_sba_chargeoff_vintage'[total_chargeoff_amount]
-        / 'gold_sba_chargeoff_vintage'[total_approved]
-        * 'gold_sba_chargeoff_vintage'[total_loans]
-) / SUM('gold_sba_chargeoff_vintage'[total_loans])
+// Default Rate recomputed from counts so it is correct at any grain
+Default Rate Pct =
+DIVIDE(
+    SUM(gold_sba_loan_portfolio[defaulted_loans]),
+    SUM(gold_sba_loan_portfolio[total_loans]),
+    0
+) * 100
+
+// Forgiveness Rate: forgiven loans as a share of all loans in context
+Forgiveness Rate Pct =
+DIVIDE(
+    SUM(gold_sba_loan_portfolio[forgiven_loans]),
+    SUM(gold_sba_loan_portfolio[total_loans]),
+    0
+) * 100
+
+// Jobs per Million Dollars Lent
+Jobs per Million =
+DIVIDE(
+    SUM(gold_sba_loan_portfolio[total_jobs_retained]),
+    SUM(gold_sba_loan_portfolio[total_amount]) / 1000000,
+    BLANK()
+)
+
+// Preferred Lenders: lenders in the best tier
+Preferred Lenders =
+CALCULATE(
+    DISTINCTCOUNT(gold_sba_lender_scorecard[lender_id]),
+    gold_sba_lender_scorecard[lender_tier] = "PREFERRED"
+)
 ```
 
-```dax
-// Lending HHI Classification
-HHI Classification =
-VAR _HHI = SELECTEDVALUE('gold_sba_lending_concentration'[lending_hhi])
-RETURN
-    SWITCH(
-        TRUE(),
-        _HHI > 2500, "Highly Concentrated",
-        _HHI > 1500, "Moderately Concentrated",
-        "Competitive"
-    )
-```
-
-```dax
-// SBIR-to-Loan Conversion Rate
-SBIR Loan Conversion =
-VAR _SBIRAwardees =
-    DISTINCTCOUNT('silver_sba_sbir_awards'[company_name])
-VAR _MatchedToLoans =
-    DISTINCTCOUNT('gold_sba_sbir_lending_pipeline'[entity_name])
-RETURN
-    DIVIDE(_MatchedToLoans, _SBIRAwardees, 0)
-```
+The Gold notebook assigns `lender_tier` as PREFERRED (default rate under 5% with at least 100 loans), STANDARD (under 10%), WATCH (under 20%) or RESTRICTED.
 
 ---
 
@@ -575,8 +561,8 @@ SELECT
         THEN 'DUAL_CONCENTRATED'
         ELSE 'DIVERGENT'
     END AS concentration_alignment
-FROM gold_sba_lending_concentration sba
-JOIN gold_doj_market_hhi doj
+FROM example_sba_lending_concentration sba
+JOIN example_doj_market_hhi doj
     ON sba.borrower_state = doj.state
 WHERE sba.lending_hhi > 1500 OR doj.industry_hhi > 1500
 ORDER BY sba.lending_hhi DESC
@@ -589,10 +575,10 @@ ORDER BY sba.lending_hhi DESC
 ```python
 # Cross-domain: SBA lending deserts in high-value agricultural counties
 df_usda = spark.read.format("delta").load(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_usda_crop_production"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_usda_crop_production"
 )
 df_sba = spark.read.format("delta").load(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_sba_lending_concentration"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_sba_lending_concentration"
 )
 
 df_rural_gap = df_usda.join(
@@ -626,8 +612,8 @@ SELECT
     bop.financial_crime_rate_per_100k,
     CORR(ppp.fraud_rate_pct, bop.financial_crime_rate_per_100k)
         OVER () AS correlation_coefficient
-FROM gold_sba_ppp_fraud_summary ppp
-JOIN gold_bop_incarceration_by_offense bop
+FROM example_sba_ppp_fraud_summary ppp
+JOIN example_bop_incarceration_by_offense bop
     ON ppp.borrower_state = bop.state
 ORDER BY ppp.fraud_rate_pct DESC
 ```
