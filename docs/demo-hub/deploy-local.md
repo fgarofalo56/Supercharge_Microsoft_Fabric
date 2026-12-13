@@ -46,6 +46,7 @@ Useful flags:
 1. `hub up` writes the catalog to `demo-hub/src/data/demo-catalog.json` from the state file (you can regenerate it with `python -m scripts.demo_deploy catalog --prefix "Demo - "`).
 2. It renders `demo-hub/rayfin/rayfin.template.yml` into `demo-hub/rayfin.yml` (gitignored) with CMS and VA connector values for the models it found.
 3. It runs `npm ci`, `npm run build:fabric`, then `npx rayfin up --workspace-id <hub> --yes --json` and prints `hub published: <url>`. The hosting URL comes from the Rayfin CLI output.
+4. It waits for the CMS data load (`cms_pipeline`, about 30 minutes, at most 60), then syncs the SQL endpoint and refreshes the model. The hub is already usable during this step. If the load fails or times out, `hub up` exits 1.
 
 !!! note "Why `rayfin.yml` is generated"
     The Rayfin CLI rewrites `rayfin.yml` after each deploy, so the committed file is a template and the real one is generated and ignored by git.
