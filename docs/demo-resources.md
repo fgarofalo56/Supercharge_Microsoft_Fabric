@@ -11,13 +11,13 @@ type: reference
 
 ![Category](https://img.shields.io/badge/Category-Demos_%26_Samples-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Living-orange?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-Nov_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-Dec_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-11-30` | **Version:** 1.0.0
+**Last Updated:** `2026-12-13` | **Version:** 1.1.0
 
 This repo teaches Fabric end to end with its own casino, federal, and industry
 scenarios. Sometimes you need something different: a **pre-built demo you can
@@ -27,7 +27,7 @@ and samples worth knowing about, what each one deploys, and what to check before
 you run it in a tenant.
 
 !!! info "External resources — community and Microsoft-published, verify before use"
-    The resources on this page are maintained **outside this repository**, some by Microsoft and some by community authors. Descriptions are drawn from each project's **publicly available pages and source** as of the date above. This is a personal project, not affiliated with, sponsored by, or endorsed by Microsoft, and it doesn't vouch for third-party code. One-click installers create items, run code, and sometimes provision **billable Azure resources** in the tenant you point them at. Read the installer, use a dedicated non-production workspace, and check the project's current README before you deploy.
+    Apart from [Repo use-case demos](#repo-use-case-demos), the resources on this page are maintained **outside this repository**, some by Microsoft and some by community authors. Descriptions are drawn from each project's **publicly available pages and source** as of the date above. This is a personal project, not affiliated with, sponsored by, or endorsed by Microsoft, and it doesn't vouch for third-party code. One-click installers create items, run code, and sometimes provision **billable Azure resources** in the tenant you point them at. Read the installer, use a dedicated non-production workspace, and check the project's current README before you deploy.
 
 ---
 
@@ -41,6 +41,28 @@ you run it in a tenant.
 | Show **complex nested JSON** ingestion and flattening at scale (400+ GB) | [openFDA Drug Adverse Events sample](#openfda-drug-adverse-events-large-complex-json) | ~15–20 min setup + a long pipeline run |
 | Show **tenant activity auditing** with Real-Time Intelligence | [Jumpstart: Fabric Platform Monitoring – Activity Events](#featured-jumpstart-fabric-platform-monitoring-activity-events) | ~2 min deploy, ~5 min to complete |
 | Show **agentic AI development** of a Power BI semantic model | [Agentic semantic model development](#agentic-ai-development-for-power-bi-semantic-models) | Video + blog walkthrough |
+| Deploy one of **this repo's own use cases** on synthetic data | [Repo use-case demos](#repo-use-case-demos) | One command, then the deploy and pipeline run |
+
+---
+
+## 🏠 Repo use-case demos
+
+Every use case in [Use Cases](use-cases/index.md) can be deployed from your own
+machine as a working Fabric demo on synthetic data:
+
+```bash
+python -m scripts.demo_deploy list                  # every deployable id
+python -m scripts.demo_deploy deploy <id> --dry-run # plan only, no Azure calls
+python -m scripts.demo_deploy deploy <id>
+```
+
+Each demo gets its own workspace, with bronze, silver and gold lakehouses,
+notebooks, a pipeline, a Direct Lake semantic model, a report and a published
+Data Agent.
+
+- **Setup and commands:** [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md)
+- **Results from a real tenant:** [validation report](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/validation/use_case_deploy_report.md) (19 use cases, 2026-12-01)
+- **Several demos behind one app:** [Demo Hub](demo-hub/index.md)
 
 ---
 
