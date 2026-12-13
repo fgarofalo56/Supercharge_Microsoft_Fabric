@@ -14,6 +14,21 @@ from urllib.request import Request, urlopen
 from register_app import manifest, valid_callback
 
 
+# Key Vault DNS suffix per Azure cloud, matching ARM environment().suffixes.keyvaultDns
+# (.vault.azure.net / .vault.usgovcloudapi.net). Source: Microsoft Learn,
+# "Azure Key Vault ... Azure Government" and the AzureUSGovernment cloud metadata
+# (az cloud show --name AzureUSGovernment).
+KEY_VAULT_SUFFIXES = {
+    "public": "vault.azure.net",
+    "usgov": "vault.usgovcloudapi.net",
+}
+
+
+def vault_url(vault_name: str, cloud: str = "public") -> str:
+    """Return the Key Vault URL for a vault in the given Azure cloud."""
+    return f"https://{vault_name}.{KEY_VAULT_SUFFIXES[cloud]}"
+
+
 class SecretStore(Protocol):
     """Minimal vault interface for registration."""
 
@@ -126,6 +141,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vault-name", required=True)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument(
+        "--cloud",
+        choices=sorted(KEY_VAULT_SUFFIXES),
+        default="public",
+        help="Azure cloud of the vault (usgov = Azure US Government); "
+        "the Azure CLI must be signed in to the same cloud.",
+    )
     args = parser.parse_args()
     if not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{1,22}[A-Za-z0-9]", args.vault_name):
         parser.error("Invalid vault name")
@@ -134,8 +156,10 @@ def main() -> None:
     with (
         AzureCliCredential() as credential,
         SecretClient(
-            vault_url=f"https://{args.vault_name}.vault.azure.net",
+            vault_url=vault_url(args.vault_name, args.cloud),
             credential=credential,
+            # Token audience follows the cloud (the SDK default is the public one).
+            audience=f"https://{KEY_VAULT_SUFFIXES[args.cloud]}",
         ) as client,
     ):
         client.set_secret("github-app-setup-probe", "registration-preflight")

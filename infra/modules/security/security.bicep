@@ -4,6 +4,8 @@
 // Deploys Key Vault and User-Assigned Managed Identity
 // =============================================================================
 
+import { privateDnsZones } from '../common/cloud-endpoints.bicep'
+
 @description('Name of the Key Vault')
 param keyVaultName string
 
@@ -120,6 +122,9 @@ resource storageCmkKey 'Microsoft.KeyVault/vaults/keys@2023-07-01' = if (provisi
 // Key Vault Secrets User Role for Managed Identity
 // =============================================================================
 
+// Key Vault private DNS zone for the current cloud (see common/cloud-endpoints.bicep)
+var keyVaultDnsZone = privateDnsZones[environment().name].keyVault
+
 var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
 
 resource keyVaultRoleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -192,7 +197,7 @@ module keyVaultPrivateEndpoint '../networking/private-endpoint.bicep' = if (enab
       'vault'
     ]
     dnsZoneNames: [
-      'privatelink.vaultcore.azure.net'
+      keyVaultDnsZone
     ]
   }
 }

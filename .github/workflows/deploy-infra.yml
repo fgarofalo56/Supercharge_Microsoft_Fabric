@@ -17,6 +17,19 @@ on:
         required: true
         default: 'eastus2'
         type: string
+      cloud:
+        description: 'Azure cloud. AzureUSGovernment = GCC High (use a usgovvirginia/usgovtexas location and a gcchigh parameters file)'
+        required: true
+        default: 'AzureCloud'
+        type: choice
+        options:
+          - AzureCloud
+          - AzureUSGovernment
+      parameters_file:
+        description: 'Optional bicepparam path (default: infra/environments/<environment>/<environment>.bicepparam)'
+        required: false
+        default: ''
+        type: string
 
   push:
     branches:
@@ -37,6 +50,8 @@ concurrency:
 env:
   AZURE_LOCATION: ${{ inputs.location || 'eastus2' }}
   ENVIRONMENT: ${{ inputs.environment || 'dev' }}
+  AZURE_CLOUD: ${{ inputs.cloud || 'AzureCloud' }}
+  PARAMETERS_FILE: ${{ inputs.parameters_file || format('infra/environments/{0}/{0}.bicepparam', inputs.environment || 'dev') }}
 
 jobs:
   validate:
@@ -79,6 +94,7 @@ jobs:
       - name: Login to Azure
         uses: azure/login@v3
         with:
+          environment: ${{ env.AZURE_CLOUD }}
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
@@ -91,7 +107,7 @@ jobs:
           if ! az deployment sub what-if \
             --location ${{ env.AZURE_LOCATION }} \
             --template-file infra/main.bicep \
-            --parameters infra/environments/${{ env.ENVIRONMENT }}/${{ env.ENVIRONMENT }}.bicepparam \
+            --parameters ${{ env.PARAMETERS_FILE }} \
             --no-prompt > "$RESULT_FILE" 2>&1; then
             echo "::error::what-if failed" >&2
             cat "$RESULT_FILE"
@@ -126,6 +142,7 @@ jobs:
       - name: Login to Azure
         uses: azure/login@v3
         with:
+          environment: ${{ env.AZURE_CLOUD }}
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
@@ -139,7 +156,7 @@ jobs:
             --name "$DEPLOYMENT_NAME" \
             --location ${{ env.AZURE_LOCATION }} \
             --template-file infra/main.bicep \
-            --parameters infra/environments/${{ env.ENVIRONMENT }}/${{ env.ENVIRONMENT }}.bicepparam
+            --parameters ${{ env.PARAMETERS_FILE }}
 
           echo "deployment_name=$DEPLOYMENT_NAME" >> $GITHUB_OUTPUT
           echo "### Deployment Successful" >> $GITHUB_STEP_SUMMARY
@@ -163,6 +180,7 @@ jobs:
       - name: Login to Azure
         uses: azure/login@v3
         with:
+          environment: ${{ env.AZURE_CLOUD }}
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}

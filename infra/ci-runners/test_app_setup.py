@@ -104,3 +104,10 @@ def test_registration_http(monkeypatch, capsys, retry: bool) -> None:
     output = capsys.readouterr()
     assert key not in output.out + output.err
     assert code not in output.out + output.err
+
+
+def test_vault_url_follows_cloud() -> None:
+    assert app_setup.vault_url("kv-x") == "https://kv-x.vault.azure.net"
+    assert (
+        app_setup.vault_url("kv-x", "usgov") == "https://kv-x.vault.usgovcloudapi.net"
+    )

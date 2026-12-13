@@ -46,7 +46,8 @@ param privateLinkServiceId string
 @description('Private Link sub-resource group IDs (e.g., [\'vault\'], [\'account\'], [\'cluster\'], [\'namespace\'], [\'dfs\'])')
 param groupIds array
 
-@description('Private DNS zone names to create and link (e.g., [\'privatelink.vaultcore.azure.net\'])')
+@minLength(1)
+@description('Private DNS zone names to create and link; at least one, so a cloud with no resolved zone fails validation instead of deploying a DNS-less endpoint (e.g.,[\'privatelink.vaultcore.azure.net\'])')
 param dnsZoneNames array
 
 // =============================================================================

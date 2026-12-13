@@ -96,7 +96,7 @@ var enableArchive = !empty(archiveStorageAccountId)
 var enableCmk = !empty(cmkKeyVaultId) && !empty(cmkKeyName)
 
 var cmkKeyVaultName = enableCmk ? last(split(cmkKeyVaultId, '/')) : ''
-var cmkKeyVaultUri = enableCmk ? 'https://${cmkKeyVaultName}.vault.azure.net' : ''
+var cmkKeyVaultUri = enableCmk ? 'https://${cmkKeyVaultName}${environment().suffixes.keyvaultDns}' : ''
 
 // =============================================================================
 // Resources
