@@ -172,6 +172,8 @@ az role assignment list --assignee $(az ad signed-in-user show --query id -o tsv
 | `logRetentionDays` | int | `90` | Log retention (30-730 days) |
 | `costCenter` | string | `""` | Cost allocation tag |
 | `owner` | string | `""` | Owner tag |
+| `cloudProfile` | string | `Commercial` | `GccHigh` for Fabric in GCC High (Azure US Government): skips workspace identity (unsupported there) even with `complianceFramework = 'FedRAMP'`; Azure-resource CMK (Storage) is kept |
+| `eventhouseKustoPrivateDnsZoneName` | string | `""` | Eventhouse private DNS zone override; required for `GccHigh` + private endpoints + `enableEventhouse` (no zone documented for Azure US Government) |
 
 ### Environment Files
 
@@ -326,6 +328,12 @@ This creates:
 - Virtual Network with subnets
 - Private endpoints for ADLS, Key Vault
 - Private DNS zones
+
+Private DNS zone names follow the cloud you deploy to (`environment().name`) through the map in `modules/common/cloud-endpoints.bicep`; commercial names are unchanged.
+
+### GCC High (Azure US Government)
+
+See `environments/gcchigh/gcchigh.bicepparam` (example, placeholders only, not deployed or tested in Azure Government). Sign the Azure CLI in to the `AzureUSGovernment` cloud, deploy to `usgovvirginia` or `usgovtexas`, and set `cloudProfile = 'GccHigh'`. In GitHub Actions, run **Deploy Infrastructure** with `cloud = AzureUSGovernment`, a US Government `location` and `parameters_file = infra/environments/gcchigh/gcchigh.bicepparam`. Fabric customer-managed keys and workspace identity are not supported in GCC High. No Azure Data Explorer private DNS zone is documented for Azure US Government, so supply one explicitly if you need a private Eventhouse. See [Fabric for US Government](../docs/features/fabric-us-government.md).
 
 ---
 
