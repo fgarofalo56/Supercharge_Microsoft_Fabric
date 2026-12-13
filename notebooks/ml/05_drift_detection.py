@@ -2,6 +2,13 @@
 # MAGIC %md
 # MAGIC # ML: Drift Detection — Casino Slot Revenue Model
 # MAGIC
+# MAGIC > **Illustrative data source.** No notebook in this repo produces `lh_gold.fact_daily_slot_revenue`
+# MAGIC > (feature snapshot with `txn_date`, `coin_in`, `payout_ratio`, session and prediction columns).
+# MAGIC > The closest real table, `lh_gold.gold_slot_performance`, has `business_date` and `total_coin_in`
+# MAGIC > but no `txn_date`, `payout_ratio` or model predictions, so it is not a drop-in. Without the table
+# MAGIC > this notebook runs on **synthetic** data with a deliberately shifted window; the drift results
+# MAGIC > demonstrate the detection method, not real casino behaviour.
+# MAGIC
 # MAGIC Production-grade drift detection notebook for the slot-revenue forecasting model.
 # MAGIC Implements the patterns documented in
 # MAGIC `docs/best-practices/model-monitoring-drift-detection.md` (Phase 14 Wave 2 feature 2.10).

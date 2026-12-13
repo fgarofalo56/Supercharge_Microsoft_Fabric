@@ -108,9 +108,10 @@ df_gold = (
     df_silver
     .groupBy("player_id", "event_date")
     .agg(
-        # Drop = total buy-ins by player; actual_win_loss is house-win (positive = player loss)
+        # Drop = total buy-ins by player. The generator's actual_win_loss is
+        # PLAYER-side (negative = the player lost), so house win is its negation.
         sum("drop_amount").alias("total_drop"),
-        sum("actual_win_loss").alias("total_house_win"),
+        (-sum("actual_win_loss")).alias("total_house_win"),
         sum("theoretical_win").alias("total_theoretical_win"),
 
         # Activity breadth
@@ -131,8 +132,8 @@ df_gold = (
         count("*").alias("total_events"),
         avg("_dq_score").alias("avg_dq_score"),
     )
-    # Player-oriented P&L: the player's net WIN is the negative of house win
-    .withColumn("player_net_win", -col("total_house_win"))
+    # Player-oriented P&L: the player's net win is the negative of house win
+    .withColumn("player_net_win", -col("total_house_win"))  # == sum(actual_win_loss)
     .withColumn(
         "hold_percentage",
         when(col("total_drop") > 0,
