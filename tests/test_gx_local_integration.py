@@ -14,8 +14,11 @@ CONTEXT = Path(__file__).resolve().parents[1] / "validation" / "great_expectatio
 def gx_context():
     """Create a legacy context with usage reporting disabled."""
     gx = pytest.importorskip("great_expectations")
-    if not gx.__version__.startswith("0.18."):
-        pytest.skip("Requires isolated GX 0.18 environment")
+    # pytest's rootdir import mode puts validation/ on sys.path (validation/conftest.py), so the
+    # validation/great_expectations folder can import as a version-less namespace package when the
+    # real library is absent. A regular installed package always wins over a namespace package.
+    if not str(getattr(gx, "__version__", "")).startswith("0.18."):
+        pytest.skip("Requires isolated GX 0.18 environment (real great_expectations 0.18.x)")
     from great_expectations.data_context.types.base import (
         DataContextConfig,
         InMemoryStoreBackendDefaults,
