@@ -17,6 +17,8 @@ type: feature
 
     **Creates:** workspace `UC - Antitrust Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doj_antitrust_metrics`, a report, and a published Data Agent.
 
+> **Scope note: shipped versus illustrative.** The repository ships one Bronze, one Silver and one Gold notebook for DOJ data (`notebooks/bronze/18_bronze_doj.py`, `notebooks/silver/18_silver_doj.py`, `notebooks/gold/19_gold_doj_analytics.py`). They produce `gold_doj_antitrust_metrics`. The HHI-from-firm-shares, merger-pipeline stage tracking, bid-rigging, parallel-pricing, sentencing and cross-domain PySpark samples on this page are **proposed methodology**. They read and write illustrative table names such as `lh_gold.antitrust_hhi_concentration` that no notebook creates. Use them as sketches, and see [Table Inventory](#table-inventory) for what actually exists.
+
 ---
 
 ## Executive Summary
@@ -504,7 +506,7 @@ The antitrust pipeline follows the same medallion discipline as the other federa
 
 ### Source Systems
 
-Five federal publishers feed the pipeline, spanning enforcement, merger review, sentencing, and procurement:
+Five federal publishers are relevant to the full antitrust picture, spanning enforcement, merger review, sentencing, and procurement. Only the first, DOJ Antitrust Division case and merger data, is ingested by the shipped notebooks (from generator output, with a CSV fallback). The rest are the sources a fuller build would add:
 
 | Source | Publisher | Content | Cadence |
 |--------|-----------|---------|---------|
@@ -514,33 +516,35 @@ Five federal publishers feed the pipeline, spanning enforcement, merger review, 
 | Antitrust sentencing | USSC | Individual and organizational antitrust sentences | Annual |
 | Contract bid data | USAspending | Federal procurement awards and bidders | Ongoing |
 
-Each source lands raw in OneLake under `Files/landing/antitrust/<source>/` exactly as received — append-only, no transformation — and the Bronze notebooks apply schema enforcement and metadata columns (`batch_id`, ingestion timestamp) on the way into `lh_bronze`. The procurement bid data is the largest and the only one that supports the cartel-detection patterns, since collusion leaves its fingerprint in the pattern of who bids and who wins, not in any single record.
+In the shipped pipeline the generator parquet files are read from `Files/output/` by the Bronze notebook, which applies schema enforcement and metadata columns (`_bronze_load_date`, a batch identifier) on the way into `lh_bronze`. The procurement bid data would be the largest source and the only one that supports the cartel-detection patterns, since collusion leaves its fingerprint in the pattern of who bids and who wins, not in any single record.
 
 ### Medallion Flow
 
-**Bronze** ingests each source into a raw Delta table with schema enforcement. The HSR and case-filing feeds are record-grain; the USAspending bid data is award-grain with bidder detail.
+**Bronze** (`notebooks/bronze/18_bronze_doj.py`) ingests four DOJ domains into raw Delta tables with schema enforcement and `_bronze_*` metadata columns. The antitrust domain lands in `bronze_doj_antitrust`, a record-grain table of cases and merger reviews. The notebook writes in overwrite mode, so reruns are idempotent. The other three domains (crime statistics, federal cases and drug enforcement) are covered on the [Federal Justice](federal-justice-analytics.md) page.
 
-**Silver** does the conformance work that makes antitrust analysis possible: deduplicating case records, validating NAICS industry codes on the HSR filings, and — most importantly — computing `silver_market_shares`, the firm-level revenue or contract shares within each defined market that every downstream HHI and concentration measure depends on. Market definition (the NAICS code or product-market boundary) is applied here, so the Gold layer inherits a consistent market taxonomy.
+**Silver** (`notebooks/silver/18_silver_doj.py`) does the conformance work. For antitrust that means type casting, deduplication by case identifier, validation of the fields the concentration analysis depends on, and the derived columns `merger_presumption` and `concentration_level`, written to `silver_doj_antitrust` together with a per-record data quality score. Market definition (the NAICS code or product-market boundary) is carried on each record, so the Gold layer inherits one consistent industry taxonomy.
 
-**Gold** builds the analytical products: HHI concentration scores and trends per market, the merger-review pipeline funnel, challenge rates by sector, the cartel-detection flags (bid-rigging and parallel pricing), and penalty/sentencing trends. These are the tables the Power BI dashboards query through Direct Lake.
+**Gold** (`notebooks/gold/19_gold_doj_analytics.py`) builds the antitrust product, `gold_doj_antitrust_metrics`, one row per industry sector, industry name and fiscal year. It carries case counts by type (merger review, criminal, civil), challenged or blocked mergers, consent decrees, average post-merger HHI and HHI delta, the count of highly concentrated reviews, total penalties, second requests and cartel case counts (price fixing and bid rigging). The notebook also derives `challenge_rate`, `consent_decree_rate`, `second_request_rate`, `highly_concentrated_pct`, `performance_flags` and a `market_risk_tier` of COMPETITIVE, MODERATELY_CONCENTRATED or HIGHLY_CONCENTRATED. This is the table the Power BI model queries through Direct Lake.
+
+Two things on this page go beyond what the notebooks implement, and they are labelled as such wherever they appear. First, firm-level market shares and an HHI computed from them: the shipped pipeline carries a pre-computed `hhi_post_merger` and `hhi_delta` on each merger record and averages them, rather than squaring firm shares. Second, bid-rigging and parallel-pricing screens over procurement data: the shipped Gold table only counts cases already classified as price fixing or bid rigging. Both are **suggested extensions**, described in the methodology sections above.
 
 ---
 
 ## Data Flow & Table Schemas
 
-The analytical spine of the domain is the progression from raw filings to market shares to concentration indices.
+The analytical spine of the shipped domain is the progression from raw case and merger records to a cleansed Silver table to one Gold metrics table by industry and year.
 
-### Market Share Computation
+### Market Concentration in the Shipped Pipeline
 
-`silver_market_shares` is the pivot table. It takes the revenue or contract-value data, attributes it to firms within a defined market (a NAICS code or product-market boundary in a geography and period), and computes each firm's share. The grain is firm × market × period. Getting this right is the hard part: share denominators depend on the market definition, and a market defined too broadly dilutes concentration while one defined too narrowly inflates it. The market taxonomy is conformed here so the HHI, merger-review, and cartel analyses all use the same boundaries.
+The Gold notebook groups merger reviews by industry and fiscal year and averages the record-level `hhi_post_merger` and `hhi_delta`. It counts a review as highly concentrated when the post-merger HHI is above 2,500 and assigns `market_risk_tier` from the average: above 2,500 is HIGHLY_CONCENTRATED, above 1,800 is MODERATELY_CONCENTRATED, and anything else is COMPETITIVE. The notebook's 1,800 boundary differs from the 1,500 boundary in the thresholds table earlier on this page, so treat `market_risk_tier` as the demo's own screening rule rather than a statement of the Guidelines. The dashboard reads the pre-computed classification rather than recomputing it.
 
-### HHI Computation
+### Suggested Extension: Firm-Level Market Shares and HHI
 
-`gold_hhi_concentration` squares and sums the firm shares within each market to produce the HHI (0–10,000 scale), and `gold_hhi_trends` computes the year-over-year delta. The merger-screening thresholds — the 1,500/2,500 concentration bands and the 100/200 delta triggers that flag a merger for scrutiny — are applied at this layer, so the dashboard reads a pre-computed concentration classification rather than recomputing it.
+A fuller design would add a Silver table of firm-level revenue or contract shares within each defined market (a NAICS code or product-market boundary in a geography and period), at firm x market x period grain, and compute HHI by squaring and summing those shares. Getting this right is the hard part: share denominators depend on the market definition, and a market defined too broadly dilutes concentration while one defined too narrowly inflates it. No notebook in this repository builds that table. The PySpark sample earlier on this page shows the calculation against an illustrative `lh_silver.antitrust_market_shares` table.
 
-### Cartel Detection
+### Suggested Extension: Cartel Detection
 
-The cartel patterns operate on the procurement bid data. `gold_bidrigging_flags` looks for the structural signatures of collusion — complementary bidding, bid rotation, bid suppression — in the pattern of who bid and who won across tenders. `gold_parallel_pricing_flags` looks for suspiciously synchronized price movements across supposed competitors. Both are statistical screens that surface candidates for human review, not determinations of guilt — a flag is a reason to look, not a conclusion.
+The cartel patterns would operate on procurement bid data, which this repository does not ingest. A bid-rigging screen would look for the structural signatures of collusion (complementary bidding, bid rotation, bid suppression) in the pattern of who bid and who won across tenders. A parallel-pricing screen would look for suspiciously synchronised price movements across supposed competitors. Both would be statistical screens that surface candidates for human review, not determinations of guilt. What ships today is the count of cases already classified as price fixing or bid rigging (`price_fixing_cases` and `bid_rigging_cases` in `gold_doj_antitrust_metrics`).
 
 ---
 
@@ -555,7 +559,7 @@ The medallion notebooks log each run — row counts, duration, quarantine counts
 The Silver layer carries the quality gates, backed by the Great Expectations suites. For antitrust the meaningful checks are:
 
 - **NAICS validity** on the HSR filings — an invalid industry code breaks the market-share attribution.
-- **Share consistency** — firm shares within a market must sum to 1 (within rounding) before the HHI is computed.
+- **Share consistency** (for the suggested firm-level extension) — firm shares within a market must sum to 1 (within rounding) before the HHI is computed. The shipped notebooks do not compute firm shares, so they do not enforce this.
 - **Referential integrity** — every market code in a fact must resolve against the conformed market taxonomy.
 
 A suite failure blocks the Gold build, so a conformance break (a new NAICS code that doesn't map into the market taxonomy) is caught before it reaches a concentration dashboard.
@@ -572,12 +576,12 @@ Because the model is Direct Lake, there is no dataset refresh to schedule — th
 
 **Symptom:** HHI values look wrong or shares don't sum to 1 within a market.
 **Cause:** the market-share attribution is off — usually a firm attributed to the wrong market, or a market boundary defined inconsistently across periods.
-**Fix:** check `silver_market_shares` for the affected market; the share-consistency quality gate should have caught a sum that deviates from 1. Confirm the market taxonomy is conformed across the periods being compared.
+**Fix:** in the shipped pipeline the HHI values are record-level columns, so check `hhi_post_merger` and `hhi_delta` on `silver_doj_antitrust` for the affected industry. If you add a firm-level market-share table (the suggested extension above), add a share-consistency check there, since shares within a market must sum to 1. Confirm the industry taxonomy is conformed across the periods being compared.
 
 ### Cartel flags all fire or none fire
 
 **Symptom:** the bid-rigging or parallel-pricing flags are saturated or empty.
-**Cause:** the detection thresholds are mis-tuned for the procurement data's density — too few bids per tender and the pattern statistics are unreliable.
+**Cause:** (for the suggested screening extension, since the shipped Gold table only counts classified cartel cases) the detection thresholds are mis-tuned for the procurement data's density — too few bids per tender and the pattern statistics are unreliable.
 **Fix:** filter to tenders with enough bidders for the pattern to be meaningful; a tender with two bidders cannot exhibit bid rotation. The flags are screens, so the threshold should be set to surface a reviewable volume, not to maximize detections.
 
 ### Dashboard suddenly slow
@@ -618,37 +622,27 @@ The cartel-detection flags are statistical screens over public procurement data,
 
 ### Table Inventory
 
+The antitrust domain shares its three notebooks with the other DOJ domains (see the [Federal Justice](federal-justice-analytics.md) page). The tables that matter for antitrust are:
+
 | Layer | Table | Source | Description |
 |-------|-------|--------|-------------|
-| Bronze | `bronze_doj_antitrust_filings` | DOJ Case Index | Raw case filing records |
-| Bronze | `bronze_hsr_filings` | HSR/Data.gov | Raw premerger notification data |
-| Bronze | `bronze_ftc_enforcement` | FTC Cases | Raw FTC enforcement actions |
-| Bronze | `bronze_ussc_sentences` | USSC | Raw sentencing data |
-| Bronze | `bronze_government_bids` | USAspending | Raw contract bid data |
-| Silver | `silver_antitrust_cases` | Cleansed, deduplicated case records | |
-| Silver | `silver_hsr_filings` | Standardized HSR filings with NAICS validation | |
-| Silver | `silver_market_shares` | Computed market shares from revenue/contract data | |
-| Silver | `silver_ussc_antitrust_sentences` | Validated sentencing records | |
-| Gold | `gold_hhi_concentration` | HHI scores per market per year | |
-| Gold | `gold_hhi_trends` | Year-over-year HHI changes | |
-| Gold | `gold_merger_pipeline` | Merger review stage tracking | |
-| Gold | `gold_challenge_rates` | Challenge rate by sector | |
-| Gold | `gold_bidrigging_flags` | Suspicious bidding patterns | |
-| Gold | `gold_parallel_pricing_flags` | Parallel pricing detections | |
-| Gold | `gold_penalty_trends` | Penalty and sentencing trends | |
+| Bronze | `bronze_doj_antitrust` | DOJ Antitrust Division case and merger data | Raw antitrust case and merger-review records, overwritten on each run |
+| Silver | `silver_doj_antitrust` | `bronze_doj_antitrust` | Cleansed, deduplicated records with typed monetary fields, `merger_presumption`, `concentration_level` and a data quality score |
+| Gold | `gold_doj_antitrust_metrics` | `silver_doj_antitrust` | Case counts by type, challenged or blocked mergers, consent decrees, average post-merger HHI and delta, penalties, second requests, cartel case counts, derived rates and `market_risk_tier`, by industry and fiscal year |
+
+The same Bronze, Silver and Gold notebooks also write the crime, federal case and drug enforcement tables, for example `bronze_doj_crime_stats`, `silver_doj_federal_cases` and `gold_doj_drug_enforcement`. HSR filings, FTC enforcement, USSC antitrust sentences and procurement bid data are discussed in the methodology sections above as **suggested extensions**. No notebook ingests them.
 
 ### Notebook Sequence
 
 ```
-01_bronze_doj_antitrust_ingest.py     → Ingest DOJ case filings
-02_bronze_hsr_ingest.py               → Ingest HSR filing data
-03_silver_antitrust_cleanse.py        → Cleanse and standardize cases
-04_silver_market_share_compute.py     → Calculate market shares
-05_gold_hhi_analysis.py              → HHI concentration & trends
-06_gold_merger_pipeline.py           → Merger review pipeline analytics
-07_gold_cartel_detection.py          → Bid-rigging & price-fixing patterns
-08_gold_penalty_analysis.py          → Sentencing and fine trends
+notebooks/bronze/18_bronze_doj.py        -> Ingest DOJ crime, federal case, antitrust and drug data
+notebooks/silver/18_silver_doj.py        -> Cleanse, validate and derive merger_presumption / concentration_level
+notebooks/gold/19_gold_doj_analytics.py  -> Build gold_doj_antitrust_metrics (plus the three other DOJ Gold tables)
 ```
+
+Run them in that order. The Gold notebook's antitrust section (SECTION 3) groups by industry sector, industry name and fiscal year, computes challenge, consent decree and second request rates against merger reviews, and writes the table partitioned by `fiscal_year`.
+
+If you extend the pipeline with HSR filings, firm-level market shares or procurement bids, add them as new notebooks that follow the same Bronze, Silver, Gold split rather than folding them into the DOJ notebooks.
 
 ---
 
@@ -656,50 +650,77 @@ The cartel-detection flags are statistical screens over public procurement data,
 
 ### Recommended Visuals
 
-| Visual | Type | Data Source | Purpose |
-|--------|------|-------------|---------|
-| **HHI Scatter Plot** | Scatter chart | `gold_hhi_concentration` | X: firm count, Y: HHI, color: concentration level, size: top firm share |
-| **HHI Trend Lines** | Line chart | `gold_hhi_trends` | HHI over time per sector with threshold reference lines at 1,500 and 2,500 |
-| **Merger Funnel** | Funnel chart | `gold_merger_pipeline` | Filing → Review → Second Request → Decision (with branch counts) |
-| **Challenge Rate Bar** | Bar chart | `gold_challenge_rates` | Challenge rate by NAICS sector, sorted descending |
-| **Penalty Waterfall** | Waterfall chart | `gold_penalty_trends` | Total fines by year showing growth/decline contributions |
-| **Bid-Rigging Heat Map** | Matrix | `gold_bidrigging_flags` | Markets × firms with color intensity by flag count |
-| **Geographic Map** | Map | `gold_hhi_concentration` | Regional HHI by market geography |
+All visuals below read `gold_doj_antitrust_metrics`. Visuals that would need data the shipped pipeline does not produce are listed separately.
+
+| Visual | Type | Columns | Purpose |
+|--------|------|---------|---------|
+| **Concentration Scatter** | Scatter chart | `merger_reviews`, `avg_hhi_post`, `market_risk_tier`, `industry_name` | X: merger reviews, Y: average post-merger HHI, colour: risk tier |
+| **HHI Trend Lines** | Line chart | `fiscal_year`, `avg_hhi_post`, `industry_sector` | Post-merger HHI over time per sector with reference lines at 1,500 and 2,500 |
+| **Merger Funnel** | Funnel chart | `merger_reviews`, `second_request_count`, `challenged_blocked_count` | Reviews, then second requests, then challenged or blocked mergers |
+| **Challenge Rate Bar** | Bar chart | `industry_name`, `challenge_rate` | Challenge rate by industry, sorted descending |
+| **Penalty Waterfall** | Waterfall chart | `fiscal_year`, `total_penalties` | Total penalties by year showing growth and decline contributions |
+| **Cartel Case Matrix** | Matrix | `industry_name`, `price_fixing_cases`, `bid_rigging_cases` | Cartel cases by industry, with colour intensity by count |
+
+A regional HHI map and a firm-by-market bid-rigging heat map would need geography and firm-level bid data that the shipped Gold table does not carry. Treat them as suggested extensions.
 
 ### DAX Measures
 
+These measures read the real columns of `gold_doj_antitrust_metrics`. The first four also exist in the demo manifest `scripts/demo_deploy/usecases/antitrust-analytics.yaml`; the rest are additions you can create in the Direct Lake model.
+
 ```dax
-// HHI Classification
+// Total Antitrust Cases (in the manifest)
+Total Antitrust Cases = SUM(gold_doj_antitrust_metrics[total_cases])
+
+// Merger Reviews (in the manifest)
+Merger Reviews = SUM(gold_doj_antitrust_metrics[merger_reviews])
+
+// Challenged or Blocked Mergers (in the manifest)
+Challenged or Blocked Mergers = SUM(gold_doj_antitrust_metrics[challenged_blocked_count])
+
+// Total Penalties (in the manifest)
+Total Penalties = SUM(gold_doj_antitrust_metrics[total_penalties])
+
+// Challenge Rate: recomputed from counts so it stays correct at any grain
+Challenge Rate =
+DIVIDE([Challenged or Blocked Mergers], [Merger Reviews], 0)
+
+// Average post-merger HHI, weighted by the number of merger reviews
+Avg HHI Post =
+DIVIDE(
+    SUMX(
+        gold_doj_antitrust_metrics,
+        gold_doj_antitrust_metrics[avg_hhi_post] * gold_doj_antitrust_metrics[merger_reviews]
+    ),
+    [Merger Reviews],
+    BLANK()
+)
+
+// HHI Classification, using the bands from the thresholds table on this page
 HHI Classification =
 SWITCH(
     TRUE(),
-    [HHI] < 1500, "Unconcentrated",
-    [HHI] <= 2500, "Moderately Concentrated",
+    ISBLANK([Avg HHI Post]), BLANK(),
+    [Avg HHI Post] < 1500, "Unconcentrated",
+    [Avg HHI Post] <= 2500, "Moderately Concentrated",
     "Highly Concentrated"
 )
 
-// Challenge Rate
-Challenge Rate =
-DIVIDE(
-    CALCULATE(
-        COUNTROWS('MergerPipeline'),
-        'MergerPipeline'[Outcome] IN {"Challenged", "Blocked"}
-    ),
-    COUNTROWS('MergerPipeline'),
-    0
-)
-
-// YoY HHI Change
+// YoY change in weighted post-merger HHI
 HHI Delta YoY =
-VAR CurrentHHI = [HHI]
+VAR CurrentHHI = [Avg HHI Post]
 VAR PriorHHI =
     CALCULATE(
-        [HHI],
-        DATEADD('Calendar'[Date], -1, YEAR)
+        [Avg HHI Post],
+        FILTER(
+            ALL(gold_doj_antitrust_metrics[fiscal_year]),
+            gold_doj_antitrust_metrics[fiscal_year] = MAX(gold_doj_antitrust_metrics[fiscal_year]) - 1
+        )
     )
 RETURN
     CurrentHHI - PriorHHI
 ```
+
+The HHI Classification measure uses the 1,500 and 2,500 bands from this page, which differ from the 1,800 boundary the Gold notebook uses for `market_risk_tier`. Pick one convention for your report and say which.
 
 ---
 

@@ -17,6 +17,8 @@ type: feature
 
     **Creates:** workspace `UC - Environmental Compliance Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_epa_air_quality_index`, `gold_epa_facility_risk`, `gold_epa_water_compliance`, `gold_epa_environmental_scorecard`, a report, and a published Data Agent.
 
+> **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline for EPA air quality, toxic releases and drinking water (`notebooks/bronze/15_bronze_epa.py`, `notebooks/silver/15_silver_epa.py`, `notebooks/gold/15_gold_epa_analytics.py`). ECHO enforcement scoring, GHGRP emissions intensity, census-tract environmental justice and the cross-agency (USDA, DOI, DOJ) joins on this page are **proposed methodology**. Their PySpark and SQL samples read and write illustrative `example_` tables that no notebook creates, and the column names in them are placeholders. Check [Table Inventory](#table-inventory) for what exists.
+
 ---
 
 ## Executive Summary
@@ -104,7 +106,7 @@ from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
 # Read Silver TRI data (cleansed, deduplicated)
-df_tri = spark.read.format("delta").load("Tables/silver_epa_tri_releases")
+df_tri = spark.read.format("delta").load("Tables/silver_epa_toxic_releases")
 
 # Calculate facility-level annual release totals
 df_facility_annual = (
@@ -157,7 +159,7 @@ df_flagged = (
 # Write Gold aggregation
 df_flagged.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).saveAsTable("lh_gold.gold_epa_tri_facility_trends")
+).saveAsTable("lh_gold.example_epa_tri_facility_trends")
 
 high_risk = df_flagged.filter(F.col("risk_tier") == "HIGH").select("trifid").distinct().count()
 print(f"High-risk facilities (3+ consecutive years increasing): {high_risk}")
@@ -185,7 +187,7 @@ The composite scoring model weights violation severity, recency, frequency, and 
 from pyspark.sql import functions as F
 
 # Read Silver ECHO compliance data
-df_echo = spark.read.format("delta").load("Tables/silver_epa_echo_compliance")
+df_echo = spark.read.format("delta").load("Tables/example_epa_echo_compliance")
 
 # Define severity weights by violation type
 severity_weights = {
@@ -254,7 +256,7 @@ df_facility_risk = (
 
 df_facility_risk.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).saveAsTable("lh_gold.gold_epa_facility_risk")
+).saveAsTable("lh_gold.example_epa_compliance_risk")
 
 critical = df_facility_risk.filter(F.col("risk_category") == "CRITICAL").count()
 print(f"Critical-risk facilities: {critical}")
@@ -338,42 +340,32 @@ Assign an operator for acquisition failures, a steward for identity exceptions, 
 
 ### Table Inventory
 
+The repository ships one Bronze, one Silver and one Gold notebook for EPA. Together they write these tables, which the demo manifest (`scripts/demo_deploy/usecases/environmental-compliance-analytics.yaml`) loads into the three lakehouses.
+
 | Layer | Table | Source | Description |
 |-------|-------|--------|-------------|
-| Bronze | `bronze_epa_aqs_hourly` | AQS API | Raw hourly criteria pollutant measurements |
-| Bronze | `bronze_epa_aqs_monitors` | AQS API | Monitor station metadata and location |
-| Bronze | `bronze_epa_tri_releases` | TRI Explorer | Raw annual toxic release reports |
-| Bronze | `bronze_epa_echo_compliance` | ECHO | Raw compliance and enforcement records |
-| Bronze | `bronze_epa_sdwis_violations` | SDWIS | Raw drinking water violations |
-| Bronze | `bronze_epa_ghgrp_emissions` | GHGRP | Raw facility greenhouse gas reports |
-| Silver | `silver_epa_aqi_calculated` | AQS Bronze | Calculated AQI with categories and coordinates |
-| Silver | `silver_epa_tri_releases` | TRI Bronze | Cleansed, deduplicated facility releases |
-| Silver | `silver_epa_echo_compliance` | ECHO Bronze | Standardized multi-program compliance records |
-| Silver | `silver_epa_sdwis_violations` | SDWIS Bronze | Validated water system violation records |
-| Silver | `silver_epa_ghgrp_normalized` | GHGRP Bronze | Emissions normalized by industry sector |
-| Gold | `gold_epa_air_quality_index` | AQI Silver | Daily AQI summaries by county with trends |
-| Gold | `gold_epa_tri_facility_trends` | TRI Silver | Multi-year facility release trends with risk tiers |
-| Gold | `gold_epa_facility_risk` | ECHO Silver | Composite compliance risk scores 0–100 |
-| Gold | `gold_epa_emissions_intensity` | GHGRP Silver | Emissions intensity by sector and facility |
-| Gold | `gold_epa_environmental_justice` | All Silver | Environmental burden index by census tract |
+| Bronze | `bronze_epa_air_quality` | AQS | Raw air quality measurement records (AQI and criteria pollutant concentrations) |
+| Bronze | `bronze_epa_toxic_releases` | TRI | Raw annual toxic release reports by facility and chemical |
+| Bronze | `bronze_epa_water_quality` | SDWIS | Raw water quality sample records |
+| Bronze | `bronze_epa_water_systems` | SDWIS | Public water system reference data |
+| Bronze | `bronze_epa_water_violations` | SDWIS | Raw drinking water violation records |
+| Silver | `silver_epa_air_quality` | `bronze_epa_air_quality` | AQI validated to 0-500 with category mapping, standard parameter names and state codes normalised to USPS abbreviations |
+| Silver | `silver_epa_toxic_releases` | `bronze_epa_toxic_releases` | Releases with CAS number validation, chemical name standardisation and a check that the total equals the sum of the media releases |
+| Silver | `silver_epa_water_quality` | `bronze_epa_water_quality` | Contaminant and MCL validation for water samples |
+| Silver | `silver_epa_water_systems` | `bronze_epa_water_systems` | Validated public water system reference data |
+| Silver | `silver_epa_water_violations` | `bronze_epa_water_violations` | Validated violation records |
+| Gold | `gold_epa_air_quality_index` | `silver_epa_air_quality` | Daily county-level AQI with peak AQI, dominant pollutant, per-pollutant AQI, exceedance flag and 30-day rolling average |
+| Gold | `gold_epa_facility_risk` | `silver_epa_toxic_releases` | One row per TRI facility: release totals, chemical and carcinogen counts, air, water and land percentages, year-over-year trend, release rank and a HIGH, MEDIUM or LOW `risk_tier` |
+| Gold | `gold_epa_water_compliance` | `silver_epa_water_systems`, `silver_epa_water_violations` | Public water system violation counts and rates, critical violations, `compliance_score` and `compliance_tier` |
+| Gold | `gold_epa_environmental_scorecard` | the three Gold sections above | State and year `environmental_health_index` and `health_tier` combining AQI, toxic releases and water violation rate |
+
+ECHO enforcement records, GHGRP greenhouse gas reports, AQS monitor metadata and census-tract environmental justice indices are not ingested by any notebook. The methodology sections above that rely on them are **suggested extensions**, and the PySpark and SQL samples in them read illustrative `example_` tables.
 
 ### Notebook Sequence
 
-1. `01_bronze_epa_aqs_ingest.py` — Ingest hourly AQS data via API pagination
-2. `02_bronze_epa_tri_ingest.py` — Ingest TRI annual release files
-3. `03_bronze_epa_echo_ingest.py` — Ingest ECHO compliance and enforcement records
-4. `04_bronze_epa_sdwis_ingest.py` — Ingest SDWIS water system violations
-5. `05_bronze_epa_ghgrp_ingest.py` — Ingest GHGRP facility emissions
-6. `06_silver_epa_aqi_calculation.py` — Calculate AQI from raw measurements
-7. `07_silver_epa_tri_cleansing.py` — Deduplicate and standardize TRI records
-8. `08_silver_epa_echo_standardize.py` — Normalize multi-program compliance data
-9. `09_silver_epa_sdwis_validate.py` — Validate and enrich water system records
-10. `10_silver_epa_ghgrp_normalize.py` — Normalize emissions by sector and methodology
-11. `11_gold_epa_aqi_summary.py` — Daily and annual AQI summaries by county
-12. `12_gold_epa_tri_trends.py` — Facility release trend analysis with risk tiers
-13. `13_gold_epa_risk_scoring.py` — Composite multi-program compliance risk scores
-14. `14_gold_epa_emissions_intensity.py` — Emissions intensity benchmarking
-15. `15_gold_epa_environmental_justice.py` — Environmental burden index by census tract
+1. `notebooks/bronze/15_bronze_epa.py` reads the generator parquet output (with a CSV fallback under `Files/open_data/`) for five EPA domains and writes the five Bronze tables above, overwriting on each run so reruns are idempotent.
+2. `notebooks/silver/15_silver_epa.py` normalises state codes so air, TRI and water data join on one key, validates AQI ranges, parameter names, CAS numbers, release totals and water violations, scores data quality per record and writes the five Silver tables.
+3. `notebooks/gold/15_gold_epa_analytics.py` runs four sections: air quality index, facility risk (TRI), water compliance and the cross-domain environmental scorecard. Each writes one Gold table.
 
 ---
 
@@ -381,72 +373,73 @@ Assign an operator for acquisition failures, a steward for identity exceptions, 
 
 ### Recommended Visuals
 
-| Page | Visual Type | Data | Purpose |
-|------|-------------|------|---------|
-| Air Quality Overview | Azure Map with heat layer | `gold_epa_air_quality_index` | Geographic AQI distribution with color-coded severity |
-| Air Quality Trends | Line chart + slicer | `gold_epa_air_quality_index` | Multi-year AQI trends by county with pollutant filter |
-| TRI Facility Dashboard | Scatter plot (bubble) | `gold_epa_tri_facility_trends` | Release volume vs. chemical count by risk tier |
-| TRI Chemical Trends | Stacked area chart | `gold_epa_tri_facility_trends` | Annual release trends by media type (air/water/land) |
-| Compliance Risk Map | Filled map with drill-through | `gold_epa_facility_risk` | Facility risk scores by state with drill-through to detail |
-| Compliance Scorecard | KPI cards + table | `gold_epa_facility_risk` | Summary metrics: critical/high/moderate counts |
-| Emissions Intensity | Clustered bar chart | `gold_epa_emissions_intensity` | Sector benchmarking of emissions per unit output |
-| Environmental Justice | Choropleth map | `gold_epa_environmental_justice` | Census tract environmental burden index overlay |
+| Page | Visual | Table | Purpose |
+|------|--------|-------|---------|
+| Air Quality Overview | Azure Map with heat layer | `gold_epa_air_quality_index` | Geographic AQI distribution by state and county with colour-coded `aqi_category` |
+| Air Quality Trends | Line chart + slicer | `gold_epa_air_quality_index` | Daily AQI and `rolling_30day_avg_aqi` by state with a `dominant_pollutant` filter |
+| TRI Facility Dashboard | Scatter plot (bubble) | `gold_epa_facility_risk` | `total_releases_lbs` against `chemical_count`, coloured by `risk_tier` |
+| TRI Media Breakdown | 100% stacked bar | `gold_epa_facility_risk` | `air_pct`, `water_pct` and `land_pct` of releases by state |
+| Facility Risk Table | Table with conditional formatting | `gold_epa_facility_risk` | Facilities ranked by `release_rank` with `yoy_trend_direction` |
+| Water Compliance | Clustered bar chart | `gold_epa_water_compliance` | `compliance_score` by `compliance_tier` and state |
+| State Scorecard | KPI cards + table | `gold_epa_environmental_scorecard` | `environmental_health_index` and `health_tier` by state and year |
+
+An emissions-intensity benchmark and a census-tract environmental justice overlay would need GHGRP and tract-level data that the shipped pipeline does not ingest. They are suggested extensions, not recommended visuals for the current model.
 
 ### DAX Measures
 
+The first four measures are defined in the demo manifest. The rest are additions that use real columns of the Gold tables.
+
 ```dax
-// Weighted Average AQI by County (population-weighted)
-Weighted Avg AQI =
-VAR _Total =
+Avg Daily AQI = AVERAGE(gold_epa_air_quality_index[daily_aqi])
+
+AQI Exceedance Days = SUM(gold_epa_air_quality_index[exceedance_day])
+
+Total Toxic Releases Lbs = SUM(gold_epa_facility_risk[total_releases_lbs])
+
+Water Violations = SUM(gold_epa_water_compliance[violation_count])
+```
+
+```dax
+// AQI weighted by the number of measurements behind each county-day.
+// This is an analytical summary, not an official AQI.
+Measurement-Weighted AQI =
+DIVIDE(
     SUMX(
         gold_epa_air_quality_index,
-        gold_epa_air_quality_index[aqi_value]
-        * RELATED(dim_county[population])
-    )
-VAR _Pop = SUMX(gold_epa_air_quality_index, RELATED(dim_county[population]))
-RETURN
-    DIVIDE(_Total, _Pop, BLANK())
-```
-
-```dax
-// Facilities in Significant Non-Compliance (SNC Rate)
-SNC Rate =
-VAR _SNC =
-    CALCULATE(
-        COUNTROWS(gold_epa_facility_risk),
-        gold_epa_facility_risk[high_priority_count] > 0
-    )
-VAR _Total = COUNTROWS(gold_epa_facility_risk)
-RETURN
-    DIVIDE(_SNC, _Total, 0)
-```
-
-```dax
-// Year-over-Year TRI Release Change
-TRI YoY Change % =
-VAR _Current =
-    CALCULATE(
-        SUM(gold_epa_tri_facility_trends[total_releases_lbs]),
-        gold_epa_tri_facility_trends[reporting_year]
-            = MAX(gold_epa_tri_facility_trends[reporting_year])
-    )
-VAR _Prior =
-    CALCULATE(
-        SUM(gold_epa_tri_facility_trends[total_releases_lbs]),
-        gold_epa_tri_facility_trends[reporting_year]
-            = MAX(gold_epa_tri_facility_trends[reporting_year]) - 1
-    )
-RETURN
-    DIVIDE(_Current - _Prior, _Prior, BLANK())
-```
-
-```dax
-// Emissions Intensity (metric tons CO2e per $M revenue)
-Emissions Intensity =
-DIVIDE(
-    SUM(gold_epa_emissions_intensity[total_co2e_mt]),
-    DIVIDE(SUM(gold_epa_emissions_intensity[facility_revenue]), 1000000, 1),
+        gold_epa_air_quality_index[daily_aqi] * gold_epa_air_quality_index[measurement_count]
+    ),
+    SUM(gold_epa_air_quality_index[measurement_count]),
     BLANK()
+)
+```
+
+```dax
+// Share of TRI facilities in the HIGH risk tier
+High Risk Facility Share =
+DIVIDE(
+    CALCULATE(COUNTROWS(gold_epa_facility_risk), gold_epa_facility_risk[risk_tier] = "HIGH"),
+    COUNTROWS(gold_epa_facility_risk),
+    0
+)
+```
+
+```dax
+// Releases from carcinogenic chemicals as a share of all releases
+Carcinogen Release Share =
+DIVIDE(
+    SUM(gold_epa_facility_risk[carcinogen_releases_lbs]),
+    SUM(gold_epa_facility_risk[total_releases_lbs]),
+    BLANK()
+)
+```
+
+```dax
+// Average environmental health index for the latest report year in context
+Latest Environmental Health Index =
+CALCULATE(
+    AVERAGE(gold_epa_environmental_scorecard[environmental_health_index]),
+    gold_epa_environmental_scorecard[report_year]
+        = MAX(gold_epa_environmental_scorecard[report_year])
 )
 ```
 
@@ -519,10 +512,10 @@ SELECT
     j.sentence_months,
     j.fine_amount,
     post_compliance.composite_risk_score AS post_prosecution_risk
-FROM gold_epa_facility_risk e
-JOIN gold_doj_criminal_cases j
+FROM example_epa_compliance_risk e
+JOIN example_doj_criminal_cases j
     ON e.registry_id = j.epa_registry_id
-LEFT JOIN gold_epa_facility_risk post_compliance
+LEFT JOIN example_epa_compliance_risk post_compliance
     ON e.registry_id = post_compliance.registry_id
     AND post_compliance.assessment_year = YEAR(j.disposition_date) + 1
 WHERE j.division = 'ENRD'  -- Environment and Natural Resources Division
