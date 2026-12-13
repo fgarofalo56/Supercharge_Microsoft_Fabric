@@ -8,9 +8,7 @@ _none_
 
 ## Backlog
 
-| PRP | Priority | Order | Depends on | Blockers | Models | Review |
-|---|---|---|---|---|---|---|
-| [example-feature](backlog/example-feature.md) | P3 | 99 | - | - | opus / sonnet | none |
+_none_
 
 ## Blocked
 
