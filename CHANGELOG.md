@@ -90,6 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - the default time range is 7 days instead of 1 hour;
   - the "Monitoring Extraction Inventory" notebook is patched to select tenant-settings and app columns by name. semantic-link-labs added columns to both, which left `scanTime` null and the `TenantSettings` and `Apps` tables empty (the app columns were added to the patch on 2026-12-12);
   - existing pipelines are left alone, so a rerun can't disturb their schedules.
+- Finished the repo rename (#105): the last old-name references now use `Supercharge_Microsoft_Fabric`, and links to the moved Direct Lake setup and report pages no longer return 404.
 - Demo Hub status notes: Capacity Events and Workspace Item Events no longer claim to need a service principal and Key Vault. They need a capacity admin and a tenant admin respectively.
 - `docs/best-practices/data-sharing-federation.md`:
   - "Cross-tenant: future support planned" is replaced with cited guidance on OneLake external data sharing;

@@ -1,4 +1,4 @@
-# Suppercharge_Microsoft_Fabric
+# Supercharge_Microsoft_Fabric
 
 Read every turn, so keep it short.
 

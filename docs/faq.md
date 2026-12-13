@@ -1818,7 +1818,7 @@ See: [Customer-Managed Keys](best-practices/customer-managed-keys.md) | [Network
 | 💰 **Cost Estimation** | [cost-estimation.md](cost-estimation.md) |
 | 📖 **Tutorials** | [tutorials/](tutorials/index.md) |
 | 🎲 **Data Generation** | [data_generation/](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/data_generation) |
-| 📊 **Reports** | [reports/](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/reports) |
+| 📊 **Reports** | [reports/](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/tree/main/docs/reports) |
 | 📅 **POC Agenda** | [poc-agenda/](poc-agenda/README.md) |
 
 ---
