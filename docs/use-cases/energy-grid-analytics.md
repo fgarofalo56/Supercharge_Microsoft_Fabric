@@ -83,7 +83,7 @@ graph TB
     subgraph "Medallion Lakehouse"
         B["Bronze<br/>bronze_meter_readings<br/>bronze_outage_events<br/>bronze_weather_obs"]
         S["Silver<br/>silver_meter_validated<br/>silver_outage_enriched<br/>silver_weather_gridded"]
-        G["Gold<br/>gold_grid_reliability<br/>gold_load_forecast<br/>gold_revenue_protection"]
+        G["Gold<br/>gold_grid_reliability<br/>gold_energy_forecasts<br/>gold_revenue_protection"]
     end
 
     subgraph "Consumption"
@@ -249,7 +249,9 @@ IEEE 1366 reliability indices aggregated by feeder, district, and time period.
 - `CAIDI = SAIDI / SAIFI`
 - `ASAI = 1 - (SAIDI / Total Minutes in Period)`
 
-#### `gold_load_forecast`
+#### `gold_energy_forecasts`
+
+The shipped table (`notebooks/gold/55_energy_grid_kpis.py`) is a daily district load summary with `forecast_date`, `district`, `predicted_mw` (the day's peak demand), `load_factor`, `total_kwh`, `active_meters`, `dr_eligible_mw` and `peak_flag`. The columns below are the **target design** for a model-based forecast with horizons and confidence bands, and the shipped notebook does not produce the bounds, weather or renewable columns.
 
 | Column | Type | Description |
 |--------|------|-------------|
@@ -548,7 +550,7 @@ Smart-meter readings and SCADA telemetry arrive through the Eventstream into the
 
 ### Batch Path (OMS, Weather, Asset Registry)
 
-Outage-management events, weather, and the asset registry arrive as batch. Because these are reference and event data, Silver treats them as slowly-changing — the asset registry tracks effective-dated equipment attributes so a transformer replacement doesn't rewrite outage history. The Gold layer produces `gold_grid_reliability` (SAIDI/SAIFI/CAIDI by feeder, district, and system), `gold_demand_forecast` (day-ahead load with confidence bands), `gold_theft_detection` (revenue-protection scores), and `gold_renewable_performance` (generation versus forecast, curtailment, RPS compliance).
+Outage-management events, weather, and the asset registry arrive as batch. Because these are reference and event data, Silver treats them as slowly-changing — the asset registry tracks effective-dated equipment attributes so a transformer replacement doesn't rewrite outage history. The Gold layer produces `gold_grid_reliability` (SAIDI/SAIFI/CAIDI by feeder, district, and system), `gold_energy_forecasts` (daily peak demand and load factor by district), and `gold_revenue_protection` (meter-level theft scores and estimated losses). A renewable-performance table (generation versus forecast, curtailment, RPS compliance) is a **suggested extension** that no notebook builds.
 
 ### Why the Reliability Indices Are the Regulatory Core
 

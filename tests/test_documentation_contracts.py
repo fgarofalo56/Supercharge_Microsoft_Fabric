@@ -55,8 +55,9 @@ def test_use_case_notebook_names_exist() -> None:
                 f"{stem}.py" not in notebooks
             ):
                 missing.append(f"{page.name}: {stem}")
-    assert not missing, "Use-case pages name notebooks that do not exist:\n" + "\n".join(
-        sorted(set(missing))
+    assert not missing, (
+        "Use-case pages name notebooks that do not exist:\n"
+        + "\n".join(sorted(set(missing)))
     )
 
 

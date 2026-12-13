@@ -158,9 +158,9 @@ The retention column is not arbitrary — each period is set by the regulation t
 |-------|---------|---------|
 | `gold_fraud_scores` | Per-transaction fraud probability (0-1) | Real-time (Eventstream) + hourly batch |
 | `gold_aml_alerts` | CTR filings (>$10K), SAR candidates (structuring) | Hourly |
-| `gold_portfolio_risk` | Basel III RWA, PD/LGD/EAD by segment | Daily |
-| `gold_stress_scenarios` | CCAR/DFAST scenario outputs | Quarterly |
 | `gold_daily_fraud_summary` | Fraud rate, loss amount, top merchants | Hourly |
+
+Basel III risk-weighted assets, PD/LGD/EAD by segment and CCAR/DFAST stress scenario outputs are **suggested extensions**: no notebook builds portfolio-risk or stress-scenario tables, so the Executive Risk Dashboard below is a design for those tables rather than something the shipped Gold layer feeds.
 
 ### Real-Time Fraud Detection Flow
 
@@ -410,7 +410,7 @@ The ROI table is worth reading carefully because it is wildly asymmetric: the fr
 - Stress test scenario comparison (baseline/adverse/severely adverse)
 - Trend analysis of key risk indicators
 
-**Connectivity:** Direct Lake to `gold_portfolio_risk` and `gold_stress_scenarios`
+**Connectivity:** Direct Lake to the suggested portfolio-risk and stress-scenario tables (not built by the shipped notebooks)
 
 ---
 
@@ -491,7 +491,7 @@ Transactions stream through the Eventstream into the Eventhouse, where the Tier-
 
 ### Batch Path (ML Scoring, AML, Case Management)
 
-The same transactions land in the Bronze lakehouse as the durable record. Silver enriches each transaction with account, merchant, and cardholder reference data and computes the rolling aggregates (30-day average amount, velocity counts, geo-history) that the Tier-2 model consumes. Gold produces `gold_fraud_scores` (the ML propensity per transaction), `gold_aml_alerts` (CTR/structuring/rapid-movement alerts), and `gold_case_queue` (the prioritized investigation queue). The Direct Lake semantic model over the Gold layer serves the fraud-operations and compliance dashboards.
+The same transactions land in the Bronze lakehouse as the durable record. Silver enriches each transaction with account, merchant, and cardholder reference data and computes the rolling aggregates (30-day average amount, velocity counts, geo-history) that the Tier-2 model consumes. Gold produces `gold_fraud_scores` (the ML propensity per transaction), `gold_aml_alerts` (CTR/structuring/rapid-movement alerts), and `gold_daily_fraud_summary` (daily fraud rate and loss). A prioritized investigation queue is a **suggested extension** built on top of these. The Direct Lake semantic model over the Gold layer serves the fraud-operations and compliance dashboards.
 
 ### Why Two Tiers
 
