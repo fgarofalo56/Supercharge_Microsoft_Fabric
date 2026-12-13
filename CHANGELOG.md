@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- GCC High targeting (#178): Bicep private-link DNS zones and the Fabric, Power BI and login hosts in the hitchhikers-guide notebooks and `bronze/19` now follow the selected cloud. Adds a `cloudProfile = 'GccHigh'` option, an example `usgovvirginia` parameter file and a `cloud` input on the infra workflow. Not tested in GCC High; commercial defaults are unchanged.
 - Demo Hub: in-app **Setup guide** for every demo that is blocked on operator config or setup. Those are the five Fabric Platform Monitoring Jumpstarts, Fabric Cost Analysis, VA Knowledge Graph and Fine-Grained Security. Each card and demo page gets a Setup guide button that opens `#/setup/<slug>`. The page holds:
   - prerequisites, then numbered steps with portal and Learn links;
   - deep links to the workspace's own items, resolved from the catalog at run time;
