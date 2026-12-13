@@ -67,6 +67,7 @@ jobs:
           python -m pytest tests/test_sample_data_paths.py --noconftest -q
           python -m pytest tests/test_documentation_contracts.py tests/test_gx_connector_contracts.py tests/test_ci_workflow_contracts.py --noconftest -q
           python -m pytest tests/test_demo_deploy_*.py --noconftest -q
+          python -m pytest tests/test_bronze_read_contract.py tests/test_casino_gold_sign_contract.py --noconftest -q
 
       - name: Validate Fabric capability coverage and demo contracts
         run: |
