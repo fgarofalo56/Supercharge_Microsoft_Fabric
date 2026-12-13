@@ -168,7 +168,7 @@ Issue #178 parameterized the cloud-specific endpoints. Commercial defaults are u
 
 - **Bicep:** `cloudProfile = 'GccHigh'` skips workspace identity even when `complianceFramework = 'FedRAMP'`. Customer-managed keys are kept for the Azure resources that support them (Storage with a Key Vault key); this template does not deploy Fabric-item CMK. Private DNS zones come from `environment().name` via `infra/modules/common/cloud-endpoints.bicep`. Example: `infra/environments/gcchigh/gcchigh.bicepparam`.
 - **Not documented for Azure US Government:** Microsoft Learn's private endpoint DNS table lists no Azure Data Explorer (Kusto) zone there, so the Eventhouse zone must be supplied explicitly (`eventhouseKustoPrivateDnsZoneName`). Nothing was guessed.
-- **Notebooks:** `notebooks/hitchhikers-guide/01, 03, 04, 05, 06` have a `CLOUD` cell (`commercial` or `gcc-high`). GCC High uses `highapi.fabric.microsoft.us`, `api.high.powerbigov.us` and `login.microsoftonline.us`. The token audiences, XMLA host and OneLake host for GCC High are not documented on Microsoft Learn, so set them in `ENDPOINT_OVERRIDES`.
+- **Notebooks:** `notebooks/hitchhikers-guide/01, 03, 04, 05, 06` and `notebooks/bronze/19` have a `CLOUD` cell (`commercial` or `gcc-high`). GCC High uses `highapi.fabric.microsoft.us`, `api.high.powerbigov.us` and `login.microsoftonline.us`. The token audiences, XMLA host and OneLake host for GCC High are not documented on Microsoft Learn, so set them in `ENDPOINT_OVERRIDES`.
 - **CI:** the Deploy Infrastructure workflow takes `cloud = AzureUSGovernment` (azure/login `environment`).
 
 ---

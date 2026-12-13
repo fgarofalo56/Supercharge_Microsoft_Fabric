@@ -7,13 +7,14 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 MODULES = ROOT / "infra" / "modules"
-NOTEBOOKS = ROOT / "notebooks" / "hitchhikers-guide"
-GUIDE_NOTEBOOKS = [
-    "01_guide_connectivity.py",
-    "03_guide_security_identity.py",
-    "04_guide_admin_governance.py",
-    "05_guide_automation_utilities.py",
-    "06_guide_troubleshooting.py",
+NOTEBOOKS = ROOT / "notebooks"
+ENDPOINT_NOTEBOOKS = [
+    "hitchhikers-guide/01_guide_connectivity.py",
+    "hitchhikers-guide/03_guide_security_identity.py",
+    "hitchhikers-guide/04_guide_admin_governance.py",
+    "hitchhikers-guide/05_guide_automation_utilities.py",
+    "hitchhikers-guide/06_guide_troubleshooting.py",
+    "bronze/19_variable_library_demo.py",
 ]
 CELL_START = '\nCLOUD = "commercial"'
 CELL_END = "# COMMAND ----------"
@@ -62,7 +63,7 @@ def _config_cell(name: str) -> str:
     return text[start : text.index(CELL_END, start)]
 
 
-@pytest.mark.parametrize("name", GUIDE_NOTEBOOKS)
+@pytest.mark.parametrize("name", ENDPOINT_NOTEBOOKS)
 def test_notebook_cloud_cell_is_commercial_by_default(name: str) -> None:
     scope: dict = {}
     exec(_config_cell(name), scope)
@@ -79,13 +80,13 @@ def test_notebook_cloud_cell_is_commercial_by_default(name: str) -> None:
 
 
 def test_notebook_cloud_cells_are_identical() -> None:
-    cells = {_config_cell(n) for n in GUIDE_NOTEBOOKS}
+    cells = {_config_cell(n) for n in ENDPOINT_NOTEBOOKS}
     assert len(cells) == 1
 
 
 def test_gcc_high_selects_documented_hosts_and_refuses_to_guess() -> None:
     scope: dict = {}
-    exec(_config_cell(GUIDE_NOTEBOOKS[0]), scope)
+    exec(_config_cell(ENDPOINT_NOTEBOOKS[0]), scope)
     scope["CLOUD"] = "gcc-high"
     assert scope["ep"]("fabric_api") == "https://highapi.fabric.microsoft.us"
     assert scope["ep"]("pbi_api") == "https://api.high.powerbigov.us"
