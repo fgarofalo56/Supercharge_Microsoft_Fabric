@@ -106,15 +106,34 @@ for field in people_movement_schema.fields:
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC pandas writes int64/double parquet columns and Spark refuses to narrow them with a read
+# MAGIC schema (`PARQUET_COLUMN_DATA_TYPE_MISMATCH`). Read the file's own schema, then select and cast
+# MAGIC to the declared StructType (the contract). Missing declared columns become typed nulls.
+
+# COMMAND ----------
+
+def conform(df, schema):
+    """Select and cast columns of df to the declared schema, in order."""
+    missing = [f.name for f in schema.fields if f.name not in df.columns]
+    if missing:
+        print(f"WARNING: declared columns absent from source, filled with NULL: {missing}")
+    return df.select(
+        [
+            (col(f.name) if f.name in df.columns else lit(None)).cast(f.dataType).alias(f.name)
+            for f in schema.fields
+        ]
+    )
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Read Source Data
 
 # COMMAND ----------
 
 # Attempt to read Parquet first, fall back to CSV
 try:
-    df_raw = spark.read \
-        .schema(people_movement_schema) \
-        .parquet(f"{SOURCE_PATH}*.parquet")
+    df_raw = conform(spark.read.parquet(f"{SOURCE_PATH}*.parquet"), people_movement_schema)
     source_format = "Parquet"
 except Exception:
     df_raw = spark.read \
