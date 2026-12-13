@@ -4,6 +4,13 @@
 # MAGIC
 # MAGIC **Layer:** ML | **Domain:** Casino | **Phase:** 14 Wave 2 (Feature 2.9)
 # MAGIC
+# MAGIC > **Illustrative data source.** No notebook in this repo produces `lh_gold.fact_daily_slot_revenue`
+# MAGIC > (columns `revenue_date`, `handle`, `hold_pct`, `games_played`, `avg_session_minutes`, `revenue`).
+# MAGIC > The closest real table, `lh_gold.gold_slot_performance`, has no `avg_session_minutes` and uses
+# MAGIC > different names (`business_date`, `total_coin_in`, `net_win`, `actual_hold_pct`, `total_games`),
+# MAGIC > so it is not a drop-in. When the table is missing this notebook **writes synthetic rows into that
+# MAGIC > name**, so the model results demonstrate the MLOps workflow, not casino revenue.
+# MAGIC
 # MAGIC Anchor notebook for the MLOps story. Demonstrates the full production lifecycle
 # MAGIC of a model in Fabric MLflow: register, version, validate, stage, evaluate, and
 # MAGIC promote — with all five validation gates from the MLOps anchor doc.
