@@ -51,7 +51,7 @@ const LEARN = "https://learn.microsoft.com";
 const FPM_SRC = "https://github.com/ecotte/fabric-platform-monitoring/tree/v0.2.3";
 const FPM_README = "https://github.com/microsoft/fabric-toolbox/blob/main/monitoring/fabric-platform-monitoring/README.md";
 const FCA_DEPLOY = "https://github.com/microsoft/fabric-toolbox/blob/main/monitoring/fabric-cost-analysis/Deploy.md";
-const REPO = "https://github.com/fgarofalo56/Suppercharge_Microsoft_Fabric";
+const REPO = "https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric";
 const VA_SHOWCASE = "https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/use-cases/va/platform-showcase/";
 const FABRIC_TENANT_SETTINGS: SetupLink = { label: "Fabric admin portal (Tenant settings)", href: "https://app.fabric.microsoft.com/admin-portal" };
 
