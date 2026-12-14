@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Governance and safe public sharing (2026-12-14). Simulated locally; **not executed in Fabric**.
+- Governance and safe public sharing (2026-12-14). Simulated locally, then partly run live on 2026-12-14 in a demo tenant with synthetic data. Not executed in Fabric: publishing to web, any tenant setting change, protection policies, endorsement, the portal walkthrough steps and object-level security in a live model. See [Live evidence](docs/use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14).
   - Docs: feature pages `public-sharing-exposure-controls.md`, `fabric-tags.md` and `sensitivity-labels-information-protection.md`; security best practices `preventing-public-data-exposure.md` and `public-release-approval-and-incident-runbook.md`; cross-links from the tenant settings reference, Tutorial 07 and the capability matrix, audit and ownership pages.
   - Demo group `operations/safe-public-sharing` (walkthrough 09), with an offline model exposure scanner, an embed-code sweep, TMDL fixtures and a dry-run cloud smoke script.
   - Deployer governance: `python -m scripts.demo_deploy governance plan|apply|restore|scan` and `deploy --governance plan|apply`. Plan is the default and makes no network call; apply writes a snapshot first. New manifest keys `governance:` and `hub: false`; central defaults in `governance_defaults.yaml`. See [Demo Hub governance](docs/demo-hub/governance.md).

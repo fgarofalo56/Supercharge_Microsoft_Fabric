@@ -21,8 +21,8 @@ type: feature
 
 **Verified on Microsoft Learn: 2026-12-14.**
 
-!!! warning "Not executed in Fabric"
-    This page is documentation. No tag was created or applied in a Fabric tenant for it.
+!!! warning "Documentation, with limited live evidence"
+    This page is documentation. Tags were applied to items and read back by API on 2026-12-14 (one new workspace, then 22 existing workspaces); see [Live evidence (2026-12-14)](../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14). Nothing else here was run in Fabric.
 
 !!! danger "Fabric tags are not Azure resource tags"
     Fabric tags are metadata on Fabric workspaces and items, defined in the Fabric admin portal and applied in Fabric. Azure resource tags (such as the cost-allocation tags on Azure resources deployed by this repo's Bicep) are a different mechanism on Azure resources. Setting one does not set the other.

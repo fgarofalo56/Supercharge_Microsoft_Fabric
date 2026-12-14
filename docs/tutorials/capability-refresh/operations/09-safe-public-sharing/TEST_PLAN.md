@@ -1,7 +1,7 @@
 # Test plan: Operations 09: Safe public sharing
 
-!!! warning "Not executed in Fabric (as of 2026-12-14)"
-    Nothing on this page has been run against a Fabric tenant. The local steps run a **simulation** in plain Python; the portal steps and the cloud smoke test are **manual** and unverified until someone with an approved sandbox executes them and records the result.
+!!! warning "Not executed in Fabric (as of 2026-12-14), apart from the read-only assessment"
+    The portal steps were not executed in Fabric. The local steps run a **simulation** in plain Python. The read-only assessment ran on 2026-12-14; see [Live evidence (2026-12-14)](../../../../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14). No result from it is recorded in this plan.
 
 > **Bundle:** [Operations](../index.md) | **Walkthrough:** [README](README.md) | **Rows:** 2
 
@@ -55,7 +55,7 @@ Fabric portal, approved sandbox, lowest role that can perform each step. Tick ea
 
 ## 3. Cloud smoke test
 
-**Not executed in Fabric (as of 2026-12-14).** No result is recorded for this section.
+**Not executed in Fabric (as of 2026-12-14), apart from the read-only assessment, which ran** (see [Live evidence](../../../../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14)). No result table is filled in for this section.
 
 Prerequisites before anyone runs it:
 

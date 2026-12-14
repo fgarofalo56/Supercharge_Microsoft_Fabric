@@ -4,7 +4,7 @@
 # The deliberately over-wide contrast model is public-health-overwide-antipattern.
 id: public-health-safe-sharing
 title: Public Health Safe Sharing
-description: A fictional federal health reporting program published the governed way. The semantic model physically contains only the aggregate table, with every count below 11 withheld, while the person-level table stays in the lakehouse as a restricted table. Synthetic data only; not executed in Fabric.
+description: A fictional federal health reporting program published the governed way. The semantic model physically contains only the aggregate table, with every count below 11 withheld, while the person-level table stays in the lakehouse as a restricted table. Synthetic data only.
 generators:
 - key: public_health_reporting
   records: 4000

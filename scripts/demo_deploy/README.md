@@ -127,6 +127,8 @@ Capacity: build at `F64`; close out with `capacity.close_out()` which scales to
 
 ## Governance (tags, descriptions, OneLake roles, label)
 
+`apply` and `restore` were run live on 2026-12-14 against one new workspace, and descriptions and tags were rolled out to 22 existing workspaces. What ran and what it does not prove is in [Live evidence (2026-12-14)](../../docs/use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14).
+
 ```bash
 python -m scripts.demo_deploy governance plan <id>                  # default: prints every call, makes none
 python -m scripts.demo_deploy governance apply <id>                 # the only mutating path

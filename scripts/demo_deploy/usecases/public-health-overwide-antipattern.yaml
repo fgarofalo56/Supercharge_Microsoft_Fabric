@@ -6,7 +6,7 @@
 id: public-health-overwide-antipattern
 title: Public Health Over-Wide Anti-Pattern
 workspace: UC - Public Health Over-Wide Anti-Pattern (Isolated)
-description: DELIBERATE ANTI-PATTERN built with synthetic data, for detection and scanner demos only. The semantic model includes the person-level table, so hidden or visible, every column is queryable by anyone who can read the model. It must never be published to web, never be shared outside its isolated workspace and never be added to a hub profile, because a model like this exposes all of its data to anyone who can reach it. Not executed in Fabric.
+description: DELIBERATE ANTI-PATTERN built with synthetic data, for detection and scanner demos only. The semantic model includes the person-level table, so hidden or visible, every column is queryable by anyone who can read the model. It must never be published to web, never be shared outside its isolated workspace and never be added to a hub profile, because a model like this exposes all of its data to anyone who can reach it.
 hub: false
 generators:
 - key: public_health_reporting
