@@ -34,6 +34,7 @@ Every use case gets a complete configuration without editing its manifest: centr
 |-----------|---------|
 | `0` | Everything applied and read back. |
 | `1` | A step failed or did not read back. |
+| `2` | Usage error, such as a missing argument. |
 | `3` | Applied, but at least one step needs an operator input that is missing (label or tag id). |
 
 ## 3️⃣ What apply leaves alone, and what restore does not undo
