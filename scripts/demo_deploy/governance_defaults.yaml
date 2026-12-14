@@ -11,10 +11,13 @@
 #
 # `label` is a sensitivity label DISPLAY NAME. The label's GUID is tenant-specific
 # and is never committed: it comes from temp/governance.local.yaml or the
-# DEMO_GOVERNANCE_LABEL_ID environment variable (see README).
+# DEMO_GOVERNANCE_LABEL_IDS environment variable (see README).
+# Name a label that can be applied. A label that has sublabels cannot, so write
+# the sublabel as `Parent \ Sublabel`. The names here are from Microsoft's default
+# label set; if your tenant uses other names, map these names to your own ids.
 defaults:
   tags: [synthetic-data, demo]
-  label: General
+  label: General \ Anyone (unrestricted)
   endorsement: promoted
 
 overrides:

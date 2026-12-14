@@ -59,6 +59,7 @@ from .manifest import (
     RoleSpec,
     UseCase,
     check_tags,
+    normalize_label,
     parse_endorsement,
     parse_label,
     split_column,
@@ -82,7 +83,7 @@ SCANNER_PATH = (
     / "safe-public-sharing"
     / "exposure_scanner.py"
 )
-ENV_LABEL_ID = "DEMO_GOVERNANCE_LABEL_ID"
+ENV_LABEL_IDS = "DEMO_GOVERNANCE_LABEL_IDS"
 ENV_TAG_IDS = "DEMO_GOVERNANCE_TAG_IDS"  # JSON object {"tag name": "tag id"}
 
 MAX_DESCRIPTION = 256
@@ -210,7 +211,26 @@ class LocalConfig:
     members: list[dict[str, str]] = field(default_factory=list)
 
     def label_id(self, label: str) -> str | None:
-        return os.environ.get(ENV_LABEL_ID) or self.label_ids.get(label) or None
+        """Id configured for exactly this label; never another label's id."""
+        want = normalize_label(label)
+        return next(
+            (v for k, v in self.label_ids.items() if v and normalize_label(k) == want),
+            None,
+        )
+
+
+def _env_ids(name: str) -> dict[str, str]:
+    """A JSON object of name -> id from an environment variable ({} when unset)."""
+    raw = os.environ.get(name)
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except ValueError as exc:
+        raise GovernanceError(f"{name} is not valid JSON") from exc
+    if not isinstance(parsed, dict):
+        raise GovernanceError(f"{name} must be a JSON object")
+    return {str(k): str(v) for k, v in parsed.items()}
 
 
 def load_local(path: Path = LOCAL_PATH) -> LocalConfig:
@@ -222,15 +242,8 @@ def load_local(path: Path = LOCAL_PATH) -> LocalConfig:
         }
         local.tag_ids = {str(k): str(v) for k, v in (data.get("tag_ids") or {}).items()}
         local.members = [dict(m) for m in data.get("members") or []]
-    raw = os.environ.get(ENV_TAG_IDS)
-    if raw:
-        try:
-            parsed = json.loads(raw)
-        except ValueError as exc:
-            raise GovernanceError(f"{ENV_TAG_IDS} is not valid JSON") from exc
-        if not isinstance(parsed, dict):
-            raise GovernanceError(f"{ENV_TAG_IDS} must be a JSON object")
-        local.tag_ids.update({str(k): str(v) for k, v in parsed.items()})
+    local.tag_ids.update(_env_ids(ENV_TAG_IDS))
+    local.label_ids.update(_env_ids(ENV_LABEL_IDS))
     for value in [*local.label_ids.values(), *local.tag_ids.values()]:
         ci_mask(value)
     return local
@@ -721,11 +734,12 @@ def plan(
     print("\n== Portal-only steps")
     if not label_id:
         print(
-            f"  - label id for '{cfg.label}' is not configured: set {ENV_LABEL_ID} or"
+            f"  - label id for '{cfg.label}' is not configured: set {ENV_LABEL_IDS} or"
         )
         print(
             "    label_ids in temp/governance.local.yaml; the label step is reported not applied"
         )
+        print("    use a label that can be applied: a label that has sublabels cannot")
     if missing_tags:
         print(f"  - tag id(s) not configured for: {', '.join(missing_tags)}")
         print(
@@ -1226,7 +1240,11 @@ def _step_label(
             "the caller's label policy",
         )
     if status != 200:
-        return StepResult("sensitivity label", "failed", f"HTTP {status}")
+        return StepResult(
+            "sensitivity label",
+            "failed",
+            f"HTTP {status} for '{cfg.label}' (check that the label has no sublabels)",
+        )
     results = res.get("itemsResults") if isinstance(res, dict) else None
     if isinstance(results, list):
         bad = [

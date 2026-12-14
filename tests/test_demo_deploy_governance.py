@@ -160,7 +160,7 @@ def test_plan_makes_no_calls(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _block_network(monkeypatch)
-    monkeypatch.delenv(gov.ENV_LABEL_ID, raising=False)
+    monkeypatch.delenv(gov.ENV_LABEL_IDS, raising=False)
     uc = make_uc(RESTRICTED)
     assert gov.plan(uc, local=gov.LocalConfig()) == 0
     out = capsys.readouterr().out
@@ -175,7 +175,9 @@ def test_plan_never_prints_configured_ids(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _block_network(monkeypatch)
-    local = gov.LocalConfig(label_ids={"General": ZERO}, tag_ids={"demo": ZERO})
+    local = gov.LocalConfig(
+        label_ids={"General \\ Anyone (unrestricted)": ZERO}, tag_ids={"demo": ZERO}
+    )
     gov.plan(make_uc(), local=local)
     assert ZERO not in capsys.readouterr().out
 
@@ -359,7 +361,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeFabric:
     ff = FakeFabric()
     monkeypatch.setattr(f, "call", ff.call)
     monkeypatch.setattr(gov, "_sleep", lambda _s: None)
-    monkeypatch.delenv(gov.ENV_LABEL_ID, raising=False)
+    monkeypatch.delenv(gov.ENV_LABEL_IDS, raising=False)
     monkeypatch.delenv(gov.ENV_TAG_IDS, raising=False)
     return ff
 
@@ -371,7 +373,7 @@ def fetch_ok(
 
 
 FULL_LOCAL = gov.LocalConfig(
-    label_ids={"General": ZERO},
+    label_ids={"General \\ Anyone (unrestricted)": ZERO},
     tag_ids={"synthetic-data": "tag-1", "demo": "tag-2", "fixture": "tag-3"},
 )
 
@@ -738,3 +740,37 @@ def test_snapshot_is_fsynced_before_linking(
     )
     gov.write_snapshot(tmp_path, "uc", WS, {"a": 1})
     assert calls == ["fsync", "link"]
+
+
+# ------------------------------------------------------------------ label names
+def test_label_path_spellings_are_one_label() -> None:
+    want = "General \\ Anyone (unrestricted)"
+    for spelling in (
+        "General/Anyone (unrestricted)",
+        "General\\Anyone (unrestricted)",
+        "  General \\  Anyone (unrestricted) ",
+    ):
+        assert manifest.parse_label(spelling, "t") == want
+        assert gov.LocalConfig(label_ids={spelling: ZERO}).label_id(want) == ZERO
+    for bad in ("General/", "/Anyone", " / "):
+        with pytest.raises(manifest.ManifestError):
+            manifest.parse_label(bad, "t")
+
+
+def test_label_id_is_never_borrowed_from_another_label(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv(gov.ENV_LABEL_IDS, json.dumps({"Public": ZERO}))
+    local = gov.load_local(tmp_path / "absent.yaml")
+    assert local.label_id("Public") == ZERO
+    assert local.label_id("Confidential \\ Anyone (unrestricted)") is None
+    monkeypatch.setenv(gov.ENV_LABEL_IDS, ZERO)
+    with pytest.raises(gov.GovernanceError):
+        gov.load_local(tmp_path / "absent.yaml")
+
+
+def test_committed_labels_are_not_default_parent_labels() -> None:
+    """Parents in Microsoft's default label set cannot be applied to an item."""
+    parents = {"General", "Confidential", "Highly Confidential"}
+    for uc_id in manifest.list_ids():
+        assert gov.resolve(manifest.load_by_id(uc_id)).label not in parents, uc_id

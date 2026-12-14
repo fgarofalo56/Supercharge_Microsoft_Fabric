@@ -27,7 +27,7 @@ Every use case gets a complete configuration without editing its manifest: centr
 ## 2️⃣ Apply: snapshot, inputs and exit codes
 
 - **Snapshot.** Before its first write, `apply` saves a snapshot under `temp/demo_deploy/state/governance/` (gitignored, written atomically, never overwritten). Keep the file; `restore` needs it.
-- **Operator inputs.** The sensitivity label GUID and Fabric tag ids are tenant-specific and never committed. They come from the untracked `temp/governance.local.yaml` (`label_ids: {General: <id>}`, `tag_ids: {<tag name>: <id>}`) or from the `DEMO_GOVERNANCE_LABEL_ID` and `DEMO_GOVERNANCE_TAG_IDS` (JSON) environment variables. Label assignment and tag creation need a Fabric administrator; the deploy service principal does not have that.
+- **Operator inputs.** The sensitivity label GUID and Fabric tag ids are tenant-specific and never committed. They come from the untracked `temp/governance.local.yaml` (`label_ids: {'General \ Anyone (unrestricted)': <id>}`, `tag_ids: {<tag name>: <id>}`) or from the `DEMO_GOVERNANCE_LABEL_IDS` and `DEMO_GOVERNANCE_TAG_IDS` (JSON) environment variables. Label assignment and tag creation need a Fabric administrator; the deploy service principal does not have that.
 - **A missing id is not a failure of the rest.** The step is reported as **not applied**, the other steps carry on, and the command exits with code `3`.
 
 | Exit code | Meaning |
@@ -42,6 +42,7 @@ Every use case gets a complete configuration without editing its manifest: centr
 - **Roles it did not create are never changed or removed.** The OneLake roles call replaces the whole set, so the tool reads every page of current roles and merges. If that read fails, nothing is sent. Roles it creates are named `DdGov<fingerprint><Name>`; any other role that collides with a planned name is an error.
 - **A preserved `DefaultReader` role can still expose restricted tables.** It grants read on the lakehouse regardless of the restrictions this tool adds. Review it in the portal.
 - **Existing labels are left alone.** An item that already carries a different sensitivity label is listed as "already labelled, left unchanged", so a stricter label is not weakened.
+- **Name a label that can be applied.** A label that has sublabels ["can't be applied by itself to content"](https://learn.microsoft.com/purview/sensitivity-labels#sublabels-that-use-parent-labels-or-label-groups), so the defaults name a sublabel, written `Parent \ Sublabel`. If your tenant uses other label names, map the default names to your own label ids in `temp/governance.local.yaml`.
 - **Restore does not undo labels.** It lists the items this tool labelled as an operator step in the portal. It also refuses a snapshot taken for another use case or workspace.
 - **Restore returns to the snapshot, not necessarily to the original.** A snapshot taken after an earlier apply returns to that applied state; restore prints a warning naming the earliest snapshot.
 - **Endorsement is a portal step.** It is always printed, never sent as an API call, and does not affect the exit code.

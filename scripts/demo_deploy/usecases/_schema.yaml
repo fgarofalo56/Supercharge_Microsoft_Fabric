@@ -38,7 +38,8 @@ governance:                     # optional; strict keys. Defaults: governance_de
   public_shareable: bool        # default false; true runs the exposure scanner as a pre-share gate
                                 # and is an ERROR if any model table is marked restricted below
   tags: [string]                # <= 10 names, each <= 40 chars; unioned with the central default tags
-  label: string                 # sensitivity label DISPLAY name (the GUID is never committed)
+  label: string                 # sensitivity label DISPLAY name (the GUID is never committed);
+                                # for a sublabel write `Parent \ Sublabel` (a parent cannot be applied)
   endorsement: string           # none | promoted | certified (a printed portal step, not an API call)
   restricted_tables: [string]   # left out of the generated OneLake role; in the model -> object-level security
   restricted_columns:           # hidden from the generated OneLake role; in the model -> object-level security

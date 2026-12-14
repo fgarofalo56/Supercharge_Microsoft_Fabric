@@ -182,11 +182,15 @@ are never printed.
 
 **Operator-only inputs** (never committed): the sensitivity label GUID and Fabric
 tag ids come from untracked `temp/governance.local.yaml`
-(`label_ids: {General: <id>}`, `tag_ids: {<tag name>: <id>}`, optional `members`
-for the roles) or from `DEMO_GOVERNANCE_LABEL_ID` / `DEMO_GOVERNANCE_TAG_IDS`
+(`label_ids: {'General \ Anyone (unrestricted)': <id>}`, `tag_ids: {<tag name>: <id>}`, optional `members`
+for the roles) or from `DEMO_GOVERNANCE_LABEL_IDS` / `DEMO_GOVERNANCE_TAG_IDS`
 (JSON). Label assignment and tag creation need a Fabric administrator; the deploy
 service principal does not have that. A missing id is printed as a step and the
 rest carries on.
+
+**Use a label that can be applied.** Microsoft Learn: a label that has sublabels
+"can't be applied by itself to content". Name the sublabel as
+`Parent \ Sublabel`. An id is only ever used for the label name it is mapped to.
 
 **Pre-share gate.** For `public_shareable: true`, `plan`, `apply` and
 `deploy --governance apply` run `exposure_scanner.py` (from the

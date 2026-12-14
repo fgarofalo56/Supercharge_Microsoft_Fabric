@@ -407,10 +407,18 @@ def _column_map(v: Any, where: str) -> dict[str, list[str]]:
     return out
 
 
+def normalize_label(name: str) -> str:
+    """One spelling for a label path: ``Parent/Sub`` and ``Parent\\Sub`` -> ``Parent \\ Sub``."""
+    return " \\ ".join(part.strip() for part in re.split(r"[\\/]", name))
+
+
 def parse_label(v: Any, where: str) -> str:
     if not isinstance(v, str) or not v.strip() or len(v) > 100:
         raise ManifestError(f"{where}: label must be a non-empty string (<= 100 chars)")
-    return v.strip()
+    label = normalize_label(v)
+    if not all(label.split(" \\ ")):
+        raise ManifestError(f"{where}: label {v!r} has an empty part")
+    return label
 
 
 def parse_endorsement(v: Any, where: str) -> str:

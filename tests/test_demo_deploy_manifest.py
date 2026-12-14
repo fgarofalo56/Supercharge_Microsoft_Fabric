@@ -118,11 +118,17 @@ def test_governance_block_parses() -> None:
             {
                 "public_shareable": False,
                 "tags": ["a", "b"],
-                "label": "General",
+                "label": "General/Anyone",
                 "endorsement": "Promoted",
                 "restricted_tables": ["person_level"],
                 "restricted_columns": {gold[0]: ["x"]},
-                "roles": [{"name": "Analysts", "tables": [gold[0]], "hidden_columns": {gold[0]: ["x"]}}],
+                "roles": [
+                    {
+                        "name": "Analysts",
+                        "tables": [gold[0]],
+                        "hidden_columns": {gold[0]: ["x"]},
+                    }
+                ],
             }
         )
     )
