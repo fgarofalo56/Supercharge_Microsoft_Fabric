@@ -160,7 +160,10 @@ def test_profiles_contents() -> None:
     from scripts.demo_deploy.extras.jumpstarts import JUMPSTART_ALLOW_LIST
     from scripts.demo_deploy.manifest import list_ids
 
-    assert default["usecases"] == list_ids()
+    # The only use case kept out of the hub is the deliberate anti-pattern (hub: false).
+    hidden = "public-health-overwide-antipattern"
+    assert hidden in list_ids()
+    assert default["usecases"] == [i for i in list_ids() if i != hidden]
     assert default["jumpstarts"] == list(JUMPSTART_ALLOW_LIST)
     assert "openfda" not in default["extras"] + smoke["extras"]
 
