@@ -351,7 +351,7 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/governance.py`, `script
 | 2 | merged | worktree-agent-a747c44ac65f8b30a | sonnet | review approved; 191 doc tests; mkdocs build clean; merged 2188016 | 2026-12-14 |
 | 3 | merged | worktree-agent-ab2facd0a51e9371f | sonnet | 236 + 270 tests, mypy, ruff pass; review rework confirmed; merged d250d82 | 2026-12-14 |
 | 4 | merged | worktree-agent-a047cf7a600174423 | sonnet | 819 + 1428 tests; governed model passes the gate, over-wide fails it; review blocker (matrix title) fixed with a test; merged 44d1dde | 2026-12-14 |
-| 5 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
-| 6 | todo | | | | |
+| 5 | merged | worktree-agent-a789919e87a4fe64a | sonnet | strict mkdocs build and 194 doc tests pass; two review blockers (missing link, stale count) fixed; merged 6442daa | 2026-12-14 |
+| 6 | in-progress | feat/fabric-governance-safe-sharing | opus | read-only recon done; waiting for operator approval of the live plan | 2026-12-14 |
 
 ## Completion note (filled at ship)

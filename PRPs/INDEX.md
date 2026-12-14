@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [fabric-governance-safe-sharing](active/fabric-governance-safe-sharing.md) | P1 | 4/6 (66%) | todo 1, in-progress 1, merged 4 | opus / sonnet | required |
+| [fabric-governance-safe-sharing](active/fabric-governance-safe-sharing.md) | P1 | 5/6 (83%) | in-progress 1, merged 5 | opus / sonnet | required |
 
 ## Backlog
 
