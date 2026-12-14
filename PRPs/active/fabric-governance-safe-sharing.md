@@ -342,8 +342,8 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/governance.py`, `script
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
-| 2 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
-| 3 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
+| 2 | review | worktree-agent-a747c44ac65f8b30a | sonnet | 191 doc contract tests pass; 81 Learn links checked | 2026-12-14 |
+| 3 | review | worktree-agent-abb5f8848fd6887c4 | sonnet | 227 demo_deploy + 390 contract tests pass; mypy, ruff clean | 2026-12-14 |
 | 4 | todo | | | | |
 | 5 | todo | | | | |
 | 6 | todo | | | | |
