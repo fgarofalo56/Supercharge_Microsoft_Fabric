@@ -75,11 +75,14 @@ jobs:
       - name: Run What-If (Dev)
         id: whatif
         run: |
+          # ProviderNoRbac: full preflight, but check read access only. The PR identity has
+          # the "Deployment Preview Reader" custom role and must not hold write access.
           RC=0
           RESULT=$(az deployment sub what-if \
             --location eastus2 \
             --template-file infra/main.bicep \
             --parameters infra/environments/dev/dev.bicepparam \
+            --validation-level ProviderNoRbac \
             --no-prompt 2>&1) || RC=$?
           echo "rc=$RC" >> "$GITHUB_OUTPUT"
 
