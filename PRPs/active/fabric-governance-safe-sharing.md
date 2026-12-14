@@ -195,7 +195,7 @@ Ship a governance program for this repo so that a federal audience can see, in d
 
 ### Item 4 — `public-health-safe-sharing` use case
 - Deliverable: a generator for synthetic health reporting data (cohort code reused internally, neutral `person_id` naming per Clarification 17; 900-series identifiers; salted hashes), bronze/silver/gold notebooks, and `scripts/demo_deploy/usecases/public-health-safe-sharing.yaml` with an explicit `governance:` block (`public_shareable: true` on the aggregate model, restricted person-level table, column-hidden role, tags, label name). Gold aggregate applies small-cell suppression (counts below 11; confirm the threshold against the CMS cell-size suppression policy and cite it in the notebook). Verifies AC11 end to end in dry-run. A second manifest, `public-health-overwide-antipattern.yaml`, builds the over-wide model from the same data for the detection proof: `public_shareable: false`, a description that says it is a deliberate anti-pattern, and `hub: false` so `hub up` never deploys it.
-- Owned files (may edit): `scripts/demo_deploy/usecases/public-health-overwide-antipattern.yaml`, `data_generation/generators/va/public_health_reporting.py` (or the nearest fitting generator directory), its unit test under `validation/unit_tests/`, `notebooks/bronze/*public_health*`, `notebooks/silver/*public_health*`, `notebooks/gold/*public_health*`, `scripts/demo_deploy/usecases/public-health-safe-sharing.yaml`, `docs/use-cases/public-health-safe-sharing.md`.
+- Owned files (may edit): `scripts/demo_deploy/usecases/public-health-overwide-antipattern.yaml`, `data_generation/generators/va/public_health_reporting.py` (or the nearest fitting generator directory), its unit test under `validation/unit_tests/`, `notebooks/bronze/*public_health*`, `notebooks/silver/*public_health*`, `notebooks/gold/*public_health*`, `scripts/demo_deploy/usecases/public-health-safe-sharing.yaml`, `docs/use-cases/governance/public-health-safe-sharing.md`.
 - Must NOT touch: other use-case manifests, `scripts/demo_deploy/*.py`.
 - Depends on: Items 1 and 3.
 - Acceptance criteria: AC11, AC12; `python -m scripts.demo_deploy deploy public-health-safe-sharing --dry-run` and `governance plan public-health-safe-sharing` both exit 0 and the plan lists the restricted table, roles, tags and label.
@@ -264,7 +264,7 @@ Ship a governance program for this repo so that a federal audience can see, in d
 - `notebooks/bronze/*public_health*`
 - `notebooks/silver/*public_health*`
 - `notebooks/gold/*public_health*`
-- `docs/use-cases/public-health-safe-sharing.md`
+- `docs/use-cases/governance/public-health-safe-sharing.md`
 - `docs/demo-hub/*.md`
 - `mkdocs.yml`
 - `CHANGELOG.md`
@@ -350,8 +350,8 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/governance.py`, `script
 | 1 | merged | worktree-agent-a57dacafb14160b35 | sonnet | 113 scanner (3.11 + 3.13) + 300 contract tests; rework confirmed by replaying the findings; merged f6e8ee3 | 2026-12-14 |
 | 2 | merged | worktree-agent-a747c44ac65f8b30a | sonnet | review approved; 191 doc tests; mkdocs build clean; merged 2188016 | 2026-12-14 |
 | 3 | merged | worktree-agent-ab2facd0a51e9371f | sonnet | 236 + 270 tests, mypy, ruff pass; review rework confirmed; merged d250d82 | 2026-12-14 |
-| 4 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
-| 5 | todo | | | | |
+| 4 | merged | worktree-agent-a047cf7a600174423 | sonnet | 819 + 1428 tests; governed model passes the gate, over-wide fails it; review blocker (matrix title) fixed with a test; merged 44d1dde | 2026-12-14 |
+| 5 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
 | 6 | todo | | | | |
 
 ## Completion note (filled at ship)
