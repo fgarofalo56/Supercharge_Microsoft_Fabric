@@ -26,7 +26,7 @@ Ship a governance program for this repo so that a federal audience can see, in d
 ## Acceptance criteria
 - [ ] **AC1 Exposure docs.** `docs/features/public-sharing-exposure-controls.md` exists and covers: the mechanism (whole model is queryable, hidden columns included), the Publish to web tenant setting and its three modes, embed-code review (OneLake catalog > Govern > Configurations > Embed codes), activity-log audit (`PublishToWebReport`, `UpdatedAdminFeatureSwitch` / `PublishToWeb`), secure Embed as the alternative, the summary-only model design, and a pre-publish checklist. Every claim links to a Microsoft Learn URL from External references.
 - [ ] **AC2 Tags and labels docs.** `docs/features/fabric-tags.md` and `docs/features/sensitivity-labels-information-protection.md` exist. The labels page covers default, mandatory and programmatic labeling, downstream inheritance, DLP for Fabric and protection policies, and states the licensing and the preview/GA status of each as verified on Learn on the day of writing.
-- [ ] **AC3 Positioning page.** `docs/best-practices/security/preventing-public-data-exposure.md` exists, is linked from `docs/best-practices/README.md`, and maps each exposure failure mode to the Fabric control that addresses it, with an honest "what Fabric does not do for you" section.
+- [ ] **AC3 Positioning page.** `docs/best-practices/security/preventing-public-data-exposure.md` exists, is linked from `docs/best-practices/index.md`, and maps each exposure failure mode to the Fabric control that addresses it, with an honest "what Fabric does not do for you" section.
 - [ ] **AC4 Microsoft Learn only, no agency.** No file cites external reporting (checked with a pattern file kept in gitignored `temp/`, see Validation gates), and no new or changed file names a real agency, state or county as having had an exposure.
 - [ ] **AC5 Scanner.** `exposure_scanner.py` reads a directory of TMDL files and reports, per table and column: sensitive-name matches (configurable patterns), hidden columns, and detail-grain tables (a table with a person-level key). Given the over-wide fixture it exits non-zero and lists every planted column; given the governed fixture it exits 0. No network, no new dependency.
 - [ ] **AC6 Demo group.** Group `operations/09-safe-public-sharing` passes `tests/test_fabric_capability_demos.py` and `tests/test_fabric_capability_coverage.py` unchanged in their assertions (only data they read may change), with at least 33 groups counted.
@@ -172,7 +172,7 @@ Ship a governance program for this repo so that a federal audience can see, in d
 
 ### Item 2 — Governance docs  [P]
 - Deliverable: `docs/features/public-sharing-exposure-controls.md`, `docs/features/fabric-tags.md`, `docs/features/sensitivity-labels-information-protection.md`, `docs/best-practices/security/preventing-public-data-exposure.md`; an "Export and sharing" expansion in `docs/features/tenant-settings-reference.md`; a link from `docs/best-practices/security/onelake-defense-in-depth.md:60`; refresh of tutorial 07 (label section, remove the stale period footer, point to the new pages). Verify each capability's status on Learn on the day of writing and record the date on the page. The positioning page leads with the headline claim and shared-responsibility framing and holds the control matrix (AC17), the licensing tiers (AC23) and the internal-paths section (AC21). The exposure page holds the no-access-log point (AC18) and the safe publishing path (AC20). The labels page holds the government cloud table (AC22) and the DLP detection walkthrough, including the service principal exclusion. A fifth page, `docs/best-practices/security/public-release-approval-and-incident-runbook.md`, covers AC24.
-- Owned files (may edit): the five new pages, `docs/features/tenant-settings-reference.md`, `docs/best-practices/security/onelake-defense-in-depth.md`, `docs/best-practices/README.md`, `docs/tutorials/07-governance-purview/README.md`.
+- Owned files (may edit): the five new pages, `docs/features/tenant-settings-reference.md`, `docs/best-practices/security/onelake-defense-in-depth.md`, `docs/best-practices/index.md`, `docs/tutorials/07-governance-purview/README.md`.
 - Must NOT touch: `mkdocs.yml`, `docs/features/index.md`, `docs/features/whats-new.md`, `docs/validation/**`, any code.
 - Depends on: none.
 - Acceptance criteria: AC1, AC2, AC3, AC4, AC14, AC17, AC18, AC20, AC21 (docs half), AC22, AC23, AC24.
@@ -237,7 +237,7 @@ Ship a governance program for this repo so that a federal audience can see, in d
 - `docs/features/whats-new.md`
 - `docs/best-practices/security/preventing-public-data-exposure.md`
 - `docs/best-practices/security/onelake-defense-in-depth.md`
-- `docs/best-practices/README.md`
+- `docs/best-practices/index.md`
 - `docs/tutorials/07-governance-purview/README.md`
 - `scripts/demo_deploy/hub.py`
 - `scripts/demo_deploy/governance.py`
@@ -341,9 +341,9 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/governance.py`, `script
 ## Execution state
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
-| 2 | review | worktree-agent-a747c44ac65f8b30a | sonnet | 191 doc contract tests pass; 81 Learn links checked | 2026-12-14 |
-| 3 | review | worktree-agent-abb5f8848fd6887c4 | sonnet | 227 demo_deploy + 390 contract tests pass; mypy, ruff clean | 2026-12-14 |
+| 1 | review | worktree-agent-ae391dd7b375bbbeb | sonnet | 58 scanner (3.11 and 3.13) + 300 contract tests pass | 2026-12-14 |
+| 2 | verifying | worktree-agent-a747c44ac65f8b30a | sonnet | review APPROVED; 191 doc tests pass; merges after item 1 | 2026-12-14 |
+| 3 | in-progress | (rework round 1) | sonnet | review CHANGES REQUIRED: empty scan directory passed | 2026-12-14 |
 | 4 | todo | | | | |
 | 5 | todo | | | | |
 | 6 | todo | | | | |
