@@ -162,7 +162,8 @@ def security_role_tmdl(uc: UseCase) -> str | None:
     model contains. ``None`` when nothing is restricted, so the model is unchanged.
     OLS applies to workspace Viewers only; Admin, Member and Contributor bypass it.
     """
-    gov = uc.governance
+    # va_platform passes a duck-typed use case without a governance attribute.
+    gov = getattr(uc, "governance", None)
     if gov is None:
         return None
     hidden_tables = {t for t in gov.restricted_tables if t in uc.gold_tables}

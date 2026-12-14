@@ -276,7 +276,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/hooks/run-tests.ps1 
 python -m pytest tests/test_demo_deploy_*.py --noconftest -q
 uv run pytest tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --noconftest -q
 uv run pytest tests/test_documentation_contracts.py tests/test_maintenance_contract.py tests/test_use_case_contracts.py --noconftest -q
-uv run pytest validation/unit_tests/va/ -q
+# Also after Item 3: va_platform calls demo_deploy.model (needs FABRIC_POC_HASH_SALT set to any test value)
+python -m pytest validation/unit_tests/va validation/unit_tests/demo_hub -q
 python -m mypy --python-version 3.11 scripts/demo_deploy/ --ignore-missing-imports --namespace-packages --explicit-package-bases
 uv run ruff check scripts/demo_deploy/ scripts/demos/fabric-capability-refresh/ tests/test_demo_deploy_exposure_scanner.py tests/test_demo_deploy_governance.py
 uv run ruff format --check scripts/demo_deploy/ scripts/demos/fabric-capability-refresh/
