@@ -341,9 +341,9 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/governance.py`, `script
 ## Execution state
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | | | |
-| 2 | todo | | | | |
-| 3 | todo | | | | |
+| 1 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
+| 2 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
+| 3 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
 | 4 | todo | | | | |
 | 5 | todo | | | | |
 | 6 | todo | | | | |
