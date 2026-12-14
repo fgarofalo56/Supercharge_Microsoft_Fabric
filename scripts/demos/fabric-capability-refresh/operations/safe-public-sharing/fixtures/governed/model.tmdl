@@ -1,0 +1,19 @@
+/// Synthetic GOVERNED model for the safe-public-sharing demo: aggregate tables only.
+/// The person-level data stays in the lakehouse and is never added to this model.
+model Model
+    culture: en-US
+    defaultPowerBIDataSourceVersion: powerBI_V3
+
+ref table program_summary
+ref table reporting_period
+
+/// Object-level security (OLS): hides one operational column from the role below.
+/// OLS applies to workspace Viewers ONLY (Admin, Member and Contributor bypass it) and
+/// is NOT a Publish to web control. The real protection is that this model holds no
+/// restricted data to begin with.
+role 'Public Viewers'
+    modelPermission: read
+
+    tablePermission program_summary
+        columnPermission review_status
+            metadataPermission: none

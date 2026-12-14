@@ -9,6 +9,7 @@ Python helpers for the operations demo bundle of the Microsoft Fabric capability
 | 03 | `onelake-data-security/` | `docs/tutorials/capability-refresh/operations/03-onelake-data-security/README.md` |
 | 04 | `network-isolation-and-keys/` | `docs/tutorials/capability-refresh/operations/04-network-isolation-and-keys/README.md` |
 | 05-08 | `monitoring-and-audit/`, `devops-lifecycle/`, `extensibility-and-udf/`, `resilience-and-government-clouds/` | added by a parallel lane (see the bundle index) |
+| 09 | `safe-public-sharing/` | `docs/tutorials/capability-refresh/operations/09-safe-public-sharing/README.md` (also holds `exposure_scanner.py` and `exposure_sweep.py`) |
 
 Each group directory contains `preflight.py`, `generate_sample_inputs.py`, `local_validation.py`, `cloud_smoke.py` and `sample_inputs/README.md`.
 

@@ -1,0 +1,84 @@
+/// Person-level detail table of a fictional federal health reporting program.
+/// Synthetic. Hiding a column below does NOT protect it from Publish to web.
+
+table person_detail
+    lineageTag: ow-person-detail
+
+    column person_id
+        dataType: string
+        summarizeBy: none
+        sourceColumn: person_id
+
+    column first_name
+        dataType: string
+        summarizeBy: none
+        sourceColumn: first_name
+        isHidden
+
+    column last_name
+        dataType: string
+        summarizeBy: none
+        sourceColumn: last_name
+
+    column 'Date Of Birth'
+        dataType: dateTime
+        summarizeBy: none
+        sourceColumn: date_of_birth
+        isHidden: true
+
+    column ssn
+        dataType: string
+        summarizeBy: none
+        sourceColumn: ssn
+        isHidden: true
+
+    column email_address
+        dataType: string
+        summarizeBy: none
+        sourceColumn: email_address
+
+    column phoneNumber
+        dataType: string
+        summarizeBy: none
+        sourceColumn: phone_number
+
+    column 'Street Address'
+        dataType: string
+        summarizeBy: none
+        sourceColumn: street_address
+
+    column zip_code
+        dataType: string
+        summarizeBy: none
+        sourceColumn: zip_code
+
+    /// Calculated column: still a column, still exposed.
+    column full_name = [first_name] & " " & [last_name]
+        dataType: string
+        summarizeBy: none
+
+    column internal_notes
+        dataType: string
+        summarizeBy: none
+        sourceColumn: internal_notes
+        isHidden
+
+    column age_band
+        dataType: string
+        summarizeBy: none
+        sourceColumn: age_band
+
+    column region_code
+        dataType: string
+        summarizeBy: none
+        sourceColumn: region_code
+
+    measure 'Person Rows' = COUNTROWS(person_detail)
+        formatString: #,0
+
+    partition person_detail = entity
+        mode: directLake
+        source
+            entityName: person_detail
+            schemaName: dbo
+            expressionSource: DatabaseQuery

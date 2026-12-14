@@ -4,8 +4,8 @@
 metadata:
   schema_version: 1
   title: Microsoft Fabric capability coverage matrix
-  cutoff: '2026-12-05'
-  verified_on: '2026-12-05'
+  cutoff: '2026-12-14'
+  verified_on: '2026-12-14'
   generated_by: Item 1 assembler (scratch script under temp/, not tracked); reconciled by Item 10 lane A (targeted edits, 2026-12-05) - the file is edited only by Item 10 after Item 1 (serialized matrix changes).
   execution_evidence_policy: 'Every row is not-executed-in-fabric: authoring-phase research only. A page''s Status-Complete badge is neither product availability nor execution evidence.'
   repo_baseline:
@@ -594,17 +594,25 @@ metadata:
     walkthrough: docs/tutorials/capability-refresh/operations/08-resilience-and-government-clouds/README.md
     notebook_source: false
     row_count: 3
+  - bundle: operations
+    owner_item: 1
+    number: 9
+    slug: safe-public-sharing
+    title: Safe public sharing (Publish to web and model exposure)
+    walkthrough: docs/tutorials/capability-refresh/operations/09-safe-public-sharing/README.md
+    notebook_source: false
+    row_count: 2
   counts:
-    rows: 457
+    rows: 459
     by_availability:
       deprecated: 4
-      ga: 248
+      ga: 250
       public-preview: 191
       retired: 2
       roadmap: 2
       unconfirmed: 10
     by_action:
-      add: 277
+      add: 279
       blocked: 10
       retain: 22
       roadmap: 2
@@ -612,11 +620,11 @@ metadata:
     by_gap:
       incomplete: 118
       incorrect: 18
-      missing: 268
+      missing: 270
       none: 27
       stale-status: 26
     by_workload:
-      Admin: 39
+      Admin: 40
       Apps: 3
       Data Engineering: 46
       Data Factory: 61
@@ -630,9 +638,9 @@ metadata:
       Platform/DevOps: 23
       Power BI: 40
       RTI: 65
-      Security: 27
+      Security: 28
     by_authoring_disposition:
-      authored-demo-bundle: 437
+      authored-demo-bundle: 439
       authored-feature-page: 4
       blocked-no-demo: 10
       no-demo-by-design: 4
@@ -646,6 +654,7 @@ metadata:
     dropped_by_merge: 17
     excluded: 1
     added_by_item10: 2
+    added_by_safe_sharing: 2
 capabilities:
 - id: dm-copyjob-full-and-watermark
   title: 'Copy job: full copy and watermark-based incremental copy'
@@ -11191,5 +11200,47 @@ capabilities:
   demo_group: extensibility-and-udf
   use_case: docs/use-cases/manufacturing-predictive-maintenance.md
   walkthrough: docs/tutorials/capability-refresh/operations/07-extensibility-and-udf/README.md
+  authoring_disposition: authored-demo-bundle
+  execution_evidence: not-executed-in-fabric
+- id: ops-publish-to-web-embed-code-governance
+  title: 'Publish to web: tenant setting and embed-code governance (OneLake catalog > Govern > Configurations > Embed codes)'
+  workload: Admin
+  availability: ga
+  verified_on: '2026-12-14'
+  official_url: https://learn.microsoft.com/fabric/admin/service-admin-portal-export-sharing#publish-to-web
+  official_section: '#publish-to-web'
+  restrictions: Publish to web is not supported for a model that uses row-level security; when tenant-level Private Link blocks public internet access the setting is unavailable tenant-wide; Learn does not list a sensitivity label or tag as a blocker; embed codes are reviewed in the admin portal (manage embed codes article) and Publish to web access is not logged for auditing; reading the setting and listing embed codes need a Fabric administrator
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No repo page covers Publish to web as an exposure pattern (whole model queryable, hidden columns included), the embed-code review, or an estate sweep (grep 2026-12-14)
+  action: add
+  action_reason: 'Stage: the Publish to web feature is GA (operator-confirmed 2026-12-14); the embed-code management article carries no stage banner and is treated as part of that GA feature, so no separate row was made for it. This group is read-only: MUTATIONS is empty and the walkthrough changes no tenant setting.'
+  owner_item:
+  - 6
+  demo_group: safe-public-sharing
+  use_case: 'new: synthetic federal health reporting program (aggregate-only public report)'
+  walkthrough: docs/tutorials/capability-refresh/operations/09-safe-public-sharing/README.md
+  authoring_disposition: authored-demo-bundle
+  execution_evidence: not-executed-in-fabric
+- id: ops-pre-publish-model-review
+  title: 'Pre-publish model review: Publish to web exposes the whole semantic model, hidden columns included (exposure scanner)'
+  workload: Security
+  availability: ga
+  verified_on: '2026-12-14'
+  official_url: https://learn.microsoft.com/power-bi/collaborate-share/service-publish-to-web
+  official_section: Publish to web warning and limitations
+  restrictions: The scanner is this repository's tool, not a Fabric feature. It reads TMDL column names only (no data), so a pass means no listed pattern matched, not that the model is safe. Object-level security applies to workspace Viewers only and is not a Publish to web control. Models with object-level security, or never refreshed, return no schema from the metadata scanning API (the sweep reports them as schema unavailable).
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No repo page or tool reviews a semantic model for exposure before Publish to web (grep 2026-12-14)
+  action: add
+  action_reason: 'Stage: the behaviour reviewed (the whole model is queryable by anyone with a Publish to web link) is part of the GA Publish to web feature; the scanner itself has no Fabric stage.'
+  owner_item:
+  - 6
+  demo_group: safe-public-sharing
+  use_case: 'new: synthetic federal health reporting program (aggregate-only public report)'
+  walkthrough: docs/tutorials/capability-refresh/operations/09-safe-public-sharing/README.md
   authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric

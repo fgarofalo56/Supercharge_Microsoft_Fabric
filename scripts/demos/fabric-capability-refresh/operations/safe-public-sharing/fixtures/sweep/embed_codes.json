@@ -1,0 +1,30 @@
+{
+  "_comment": "Synthetic fixture shaped like a Publish to web embed-code listing. All identifiers are all-zero placeholders. Nothing here was ever published.",
+  "embed_codes": [
+    {
+      "artifactId": "00000000-0000-0000-0000-0000000000a1",
+      "artifactType": "Report",
+      "displayName": "Program overview (over-wide model)"
+    },
+    {
+      "artifactId": "00000000-0000-0000-0000-0000000000a2",
+      "artifactType": "Report",
+      "displayName": "Program summary (governed model)"
+    },
+    {
+      "artifactId": "00000000-0000-0000-0000-0000000000a3",
+      "artifactType": "Report",
+      "displayName": "Regional view (object-level security model)"
+    },
+    {
+      "artifactId": "00000000-0000-0000-0000-0000000000a4",
+      "artifactType": "Report",
+      "displayName": "Monthly trend (never refreshed)"
+    },
+    {
+      "artifactId": "00000000-0000-0000-0000-0000000000a5",
+      "artifactType": "Report",
+      "displayName": "Archived report (not in the scan)"
+    }
+  ]
+}

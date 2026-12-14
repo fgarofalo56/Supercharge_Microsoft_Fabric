@@ -1,0 +1,10 @@
+/// Synthetic OVER-WIDE model for the safe-public-sharing demo (deliberate anti-pattern).
+/// Every sensitive column below is planted, synthetic and scanned by exposure_scanner.py.
+/// Not deployed anywhere and never published to web.
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+
+ref table person_detail
+ref table claim_line
+ref table program_summary
