@@ -32,3 +32,19 @@ agent:
   instructions: string          # aiInstructions
   fewshots:                     # >= 3 (MIN_FEWSHOTS)
     - {question: string, query: string}   # query is lakehouse SQL
+hub: bool                       # optional, default true; false keeps the id out of `usecases: all` in hub profiles
+                                # (an explicit profile list naming it is an error; list_ids() still returns it)
+governance:                     # optional; strict keys. Defaults: governance_defaults.yaml
+  public_shareable: bool        # default false; true runs the exposure scanner as a pre-share gate
+                                # and is an ERROR if any model table is marked restricted below
+  tags: [string]                # <= 10 names, each <= 40 chars; unioned with the central default tags
+  label: string                 # sensitivity label DISPLAY name (the GUID is never committed)
+  endorsement: string           # none | promoted | certified (a printed portal step, not an API call)
+  restricted_tables: [string]   # left out of the generated OneLake role; in the model -> object-level security
+  restricted_columns:           # hidden from the generated OneLake role; in the model -> object-level security
+    table: [column]
+  roles:                        # optional explicit OneLake roles (names alphanumeric, <= 64 chars)
+    - name: string
+      tables: [string]          # read allow-list
+      hidden_columns:
+        table: [column]
