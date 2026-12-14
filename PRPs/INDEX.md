@@ -10,7 +10,8 @@ _none_
 
 | PRP | Priority | Order | Depends on | Blockers | Models | Review |
 |---|---|---|---|---|---|---|
-| [example-feature](backlog/example-feature.md) | P3 | 99 | - | - | opus / sonnet | none |
+| [capability-matrix-enumeration](backlog/capability-matrix-enumeration.md) | P2 | 10 | - | - | opus / sonnet | none |
+| [use-case-report-upgrade](backlog/use-case-report-upgrade.md) | P2 | 20 | - | - | opus / sonnet | none |
 
 ## Blocked
 
