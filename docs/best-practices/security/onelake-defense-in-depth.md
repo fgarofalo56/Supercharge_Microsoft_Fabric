@@ -57,7 +57,7 @@ Source: [Fabric end-to-end security scenario](https://learn.microsoft.com/en-us/
 | What to tighten | Doc |
 |---|---|
 | Scope "Service principals can use Fabric APIs" to a group | [tenant settings index](https://learn.microsoft.com/en-us/fabric/admin/tenant-settings-index) |
-| Disable Publish-to-Web (or restrict to existing embed codes) | [export sharing](https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-export-sharing) |
+| Disable Publish-to-Web (or restrict to existing embed codes). Learn does not list labels or tags as blockers. Access to a published report is not logged | [export sharing](https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-export-sharing); [exposure controls](../../features/public-sharing-exposure-controls.md); [control matrix](preventing-public-data-exposure.md#control-matrix) |
 | External data sharing — scope creator + accepter groups | same |
 | Block ResourceKey auth for streaming when unused | [developer settings](https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-developer) |
 | Workspace-level outbound network rules | enables OAP |
