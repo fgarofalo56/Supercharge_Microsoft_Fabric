@@ -52,7 +52,7 @@ visual:
 dax_smoke: EVALUATE ROW("Persons", [Persons], "Persons In Published Cells", [Persons In Published Cells])
 governance:
   public_shareable: false
-  label: Highly Confidential
+  label: Confidential \ Anyone (unrestricted)
   endorsement: none
   tags:
   - anti-pattern-demo

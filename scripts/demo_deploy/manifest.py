@@ -111,6 +111,7 @@ class GovernanceSpec:
     public_shareable: bool = False
     tags: list[str] | None = None
     label: str | None = None
+    lakehouse_label: str | None = None
     endorsement: str | None = None
     restricted_tables: list[str] = field(default_factory=list)
     restricted_columns: dict[str, list[str]] = field(default_factory=dict)
@@ -364,6 +365,7 @@ GOVERNANCE_KEYS = {
     "public_shareable",
     "tags",
     "label",
+    "lakehouse_label",
     "endorsement",
     "restricted_tables",
     "restricted_columns",
@@ -407,10 +409,18 @@ def _column_map(v: Any, where: str) -> dict[str, list[str]]:
     return out
 
 
+def normalize_label(name: str) -> str:
+    """One spelling for a label path: ``Parent/Sub`` and ``Parent\\Sub`` -> ``Parent \\ Sub``."""
+    return " \\ ".join(part.strip() for part in re.split(r"[\\/]", name))
+
+
 def parse_label(v: Any, where: str) -> str:
     if not isinstance(v, str) or not v.strip() or len(v) > 100:
         raise ManifestError(f"{where}: label must be a non-empty string (<= 100 chars)")
-    return v.strip()
+    label = normalize_label(v)
+    if not all(label.split(" \\ ")):
+        raise ManifestError(f"{where}: label {v!r} has an empty part")
+    return label
 
 
 def parse_endorsement(v: Any, where: str) -> str:
@@ -434,6 +444,8 @@ def _parse_governance(data: Any, where: str, gold: list[str]) -> GovernanceSpec:
         spec.tags = check_tags(data["tags"], where)
     if data.get("label") is not None:
         spec.label = parse_label(data["label"], where)
+    if data.get("lakehouse_label") is not None:
+        spec.lakehouse_label = parse_label(data["lakehouse_label"], where)
     if data.get("endorsement") is not None:
         spec.endorsement = parse_endorsement(data["endorsement"], where)
     if data.get("restricted_tables") is not None:
@@ -467,6 +479,17 @@ def _parse_governance(data: Any, where: str, gold: list[str]) -> GovernanceSpec:
             rr.get("hidden_columns") or {}, f"{where}.roles[{rname}].hidden_columns"
         )
         spec.roles.append(RoleSpec(rname, tables, hidden))
+    if (
+        shareable
+        and (spec.restricted_tables or spec.restricted_columns)
+        and spec.label is not None
+        and spec.lakehouse_label is not None
+        and spec.lakehouse_label == spec.label
+    ):
+        raise ManifestError(
+            f"{where}: lakehouse_label equals label on a public_shareable use case "
+            "with restricted data; the lakehouse must not carry the public label"
+        )
     clash = spec.restricted_model_tables(gold)
     if shareable and clash:
         raise ManifestError(

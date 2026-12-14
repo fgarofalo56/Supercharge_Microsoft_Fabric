@@ -59,6 +59,7 @@ from .manifest import (
     RoleSpec,
     UseCase,
     check_tags,
+    normalize_label,
     parse_endorsement,
     parse_label,
     split_column,
@@ -82,7 +83,7 @@ SCANNER_PATH = (
     / "safe-public-sharing"
     / "exposure_scanner.py"
 )
-ENV_LABEL_ID = "DEMO_GOVERNANCE_LABEL_ID"
+ENV_LABEL_IDS = "DEMO_GOVERNANCE_LABEL_IDS"
 ENV_TAG_IDS = "DEMO_GOVERNANCE_TAG_IDS"  # JSON object {"tag name": "tag id"}
 
 MAX_DESCRIPTION = 256
@@ -112,6 +113,25 @@ class GovernanceConfig:
     restricted_tables: list[str] = field(default_factory=list)
     restricted_columns: dict[str, list[str]] = field(default_factory=dict)
     roles: list[RoleSpec] = field(default_factory=list)
+    lakehouse_label: str | None = None
+    default_tags: list[str] = field(default_factory=list)  # central `defaults:` only
+
+    @property
+    def holds_restricted(self) -> bool:
+        """The gold lakehouse holds data the aggregate-only model does not."""
+        return bool(self.restricted_tables or self.restricted_columns)
+
+    def item_label(self, target: Target) -> str | None:
+        """The label for one item; ``None`` = this tool does not label it."""
+        if target.type == "Lakehouse" and self.holds_restricted:
+            return self.lakehouse_label
+        return self.label
+
+    def item_tags(self, target: Target) -> list[str]:
+        """Tags for one item: a restricted lakehouse only gets the central defaults."""
+        if target.type == "Lakehouse" and self.holds_restricted:
+            return [t for t in self.tags if t in self.default_tags]
+        return list(self.tags)
 
 
 def _load_defaults(path: Path) -> dict[str, Any]:
@@ -174,12 +194,26 @@ def resolve(uc: UseCase, defaults_path: Path = DEFAULTS_PATH) -> GovernanceConfi
         tags=check_tags(tags, where),
         label=parse_label(label, where),
         endorsement=parse_endorsement(endorsement, where),
+        default_tags=list(
+            dict.fromkeys(check_tags(list(data["defaults"].get("tags") or []), where))
+        ),
     )
     if own is not None:
+        cfg.lakehouse_label = own.lakehouse_label
         cfg.public_shareable = own.public_shareable
         cfg.restricted_tables = list(own.restricted_tables)
         cfg.restricted_columns = {k: list(v) for k, v in own.restricted_columns.items()}
         cfg.roles = list(own.roles)
+    if (
+        cfg.public_shareable
+        and cfg.holds_restricted
+        and cfg.lakehouse_label is not None
+        and cfg.lakehouse_label == cfg.label
+    ):
+        raise ManifestError(
+            f"{where}: lakehouse_label equals label on a public_shareable use case "
+            "with restricted data; the lakehouse must not carry the public label"
+        )
     return cfg
 
 
@@ -210,7 +244,26 @@ class LocalConfig:
     members: list[dict[str, str]] = field(default_factory=list)
 
     def label_id(self, label: str) -> str | None:
-        return os.environ.get(ENV_LABEL_ID) or self.label_ids.get(label) or None
+        """Id configured for exactly this label; never another label's id."""
+        want = normalize_label(label)
+        return next(
+            (v for k, v in self.label_ids.items() if v and normalize_label(k) == want),
+            None,
+        )
+
+
+def _env_ids(name: str) -> dict[str, str]:
+    """A JSON object of name -> id from an environment variable ({} when unset)."""
+    raw = os.environ.get(name)
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except ValueError as exc:
+        raise GovernanceError(f"{name} is not valid JSON") from exc
+    if not isinstance(parsed, dict):
+        raise GovernanceError(f"{name} must be a JSON object")
+    return {str(k): str(v) for k, v in parsed.items()}
 
 
 def load_local(path: Path = LOCAL_PATH) -> LocalConfig:
@@ -222,15 +275,8 @@ def load_local(path: Path = LOCAL_PATH) -> LocalConfig:
         }
         local.tag_ids = {str(k): str(v) for k, v in (data.get("tag_ids") or {}).items()}
         local.members = [dict(m) for m in data.get("members") or []]
-    raw = os.environ.get(ENV_TAG_IDS)
-    if raw:
-        try:
-            parsed = json.loads(raw)
-        except ValueError as exc:
-            raise GovernanceError(f"{ENV_TAG_IDS} is not valid JSON") from exc
-        if not isinstance(parsed, dict):
-            raise GovernanceError(f"{ENV_TAG_IDS} must be a JSON object")
-        local.tag_ids.update({str(k): str(v) for k, v in parsed.items()})
+    local.tag_ids.update(_env_ids(ENV_TAG_IDS))
+    local.label_ids.update(_env_ids(ENV_LABEL_IDS))
     for value in [*local.label_ids.values(), *local.tag_ids.values()]:
         ci_mask(value)
     return local
@@ -660,7 +706,8 @@ def plan(
     local = local if local is not None else load_local()
     tg = targets(uc)
     roles = effective_roles(uc, cfg)
-    label_id = local.label_id(cfg.label)
+    groups = label_groups(cfg, tg)
+    unlabelled = [t for t in tg if cfg.item_label(t) is None]
     tag_ids = {t: local.tag_ids.get(t) for t in cfg.tags}
     missing_tags = [t for t, i in tag_ids.items() if not i]
     rc = EXIT_OK
@@ -669,6 +716,18 @@ def plan(
     print(f"  workspace: {uc.workspace_name}")
     print(f"  tags ({len(cfg.tags)}): {', '.join(cfg.tags)}")
     print(f"  sensitivity label: {cfg.label}")
+    differing = [
+        t for t in tg if cfg.item_label(t) != cfg.label or cfg.item_tags(t) != cfg.tags
+    ]
+    if differing:
+        print("  differs per item (the lakehouse also holds restricted data):")
+        for t in differing:
+            lab = cfg.item_label(t)
+            print(
+                f"    {t.name}: label "
+                f"{lab if lab is not None else '(none: not labelled)'}; tags "
+                f"({len(cfg.item_tags(t))}): {', '.join(cfg.item_tags(t))}"
+            )
     print(f"  endorsement: {cfg.endorsement}")
     print(f"  public_shareable: {str(cfg.public_shareable).lower()}")
     if cfg.restricted_tables:
@@ -712,20 +771,31 @@ def plan(
         )
 
     print("\n== Fabric administrator (label assignment)")
-    print(
-        _sp(
-            f"POST admin/items/bulkSetLabels  (1 request, up to {len(tg)} unlabelled items; labelled items are left alone)"
+    for label, members in groups:
+        print(
+            _sp(
+                f"POST admin/items/bulkSetLabels  (1 request for '{label}', up to "
+                f"{len(members)} unlabelled item(s); labelled items are left alone)"
+            )
         )
-    )
+    for t in unlabelled:
+        print(
+            f"  note: {t.name} is NOT labelled: it holds restricted data and the "
+            "manifest sets no governance.lakehouse_label"
+        )
 
     print("\n== Portal-only steps")
-    if not label_id:
-        print(
-            f"  - label id for '{cfg.label}' is not configured: set {ENV_LABEL_ID} or"
-        )
-        print(
-            "    label_ids in temp/governance.local.yaml; the label step is reported not applied"
-        )
+    for label, _members in groups:
+        if not local.label_id(label):
+            print(
+                f"  - label id for '{label}' is not configured: set {ENV_LABEL_IDS} or"
+            )
+            print(
+                "    label_ids in temp/governance.local.yaml; the label step is reported not applied"
+            )
+            print(
+                "    use a label that can be applied: a label that has sublabels cannot"
+            )
     if missing_tags:
         print(f"  - tag id(s) not configured for: {', '.join(missing_tags)}")
         print(
@@ -745,10 +815,23 @@ def plan(
     return rc
 
 
+def label_groups(
+    cfg: GovernanceConfig, tg: list[Target]
+) -> list[tuple[str, list[Target]]]:
+    """Targets grouped by the label they get (one bulk request each); unlabelled omitted."""
+    groups: dict[str, list[Target]] = {}
+    for t in tg:
+        lab = cfg.item_label(t)
+        if lab is not None:
+            groups.setdefault(lab, []).append(t)
+    return list(groups.items())
+
+
 def summary_line(uc: UseCase) -> str:
     cfg = resolve(uc)
+    lake = f" (lakehouse '{cfg.lakehouse_label}')" if cfg.lakehouse_label else ""
     return (
-        f"governance: {len(cfg.tags)} tags, label '{cfg.label}', endorsement "
+        f"governance: {len(cfg.tags)} tags, label '{cfg.label}'{lake}, endorsement "
         f"{cfg.endorsement}, {len(effective_roles(uc, cfg))} OneLake role(s) "
         "(plan only; --governance apply to execute)"
     )
@@ -999,6 +1082,16 @@ def apply(
     else:
         results.append(StepResult("onelake roles", "skipped", "no roles configured"))
     results.append(_step_label(ws, cfg, local, present, index, prior_labels))
+    held_back = [t.name for t in present if cfg.item_label(t) is None]
+    if held_back:
+        results.append(
+            StepResult(
+                "lakehouse label",
+                "skipped",
+                f"{', '.join(held_back)} not labelled: it holds restricted data and "
+                "the manifest sets no governance.lakehouse_label",
+            )
+        )
     if cfg.endorsement != "none":
         results.append(
             StepResult(
@@ -1057,7 +1150,8 @@ def _step_tags(
     try:
         for t in present:
             item = index[(t.name, t.type)]
-            todo = [i for i in ids.values() if i not in _item_tags(item)]
+            want = [ids[n] for n in cfg.item_tags(t) if n in ids]
+            todo = [i for i in want if i not in _item_tags(item)]
             if todo:
                 status, _, _ = _call(
                     "POST",
@@ -1070,7 +1164,7 @@ def _step_tags(
         bad = [
             t.name
             for t in present
-            if not set(ids.values())
+            if not {ids[n] for n in cfg.item_tags(t) if n in ids}
             <= set(_item_tags(after.get((t.name, t.type)) or {}))
         ]
         if bad:
@@ -1166,12 +1260,51 @@ def _step_label(
     index: dict[tuple[str, str], dict[str, Any]],
     prior: dict[str, str | None],
 ) -> StepResult:
-    label_id = local.label_id(cfg.label)
+    """One bulk request per distinct label; the combined result hides nothing."""
+    groups = label_groups(cfg, present)
+    if not groups:
+        return StepResult("sensitivity label", "skipped", "no item gets a label")
+    outcomes = [
+        (
+            label,
+            [t.name for t in members],
+            _label_group(ws, label, local, members, index, prior),
+        )
+        for label, members in groups
+    ]
+    if len(outcomes) == 1:
+        return outcomes[0][2]
+    statuses = {r.status for _, _, r in outcomes}
+    if "failed" in statuses:
+        status = "failed"
+    elif "not-applied" in statuses:
+        status = "not-applied"
+    elif statuses == {"skipped"}:
+        status = "skipped"
+    else:
+        status = "ok"
+    detail = "; ".join(
+        f"'{label}' on {', '.join(names)}: {r.status}"
+        + (f" ({r.detail})" if r.detail else "")
+        for label, names, r in outcomes
+    )
+    return StepResult("sensitivity label", status, detail)
+
+
+def _label_group(
+    ws: str,
+    label: str,
+    local: LocalConfig,
+    present: list[Target],
+    index: dict[tuple[str, str], dict[str, Any]],
+    prior: dict[str, str | None],
+) -> StepResult:
+    label_id = local.label_id(label)
     if not label_id:
         return StepResult(
             "sensitivity label",
             "not-applied",
-            f"no label id configured for '{cfg.label}' (operator step, see the plan)",
+            f"no label id configured for '{label}' (operator step, see the plan)",
         )
     todo: list[Target] = []
     same: list[str] = []
@@ -1226,7 +1359,11 @@ def _step_label(
             "the caller's label policy",
         )
     if status != 200:
-        return StepResult("sensitivity label", "failed", f"HTTP {status}")
+        return StepResult(
+            "sensitivity label",
+            "failed",
+            f"HTTP {status} for '{label}' (check that the label has no sublabels)",
+        )
     results = res.get("itemsResults") if isinstance(res, dict) else None
     if isinstance(results, list):
         bad = [
