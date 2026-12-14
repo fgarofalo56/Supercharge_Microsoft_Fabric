@@ -22,6 +22,9 @@ Safety rules, in one place:
 * The sensitivity label GUID and tag ids are tenant-specific. They come from
   untracked ``temp/governance.local.yaml`` or environment variables and are never
   printed or committed.
+* Sensitivity labels are read back with Get Item (``sensitivityLabel.id``). An item
+  that already carries a different label is left unchanged and listed; this tool
+  never replaces a label. Each item's prior label id is recorded in the snapshot.
 * For ``public_shareable: true`` the model exposure scanner is a pre-share gate.
   It fails closed: a failing scan, or a scanner that cannot be loaded, is an error.
 """
@@ -472,6 +475,7 @@ class GateResult:
     not_seen: str
     findings: list[str] = field(default_factory=list)
     error: str | None = None
+    partial: bool = False
 
 
 def load_scanner(path: Path | None = None) -> Any:
@@ -587,8 +591,8 @@ def offline_gate(uc: UseCase, scanner_path: Path | None = None) -> GateResult:
     try:
         ok, findings = run_scan(files, scanner_path)
     except GovernanceError as exc:
-        return GateResult(False, scanned, not_seen, error=str(exc))
-    return GateResult(ok, scanned, not_seen, findings)
+        return GateResult(False, scanned, not_seen, error=str(exc), partial=True)
+    return GateResult(ok, scanned, not_seen, findings, partial=True)
 
 
 def live_model(
@@ -627,7 +631,9 @@ def live_gate(
 
 
 def print_gate(g: GateResult) -> None:
-    status = "PASS" if g.ok else "FAIL"
+    status = "FAIL"
+    if g.ok:
+        status = "PASS (partial: declared columns only)" if g.partial else "PASS"
     print(f"pre-share gate (exposure scanner): {status}")
     print(f"  scanned: {g.scanned}")
     if g.not_seen:
@@ -697,6 +703,7 @@ def plan(
                 "from the live schema at apply)"
             )
     print(_sp("GET workspaces/<workspace-id>/items  (read-back)"))
+    print(_sp(f"GET {ITEM_PATH}/<item-id>  (label read-back, one per item)"))
     if roles:
         print(
             _sp(
@@ -707,7 +714,7 @@ def plan(
     print("\n== Fabric administrator (label assignment)")
     print(
         _sp(
-            f"POST admin/items/bulkSetLabels  (1 request, {len(tg)} items, label id from local config)"
+            f"POST admin/items/bulkSetLabels  (1 request, up to {len(tg)} unlabelled items; labelled items are left alone)"
         )
     )
 
@@ -779,6 +786,8 @@ def write_snapshot(snapdir: Path, uc_id: str, ws: str, data: dict[str, Any]) -> 
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=2, sort_keys=True)
             fh.write("\n")
+            fh.flush()
+            os.fsync(fh.fileno())
         try:
             os.link(tmp, final)
         except FileExistsError as exc:
@@ -793,16 +802,26 @@ def write_snapshot(snapdir: Path, uc_id: str, ws: str, data: dict[str, Any]) -> 
 
 
 def owned_names(prior: list[Path], live: list[dict[str, Any]], uc_id: str) -> set[str]:
-    """Live role names this tool created for ``uc_id`` (see module docstring)."""
-    if not prior:
-        return set()
-    earliest = json.loads(prior[0].read_text(encoding="utf-8"))
-    before = {r.get("name") for r in earliest.get("roles") or []}
-    return {
-        str(r["name"])
-        for r in live
-        if has_our_marker(str(r.get("name")), uc_id) and r.get("name") not in before
-    }
+    """Live role names this tool created for ``uc_id`` (see module docstring).
+
+    Only a snapshot that recorded its roles can say what existed before our first
+    write. If none did, nothing is ours: a planned name that exists is a clash.
+    """
+    for path in prior:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        roles = data.get("roles") if isinstance(data, dict) else None
+        if not isinstance(roles, list):
+            continue
+        before = {r.get("name") for r in roles if isinstance(r, dict)}
+        return {
+            str(r["name"])
+            for r in live
+            if has_our_marker(str(r.get("name")), uc_id) and r.get("name") not in before
+        }
+    return set()
 
 
 # --------------------------------------------------------------------------- apply
@@ -825,6 +844,25 @@ def _item_tags(item: dict[str, Any]) -> dict[str, str]:
 
 def _index(items: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, Any]]:
     return {(str(i.get("displayName")), str(i.get("type"))): i for i in items}
+
+
+def read_labels(ws: str, items: list[dict[str, Any]]) -> dict[str, str | None]:
+    """Each item's label id via Get Item: ``""`` = none, ``None`` = unreadable."""
+    out: dict[str, str | None] = {}
+    for it in items:
+        iid = str(it["id"])
+        try:
+            status, _, res = _call("GET", f"workspaces/{ws}/items/{iid}")
+        except Exception:
+            out[iid] = None
+            continue
+        if status != 200 or not isinstance(res, dict):
+            out[iid] = None
+            continue
+        label = res.get("sensitivityLabel")
+        lid = label.get("id") if isinstance(label, dict) else None
+        out[iid] = str(lid) if lid else ""
+    return out
 
 
 def _summarize(results: list[StepResult]) -> int:
@@ -915,6 +953,7 @@ def apply(
             except GovernanceError as exc:
                 roles_err = str(exc)
     prior = snapshot_files(snapdir, uc.id, ws)
+    prior_labels = read_labels(ws, [index[(t.name, t.type)] for t in present])
     snap_path = write_snapshot(
         snapdir,
         uc.id,
@@ -934,6 +973,7 @@ def apply(
                         {"id": i, "name": n}
                         for i, n in _item_tags(index[(t.name, t.type)]).items()
                     ],
+                    "label_id": prior_labels.get(str(index[(t.name, t.type)]["id"])),
                 }
                 for t in present
             ],
@@ -958,7 +998,7 @@ def apply(
             )
     else:
         results.append(StepResult("onelake roles", "skipped", "no roles configured"))
-    results.append(_step_label(cfg, local, present, index))
+    results.append(_step_label(ws, cfg, local, present, index, prior_labels))
     if cfg.endorsement != "none":
         results.append(
             StepResult(
@@ -1119,10 +1159,12 @@ def _step_roles(
 
 
 def _step_label(
+    ws: str,
     cfg: GovernanceConfig,
     local: LocalConfig,
     present: list[Target],
     index: dict[tuple[str, str], dict[str, Any]],
+    prior: dict[str, str | None],
 ) -> StepResult:
     label_id = local.label_id(cfg.label)
     if not label_id:
@@ -1131,10 +1173,44 @@ def _step_label(
             "not-applied",
             f"no label id configured for '{cfg.label}' (operator step, see the plan)",
         )
+    todo: list[Target] = []
+    same: list[str] = []
+    kept: list[str] = []
+    unknown: list[str] = []
+    for t in present:
+        before = prior.get(str(index[(t.name, t.type)]["id"]))
+        if before is None:
+            unknown.append(t.name)
+        elif before == "":
+            todo.append(t)
+        elif before == label_id:
+            same.append(t.name)
+        else:
+            kept.append(t.name)
+    notes = ""
+    if kept:
+        notes += f"; already labelled, left unchanged: {kept}"
+    if unknown:
+        notes += f"; current label unreadable, left unchanged: {unknown}"
+
+    def outcome(applied: int) -> StepResult:
+        if unknown:
+            return StepResult(
+                "sensitivity label", "failed", f"{applied} applied and read back{notes}"
+            )
+        if not applied and not same:
+            return StepResult(
+                "sensitivity label", "skipped", f"nothing to apply{notes}"
+            )
+        text = f"{applied} applied and read back"
+        if same:
+            text += f", {len(same)} already had it"
+        return StepResult("sensitivity label", "ok", text + notes)
+
+    if not todo:
+        return outcome(0)
     body = {
-        "items": [
-            {"id": index[(t.name, t.type)]["id"], "type": t.type} for t in present
-        ],
+        "items": [{"id": index[(t.name, t.type)]["id"], "type": t.type} for t in todo],
         "labelId": label_id,
         "assignmentMethod": "Standard",
     }
@@ -1152,24 +1228,29 @@ def _step_label(
     if status != 200:
         return StepResult("sensitivity label", "failed", f"HTTP {status}")
     results = res.get("itemsResults") if isinstance(res, dict) else None
-    if isinstance(results, list) and results:
+    if isinstance(results, list):
         bad = [
             r
             for r in results
-            if str(r.get("status", "")).lower() not in ("succeeded", "success")
+            if isinstance(r, dict)
+            and str(r.get("status", "")).lower() not in ("succeeded", "success")
         ]
         if bad:
             return StepResult(
                 "sensitivity label", "failed", f"{len(bad)} item(s) not labelled"
             )
+    # The read-back decides, whatever the bulk response said or left out.
+    after = read_labels(ws, [index[(t.name, t.type)] for t in todo])
+    wrong = [
+        t.name
+        for t in todo
+        if after.get(str(index[(t.name, t.type)]["id"])) != label_id
+    ]
+    if wrong:
         return StepResult(
-            "sensitivity label", "ok", f"{len(results)} item(s) confirmed by the API"
+            "sensitivity label", "failed", f"read-back mismatch: {wrong}{notes}"
         )
-    return StepResult(
-        "sensitivity label",
-        "ok",
-        "HTTP 200; the API returned no per-item result to compare",
-    )
+    return outcome(len(todo))
 
 
 # -------------------------------------------------------------------------- restore
@@ -1202,6 +1283,7 @@ def restore(
     if snap.get("workspace", {}).get("name") != uc.workspace_name:
         print("error: snapshot was taken in a different workspace name; refusing")
         return EXIT_FAILED
+    _restore_notes(uc, snapshot, snap)
     if dry_run:
         print(f"[dry-run] restore {uc.id} from {snapshot.name} (no call made)")
         for it in snap.get("items", []):
@@ -1222,9 +1304,6 @@ def restore(
                     f"PUT {ITEM_PATH}/<item-id:{GOLD_LAKEHOUSE}>/dataAccessRoles  (our roles only)"
                 )
             )
-        print(
-            "  note: the sensitivity label is not restored by this tool (portal or admin API)"
-        )
         return EXIT_OK
     ws = ws or f.find_workspace(uc.workspace_name)
     if not ws or ws != snap.get("workspace", {}).get("id"):
@@ -1240,10 +1319,33 @@ def restore(
         results.append(_restore_roles(ws, uc, snap))
     results.append(
         StepResult(
-            "sensitivity label", "portal", "not restored by this tool; use the portal"
+            "sensitivity label",
+            "portal",
+            "labels this tool set are not removed; remove them in the portal",
         )
     )
     return _summarize(results)
+
+
+def _restore_notes(uc: UseCase, snapshot: Path, snap: dict[str, Any]) -> None:
+    """Warn when the snapshot is not the earliest; say labels are not removed."""
+    ws_id = snap.get("workspace", {}).get("id")
+    earliest = snapshot_files(snapshot.parent, uc.id, str(ws_id))
+    if earliest and earliest[0].resolve() != snapshot.resolve():
+        print(
+            f"warning: {snapshot.name} was taken after an earlier apply; restoring it "
+            "returns to the applied state, not the original. The earliest snapshot "
+            f"for this use case and workspace is {earliest[0].name}"
+        )
+    affected = [
+        it["name"] for it in snap.get("items", []) if it.get("label_id") in ("", None)
+    ]
+    print(
+        "note: sensitivity labels this tool set are NOT removed by restore "
+        "(operator step: review them in the portal)"
+    )
+    if affected:
+        print(f"  items that had no label before the snapshot: {', '.join(affected)}")
 
 
 def _restore_items(ws: str, cfg: GovernanceConfig, snap: dict[str, Any]) -> StepResult:
@@ -1382,6 +1484,15 @@ def scan(
 ) -> int:
     """Scan the offline declared model (or a TMDL directory) and print the result."""
     if tmdl_dir is not None:
+        if not tmdl_dir.is_dir():
+            print(f"error: --tmdl-dir {tmdl_dir.name} is not a directory (fail closed)")
+            return EXIT_FAILED
+        if not any(tmdl_dir.rglob("*.tmdl")):
+            print(
+                f"error: no *.tmdl file under {tmdl_dir.name}; nothing was scanned "
+                "(fail closed)"
+            )
+            return EXIT_FAILED
         files = {
             p.relative_to(tmdl_dir).as_posix(): p.read_text(encoding="utf-8")
             for p in sorted(tmdl_dir.rglob("*.tmdl"))

@@ -14,7 +14,9 @@ def _boom(*_a, **_k):  # type: ignore[no-untyped-def]
     raise AssertionError("network/subprocess call during dry run")
 
 
-def test_dry_run_casino(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_dry_run_casino(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     monkeypatch.setattr(subprocess, "run", _boom)
     monkeypatch.setattr(subprocess, "Popen", _boom)
     monkeypatch.setattr(urllib.request, "urlopen", _boom)
@@ -40,12 +42,17 @@ def test_list(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_pipeline_chain() -> None:
-    p = pipeline.build_pipeline("ws", [("bronze", "a", "1"), ("silver", "b", "2"), ("gold", "c", "3")])
+    p = pipeline.build_pipeline(
+        "ws", [("bronze", "a", "1"), ("silver", "b", "2"), ("gold", "c", "3")]
+    )
     acts = p["properties"]["activities"]
     assert acts[0]["dependsOn"] == []
     assert acts[1]["dependsOn"][0]["dependencyConditions"] == ["Succeeded"]
     assert acts[2]["dependsOn"][0]["activity"] == acts[1]["name"]
-    assert all(a["type"] == "TridentNotebook" and a["typeProperties"]["workspaceId"] == "ws" for a in acts)
+    assert all(
+        a["type"] == "TridentNotebook" and a["typeProperties"]["workspaceId"] == "ws"
+        for a in acts
+    )
 
 
 def test_generate_commands_use_manifest_flags() -> None:
@@ -55,7 +62,9 @@ def test_generate_commands_use_manifest_flags() -> None:
     assert "--slots" in cmds[0]
 
 
-def test_generate_subprocess_has_pythonpath(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+def test_generate_subprocess_has_pythonpath(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:  # type: ignore[no-untyped-def]
     calls: list[dict] = []  # type: ignore[type-arg]
 
     def fake_run(cmd, **kwargs):  # type: ignore[no-untyped-def]
@@ -91,7 +100,9 @@ def test_collision_gives_nonzero_exit(  # type: ignore[no-untyped-def]
     monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
     monkeypatch.setattr(
-        cli, "check_workspace_collisions", lambda _m: ["workspace 'W': 'a' and 'b' both claim x"]
+        cli,
+        "check_workspace_collisions",
+        lambda _m: ["workspace 'W': 'a' and 'b' both claim x"],
     )
     assert cli.main(["deploy", "casino", "--dry-run"]) == 2
     assert "'a' and 'b'" in capsys.readouterr().err
@@ -183,3 +194,13 @@ def test_list_ids_still_returns_hub_false(tmp_path) -> None:  # type: ignore[no-
     (tmp_path / "hidden-case.yaml").write_text(yaml.safe_dump(raw), encoding="utf-8")
     assert manifest.list_ids(tmp_path) == ["hidden-case"]
     assert manifest.load_by_id("hidden-case", tmp_path).hub is False
+
+
+def test_governance_scan_tmdl_dir_that_is_missing_or_empty_fails(
+    capsys: pytest.CaptureFixture[str], tmp_path
+) -> None:  # type: ignore[no-untyped-def]
+    assert cli.main(["governance", "scan", "casino", "--tmdl-dir", str(tmp_path)]) == 1
+    assert "no *.tmdl" in capsys.readouterr().out
+    missing = str(tmp_path / "nope")
+    assert cli.main(["governance", "scan", "casino", "--tmdl-dir", missing]) == 1
+    assert "not a directory" in capsys.readouterr().out

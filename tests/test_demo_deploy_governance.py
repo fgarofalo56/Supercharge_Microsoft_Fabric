@@ -268,6 +268,8 @@ class FakeFabric:
         self.dry_run_body: Any = {}
         self.roles_get_status = 200
         self.label_status = 200
+        self.label_noop = False
+        self.bare_label_reply = False
         self.throttle = 0
         self.before_first_write: Any = None
 
@@ -293,6 +295,13 @@ class FakeFabric:
             return 200, {}, {"value": copy.deepcopy(self.items)}
         if path == "admin/items/bulkSetLabels":
             n = len(body["items"])
+            if self.label_status == 200 and not self.label_noop:
+                for it in body["items"]:
+                    for item in self.items:
+                        if item["id"] == it["id"]:
+                            item["sensitivityLabel"] = {"id": body["labelId"]}
+            if self.bare_label_reply and self.label_status == 200:
+                return 200, {}, {}
             return (
                 self.label_status,
                 {},
@@ -306,6 +315,8 @@ class FakeFabric:
             return self._roles(method, tail, body)
         if item is None:
             return 404, {}, {}
+        if method == "GET" and not tail:
+            return 200, {}, copy.deepcopy(item)
         if method == "PATCH":
             item["description"] = body["description"]
             return 200, {}, {}
@@ -597,3 +608,133 @@ def test_role_names_are_alphanumeric_and_marked() -> None:
     assert n.isalnum() and n[0].isalpha() and len(n) <= 128
     assert gov.has_our_marker(n, "va-some-case")
     assert not gov.has_our_marker(n, "other-case")
+
+
+# ------------------------------------------------------- review-fix regressions
+OTHER = "00000000-0000-0000-0000-0000000000b2"
+
+
+def test_scan_tmdl_dir_must_exist_and_hold_tmdl(
+    scanner: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    uc = make_uc()
+    assert gov.scan(uc, tmp_path / "nope", scanner) == gov.EXIT_FAILED
+    assert "not a directory" in capsys.readouterr().out
+    (tmp_path / "empty").mkdir()
+    (tmp_path / "empty" / "notes.txt").write_text("x", encoding="utf-8")
+    assert gov.scan(uc, tmp_path / "empty", scanner) == gov.EXIT_FAILED
+    assert "no *.tmdl" in capsys.readouterr().out
+    (tmp_path / "ok").mkdir()
+    (tmp_path / "ok" / "t.tmdl").write_text("column fine", encoding="utf-8")
+    assert gov.scan(uc, tmp_path / "ok", scanner) == gov.EXIT_OK
+    out = capsys.readouterr().out
+    assert "PASS" in out and "partial" not in out
+
+
+def test_snapshot_without_roles_does_not_make_roles_ours(
+    fake: FakeFabric, tmp_path: Path
+) -> None:
+    uc = make_uc(RESTRICTED)
+    name = gov.role_name(uc.id, gov.READER_ROLE)
+    gov.write_snapshot(
+        tmp_path, uc.id, WS, {"use_case": uc.id, "workspace": {"id": WS}, "roles": None}
+    )
+    fake.roles.append({"name": name, "decisionRules": [{"x": 2}], "members": {}})
+    assert run_apply(uc, tmp_path) == gov.EXIT_FAILED
+    assert not any(m == "PUT" for m, _ in fake.log)
+    assert (
+        gov.owned_names(gov.snapshot_files(tmp_path, uc.id, WS), fake.roles, uc.id)
+        == set()
+    )
+
+
+def test_label_set_and_read_back(
+    fake: FakeFabric, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_apply(make_uc(), tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "[ok] sensitivity label: 4 applied and read back" in out
+    assert ZERO not in out
+    assert all(i["sensitivityLabel"]["id"] == ZERO for i in fake.items)
+    snap = json.loads(next(tmp_path.glob("*.json")).read_text(encoding="utf-8"))
+    assert [i["label_id"] for i in snap["items"]] == [""] * 4
+
+
+def test_label_read_back_decides_when_bulk_reply_is_bare_or_lies(
+    fake: FakeFabric, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake.bare_label_reply = True
+    assert run_apply(make_uc(), tmp_path / "a") == 0
+    fake.label_noop = True
+    for i in fake.items:
+        i.pop("sensitivityLabel", None)
+    assert run_apply(make_uc(), tmp_path / "b") == gov.EXIT_FAILED
+    assert "[failed] sensitivity label: read-back mismatch" in capsys.readouterr().out
+
+
+def test_existing_different_label_is_never_replaced(
+    fake: FakeFabric,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake.items[0]["sensitivityLabel"] = {"id": OTHER}
+    posted: list[Any] = []
+    real = fake.call
+
+    def spy(method: str, path: str, body: Any = None, **k: Any) -> Any:
+        if path == "admin/items/bulkSetLabels":
+            posted.append(body)
+        return real(method, path, body, **k)
+
+    monkeypatch.setattr(f, "call", spy)
+    assert run_apply(make_uc(), tmp_path) == 0
+    out = capsys.readouterr().out
+    assert fake.items[0]["sensitivityLabel"]["id"] == OTHER
+    assert [i["id"] for i in posted[0]["items"]] == [
+        "item-demo-gov_report",
+        "item-demo-gov_data_agent",
+        "item-lh_gold",
+    ]
+    assert "3 applied and read back" in out
+    assert "already labelled, left unchanged: ['demo-gov_model']" in out
+    assert OTHER not in out and ZERO not in out
+    snap = json.loads(next(tmp_path.glob("*.json")).read_text(encoding="utf-8"))
+    assert snap["items"][0]["label_id"] == OTHER
+
+
+def test_restore_warns_when_snapshot_is_not_the_earliest(
+    fake: FakeFabric, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    uc = make_uc(RESTRICTED)
+    assert run_apply(uc, tmp_path) == 0
+    assert run_apply(uc, tmp_path) == 0
+    first, second = sorted(tmp_path.glob("*.json"))
+    capsys.readouterr()
+    assert gov.restore(uc, second, gov.resolve(uc), dry_run=True) == 0
+    out = capsys.readouterr().out
+    assert "applied state, not the original" in out and first.name in out
+    assert "NOT removed" in out and "demo-gov_model" in out
+    assert gov.restore(uc, first, gov.resolve(uc), dry_run=True) == 0
+    out = capsys.readouterr().out
+    assert "applied state" not in out and "NOT removed" in out
+
+
+def test_offline_gate_pass_is_labelled_partial(
+    capsys: pytest.CaptureFixture[str], scanner: Path
+) -> None:
+    gov.print_gate(gov.offline_gate(make_uc({"public_shareable": True}), scanner))
+    assert "PASS (partial: declared columns only)" in capsys.readouterr().out
+
+
+def test_snapshot_is_fsynced_before_linking(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+    real_link = gov.os.link
+    monkeypatch.setattr(gov.os, "fsync", lambda _fd: calls.append("fsync"))
+    monkeypatch.setattr(
+        gov.os, "link", lambda a, b: (calls.append("link"), real_link(a, b))[1]
+    )
+    gov.write_snapshot(tmp_path, "uc", WS, {"a": 1})
+    assert calls == ["fsync", "link"]

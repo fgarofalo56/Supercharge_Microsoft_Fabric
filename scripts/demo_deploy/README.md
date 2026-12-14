@@ -152,21 +152,33 @@ endorsement are replaced. Only tags, label and endorsement may be set centrally.
   always a printed portal step and does not affect the exit code.
 - **restore** returns tags (only ones this tool manages), descriptions and this
   tool's OneLake roles to the snapshot. It refuses a snapshot taken for another
-  use case or workspace. It does not undo the sensitivity label (portal step).
+  use case or workspace. It does not remove sensitivity labels this tool set: it
+  lists the affected items as an operator step (portal). A snapshot taken after an
+  earlier apply returns to the applied state, not the original; restore prints a
+  warning naming the earliest snapshot for that use case and workspace.
 
 **OneLake roles.** The roles PUT replaces the whole set, so every page of the
 current roles is read first and merged; a role this tool did not create is never
 changed or removed, and if the read fails nothing is PUT. Our roles are named
 `DdGov<fingerprint><Name>` (alphanumeric only; the fingerprint is derived from the
 use-case id). A role is treated as ours only if it carries that marker and an
-earlier snapshot for the same workspace and use case shows it did not exist
-before our first write; any other role with a planned name is a clash and is an
+earlier snapshot that recorded its roles, for the same workspace and use case,
+shows it did not exist before our first write (no such snapshot: nothing is ours); any other role with a planned name is a clash and is an
 error. `?dryRun=true` is used as a pre-check: a reply that says the route or
 parameter is unsupported (404, 405, 501, or a 400 naming `dryRun`) skips it, any
 other 4xx or 5xx stops the step. The API's `If-Match` header is not sent (the
 shared `fabric.call` helper takes no headers); instead the roles are re-read just
 before the PUT and the step aborts if they changed. A preserved `DefaultReader`
 role can still grant read on restricted tables: review it in the portal.
+
+**Sensitivity label.** Each item's current label is read with Get Item
+(`GET /v1/workspaces/{workspaceId}/items/{itemId}`, `sensitivityLabel.id`) and
+recorded in the snapshot (`label_id`). An item that already carries a different
+label is left unchanged and listed as "already labelled, left unchanged" (never
+counted as applied), so a stricter label is not weakened. Items with no label are
+set in one `bulkSetLabels` request, then every one is read back with Get Item and
+compared; an empty or per-item-less bulk reply is not "ok" by itself. Label GUIDs
+are never printed.
 
 **Operator-only inputs** (never committed): the sensitivity label GUID and Fabric
 tag ids come from untracked `temp/governance.local.yaml`
@@ -182,7 +194,9 @@ rest carries on.
 scan or a scanner that cannot be loaded is an error. `plan` has no network, so it
 scans the model as far as the manifest declares it (relationship keys, visual and
 report column references, restricted columns) and says what it could not see (the
-live gold columns). `apply` scans the real live definition before its first write.
+live gold columns); that result reads `PASS (partial: declared columns only)`.
+`governance scan --tmdl-dir` fails if the path is not a directory or holds no
+`*.tmdl` file. `apply` scans the real live definition before its first write.
 
 **Object-level security.** When the block lists restricted model tables or
 columns, `model.py` adds a `GovernedViewers` role to the generated TMDL
