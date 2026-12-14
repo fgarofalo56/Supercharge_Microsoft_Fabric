@@ -86,6 +86,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Demo Hub: the CMS KPI strip no longer stays on `Invalid object name` after a deploy (#209). `hub up` used to start `cms_pipeline` and never check it. Now, after publishing, it waits for the run (at most 60 minutes), syncs the SQL endpoint, refreshes the model, and exits 1 if any of that fails. `hub status` shows the newest run's state, the strip says the data is still loading until then, and the GitHub Actions job timeout is 180 minutes. Checked in Fabric on 2026-12-13.
+- `demo_deploy` retries the gold schema query when the SQL endpoint picks it as a deadlock victim, which failed one use case in the 2026-12-13 smoke run.
+- Demo Hub prerequisites: the deploy service principal needs only capacity contributor, granted through a security group, not capacity admin (#197).
 - `fpm_inventory_repair.py` now also fixes the faults that left "Platform Monitoring" dashboard tiles empty or failing after the data had loaded. Applied to the demo tenant on 2026-12-11, where all 22 tile queries then ran without errors:
   - four tiles read the Activity Events database by a cross-database reference that fails when the two Jumpstarts have separate Eventhouses; the reference now names the cluster, and those tiles are dropped when Activity Events isn't installed;
   - the default time range is 7 days instead of 1 hour;

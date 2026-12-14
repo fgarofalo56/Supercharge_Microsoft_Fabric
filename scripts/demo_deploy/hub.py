@@ -433,7 +433,8 @@ def run_up(
             if rc != 0:
                 failures.append(uid)
             state.save()
-        failures += _run_extras(args, profile, state, sp, openfda)
+        extra_failures, cms_run = _run_extras(args, profile, state, sp, openfda)
+        failures += extra_failures
         hub_id = f.ensure_workspace(hub_name, args.capacity_id)
         state.record_workspace(
             hub_name, hub_id, "hub", "hub", description="Fabric Demo Hub app host"
@@ -446,6 +447,9 @@ def run_up(
         rc = publish(
             state, hub_id, non_interactive=args.non_interactive, sp=sp, prefix=prefix
         )
+    # After publishing, so a slow CMS data load never holds back the hub itself.
+    if cms_run and not _finish_cms(*cms_run):
+        failures.append("cms data")
     if failures:
         print(
             f"warning: {len(failures)} deploy step(s) failed: {', '.join(failures)}",
@@ -458,27 +462,52 @@ def run_up(
     return rc
 
 
+def _finish_cms(ws_id: str, job: str) -> bool:
+    from .extras import cms
+
+    print(
+        "== cms data: waiting for cms_pipeline "
+        f"(about 30 min, at most {cms.DATA_TIMEOUT_S // 60})",
+        flush=True,
+    )
+    try:
+        cms.finish_cms_data(ws_id, job)
+    except Exception as exc:
+        print(f"  failed: {type(exc).__name__}: {str(exc)[:200]}", file=sys.stderr)
+        return False
+    return True
+
+
 def _run_extras(
     args: Any, profile: dict[str, Any], state: DeployState, sp: bool, openfda: bool
-) -> list[str]:
+) -> tuple[list[str], tuple[str, str] | None]:
+    """Deploy the extras; return failed labels and the started CMS (workspace, job)."""
     from .extras import cms, jumpstarts
     from .extras import openfda as fda
 
     prefix = args.prefix
     failed: list[str] = []
+    cms_run: tuple[str, str] | None = None
 
-    def one(label: str, fn: Callable[..., Any], name: str, **kw: Any) -> None:
+    def one(
+        label: str, fn: Callable[..., Any], name: str, **kw: Any
+    ) -> tuple[str, dict[str, Any]] | None:
         print(f"== extra {label}")
+        done = None
         try:
             ws = f.ensure_workspace(f"{prefix}{name}", args.capacity_id)
-            fn(ws, f"{prefix}{name}", state, is_service_principal=sp, **kw)
+            done = ws, fn(ws, f"{prefix}{name}", state, is_service_principal=sp, **kw)
         except Exception as exc:
             print(f"  failed: {type(exc).__name__}: {str(exc)[:200]}", file=sys.stderr)
             failed.append(label)
         state.save()
+        return done
 
     if "cms" in profile["extras"]:
-        one("cms", cms.deploy_cms, CMS_WORKSPACE, variant="lakehouse")
+        done = one("cms", cms.deploy_cms, CMS_WORKSPACE, variant="lakehouse")
+        job = done[1].get("jobs", {}).get(cms.PL_LAKEHOUSE) if done else None
+        if done and job:
+            cms_run = done[0], job
     if openfda:
         one("openfda", fda.deploy_openfda, OPENFDA_WORKSPACE, confirm_long_running=True)
     if profile["jumpstarts"]:
@@ -495,7 +524,7 @@ def _run_extras(
             if r["status"] == "failed":
                 failed.append(f"jumpstart:{lid}")
         state.save()
-    return failed
+    return failed, cms_run
 
 
 # ---------------------------------------------------------------- down/status
@@ -537,6 +566,25 @@ def run_down(args: Any, input_fn: Callable[[str], str] = input) -> int:
     return EXIT_FAILED if bad else EXIT_OK
 
 
+def _cms_pipeline_state(rec: dict[str, Any]) -> str:
+    """Status of the newest ``cms_pipeline`` run in a recorded CMS workspace."""
+    from .extras import cms
+
+    for it in rec.get("items", []):
+        if it["type"] == "DataPipeline" and it["name"] == cms.PL_LAKEHOUSE:
+            status, _, res = f.call(
+                "GET", f"workspaces/{rec['id']}/items/{it['id']}/jobs/instances"
+            )
+            if status != 200:
+                return f"unknown (HTTP {status})"
+            runs = res.get("value", [])
+            if not runs:
+                return "no runs"
+            newest = max(runs, key=lambda r: str(r.get("startTimeUtc") or ""))
+            return str(newest.get("status"))
+    return "not deployed"
+
+
 def run_status(args: Any) -> int:
     state = DeployState.load(args.state or default_path(args.prefix))
     entries = _prefix_entries(state, args.prefix) if args.prefix else state.workspaces
@@ -550,6 +598,8 @@ def run_status(args: Any) -> int:
     for n, rec in sorted(entries.items()):
         status, _, _ = f.call("GET", f"workspaces/{rec['id']}")
         print(f"{'present' if status == 200 else 'missing':<8} {rec['kind']:<9} {n}")
+        if status == 200 and rec.get("source") == "extras.cms.lakehouse":
+            print(f"{'':<18} cms_pipeline: {_cms_pipeline_state(rec)}")
     app = state.data.get("app")
     print(f"hub app: {app['hosting_url']}" if app else "hub app: not published")
     return EXIT_OK

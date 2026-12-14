@@ -426,6 +426,65 @@ def test_cli_dry_run_and_status_hub_id(
     assert capsys.readouterr().out.strip() == HUB_ID
 
 
+def test_up_finishes_cms_data_after_publish(
+    fake: FakeFabric, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scripts.demo_deploy.extras import cms
+
+    order: list[str] = []
+    monkeypatch.setattr(
+        cms, "deploy_cms", lambda *_a, **_k: {"jobs": {"cms_pipeline": "job-1"}}
+    )
+    monkeypatch.setattr(hub, "publish", lambda *_a, **_k: order.append("publish") or 0)
+    monkeypatch.setattr(
+        cms, "finish_cms_data", lambda _ws, job: order.append(f"finish {job}")
+    )
+    assert _up(_args(tmp_path, no_publish=False)) == 0
+    assert order == ["publish", "finish job-1"]
+
+
+def test_up_fails_when_cms_data_does_not_load(
+    fake: FakeFabric,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from scripts.demo_deploy.extras import cms
+
+    def boom(*_a: Any) -> None:
+        raise RuntimeError("cms_pipeline ended Failed")
+
+    monkeypatch.setattr(
+        cms, "deploy_cms", lambda *_a, **_k: {"jobs": {"cms_pipeline": "job-1"}}
+    )
+    monkeypatch.setattr(cms, "finish_cms_data", boom)
+    assert _up(_args(tmp_path)) == hub.EXIT_FAILED
+    err = capsys.readouterr().err
+    assert "cms_pipeline ended Failed" in err and "cms data" in err
+
+
+def test_status_reports_newest_cms_pipeline_run(
+    fake: FakeFabric,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    st = DeployState(tmp_path / "s.json")
+    st.record_workspace("T - CMS", HUB_ID, "showcase", "extras.cms.lakehouse")
+    st.record_item("T - CMS", "DataPipeline", "cms_pipeline", HUB_ID)
+    st.save()
+    args = Namespace(prefix="T - ", state=str(st.path), hub_id=False)
+    assert hub.run_status(args) == 0
+    assert "cms_pipeline: no runs" in capsys.readouterr().out
+    runs = [
+        {"status": "Completed", "startTimeUtc": "2026-12-01T00:00:00"},
+        {"status": "InProgress", "startTimeUtc": "2026-12-02T00:00:00"},
+    ]
+    monkeypatch.setattr(hub.f, "call", lambda *_a, **_k: (200, {}, {"value": runs}))
+    assert hub.run_status(args) == 0
+    assert "cms_pipeline: InProgress" in capsys.readouterr().out
+
+
 def test_no_real_guids_in_module() -> None:
     src = Path(hub.__file__).read_text(encoding="utf-8")
     assert not re.search(

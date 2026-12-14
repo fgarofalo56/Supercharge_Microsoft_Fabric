@@ -255,6 +255,73 @@ def test_cms_sp_deploy_creates_only_allowed_types(
     assert created
 
 
+def _finish_mocks(
+    monkeypatch: pytest.MonkeyPatch, status: str = "Completed", refresh: str = ""
+) -> list[str]:
+    log: list[str] = []
+    monkeypatch.setattr(cms.fabric, "find", lambda _ws, name, _t: f"id-{name}")
+    monkeypatch.setattr(
+        cms.fabric,
+        "wait_job",
+        lambda *_a, **_k: log.append("wait") or {"status": status},
+    )
+    monkeypatch.setattr(
+        cms.fabric,
+        "pipeline_activity_runs",
+        lambda *_a: [
+            {"activityName": "DownloadCMSDataset", "status": "Failed"},
+            {"activityName": "CreateCMSDataFlatTable", "status": "Skipped"},
+        ],
+    )
+    monkeypatch.setattr(
+        cms.fabric, "lakehouse_sql_endpoint", lambda *_a: {"id": "ep-id"}
+    )
+    monkeypatch.setattr(
+        cms.fabric, "refresh_sql_metadata", lambda _ws, ep: log.append(f"sync {ep}")
+    )
+    monkeypatch.setattr(
+        cms.model_mod,
+        "refresh_model",
+        lambda _ws, sm: log.append(f"refresh {sm}") or refresh or "Completed",
+    )
+    return log
+
+
+def test_finish_cms_data_syncs_then_refreshes(monkeypatch: pytest.MonkeyPatch) -> None:
+    log = _finish_mocks(monkeypatch)
+    cms.finish_cms_data(WS, "job-1")
+    assert log == ["wait", "sync ep-id", "refresh id-cms_semantic_model"]
+
+
+def test_finish_cms_data_names_the_failed_activity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    log = _finish_mocks(monkeypatch, status="Failed")
+    with pytest.raises(RuntimeError, match=r"ended Failed \(failed: DownloadCMS"):
+        cms.finish_cms_data(WS, "job-1")
+    assert log == ["wait"]
+
+
+def test_finish_cms_data_raises_on_failed_refresh(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _finish_mocks(monkeypatch, refresh="SubmitFailed(400: secret-id)")
+    with pytest.raises(RuntimeError, match=r"refresh ended SubmitFailed$"):
+        cms.finish_cms_data(WS, "job-1")
+
+
+def test_finish_cms_data_timeout_hides_the_job_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _finish_mocks(monkeypatch)
+    monkeypatch.setattr(
+        cms.fabric, "wait_job", mock.Mock(side_effect=TimeoutError("job job-1"))
+    )
+    with pytest.raises(RuntimeError, match="still running after 60 min") as err:
+        cms.finish_cms_data(WS, "job-1")
+    assert "job-1" not in str(err.value)
+
+
 def test_cms_dry_run_touches_nothing(state: DeployState) -> None:
     with _patch_fabric([]) as _:
         out = cms.deploy_cms(WS, "CMS", state, dry_run=True)

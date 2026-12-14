@@ -62,19 +62,33 @@ def fetch_columns_sql(server: str, database: str, tables: list[str]) -> Columns:
         timeout=60,
     )
     try:
-        cur = cn.cursor()
-        cur.execute(
-            "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS "
-            "WHERE TABLE_SCHEMA = 'dbo' ORDER BY TABLE_NAME, ORDINAL_POSITION"
-        )
         wanted = set(tables)
         out: Columns = {}
-        for table, column, dtype in cur.fetchall():
+        for table, column, dtype in _query_schema(cn):
             if table in wanted:
                 out.setdefault(table, []).append((column, dtype))
         return out
     finally:
         cn.close()
+
+
+def _query_schema(cn: Any, attempts: int = 4) -> list[Any]:
+    """Read the dbo column list, retrying when the endpoint's own sync deadlocks us."""
+    for attempt in range(1, attempts + 1):
+        try:
+            cur = cn.cursor()
+            cur.execute(
+                "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE "
+                "FROM INFORMATION_SCHEMA.COLUMNS "
+                "WHERE TABLE_SCHEMA = 'dbo' ORDER BY TABLE_NAME, ORDINAL_POSITION"
+            )
+            return list(cur.fetchall())
+        except Exception as exc:
+            # 40001: this session was the deadlock victim; SQL Server says to rerun it.
+            if attempt == attempts or exc.args[:1] != ("40001",):
+                raise
+            time.sleep(10 * attempt)
+    raise AssertionError("unreachable")
 
 
 def count_rows_sql(server: str, database: str, tables: list[str]) -> dict[str, int]:

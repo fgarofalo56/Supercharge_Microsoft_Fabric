@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .. import fabric
+from .. import model as model_mod
 from . import _common as c
 
 if TYPE_CHECKING:
@@ -47,6 +48,8 @@ SPROCS = [
 ]
 VARIANTS = ("lakehouse", "warehouse")
 PHASES = ("build", "gold", "agents")
+# A cms_pipeline run normally takes about 30 minutes (download + Spark).
+DATA_TIMEOUT_S = 3600
 
 
 def _fix_pbir(sm_id: str):
@@ -326,6 +329,43 @@ def deploy_cms(
 
     state.save()
     return {"plan": rec.plan, "jobs": jobs}
+
+
+def finish_cms_data(ws_id: str, job: str, timeout: int = DATA_TIMEOUT_S) -> None:
+    """Wait for a ``cms_pipeline`` run, then make its tables queryable.
+
+    The model and SQL endpoint exist before the pipeline has written any table,
+    so a successful run still needs a metadata sync and a model refresh before
+    the hub's KPI query can see the data. Raises ``RuntimeError`` when any step
+    does not complete.
+    """
+    pl_id = fabric.find(ws_id, PL_LAKEHOUSE, "DataPipeline")
+    lh_id = fabric.find(ws_id, LH, "Lakehouse")
+    sm_id = fabric.find(ws_id, SM, "SemanticModel")
+    if not (pl_id and lh_id and sm_id):
+        raise RuntimeError("CMS pipeline, lakehouse or semantic model not found")
+    try:
+        status = fabric.wait_job(ws_id, pl_id, job, timeout=timeout).get("status")
+    except TimeoutError:
+        # wait_job's message carries the job id; hub output never prints ids.
+        raise RuntimeError(
+            f"{PL_LAKEHOUSE} still running after {timeout // 60} min"
+        ) from None
+    print(f"  {PL_LAKEHOUSE}: {status}")
+    if status != "Completed":
+        bad = [
+            str(a.get("activityName"))
+            for a in fabric.pipeline_activity_runs(ws_id, job)
+            if a.get("status") == "Failed"
+        ]
+        detail = f" (failed: {', '.join(bad)})" if bad else ""
+        raise RuntimeError(f"{PL_LAKEHOUSE} ended {status}{detail}")
+    endpoint = fabric.lakehouse_sql_endpoint(ws_id, lh_id)
+    fabric.refresh_sql_metadata(ws_id, endpoint["id"])
+    refreshed = model_mod.refresh_model(ws_id, sm_id).split("(")[0]
+    print(f"  model refresh: {refreshed}")
+    if refreshed != "Completed":
+        raise RuntimeError(f"{SM} refresh ended {refreshed}")
 
 
 def _warehouse_gold(rec: c.Recorder, sample: Path, wh_id: str, wh_conn: str) -> None:
