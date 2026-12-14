@@ -122,11 +122,10 @@ def build_healthcare(n: int, seed: int, start: datetime, end: datetime) -> Frame
     from .healthcare.hospital_operations_generator import HospitalOperationsGenerator
 
     gen = HospitalOperationsGenerator(**_kw(seed, start, end))
-    return {
-        "bronze_healthcare_admissions": gen.generate_admissions(n),
-        "bronze_healthcare_claims": gen.generate_claims(n),
-        "bronze_healthcare_staffing": gen.generate_staffing_records(max(1, n // 4)),
-    }
+    # Admissions only: no bronze/silver/gold notebook ingests claims or staffing, so writing them
+    # produced orphan parquet. HospitalOperationsGenerator.generate_claims / generate_staffing_records
+    # remain available (tutorial 46); re-add the stems here and in dataset_catalog when wired.
+    return {"bronze_healthcare_admissions": gen.generate_admissions(n)}
 
 
 def build_financial(n: int, seed: int, start: datetime, end: datetime) -> Frames:

@@ -121,12 +121,14 @@ SLOT_SCHEMA = StructType([
 # Build the full OneLake path from the parameterized landing folder.
 source_path = f"abfss://{lakehouse_name}@onelake.dfs.fabric.microsoft.com/{landing_path}"
 
-raw_df = (
-    spark.read
-    .format("parquet")
-    .schema(SLOT_SCHEMA)
-    .option("mode", "DROPMALFORMED")
-    .load(source_path)
+# Read the file's own schema, then cast to the declared contract: a read-time
+# .schema() fails on pandas INT64/DOUBLE parquet (PARQUET_COLUMN_DATA_TYPE_MISMATCH).
+_raw = spark.read.format("parquet").load(source_path)
+raw_df = _raw.select(
+    [
+        (col(f.name) if f.name in _raw.columns else lit(None)).cast(f.dataType).alias(f.name)
+        for f in SLOT_SCHEMA.fields
+    ]
 )
 
 print(f"Records read from landing zone: {raw_df.count()}")

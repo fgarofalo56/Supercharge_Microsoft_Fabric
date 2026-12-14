@@ -152,7 +152,13 @@ if not spark.catalog.tableExists(SOURCE_NOAA_WEATHER):
         ))
     df_weather_raw = spark.createDataFrame(rows)
 else:
-    df_weather_raw = spark.table(SOURCE_NOAA_WEATHER)
+    # gold_noaa_weather_summary is per station per day (date, avg_temp, total_precip, avg_wind);
+    # collapse to one row per date under the names the feature code below expects.
+    df_weather_raw = spark.table(SOURCE_NOAA_WEATHER).groupBy(col("date").alias("observation_date")).agg(
+        avg("avg_temp").alias("avg_temperature_f"),
+        avg("total_precip").alias("total_precipitation_in"),
+        avg("avg_wind").alias("avg_wind_speed_mph"),
+    )
 
 print(f"NOAA weather records: {df_weather_raw.count():,}")
 
@@ -209,8 +215,8 @@ if not spark.catalog.tableExists(SOURCE_SLOT_PERFORMANCE):
     df_demand_raw = spark.createDataFrame(rows)
 else:
     df_demand_raw = spark.table(SOURCE_SLOT_PERFORMANCE).groupBy("business_date").agg(
-        sum("total_games").alias("total_games"), sum("coin_in").alias("total_coin_in"),
-        sum("coin_out").alias("total_coin_out"), count("machine_id").alias("machine_count"),
+        sum("total_games").alias("total_games"), sum("total_coin_in").alias("total_coin_in"),
+        sum("total_coin_out").alias("total_coin_out"), count("machine_id").alias("machine_count"),
     )
 
 # Join weather + demand by date and add derived features

@@ -47,6 +47,15 @@ def _bronze_notebooks() -> list[str]:
     return sorted(paths)
 
 
+def _all_bronze_notebooks() -> list[str]:
+    """Every bronze notebook source, manifest-referenced or not."""
+    root = manifest.REPO_ROOT
+    return sorted(
+        p.relative_to(root).as_posix()
+        for p in (root / "notebooks" / "bronze").glob("*.py")
+    )
+
+
 def test_detector_flags_bad_samples() -> None:
     bad1 = "df = spark.read \\\n    .schema(s) \\\n    .parquet(P)\n"
     bad2 = 'df = (\n    spark.read\n    .format("parquet")\n    .schema(s)\n    .load(P)\n)\n'
@@ -70,4 +79,25 @@ def test_manifests_reference_bronze_notebooks() -> None:
 @pytest.mark.parametrize("rel", _bronze_notebooks())
 def test_bronze_notebook_reads_parquet_without_schema(rel: str) -> None:
     text = (manifest.REPO_ROOT / rel).read_text(encoding="utf-8")
-    assert schema_on_parquet_read(text) == [], f"{rel}: use spark.read.parquet(path) then cast"
+    assert schema_on_parquet_read(text) == [], (
+        f"{rel}: use spark.read.parquet(path) then cast"
+    )
+
+
+def test_detector_flags_load_with_parquet_format_string() -> None:
+    assert schema_on_parquet_read(
+        'df = spark.read.format("parquet").schema(s).load(P)\n'
+    )
+
+
+def test_every_bronze_notebook_is_covered() -> None:
+    assert set(_bronze_notebooks()) <= set(_all_bronze_notebooks())
+    assert len(_all_bronze_notebooks()) > len(_bronze_notebooks())
+
+
+@pytest.mark.parametrize("rel", _all_bronze_notebooks())
+def test_every_bronze_notebook_reads_parquet_without_schema(rel: str) -> None:
+    text = (manifest.REPO_ROOT / rel).read_text(encoding="utf-8")
+    assert schema_on_parquet_read(text) == [], (
+        f"{rel}: use spark.read.parquet(path) then conform()"
+    )

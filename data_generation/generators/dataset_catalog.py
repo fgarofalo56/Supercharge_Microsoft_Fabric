@@ -46,11 +46,7 @@ DATASET_STEMS: dict[str, list[str]] = {
         "bronze_manufacturing_sensors",
         "bronze_manufacturing_work_orders",
     ],
-    "healthcare": [
-        "bronze_healthcare_admissions",
-        "bronze_healthcare_claims",
-        "bronze_healthcare_staffing",
-    ],
+    "healthcare": ["bronze_healthcare_admissions"],
     "financial": [
         "bronze_financial_transactions",
         "bronze_financial_accounts",

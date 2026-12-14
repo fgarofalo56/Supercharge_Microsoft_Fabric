@@ -152,6 +152,17 @@ def test_extra_bronze_entities(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(energy["bronze_energy_outage_events"]) > 0
 
 
+def test_healthcare_emits_only_ingested_admissions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Claims/staffing parquet were never ingested by any notebook, so they are not generated."""
+    monkeypatch.setenv("FABRIC_POC_HASH_SALT", "unit-test-salt")
+    assert DATASET_OUTPUTS["healthcare"] == ["bronze_healthcare_admissions.parquet"]
+    assert list(BUILDERS["healthcare"](40, 7, START, END)) == [
+        "bronze_healthcare_admissions"
+    ]
+
+
 @pytest.mark.parametrize("key", sorted(DATASET_OUTPUTS))
 def test_cli_emits_exactly_catalog_files(
     key: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
