@@ -96,6 +96,35 @@ class ReportSpec:
 
 
 @dataclass
+class RoleSpec:
+    """One OneLake security role: read on ``tables``, ``hidden_columns`` left out."""
+
+    name: str
+    tables: list[str]
+    hidden_columns: dict[str, list[str]] = field(default_factory=dict)
+
+
+@dataclass
+class GovernanceSpec:
+    """The manifest's own ``governance:`` block. ``None`` means "not set here"."""
+
+    public_shareable: bool = False
+    tags: list[str] | None = None
+    label: str | None = None
+    endorsement: str | None = None
+    restricted_tables: list[str] = field(default_factory=list)
+    restricted_columns: dict[str, list[str]] = field(default_factory=dict)
+    roles: list[RoleSpec] = field(default_factory=list)
+
+    def restricted_model_tables(self, gold_tables: list[str]) -> list[str]:
+        """Semantic-model tables this block restricts in whole or in part."""
+        marked = set(self.restricted_tables) | set(self.restricted_columns)
+        for role in self.roles:
+            marked |= set(role.hidden_columns)
+        return [t for t in gold_tables if t in marked]
+
+
+@dataclass
 class UseCase:
     id: str
     title: str
@@ -112,6 +141,8 @@ class UseCase:
     description: str = ""
     workspace: str | None = None  # optional explicit workspace name
     report: ReportSpec | None = None  # optional multi-page report spec
+    governance: GovernanceSpec | None = None  # optional governance block
+    hub: bool = True  # False keeps the use case out of hub profiles
 
     @property
     def workspace_name(self) -> str:
@@ -326,6 +357,125 @@ def _parse_report(
     return ReportSpec(theme, pages)
 
 
+MAX_TAGS = 10
+MAX_TAG_LEN = 40
+ENDORSEMENTS = ("none", "promoted", "certified")
+GOVERNANCE_KEYS = {
+    "public_shareable",
+    "tags",
+    "label",
+    "endorsement",
+    "restricted_tables",
+    "restricted_columns",
+    "roles",
+}
+ROLE_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
+
+
+def check_tags(tags: Any, where: str) -> list[str]:
+    """Validate a tag list: at most 10 non-empty names of at most 40 characters."""
+    if not isinstance(tags, list) or not all(isinstance(t, str) and t for t in tags):
+        raise ManifestError(f"{where}: tags must be a list of non-empty strings")
+    if len(tags) > MAX_TAGS:
+        raise ManifestError(f"{where}: {len(tags)} tags exceed the limit of {MAX_TAGS}")
+    for t in tags:
+        if len(t) > MAX_TAG_LEN:
+            raise ManifestError(
+                f"{where}: tag {t[:20]!r}... is {len(t)} characters "
+                f"(limit {MAX_TAG_LEN})"
+            )
+    return list(dict.fromkeys(tags))
+
+
+def _str_list(v: Any, where: str) -> list[str]:
+    if not isinstance(v, list) or not all(isinstance(i, str) and i for i in v):
+        raise ManifestError(f"{where}: expected a list of non-empty strings")
+    return list(v)
+
+
+def _column_map(v: Any, where: str) -> dict[str, list[str]]:
+    if not isinstance(v, dict):
+        raise ManifestError(f"{where}: must be a mapping of table -> [columns]")
+    out: dict[str, list[str]] = {}
+    for table, cols in v.items():
+        if not isinstance(table, str) or not table:
+            raise ManifestError(f"{where}: table names must be strings")
+        names = _str_list(cols, f"{where}.{table}")
+        if not names:
+            raise ManifestError(f"{where}.{table}: column list is empty")
+        out[table] = names
+    return out
+
+
+def parse_label(v: Any, where: str) -> str:
+    if not isinstance(v, str) or not v.strip() or len(v) > 100:
+        raise ManifestError(f"{where}: label must be a non-empty string (<= 100 chars)")
+    return v.strip()
+
+
+def parse_endorsement(v: Any, where: str) -> str:
+    if not isinstance(v, str) or v.lower() not in ENDORSEMENTS:
+        raise ManifestError(f"{where}: endorsement must be one of {list(ENDORSEMENTS)}")
+    return v.lower()
+
+
+def _parse_governance(data: Any, where: str, gold: list[str]) -> GovernanceSpec:
+    where = f"{where}.governance"
+    if not isinstance(data, dict):
+        raise ManifestError(f"{where}: must be a mapping")
+    extra = set(data) - GOVERNANCE_KEYS
+    if extra:
+        raise ManifestError(f"{where}: unknown keys {sorted(extra)}")
+    shareable = data.get("public_shareable", False)
+    if not isinstance(shareable, bool):
+        raise ManifestError(f"{where}: public_shareable must be true or false")
+    spec = GovernanceSpec(public_shareable=shareable)
+    if data.get("tags") is not None:
+        spec.tags = check_tags(data["tags"], where)
+    if data.get("label") is not None:
+        spec.label = parse_label(data["label"], where)
+    if data.get("endorsement") is not None:
+        spec.endorsement = parse_endorsement(data["endorsement"], where)
+    if data.get("restricted_tables") is not None:
+        spec.restricted_tables = _str_list(
+            data["restricted_tables"], f"{where}.restricted_tables"
+        )
+    if data.get("restricted_columns") is not None:
+        spec.restricted_columns = _column_map(
+            data["restricted_columns"], f"{where}.restricted_columns"
+        )
+    raw_roles = data.get("roles") or []
+    if not isinstance(raw_roles, list):
+        raise ManifestError(f"{where}.roles: must be a list")
+    for rr in raw_roles:
+        if not isinstance(rr, dict):
+            raise ManifestError(f"{where}.roles: each role must be a mapping")
+        rextra = set(rr) - {"name", "tables", "hidden_columns"}
+        if rextra:
+            raise ManifestError(f"{where}.roles: unknown keys {sorted(rextra)}")
+        rname = str(rr.get("name", ""))
+        if not ROLE_NAME.match(rname):
+            raise ManifestError(
+                f"{where}.roles: role name {rname!r} must match {ROLE_NAME.pattern}"
+            )
+        if any(r.name == rname for r in spec.roles):
+            raise ManifestError(f"{where}.roles: duplicate role '{rname}'")
+        tables = _str_list(rr.get("tables"), f"{where}.roles[{rname}].tables")
+        if not tables:
+            raise ManifestError(f"{where}.roles[{rname}]: tables is empty")
+        hidden = _column_map(
+            rr.get("hidden_columns") or {}, f"{where}.roles[{rname}].hidden_columns"
+        )
+        spec.roles.append(RoleSpec(rname, tables, hidden))
+    clash = spec.restricted_model_tables(gold)
+    if shareable and clash:
+        raise ManifestError(
+            f"{where}: public_shareable is true but model tables {clash} are "
+            "marked restricted; a public model must not contain restricted data"
+        )
+    return spec
+
+
 def _need(data: dict[str, Any], key: str, where: str) -> Any:
     if key not in data or data[key] in (None, "", []):
         raise ManifestError(f"{where}: missing required field '{key}'")
@@ -427,6 +577,13 @@ def parse(data: Any, source: str = "manifest") -> UseCase:
             data["report"], where, uc_id, gold_tables, {m.name for m in measures}
         )
 
+    governance = None
+    if data.get("governance") is not None:
+        governance = _parse_governance(data["governance"], where, gold_tables)
+    hub = data.get("hub", True)
+    if not isinstance(hub, bool):
+        raise ManifestError(f"{where}: hub must be true or false, got {hub!r}")
+
     return UseCase(
         id=uc_id,
         title=str(_need(data, "title", where)),
@@ -443,6 +600,8 @@ def parse(data: Any, source: str = "manifest") -> UseCase:
         description=str(data.get("description", "")),
         workspace=str(data["workspace"]) if data.get("workspace") else None,
         report=report,
+        governance=governance,
+        hub=hub,
     )
 
 

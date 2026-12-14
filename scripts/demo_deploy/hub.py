@@ -20,7 +20,7 @@ import yaml
 
 from . import fabric as f
 from .hub_catalog import write_catalog
-from .manifest import REPO_ROOT, list_ids, load_by_id, with_prefix
+from .manifest import REPO_ROOT, ManifestError, list_ids, load_by_id, with_prefix
 from .state import DeployState, ci_mask, default_path
 
 if TYPE_CHECKING:
@@ -61,6 +61,14 @@ class PreflightError(RuntimeError):
 
 
 # ------------------------------------------------------------------ profiles
+def _in_hub(uc_id: str) -> bool:
+    """False only for a manifest that says ``hub: false`` (unknown ids stay in)."""
+    try:
+        return load_by_id(uc_id).hub
+    except ManifestError:
+        return True
+
+
 def load_profile(name: str) -> dict[str, Any]:
     profiles = yaml.safe_load(PROFILES_PATH.read_text(encoding="utf-8"))
     if name not in profiles:
@@ -68,7 +76,15 @@ def load_profile(name: str) -> dict[str, Any]:
     raw = profiles[name]
     from .extras.jumpstarts import JUMPSTART_ALLOW_LIST
 
-    usecases = list_ids() if raw["usecases"] == "all" else list(raw["usecases"])
+    if raw["usecases"] == "all":
+        usecases = [i for i in list_ids() if _in_hub(i)]
+    else:
+        usecases = list(raw["usecases"])
+        hidden = [i for i in usecases if not _in_hub(i)]
+        if hidden:
+            raise PreflightError(
+                f"profile '{name}' lists use case(s) marked hub: false: {hidden}"
+            )
     js = (
         list(JUMPSTART_ALLOW_LIST)
         if raw["jumpstarts"] == "all"

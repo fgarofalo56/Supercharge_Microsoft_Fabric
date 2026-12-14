@@ -1,0 +1,22 @@
+# Central governance defaults for every demo-deployer use case.
+#
+# Resolution order, later wins per key (tags are unioned, never replaced):
+#   1. defaults            (this file)
+#   2. overrides.<id>      (this file)
+#   3. the manifest's own `governance:` block
+#
+# Only tags, label and endorsement may be set here. Restricted tables/columns,
+# roles and public_shareable belong to the manifest, because the semantic model
+# builder reads them from there.
+#
+# `label` is a sensitivity label DISPLAY NAME. The label's GUID is tenant-specific
+# and is never committed: it comes from temp/governance.local.yaml or the
+# DEMO_GOVERNANCE_LABEL_ID environment variable (see README).
+defaults:
+  tags: [synthetic-data, demo]
+  label: General
+  endorsement: promoted
+
+overrides:
+  casino:
+    tags: [casino-gaming]
