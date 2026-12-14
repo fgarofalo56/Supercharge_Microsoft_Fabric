@@ -15,7 +15,7 @@
 # MAGIC
 # MAGIC ## Related Docs
 # MAGIC
-# MAGIC - `docs/use-cases/public-health-safe-sharing.md`
+# MAGIC - `docs/use-cases/governance/public-health-safe-sharing.md`
 # MAGIC - `docs/best-practices/medallion-architecture-deep-dive.md`
 # MAGIC
 

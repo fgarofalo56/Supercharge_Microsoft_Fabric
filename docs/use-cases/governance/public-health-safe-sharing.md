@@ -45,7 +45,7 @@ Both models run the same generator (`public_health_reporting.py`) and the same t
 * `gold_tables` lists only `gold_public_health_program_summary`, so the semantic model physically contains no person data. There is nothing to hide, so nothing relies on hiding.
 * The manifest's `governance:` block sets `public_shareable: true`, lists `silver_public_health_person` and `gold_public_health_person` as restricted tables (they exist only in the lakehouse), and names tags and a sensitivity label by display name. The label's tenant id is never committed; it comes from an untracked local file or an environment variable.
 * The generated OneLake role (`Reader`) is an allow-list over the model tables, so the restricted person tables are not readable through it. A preserved `DefaultReader` role can still grant read on them; review it in the lakehouse's OneLake security settings.
-* The aggregate table is a single non-overlapping table of cells (region, program, condition group). It publishes **no totals**, so there is nothing to subtract from.
+* The aggregate table is a single non-overlapping table of cells (region, program, condition group). It publishes **no totals**, so there is nothing to subtract from. The population size counts as a total too: this demo's record count is public in its manifest, which is safe only because many cells are suppressed. If a real program publishes its population and suppresses just one or two cells, those cells can be worked out by subtraction.
 * Because the model uses no row-level security, the Publish to web limitation for models with row-level security does not apply to it; the model is public-shaped by content, not by a role.
 
 ### The anti-pattern
@@ -54,7 +54,7 @@ The anti-pattern model adds `gold_public_health_person`. The manifest and report
 
 ## What each control does
 
-Each control is one of **blocks**, **alerts** or **describes**. Identification is not blocking. The matrix and licensing detail live in [Preventing public data exposure](../best-practices/security/preventing-public-data-exposure.md); this table covers what this demo touches.
+Each control is one of **blocks**, **alerts** or **describes**. Identification is not blocking. The matrix and licensing detail live in [Preventing public data exposure](../../best-practices/security/preventing-public-data-exposure.md); this table covers what this demo touches.
 
 | Control | Type | What it does here | Where it runs |
 |---|---|---|---|
@@ -117,6 +117,6 @@ Nothing in this data can belong to a real person, by construction rather than by
 
 ## Related
 
-* [Public sharing exposure controls](../features/public-sharing-exposure-controls.md): the mechanism, the tenant setting, embed-code review and the pre-publish checklist.
-* [Preventing public data exposure](../best-practices/security/preventing-public-data-exposure.md): the control matrix (blocks, alerts, describes), licensing tiers and internal paths.
-* [Operations 09: Safe public sharing walkthrough](../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md): the scanner, fixtures and the read-only assessment, with their own "not executed in Fabric" status.
+* [Public sharing exposure controls](../../features/public-sharing-exposure-controls.md): the mechanism, the tenant setting, embed-code review and the pre-publish checklist.
+* [Preventing public data exposure](../../best-practices/security/preventing-public-data-exposure.md): the control matrix (blocks, alerts, describes), licensing tiers and internal paths.
+* [Operations 09: Safe public sharing walkthrough](../../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md): the scanner, fixtures and the read-only assessment, with their own "not executed in Fabric" status.

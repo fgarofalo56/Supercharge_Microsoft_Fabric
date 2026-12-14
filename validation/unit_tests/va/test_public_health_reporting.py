@@ -26,7 +26,7 @@ BRONZE_NB = REPO_ROOT / "notebooks" / "bronze" / "90_public_health_person.py"
 MANIFESTS = REPO_ROOT / "scripts" / "demo_deploy" / "usecases"
 GOVERNED = MANIFESTS / "public-health-safe-sharing.yaml"
 OVERWIDE = MANIFESTS / "public-health-overwide-antipattern.yaml"
-DOC = REPO_ROOT / "docs" / "use-cases" / "public-health-safe-sharing.md"
+DOC = REPO_ROOT / "docs" / "use-cases" / "governance" / "public-health-safe-sharing.md"
 STEM = "bronze_public_health_person"
 THRESHOLD = 11
 
@@ -457,6 +457,24 @@ def test_governed_manifest_has_only_aggregates():
     assert gov["public_shareable"] is True
     assert "gold_public_health_person" in gov["restricted_tables"]
     assert m["generators"][0]["key"] == "public_health_reporting"
+
+
+def test_governed_report_does_not_call_partial_sums_complete():
+    """Visuals that add up several cells must not claim that a number is complete."""
+    cell = {"region", "program", "condition_group"}
+    checked = 0
+    for page in _load(GOVERNED)["report"]["pages"]:
+        for visual in page["visuals"]:
+            if visual["type"] != "matrix":
+                continue
+            fields = {f.split(".")[-1] for f in visual["rows"] + visual["columns"]}
+            if cell <= fields:
+                continue
+            checked += 1
+            title = visual["title"].lower()
+            assert "blank means suppressed" not in title
+            assert "published cells only" in title and "understates" in title
+    assert checked
 
 
 def test_antipattern_manifest_is_isolated_and_marked():

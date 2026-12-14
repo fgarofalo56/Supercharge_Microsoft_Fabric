@@ -19,7 +19,7 @@ All data is synthetic. Every identifier is built so that it cannot belong to any
   ``FABRIC_POC_HASH_SALT`` (same scheme as ``BaseGenerator.hash_value``).
 
 The same frame feeds two deliberately different models: a governed aggregate-only
-model and an over-wide anti-pattern model. See ``docs/use-cases/public-health-safe-sharing.md``.
+model and an over-wide anti-pattern model. See ``docs/use-cases/governance/public-health-safe-sharing.md``.
 """
 
 from __future__ import annotations
