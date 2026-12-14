@@ -117,7 +117,7 @@ Raw data is ingested as-is with `_ingested_at` timestamp and `_source_file` meta
 | `gold_insurance_fraud_scores` | Fraud probability scores with feature vectors | Per claim |
 | `gold_insurance_loss_ratios` | Loss ratio by LOB, state, agent, quarter | Aggregated |
 | `gold_insurance_kpis` | Executive dashboard metrics | Daily/monthly |
-| `gold_insurance_statutory` | NAIC statutory schedule P data | Annual statement format |
+| NAIC Schedule P extract (suggested extension, not built) | NAIC statutory schedule P data | Annual statement format |
 
 ### Claims Intake Triage with ML Severity Prediction
 

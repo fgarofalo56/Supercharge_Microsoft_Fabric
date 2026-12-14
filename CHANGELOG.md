@@ -83,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `fpm_inventory_repair.py --apply` has now run and been verified.
 - Phase 14 PRP (`PRPs/shipped/phase14-one-stop-shop.md`) closed as shipped: its acceptance criteria are reconciled with evidence and published via PR #183 (closes issue #165). Azure what-if, live sample-app demos and Mermaid browser rendering remain unverified and are not claimed.
 - Great Expectations domain suites now validate deterministic records from their canonical generators; the runner no longer pairs suites with documentation sample CSVs.
+- Use-case docs now name only notebooks and gold tables that exist, replacing invented notebook sequences with the real bronze, silver and gold chains. A documentation contract test enforces it (#170).
 
 ### Fixed
 

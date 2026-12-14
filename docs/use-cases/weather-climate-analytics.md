@@ -147,10 +147,10 @@ decade_summary = df_trends.groupBy("decade", "event_type").agg(
 # Write to Silver
 df_classified.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).save("abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_noaa_storm_classified")
+).save("abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/example_noaa_storm_classified")
 
 decade_summary.write.format("delta").mode("overwrite").save(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_noaa_storm_decadal_trends"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_noaa_storm_decadal_trends"
 )
 
 print(f"Storm events classified: {df_classified.count():,}")
@@ -178,7 +178,7 @@ from pyspark.sql.window import Window
 
 # Load Silver classified storms
 df_storms = spark.read.format("delta").load(
-    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_noaa_storm_classified"
+    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/example_noaa_storm_classified"
 )
 
 # --- Monthly Event Distribution by Decade ---
@@ -244,7 +244,7 @@ df_season_bounds = season_start.join(
 
 # Write Gold
 df_season_bounds.write.format("delta").mode("overwrite").save(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_noaa_season_boundaries"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_noaa_season_boundaries"
 )
 
 print("Season boundary shifts by decade:")
@@ -274,10 +274,10 @@ from pyspark.sql.window import Window
 
 # Load observations and normals
 df_obs = spark.read.format("delta").load(
-    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_noaa_daily_observations"
+    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/example_noaa_daily_observations"
 )
 df_normals = spark.read.format("delta").load(
-    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/silver_noaa_climate_normals"
+    "abfss://lh_silver@onelake.dfs.fabric.microsoft.com/Tables/example_noaa_climate_normals"
 )
 
 # --- Temperature Anomaly ---
@@ -345,7 +345,7 @@ state_trend = state_annual.withColumn(
 
 # Write Gold
 state_trend.write.format("delta").mode("overwrite").save(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_noaa_climate_anomaly_trends"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_noaa_climate_anomaly_trends"
 )
 
 print(f"State-year anomaly records: {state_trend.count():,}")
@@ -357,37 +357,30 @@ print(f"State-year anomaly records: {state_trend.count():,}")
 
 ### Table Inventory
 
+The repository ships one Bronze, one Silver and one Gold notebook for NOAA. Together they write these tables, which the demo manifest loads into the three lakehouses.
+
 | Layer | Table | Source | Description |
 |-------|-------|--------|-------------|
-| Bronze | `bronze_noaa_storm_events` | NCEI Storm Events | Raw storm event records (1.5M+ rows) |
-| Bronze | `bronze_noaa_daily_observations` | CDO/GHCN-Daily | Raw daily weather station observations |
-| Bronze | `bronze_noaa_climate_normals` | NCEI Climate Normals | 30-year baseline averages (1991-2020) |
-| Bronze | `bronze_noaa_tide_observations` | CO-OPS API | Raw tide gauge water level readings |
-| Bronze | `bronze_noaa_buoy_observations` | NDBC | Raw ocean buoy measurements |
-| Silver | `silver_noaa_storm_classified` | Storm Bronze | Classified events with severity tier and normalized damage |
-| Silver | `silver_noaa_daily_observations` | CDO Bronze | Validated daily obs with QC flags applied |
-| Silver | `silver_noaa_climate_normals` | Normals Bronze | Station-month normals with metadata |
-| Silver | `silver_noaa_tide_validated` | Tide Bronze | Validated water levels with datum corrections |
-| Gold | `gold_noaa_storm_decadal_trends` | Silver Storms | Event counts, damage, fatalities by decade and type |
-| Gold | `gold_noaa_season_boundaries` | Silver Storms | Season start/end month by event type and decade |
-| Gold | `gold_noaa_climate_anomaly_trends` | Silver Obs + Normals | State annual anomalies with 10-year rolling trend |
-| Gold | `gold_noaa_sea_level_trends` | Silver Tides | Annual mean sea level and rate of change by station |
-| Gold | `gold_noaa_coastal_hazard_index` | Silver Tides + Storms | Composite coastal risk score combining storm surge and sea level |
+| Bronze | `bronze_noaa_weather` | NOAA surface observations | Raw observations in long format (one `parameter` and `value` pair per row) |
+| Bronze | `bronze_noaa_storm_events` | NCEI Storm Events | Raw storm event records with damage and casualty fields |
+| Bronze | `bronze_noaa_stations` | NOAA | Station reference data |
+| Bronze | `bronze_noaa_climate` | GHCN-Daily | Station-level climate summaries |
+| Silver | `silver_noaa_weather` | `bronze_noaa_weather` | Observations pivoted to wide station-day rows, imperial values converted to metric, with range checks on temperature, humidity and pressure |
+| Silver | `silver_noaa_storm_events` | `bronze_noaa_storm_events` | Storm events with damage parsed from K/M/B suffixes, derived `duration_hours`, `total_casualties` and `total_damage` |
+| Silver | `silver_noaa_climate` | `bronze_noaa_climate` | Station climate summaries with completeness scoring |
+| Silver | `silver_noaa_stations` | `bronze_noaa_stations` | Deduplicated station reference data |
+| Gold | `gold_noaa_weather_summary` | `silver_noaa_weather`, stations | Daily station-level temperature, precipitation, humidity and wind KPIs with extreme-event counts and a `weather_severity` |
+| Gold | `gold_noaa_storm_impact` | `silver_noaa_storm_events` | Storm deaths, injuries and damage by state, year and event type, with 5-year rolling averages and deadliest and costliest event types |
+| Gold | `gold_noaa_climate_trends` | `silver_noaa_weather` | Annual station-level temperature, precipitation and degree-day metrics with a `trend_direction` (WARMING, COOLING or STABLE) |
+| Gold | `gold_noaa_severe_weather_risk` | storm events and weather | County-level composite `risk_score`, ranks and `risk_tier` |
+
+Tide-gauge, buoy, climate-normals and sea-level data are not ingested by any notebook. The seasonal-boundary detection, anomaly-to-normals, sea-level trend and coastal hazard sections on this page are **suggested extensions**, as the scope note near the top explains. Their samples read and write illustrative `example_` tables.
 
 ### Notebook Sequence
 
-1. `01_bronze_noaa_storm_ingest.py` - Ingest NCEI Storm Events CSV bulk download into Delta Bronze
-2. `02_bronze_noaa_cdo_ingest.py` - Pull Climate Data Online observations via CDO API into Bronze
-3. `03_bronze_noaa_normals_ingest.py` - Load 30-year Climate Normals reference data into Bronze
-4. `04_bronze_noaa_tides_ingest.py` - Stream CO-OPS tide gauge data via API into Bronze
-5. `05_bronze_noaa_buoy_ingest.py` - Ingest NDBC buoy observations into Bronze
-6. `06_silver_storm_classification.py` - Normalize damage, classify severity, validate coordinates
-7. `07_silver_observation_validation.py` - Apply QC flags, remove erroneous readings, standardize units
-8. `08_gold_storm_decadal_trends.py` - Aggregate storm events by decade and type
-9. `09_gold_season_boundaries.py` - Detect season start/end shifts using cumulative percentile analysis
-10. `10_gold_climate_anomaly.py` - Compute temperature and precipitation departures from normals
-11. `11_gold_sea_level_trends.py` - Calculate annual mean sea level and linear trend by tide station
-12. `12_gold_coastal_hazard_index.py` - Build composite coastal risk score
+1. `notebooks/bronze/14_bronze_noaa.py`: ingest weather observations, storm events, station reference data and climate data (generator parquet with a CSV fallback) into the four Bronze tables, overwriting on each run.
+2. `notebooks/silver/14_silver_noaa.py`: pivot long-format observations to wide rows and convert units, validate temperature, humidity, pressure and coordinates, standardise condition codes, parse storm damage, derive duration and casualties, deduplicate stations and score data quality.
+3. `notebooks/gold/14_gold_noaa_analytics.py`: four sections (weather summary, storm impact, climate trends and severe weather risk), each writing one Gold table.
 
 ---
 
@@ -395,77 +388,62 @@ print(f"State-year anomaly records: {state_trend.count():,}")
 
 ### Recommended Visuals
 
-| Page | Visual Type | Data | Purpose |
-|------|-------------|------|---------|
-| Storm Overview | Filled Map | `gold_noaa_storm_decadal_trends` | Geographic density of severe weather events by state |
-| Storm Overview | Stacked Area | `gold_noaa_storm_decadal_trends` | Event count trends by type across decades |
-| Storm Detail | Scatter Plot | `silver_noaa_storm_classified` | Individual events: damage vs. casualties with severity color |
-| Storm Detail | Decomposition Tree | `silver_noaa_storm_classified` | Drill from type -> state -> county -> severity |
-| Season Shifts | Heatmap Matrix | `gold_noaa_season_boundaries` | Month × event type × decade showing season migration |
-| Season Shifts | Line Chart | `gold_noaa_season_boundaries` | Season length trends per event type over decades |
-| Climate Anomaly | Diverging Bar | `gold_noaa_climate_anomaly_trends` | Temperature anomaly by state (red warm, blue cool) |
-| Climate Anomaly | Small Multiples | `gold_noaa_climate_anomaly_trends` | 10-year rolling anomaly sparklines for each state |
-| Coastal Risk | Map + Gauges | `gold_noaa_sea_level_trends` | Tide stations with sea level trend rate indicators |
+| Page | Visual Type | Table and columns | Purpose |
+|------|-------------|-------------------|---------|
+| Storm Overview | Filled Map | `gold_noaa_storm_impact`: `state`, `total_events` | Geographic density of severe weather events by state |
+| Storm Overview | Stacked Area | `gold_noaa_storm_impact`: `event_year`, `event_type`, `total_events` | Event count trends by type |
+| Storm Detail | Scatter Plot | `gold_noaa_storm_impact`: `total_damage_usd`, `total_casualties` | Damage against casualties by state, year and event type |
+| Storm Detail | Bar chart | `gold_noaa_storm_impact`: `deadliest_event_type`, `costliest_event_type` | Which hazards dominate each state |
+| Climate Trends | Line Chart | `gold_noaa_climate_trends`: `obs_year`, `annual_avg_temp`, `rolling_3yr_avg_temp` | Temperature trend with smoothing |
+| Climate Trends | Small Multiples | `gold_noaa_climate_trends`: `trend_direction` by station | Warming, cooling and stable stations |
+| Daily Weather | Line + column | `gold_noaa_weather_summary`: `date`, `avg_temp`, `total_precip` | Daily temperature and precipitation |
+| Risk | Matrix | `gold_noaa_severe_weather_risk`: `county_name`, `risk_score`, `risk_tier` | Counties ranked by composite severe weather risk |
+
+Season-shift heatmaps, diverging anomaly bars and sea-level maps would need the suggested-extension tables.
 
 ### DAX Measures
 
+The first four measures are defined in the demo manifest. The rest use real columns of the Gold tables.
+
 ```dax
-// Total Damage (Inflation-Adjusted to Current Year)
-Adjusted Storm Damage =
-SUMX(
-    'silver_noaa_storm_classified',
-    'silver_noaa_storm_classified'[total_damage_amt]
-        * LOOKUPVALUE(
-            'dim_cpi_adjustment'[adjustment_factor],
-            'dim_cpi_adjustment'[year],
-            YEAR('silver_noaa_storm_classified'[begin_date])
-        )
-)
+Avg Temperature F = AVERAGE(gold_noaa_weather_summary[avg_temp])
+
+Total Precipitation In = SUM(gold_noaa_weather_summary[total_precip])
+
+Storm Events = SUM(gold_noaa_storm_impact[total_events])
+
+Total Storm Damage = SUM(gold_noaa_storm_impact[total_damage_usd])
 ```
 
 ```dax
-// Temperature Anomaly Trend (Rolling 10-Year Average)
-Avg 10yr Temp Anomaly =
-AVERAGEX(
-    FILTER(
-        'gold_noaa_climate_anomaly_trends',
-        'gold_noaa_climate_anomaly_trends'[obs_year]
-            >= MAX('gold_noaa_climate_anomaly_trends'[obs_year]) - 9
+// Casualty Count: deaths plus injuries across the storm impact table
+Storm Casualties = SUM(gold_noaa_storm_impact[total_casualties])
+
+// Average damage per storm event, recomputed from totals so it is correct at any grain
+Avg Damage per Event =
+DIVIDE(
+    SUM(gold_noaa_storm_impact[total_damage_usd]),
+    SUM(gold_noaa_storm_impact[total_events]),
+    BLANK()
+)
+
+// Warming Station Share: stations whose 3-year average rose by more than 0.5 degrees
+Warming Station Share =
+DIVIDE(
+    CALCULATE(
+        DISTINCTCOUNT(gold_noaa_climate_trends[station_id]),
+        gold_noaa_climate_trends[trend_direction] = "WARMING"
     ),
-    'gold_noaa_climate_anomaly_trends'[avg_temp_anomaly]
+    DISTINCTCOUNT(gold_noaa_climate_trends[station_id]),
+    0
 )
-```
 
-```dax
-// Catastrophic Event Frequency (Events per Decade)
-Catastrophic Rate Per Decade =
-VAR _CatCount =
-    CALCULATE(
-        COUNTROWS('silver_noaa_storm_classified'),
-        'silver_noaa_storm_classified'[severity_tier] = "CATASTROPHIC"
-    )
-VAR _YearSpan =
-    DATEDIFF(
-        MIN('silver_noaa_storm_classified'[begin_date]),
-        MAX('silver_noaa_storm_classified'[begin_date]),
-        YEAR
-    )
-RETURN
-    DIVIDE(_CatCount, DIVIDE(_YearSpan, 10, 1), 0)
-```
-
-```dax
-// Season Length Change vs Baseline
-Season Shift From Baseline =
-VAR _CurrentLength =
-    SELECTEDVALUE('gold_noaa_season_boundaries'[season_length_months])
-VAR _BaselineLength =
-    CALCULATE(
-        AVERAGE('gold_noaa_season_boundaries'[season_length_months]),
-        'gold_noaa_season_boundaries'[decade] = 1970
-    )
-RETURN
-    _CurrentLength - _BaselineLength
+// Critical-risk counties
+Critical Risk Counties =
+CALCULATE(
+    DISTINCTCOUNT(gold_noaa_severe_weather_risk[county_fips]),
+    gold_noaa_severe_weather_risk[risk_tier] = "CRITICAL"
+)
 ```
 
 ---
@@ -488,7 +466,7 @@ SELECT
     f.avg_delay_minutes,
     CORR(n.event_count, f.total_cancellations)
         OVER (PARTITION BY n.state) AS weather_cancellation_correlation
-FROM gold_noaa_storm_decadal_trends n
+FROM example_noaa_storm_decadal_trends n
 JOIN gold_dot_airport_metrics f
     ON n.state = f.state
     AND n.event_year = f.year
@@ -503,10 +481,10 @@ ORDER BY weather_cancellation_correlation DESC
 ```python
 # Cross-domain: Climate anomaly impact on crop production
 df_climate = spark.read.format("delta").load(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_noaa_climate_anomaly_trends"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_noaa_climate_anomaly_trends"
 )
 df_crops = spark.read.format("delta").load(
-    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/gold_usda_crop_production"
+    "abfss://lh_gold@onelake.dfs.fabric.microsoft.com/Tables/example_usda_crop_production"
 )
 
 # Join climate anomalies with crop yields (lagged 1 year for growing season impact)
@@ -569,10 +547,10 @@ SELECT
         THEN 'ELEVATED_RISK'
         ELSE 'MONITOR'
     END AS coastal_risk_tier
-FROM gold_noaa_sea_level_trends t
-JOIN gold_noaa_storm_surge_summary s
+FROM example_noaa_sea_level_trends t
+JOIN example_noaa_storm_surge_summary s
     ON t.state = s.state
-JOIN gold_doi_managed_lands d
+JOIN example_doi_managed_lands d
     ON t.state = d.state
     AND d.site_type IN ('National Wildlife Refuge', 'National Seashore')
 ORDER BY t.sea_level_trend_mm_yr DESC

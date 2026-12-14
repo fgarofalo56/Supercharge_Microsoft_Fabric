@@ -182,8 +182,8 @@ InventoryEvents
 |-------|-------|-------|---------|
 | `gold_retail_demand` | Daily aggregated sales + forecast features | SKU-store-day | Daily |
 | `gold_retail_customer_360` | RFM scores, CLV, segments, next-best-offer | Customer | Daily |
-| `gold_promotion_lift` | Causal impact per promotion-SKU | Promo-SKU | Post-campaign |
-| `gold_supply_chain_kpi` | Vendor fill rate, lead time, DC throughput | Vendor-day | Daily |
+| Promotion lift (suggested extension, not built) | Causal impact per promotion-SKU | Promo-SKU | Post-campaign |
+| Supply chain KPIs (suggested extension, not built) | Vendor fill rate, lead time, DC throughput | Vendor-day | Daily |
 
 ---
 
@@ -282,7 +282,7 @@ The five segments exist to drive different treatments, not just to label custome
 |--------|--------|--------|
 | Purchase history (category affinity) | 40% | `silver_retail_sales` |
 | CLV tier | 20% | `gold_retail_customer_360` |
-| Promotion response history | 20% | `gold_promotion_lift` |
+| Promotion response history | 20% | Suggested promotion-lift table (not built) |
 | Seasonal relevance | 10% | Calendar |
 | Inventory position | 10% | `silver_inventory_daily` |
 
@@ -478,7 +478,7 @@ Product and store masters arrive as weekly full-refresh batch files from the ERP
 
 ### Gold Schemas
 
-`gold_retail_demand` is the forecasting fact at SKU-store-day grain: `date`, `store_id`, `sku`, `units_sold`, `revenue`, `on_promo_flag`, `weather_temp`, `weather_precip`, and the lagged/rolling features the model consumes. `gold_retail_customer_360` is at customer grain with `customer_id`, `recency_days`, `frequency`, `monetary_value`, `rfm_score`, `clv_estimate`, `segment`, and `next_best_offer_sku`. `gold_promotion_lift` is at promo-SKU grain with the causal-impact estimate and its confidence interval. `gold_supply_chain_kpi` is at vendor-day grain with fill rate, lead time, and DC throughput.
+`gold_retail_demand` is the forecasting fact at SKU-store-day grain: `date`, `store_id`, `sku`, `units_sold`, `revenue`, `on_promo_flag`, `weather_temp`, `weather_precip`, and the lagged/rolling features the model consumes. `gold_retail_customer_360` is at customer grain with `customer_id`, `recency_days`, `frequency`, `monetary_value`, `rfm_score`, `clv_estimate`, `segment`, and `next_best_offer_sku`. A promotion-lift table at promo-SKU grain (causal-impact estimate and its confidence interval) and a supply-chain table at vendor-day grain (fill rate, lead time, DC throughput) are **suggested extensions** that no notebook builds. The column lists above are the target design; check the shipped notebook `notebooks/gold/53_retail_demand_forecast.py` for the columns it actually writes.
 
 ### Reconciliation Point
 

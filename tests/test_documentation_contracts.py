@@ -20,6 +20,73 @@ def test_use_case_depth() -> None:
         assert words >= 5000, f"{page.name}: {words} words; expected at least 5000"
 
 
+def _use_case_pages() -> list[Path]:
+    return [
+        page
+        for page in sorted((DOCS / "use-cases").glob("*.md"))
+        if page.name != "index.md"
+    ]
+
+
+def test_use_case_notebook_names_exist() -> None:
+    """Notebook-style names on use-case pages must be real files.
+
+    ``NN_layer_name`` names must exist under ``notebooks/``. Any other ``*.py``
+    name must be a tracked file somewhere in the repository.
+    """
+    notebooks = {path.name for path in (ROOT / "notebooks").rglob("*.py")}
+    repo_python = {
+        path.name
+        for path in ROOT.rglob("*.py")
+        if not {".git", ".venv", "node_modules", "temp", ".claude"}
+        & set(path.relative_to(ROOT).parts)
+    }
+    notebook_style = re.compile(r"\b(\d{2}_[a-z0-9_]+?)(?:\.py\b|\b(?!\.))")
+    python_file = re.compile(r"\b([A-Za-z0-9_]+\.py)\b")
+    missing: list[str] = []
+    for page in _use_case_pages():
+        text = page.read_text(encoding="utf-8")
+        for name in sorted(set(python_file.findall(text))):
+            known = notebooks if re.match(r"\d{2}_", name) else repo_python
+            if name not in known:
+                missing.append(f"{page.name}: {name}")
+        for stem in sorted(set(notebook_style.findall(text))):
+            if re.match(r"\d{2}_(bronze|silver|gold)_", stem) and (
+                f"{stem}.py" not in notebooks
+            ):
+                missing.append(f"{page.name}: {stem}")
+    assert not missing, (
+        "Use-case pages name notebooks that do not exist:\n"
+        + "\n".join(sorted(set(missing)))
+    )
+
+
+def test_use_case_gold_tables_are_written_by_notebooks() -> None:
+    """Gold tables on use-case pages must be written by a notebook or manifest.
+
+    A table counts as real when its name appears in a notebook under
+    ``notebooks/`` or in a ``scripts/demo_deploy/usecases/*.yaml`` manifest.
+    Names that end in an underscore are family prefixes, not table names.
+    """
+    gold = re.compile(r"\b(gold_[a-z][a-z0-9_]*)\b")
+    sources = list((ROOT / "notebooks").rglob("*.py")) + list(
+        (ROOT / "scripts" / "demo_deploy" / "usecases").glob("*.yaml")
+    )
+    real: set[str] = set()
+    for source in sources:
+        real.update(gold.findall(source.read_text(encoding="utf-8")))
+    unknown: list[str] = []
+    for page in _use_case_pages():
+        text = page.read_text(encoding="utf-8")
+        for name in sorted(set(gold.findall(text))):
+            if name.endswith("_") or name in real:
+                continue
+            unknown.append(f"{page.name}: {name}")
+    assert not unknown, "Use-case pages name gold tables nothing writes:\n" + "\n".join(
+        unknown
+    )
+
+
 def test_notebook_related_document_destinations() -> None:
     """Related Docs sections must exist and name real documentation files."""
     notebooks = sorted((ROOT / "notebooks").rglob("*.py"))
