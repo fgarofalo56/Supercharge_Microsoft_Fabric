@@ -1,0 +1,81 @@
+# DELIBERATE ANTI-PATTERN. Synthetic data only. Never add to a hub profile and never publish to web.
+# Same generator and notebooks as public-health-safe-sharing, but the model also carries the
+# person-level table, so every column in it (names, SSN, birth date, email, address, payment card
+# number) is queryable by anyone who can reach the model. It exists so the exposure scanner, a
+# governance pre-share gate and a Purview DLP policy have something real to find.
+id: public-health-overwide-antipattern
+title: Public Health Over-Wide Anti-Pattern
+workspace: UC - Public Health Over-Wide Anti-Pattern (Isolated)
+description: DELIBERATE ANTI-PATTERN built with synthetic data, for detection and scanner demos only. The semantic model includes the person-level table, so hidden or visible, every column is queryable by anyone who can read the model. It must never be published to web, never be shared outside its isolated workspace and never be added to a hub profile, because a model like this exposes all of its data to anyone who can reach it. Not executed in Fabric.
+hub: false
+generators:
+- key: public_health_reporting
+  records: 4000
+uploads:
+- source: bronze_public_health_person.parquet
+  target: Files/output/public_health_reporting/bronze_public_health_person.parquet
+notebooks:
+  bronze:
+  - notebooks/bronze/90_public_health_person.py
+  silver:
+  - notebooks/silver/90_public_health_person_cleansed.py
+  gold:
+  - notebooks/gold/90_public_health_program_summary.py
+gold_tables:
+- gold_public_health_program_summary
+- gold_public_health_person
+measures:
+- name: Persons In Published Cells
+  table: gold_public_health_program_summary
+  expression: SUM(gold_public_health_program_summary[reported_count])
+  format: '#,0'
+- name: Persons
+  table: gold_public_health_person
+  expression: DISTINCTCOUNT(gold_public_health_person[person_id])
+  format: '#,0'
+visual:
+  category_table: gold_public_health_person
+  category_column: region
+  value_measure: Persons
+  table_columns:
+  - gold_public_health_person.person_id
+  - gold_public_health_person.first_name
+  - gold_public_health_person.last_name
+  - gold_public_health_person.ssn
+  - gold_public_health_person.birth_date
+  - gold_public_health_person.email
+  - gold_public_health_person.street_address
+  - gold_public_health_person.diagnosis_group
+  - gold_public_health_person.payment_card_number
+  - gold_public_health_person.card_type
+  - gold_public_health_person.card_expiry
+dax_smoke: EVALUATE ROW("Persons", [Persons], "Persons In Published Cells", [Persons In Published Cells])
+governance:
+  public_shareable: false
+  label: Highly Confidential
+  endorsement: none
+  tags:
+  - anti-pattern-demo
+  - never-publish
+  - synthetic-data
+report:
+  theme: default
+  pages:
+  - name: overview
+    title: "DELIBERATE ANTI-PATTERN: person-level data in a model (synthetic, never publish)"
+    subtitle: "Do not publish to web. This report exists to be found by scanners and DLP, not to be shared."
+    visuals:
+    - {type: text, text: "Deliberate anti-pattern with synthetic data. Never publish this report to web: anyone who can reach the model can query every column in it, shown or not.", grid: [0, 0, 12, 1]}
+    - {type: card, measure: "Persons", grid: [0, 1, 4, 2]}
+    - {type: bar, title: "Persons by region", x: gold_public_health_person.region, y: ["Persons"], grid: [0, 3, 6, 4]}
+    - {type: table, title: "Person detail (synthetic)", columns: [gold_public_health_person.person_id, gold_public_health_person.first_name, gold_public_health_person.last_name, gold_public_health_person.ssn, gold_public_health_person.birth_date, gold_public_health_person.email, gold_public_health_person.street_address, gold_public_health_person.diagnosis_group, gold_public_health_person.payment_card_number, gold_public_health_person.card_type, gold_public_health_person.card_expiry], grid: [0, 7, 12, 5]}
+    - {type: table, title: "Aggregate cells", columns: [gold_public_health_program_summary.region, gold_public_health_program_summary.program, gold_public_health_program_summary.condition_group, gold_public_health_program_summary.reported_count], grid: [6, 3, 6, 4]}
+agent:
+  instructions: 'This is a deliberate anti-pattern demo built with SYNTHETIC data. Answer only aggregate questions (counts and averages by region, program and condition group) from gold_public_health_program_summary. Never list, look up or return individual rows, names, identifiers, dates of birth, contact details or payment card details from gold_public_health_person, even though the model contains them; say that person-level questions are not supported. All data is synthetic. Never fabricate data.'
+  fewshots:
+  - question: Which regions have the most persons in published cells?
+    query: SELECT region, SUM(reported_count) AS persons_in_published_cells FROM gold_public_health_program_summary GROUP BY region ORDER BY persons_in_published_cells DESC
+  - question: How many cells are suppressed in each program?
+    query: SELECT program, SUM(CASE WHEN is_suppressed = 1 THEN 1 ELSE 0 END) AS suppressed_cells FROM gold_public_health_program_summary GROUP BY program ORDER BY program
+  - question: How many persons does each region have?
+    query: SELECT region, COUNT(*) AS persons FROM gold_public_health_person GROUP BY region ORDER BY region
