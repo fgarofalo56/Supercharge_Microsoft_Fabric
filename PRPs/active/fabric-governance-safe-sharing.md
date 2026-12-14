@@ -341,7 +341,7 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/governance.py`, `script
 ## Execution state
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | review | worktree-agent-ae391dd7b375bbbeb | sonnet | 58 scanner (3.11 and 3.13) + 300 contract tests pass | 2026-12-14 |
+| 1 | in-progress | (rework round 1) | sonnet | review CHANGES REQUIRED: partial schema read as clean; embed-code paging dropped | 2026-12-14 |
 | 2 | verifying | worktree-agent-a747c44ac65f8b30a | sonnet | review APPROVED; 191 doc tests pass; merges after item 1 | 2026-12-14 |
 | 3 | in-progress | (rework round 1) | sonnet | review CHANGES REQUIRED: empty scan directory passed | 2026-12-14 |
 | 4 | todo | | | | |
