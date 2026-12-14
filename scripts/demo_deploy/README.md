@@ -138,7 +138,8 @@ python -m scripts.demo_deploy deploy <id> --governance plan|apply   # plan is th
 Every use case resolves to a complete config without editing its manifest:
 `governance_defaults.yaml` (defaults, then `overrides.<id>`), then the manifest's
 own `governance:` block (see `usecases/_schema.yaml`). Tags are unioned; label and
-endorsement are replaced. Only tags, label and endorsement may be set centrally.
+endorsement are replaced. Only tags, label and endorsement may be set centrally
+(`lakehouse_label` is manifest only).
 
 - **plan** makes no network call and no `az` token call. It prints each intended
   call as `[dry-run] METHOD path`, grouped by the identity that needs it (service
@@ -179,6 +180,20 @@ counted as applied), so a stricter label is not weakened. Items with no label ar
 set in one `bulkSetLabels` request, then every one is read back with Get Item and
 compared; an empty or per-item-less bulk reply is not "ok" by itself. Label GUIDs
 are never printed.
+
+**Lakehouse that holds restricted data.** When the resolved config has any
+restricted table or column, `lh_gold` also holds data the aggregate-only items do
+not, so it must not inherit their claims. It then gets the manifest's optional
+`lakehouse_label` (manifest only, never central; same format as `label`). If that
+is not set the lakehouse is not labelled, and plan and apply say so (`apply` shows a
+`skipped` step, exit code unchanged). It receives only the central default tags
+(`defaults:` in `governance_defaults.yaml`), never override or manifest tags. A
+`public_shareable` use case with restricted data whose `lakehouse_label` equals its
+`label` is a `ManifestError`. Items are grouped by label: one `bulkSetLabels`
+request per distinct label, each read back; the combined step is `failed` if any
+group failed, `not-applied` (exit `3`) if any group lacks a label id, and its text
+names the label and items. Restore uses the full tag set, so tags an earlier apply
+put on the lakehouse are removed by restoring the earlier snapshot.
 
 **Operator-only inputs** (never committed): the sensitivity label GUID and Fabric
 tag ids come from untracked `temp/governance.local.yaml`

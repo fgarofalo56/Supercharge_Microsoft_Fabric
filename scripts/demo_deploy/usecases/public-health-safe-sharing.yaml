@@ -52,6 +52,7 @@ dax_smoke: EVALUATE ROW("Persons In Published Cells", [Persons In Published Cell
 governance:
   public_shareable: true
   label: Public
+  lakehouse_label: Confidential \ Anyone (unrestricted)
   endorsement: promoted
   tags:
   - public-health-demo

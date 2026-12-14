@@ -43,6 +43,7 @@ Every use case gets a complete configuration without editing its manifest: centr
 - **A preserved `DefaultReader` role can still expose restricted tables.** It grants read on the lakehouse regardless of the restrictions this tool adds. Review it in the portal.
 - **Existing labels are left alone.** An item that already carries a different sensitivity label is listed as "already labelled, left unchanged", so a stricter label is not weakened.
 - **Name a label that can be applied.** A label that has sublabels ["can't be applied by itself to content"](https://learn.microsoft.com/purview/sensitivity-labels#sublabels-that-use-parent-labels-or-label-groups), so the defaults name a sublabel, written `Parent \ Sublabel`. If your tenant uses other label names, map the default names to your own label ids in `temp/governance.local.yaml`.
+- **A lakehouse with restricted data does not inherit the model's claims.** When a use case lists restricted tables or columns, `lh_gold` gets the manifest's optional `lakehouse_label` instead of `label` (not labelled at all if none is set, and plan and apply say so), and only the central default tags, never the use case's own. The lakehouse label is manifest only, and it must differ from `label` on a `public_shareable` use case with restricted data. Each distinct label is one bulk request, so a missing id for one label is reported as not applied (exit `3`) while the other is still applied.
 - **Restore does not undo labels.** It lists the items this tool labelled as an operator step in the portal. It also refuses a snapshot taken for another use case or workspace.
 - **Restore returns to the snapshot, not necessarily to the original.** A snapshot taken after an earlier apply returns to that applied state; restore prints a warning naming the earliest snapshot.
 - **Endorsement is a portal step.** It is always printed, never sent as an API call, and does not affect the exit code.
@@ -53,7 +54,7 @@ For a use case with `public_shareable: true`, `plan`, `apply` and `deploy --gove
 
 ## 5️⃣ Manifest keys and the hub
 
-- `governance:` block (strict keys): `public_shareable`, `tags`, `label`, `endorsement`, `restricted_tables`, `restricted_columns`, `roles`. The schema is `scripts/demo_deploy/usecases/_schema.yaml`.
+- `governance:` block (strict keys): `public_shareable`, `tags`, `label`, `lakehouse_label`, `endorsement`, `restricted_tables`, `restricted_columns`, `roles`. The schema is `scripts/demo_deploy/usecases/_schema.yaml`.
 - `hub: false`: a manifest with this key is left out of `usecases: all` in a hub profile, and **`hub up` skips it**. A profile that names it explicitly is an error. `list` still shows it. The deliberate anti-pattern use case uses this so a Demo Hub run never deploys it.
 
 !!! info "Further reading"

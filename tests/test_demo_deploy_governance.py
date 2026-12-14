@@ -395,9 +395,9 @@ def test_apply_end_to_end_and_foreign_roles_survive(
     assert run_apply(uc, snaps) == 0
     assert seen == [1], "the snapshot must exist before the first write"
     assert all(i["description"] for i in fake.items)
-    assert all(
-        {t["id"] for t in i["tags"]} == {"tag-1", "tag-2", "tag-3"} for i in fake.items
-    )
+    for i in fake.items:
+        want = {"tag-1", "tag-2"} | ({"tag-3"} if i["type"] != "Lakehouse" else set())
+        assert {t["id"] for t in i["tags"]} == want
     names = {r["name"] for r in fake.roles}
     assert {"DefaultReader", "TeamOwnRole"} <= names
     ours = [r for r in fake.roles if r["name"].startswith(gov.ROLE_PREFIX)]
@@ -774,3 +774,190 @@ def test_committed_labels_are_not_default_parent_labels() -> None:
     parents = {"General", "Confidential", "Highly Confidential"}
     for uc_id in manifest.list_ids():
         assert gov.resolve(manifest.load_by_id(uc_id)).label not in parents, uc_id
+
+
+# ------------------------------------------------- lakehouse holds restricted data
+LH_LABEL = "Confidential \\ Anyone (unrestricted)"
+LH_ID = "00000000-0000-0000-0000-0000000000c3"
+TWO_LABELS = gov.LocalConfig(
+    label_ids={"General \\ Anyone (unrestricted)": ZERO, LH_LABEL: LH_ID},
+    tag_ids={"synthetic-data": "tag-1", "demo": "tag-2", "fixture": "tag-3"},
+)
+
+
+def _lh(uc: UseCase) -> gov.Target:
+    return next(t for t in gov.targets(uc) if t.type == "Lakehouse")
+
+
+def _spy_bulk(monkeypatch: pytest.MonkeyPatch, fake: FakeFabric) -> list[Any]:
+    posted: list[Any] = []
+    real = fake.call
+
+    def spy(method: str, path: str, body: Any = None, **k: Any) -> Any:
+        if path == "admin/items/bulkSetLabels":
+            posted.append(body)
+        return real(method, path, body, **k)
+
+    monkeypatch.setattr(f, "call", spy)
+    return posted
+
+
+def test_lakehouse_label_and_tags_differ_when_restricted_data_exists() -> None:
+    uc = make_uc({**RESTRICTED, "lakehouse_label": LH_LABEL})
+    cfg = gov.resolve(uc)
+    model = gov.targets(uc)[0]
+    assert cfg.item_label(model) == cfg.label
+    assert cfg.item_label(_lh(uc)) == LH_LABEL
+    assert cfg.item_tags(model) == cfg.tags and "fixture" in cfg.tags
+    assert cfg.item_tags(_lh(uc)) == ["synthetic-data", "demo"]
+
+
+def test_no_lakehouse_label_means_lakehouse_is_not_labelled(
+    fake: FakeFabric, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    uc = make_uc(RESTRICTED)
+    assert gov.resolve(uc).item_label(_lh(uc)) is None
+    gov.plan(uc, local=FULL_LOCAL)
+    assert "lh_gold is NOT labelled" in capsys.readouterr().out
+    assert run_apply(uc, tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "[skipped] lakehouse label: lh_gold not labelled" in out
+    lh = next(i for i in fake.items if i["type"] == "Lakehouse")
+    assert "sensitivityLabel" not in lh
+    assert all(i["sensitivityLabel"]["id"] == ZERO for i in fake.items if i is not lh)
+
+
+def test_behaviour_unchanged_without_restricted_data() -> None:
+    uc = make_uc({"tags": ["fixture"], "lakehouse_label": LH_LABEL})
+    cfg = gov.resolve(uc)
+    for t in gov.targets(uc):
+        assert cfg.item_label(t) == cfg.label
+        assert cfg.item_tags(t) == cfg.tags
+
+
+def test_two_labels_two_requests_and_one_missing_id_is_exit_3(
+    fake: FakeFabric,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    uc = make_uc({**RESTRICTED, "lakehouse_label": LH_LABEL})
+    posted = _spy_bulk(monkeypatch, fake)
+    assert run_apply(uc, tmp_path, TWO_LABELS) == 0
+    assert [p["labelId"] for p in posted] == [ZERO, LH_ID]
+    assert [len(p["items"]) for p in posted] == [3, 1]
+    posted.clear()
+    for i in fake.items:
+        i.pop("sensitivityLabel", None)
+    only_general = gov.LocalConfig(
+        label_ids={"General \\ Anyone (unrestricted)": ZERO}, tag_ids=TWO_LABELS.tag_ids
+    )
+    capsys.readouterr()
+    assert run_apply(uc, tmp_path, only_general) == gov.EXIT_NOT_APPLIED
+    out = capsys.readouterr().out
+    assert [p["labelId"] for p in posted] == [ZERO]
+    assert "[not-applied] sensitivity label" in out
+    assert f"'{LH_LABEL}' on lh_gold: not-applied" in out
+    assert "on demo-gov_model, demo-gov_report, demo-gov_data_agent: ok" in out
+    assert LH_ID not in out and ZERO not in out
+    by_name = {i["displayName"]: i for i in fake.items}
+    assert by_name["demo-gov_model"]["sensitivityLabel"]["id"] == ZERO
+    assert "sensitivityLabel" not in by_name["lh_gold"]
+
+
+def test_a_failed_group_is_a_failure(
+    fake: FakeFabric, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    uc = make_uc({**RESTRICTED, "lakehouse_label": LH_LABEL})
+    fake.label_status = 500
+    assert run_apply(uc, tmp_path, TWO_LABELS) == gov.EXIT_FAILED
+    assert "[failed] sensitivity label" in capsys.readouterr().out
+
+
+def test_existing_different_label_is_left_alone_in_both_groups(
+    fake: FakeFabric, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    uc = make_uc({**RESTRICTED, "lakehouse_label": LH_LABEL})
+    fake.items[0]["sensitivityLabel"] = {"id": OTHER}
+    fake.items[3]["sensitivityLabel"] = {"id": OTHER}
+    assert run_apply(uc, tmp_path, TWO_LABELS) == 0
+    out = capsys.readouterr().out
+    assert fake.items[0]["sensitivityLabel"]["id"] == OTHER
+    assert fake.items[3]["sensitivityLabel"]["id"] == OTHER
+    assert "left unchanged: ['demo-gov_model']" in out
+    assert "left unchanged: ['lh_gold']" in out
+
+
+def test_public_lakehouse_label_equal_to_label_is_rejected() -> None:
+    block: dict[str, Any] = {
+        "public_shareable": True,
+        "label": "Public",
+        "lakehouse_label": "Public",
+        "restricted_tables": ["person_detail"],  # lakehouse-only table
+    }
+    with pytest.raises(ManifestError, match="lakehouse_label equals label"):
+        make_uc(block)
+    # Same value spelled differently still counts as the same label.
+    with pytest.raises(ManifestError, match="lakehouse_label equals label"):
+        make_uc({**block, "label": "A/B", "lakehouse_label": "A \\ B"})
+    # The label can come from the central defaults: resolve() catches that.
+    default_label = "General \\ Anyone (unrestricted)"
+    uc = make_uc({**block, "label": None, "lakehouse_label": default_label})
+    with pytest.raises(ManifestError, match="lakehouse_label equals label"):
+        gov.resolve(uc)
+    # No restricted data: not an error.
+    ok = make_uc(
+        {"public_shareable": True, "label": "Public", "lakehouse_label": "Public"}
+    )
+    assert gov.resolve(ok).lakehouse_label == "Public"
+
+
+def test_lakehouse_label_may_not_be_set_centrally(tmp_path: Path) -> None:
+    path = tmp_path / "defaults.yaml"
+    path.write_text(
+        "defaults:\n  tags: [demo]\n  label: Public\n  endorsement: none\n"
+        "  lakehouse_label: Public\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ManifestError, match="lakehouse_label"):
+        gov.resolve(make_uc(), path)
+
+
+def test_plan_shows_the_lakehouse_on_its_own_line_without_ids(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    uc = make_uc({**RESTRICTED, "lakehouse_label": LH_LABEL})
+    gov.plan(uc, local=TWO_LABELS)
+    out = capsys.readouterr().out
+    assert f"lh_gold: label {LH_LABEL}; tags (2): synthetic-data, demo" in out
+    assert out.count("bulkSetLabels") == 2
+    assert ZERO not in out and LH_ID not in out
+    assert f"(lakehouse '{LH_LABEL}')" in gov.summary_line(uc)
+
+
+def test_restore_removes_tags_an_earlier_apply_put_on_the_lakehouse(
+    fake: FakeFabric, tmp_path: Path
+) -> None:
+    uc = make_uc({**RESTRICTED, "lakehouse_label": LH_LABEL})
+    assert run_apply(uc, tmp_path, TWO_LABELS) == 0
+    lh = next(i for i in fake.items if i["type"] == "Lakehouse")
+    lh["tags"].append({"id": "tag-3", "displayName": "fixture"})  # pre-change apply
+    snap = next(tmp_path.glob("*.json"))
+    assert gov.restore(uc, snap, gov.resolve(uc)) == 0
+    assert all(i["tags"] == [] for i in fake.items)
+
+
+def test_real_public_health_lakehouse_gets_neither_public_nor_aggregate_only() -> None:
+    uc = manifest.load_by_id("public-health-safe-sharing")
+    cfg = gov.resolve(uc)
+    assert cfg.label == "Public"
+    lake = _lh(uc)
+    assert cfg.item_label(lake) == LH_LABEL
+    assert "aggregate-only" in cfg.tags
+    assert "aggregate-only" not in cfg.item_tags(lake)
+    assert "small-cells-suppressed" not in cfg.item_tags(lake)
+    assert set(cfg.item_tags(lake)) == {"synthetic-data", "demo"}
+    for t in gov.targets(uc):
+        if t.type != "Lakehouse":
+            assert cfg.item_label(t) == "Public"
+            assert "aggregate-only" in cfg.item_tags(t)
