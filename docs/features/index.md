@@ -403,6 +403,7 @@ Pages added by the December 2026 capability refresh. Availability is mixed on mo
 | [External Data Sharing](external-data-sharing.md) | Allow-external-sharing policy public preview; other rows per page |
 | [Fabric Apps (Rayfin SDK)](fabric-apps.md) | Public preview |
 | [Fabric Policies & Connection Governance](fabric-policies-and-connection-governance.md) | Policies core public preview; other rows per page |
+| [Fabric Tags](fabric-tags.md) | Per-capability labels from Microsoft Learn |
 | [HorizonDB (PostgreSQL)](horizondb.md) | Public preview |
 | [Industry Solutions](industry-solutions.md) | Per-capability labels from Microsoft Learn |
 | [Lakehouse Schemas, Transformations & Maintenance](lakehouse-schemas-transformations-maintenance.md) | Per-capability labels (GA and preview) |
@@ -411,8 +412,10 @@ Pages added by the December 2026 capability refresh. Availability is mixed on mo
 | [Notebook Agentic Tooling](notebook-agentic-tooling.md) | All preview |
 | [OneLake Storage Tiers & Reporting](onelake-storage-tiers-and-reporting.md) | Storage tiers GA; other rows per page |
 | [Operations Agent](operations-agent.md) | Per-capability labels (includes preview items) |
+| [Public Sharing Exposure Controls](public-sharing-exposure-controls.md) | Per-capability labels from Microsoft Learn |
 | [Roadmap Watch List](roadmap-watchlist.md) | Roadmap only: not available |
 | [Semantic Model Views & Descriptions](semantic-model-views-and-descriptions.md) | Mixed GA, preview and retirements |
+| [Sensitivity Labels & Information Protection](sensitivity-labels-information-protection.md) | Per-capability labels; licensing and preview status per page |
 | [Spark Compute & Drivers](spark-compute-and-drivers.md) | Runtime 2.0 GA; release channels public preview; other rows per page |
 | [SQL Analytics Endpoint Sync](sql-analytics-endpoint-sync.md) | New metadata sync (V2) GA; other rows per page |
 | [Tenant Settings Reference](tenant-settings-reference.md) | Tenant settings framework GA |

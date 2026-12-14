@@ -24,23 +24,23 @@
 infra/              - Bicep IaC modules and deployments
 docs/               - Architecture, deployment, best practices, feature docs
   best-practices/   - Error handling, alerting, performance, governance, CI/CD, CMK, OAP, capacity, BCDR, testing, RBAC, network, medallion, migration, observability, multi-tenant, sharing, CDC
-  features/         - 94 feature pages at 2026-12-05 (incl. index, whats-new): Fabric IQ, RTI, Copilot, Data Mesh, DTB, Data Agents, OneLake Security, Mirroring, Direct Lake, SQL DB, GraphQL, Semantic Link, Catalog, AutoML, Translytical, MCP, Monitoring, Copy Job, Iceberg, dbt, MLV, Vector DB
-  tutorials/        - 58 numbered tutorials (00-57) plus capability-refresh/ (4 bundles, 32 groups)
+  features/         - 97 feature pages at 2026-12-14 (94 at 2026-12-05; incl. index, whats-new): Fabric IQ, RTI, Copilot, Data Mesh, DTB, Data Agents, OneLake Security, Mirroring, Direct Lake, SQL DB, GraphQL, Semantic Link, Catalog, AutoML, Translytical, MCP, Monitoring, Copy Job, Iceberg, dbt, MLV, Vector DB
+  tutorials/        - 58 numbered tutorials (00-57) plus capability-refresh/ (4 bundles, 33 groups at 2026-12-14; 32 at 2026-12-05)
   poc-agenda/       - 3-day workshop materials
   validation/       - Capability coverage matrix, audit, ownership map, phase reports
-data_generation/    - 73 generator modules at 2026-12-05 (casino, federal, streaming, analytics, industry verticals, VA)
+data_generation/    - 74 generator modules at 2026-12-14 (73 at 2026-12-05) (casino, federal, streaming, analytics, industry verticals, VA)
   open_data/        - Real federal dataset download scripts (USDA, SBA, NOAA, EPA, DOI, DOJ)
-notebooks/          - 211 Fabric-importable notebook sources (.py) at 2026-12-05 (medallion + streaming + federal + AI)
-  bronze/           - 60 Bronze ingestion notebooks
-  silver/           - 59 Silver transformation notebooks
-  gold/             - 65 Gold KPI/analytics notebooks (+ digital twin, AI functions)
+notebooks/          - 214 Fabric-importable notebook sources (.py) at 2026-12-14 (211 at 2026-12-05) (medallion + streaming + federal + AI)
+  bronze/           - 61 Bronze ingestion notebooks (60 at 2026-12-05)
+  silver/           - 60 Silver transformation notebooks (59 at 2026-12-05)
+  gold/             - 66 Gold KPI/analytics notebooks (65 at 2026-12-05) (+ digital twin, AI functions)
   docs/use-cases/   - Applied analytics use cases with published references
 scripts/            - Deployment scripts (fabric-cicd)
-  demos/fabric-capability-refresh/ - 32 local-validation demo groups (analytics, data-movement, intelligence, operations)
-validation/         - 1,327 collected unit tests (`validation/unit_tests`) + 40 Great Expectations suite files at 2026-12-05
+  demos/fabric-capability-refresh/ - 33 local-validation demo groups at 2026-12-14 (32 at 2026-12-05) (analytics, data-movement, intelligence, operations)
+validation/         - 1,437 collected unit tests (`validation/unit_tests`) + 40 Great Expectations suite files at 2026-12-14 (1,390 and 40 re-measured at c99d21f; the 2026-12-05 text said 1,327)
 ```
 
-Counts above were taken on 2026-12-05 (`ls`/`find`, `pytest --collect-only`); they drift, so recount before quoting them elsewhere.
+Counts above were re-taken on 2026-12-14 (`git ls-tree`/`find`, `pytest --collect-only`); they drift, so recount before quoting them elsewhere.
 
 ## Coding Conventions
 
@@ -106,14 +106,14 @@ Counts above were taken on 2026-12-05 (`ls`/`find`, `pytest --collect-only`); th
 # Validate Bicep
 az bicep build --file infra/main.bicep
 
-# Run all unit tests (1,327 collected at 2026-12-05)
+# Run all unit tests (1,437 collected at 2026-12-14)
 pytest validation/unit_tests/ -v
 
-# Run by category (collected counts at 2026-12-05)
-pytest validation/unit_tests/test_generators.py -v      # Casino (30 tests)
-pytest validation/unit_tests/federal/ -v                 # Federal (125 tests)
-pytest validation/unit_tests/streaming/ -v               # Streaming (45 tests)
-pytest validation/unit_tests/analytics/ -v               # Analytics (30 tests)
+# Run by category (collected counts at 2026-12-14; unchanged since 2026-12-05)
+pytest validation/unit_tests/test_generators.py -v      # Casino (30 tests at 2026-12-14)
+pytest validation/unit_tests/federal/ -v                 # Federal (125 tests at 2026-12-14)
+pytest validation/unit_tests/streaming/ -v               # Streaming (45 tests at 2026-12-14)
+pytest validation/unit_tests/analytics/ -v               # Analytics (30 tests at 2026-12-14)
 
 # Capability-refresh contracts (top-level tests/ is not in pytest testpaths; name files explicitly)
 uv run pytest tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --noconftest -q
@@ -252,8 +252,8 @@ PRP `fabric-capability-refresh` (`PRPs/active/fabric-capability-refresh.md`) aud
 
 **Delivered (authoring, local):**
 
-- **Coverage matrix:** `docs/validation/fabric-capability-coverage.yaml` has 455 rows (255 GA, 186 public preview, 7 unconfirmed, 4 deprecated, 2 roadmap, 1 retired), each with an official URL, status, owner and walkthrough. Companion pages: `fabric-capability-audit.md` and `fabric-capability-ownership.md` in `docs/validation/`.
-- **Demo bundles:** 4 bundles (analytics, data-movement, intelligence, operations) with 32 groups. Walkthroughs are in `docs/tutorials/capability-refresh/<bundle>/<NN-group>/`; runnable local validation is in `scripts/demos/fabric-capability-refresh/<bundle>/`. Every group has a local simulation, a portal checklist and a dry-run-by-default cloud smoke script.
+- **Coverage matrix:** `docs/validation/fabric-capability-coverage.yaml` has 455 rows at the 2026-12-05 cutoff (255 GA, 186 public preview, 7 unconfirmed, 4 deprecated, 2 roadmap, 1 retired; re-measured at c99d21f it was 457, and on 2026-12-14 it is 459: 250 GA, 191 public preview, 10 unconfirmed, 4 deprecated, 2 roadmap, 2 retired), each with an official URL, status, owner and walkthrough. Companion pages: `fabric-capability-audit.md` and `fabric-capability-ownership.md` in `docs/validation/`.
+- **Demo bundles:** 4 bundles (analytics, data-movement, intelligence, operations) with 32 groups at 2026-12-05 (33 at 2026-12-14, after `operations/09-safe-public-sharing`). Walkthroughs are in `docs/tutorials/capability-refresh/<bundle>/<NN-group>/`; runnable local validation is in `scripts/demos/fabric-capability-refresh/<bundle>/`. Every group has a local simulation, a portal checklist and a dry-run-by-default cloud smoke script.
 - **Contract tests:** `tests/test_fabric_capability_coverage.py` (matrix schema, completeness, destinations) and `tests/test_fabric_capability_demos.py` (bundle structure, not-executed labels, zero-cloud defaults, unsafe-side-effect checks). Both run explicitly in CI.
 - **CI:** mypy is now blocking (124 pre-existing errors fixed, no ignores), and ruff covers the new demos and tests.
 - **Corrected claims:** Database Hub is GA (database agents preview), Copy job CDC is GA, Business Events publisher and consumer are tracked separately (Activator publisher preview), and workspace-level surge protection is GA. See `docs/features/whats-new.md`.

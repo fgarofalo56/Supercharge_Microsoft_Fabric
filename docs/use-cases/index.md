@@ -184,6 +184,20 @@ Real-world analytics scenarios demonstrating Microsoft Fabric capabilities acros
 
 </div>
 
+## Governance
+
+<div class="grid cards" markdown>
+
+-   :material-shield-lock:{ .lg .middle } __Public Health Safe Sharing__
+
+    ---
+
+    A fictional health reporting program built twice from synthetic data: a governed, aggregate-only model, and a deliberately over-wide anti-pattern model that exists to be found by the local exposure scanner. Simulated locally; not executed in Fabric.
+
+    [:octicons-arrow-right-24: Safe sharing](governance/public-health-safe-sharing.md)
+
+</div>
+
 ## Reference
 
 <div class="grid cards" markdown>

@@ -571,9 +571,10 @@ Deploy a set of demo workspaces plus a hub app that links them with one command 
 
 A dated audit compares this repo with the Microsoft Fabric release tracker and Power BI monthly updates (cutoff 2026-12-05):
 
-- [Capability coverage matrix](docs/validation/fabric-capability-coverage.yaml) — 455 rows with official source, GA/preview status and the page or walkthrough that covers each one — and the [capability audit](docs/validation/fabric-capability-audit.md).
+- [Capability coverage matrix](docs/validation/fabric-capability-coverage.yaml) — 459 rows (2026-12-14) with official source, GA/preview status and the page or walkthrough that covers each one — and the [capability audit](docs/validation/fabric-capability-audit.md).
 - [Release highlights](docs/features/whats-new.md) — Database Hub GA, Copy job CDC GA, Business Events publisher/consumer status, workspace-level surge protection GA.
-- Capability-refresh walkthroughs: [data movement](docs/tutorials/capability-refresh/data-movement/index.md), [analytics](docs/tutorials/capability-refresh/analytics/index.md), [intelligence](docs/tutorials/capability-refresh/intelligence/index.md) and [operations](docs/tutorials/capability-refresh/operations/index.md) (32 demo groups).
+- Governance and safe public sharing (2026-12-14, simulated locally, not executed in Fabric): [public sharing exposure controls](docs/features/public-sharing-exposure-controls.md), [Fabric tags](docs/features/fabric-tags.md), [sensitivity labels](docs/features/sensitivity-labels-information-protection.md), the [safe public sharing walkthrough](docs/tutorials/capability-refresh/operations/09-safe-public-sharing/README.md), the [public health safe sharing use case](docs/use-cases/governance/public-health-safe-sharing.md) and [deployer governance](docs/demo-hub/governance.md).
+- Capability-refresh walkthroughs: [data movement](docs/tutorials/capability-refresh/data-movement/index.md), [analytics](docs/tutorials/capability-refresh/analytics/index.md), [intelligence](docs/tutorials/capability-refresh/intelligence/index.md) and [operations](docs/tutorials/capability-refresh/operations/index.md) (33 demo groups at 2026-12-14).
 
 > [!NOTE]
 > The walkthroughs have local validation only. **Not executed in Fabric** and not yet published to the documentation site.

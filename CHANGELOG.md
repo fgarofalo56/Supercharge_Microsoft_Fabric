@@ -37,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Governance and safe public sharing (2026-12-14). Simulated locally; **not executed in Fabric**.
+  - Docs: feature pages `public-sharing-exposure-controls.md`, `fabric-tags.md` and `sensitivity-labels-information-protection.md`; security best practices `preventing-public-data-exposure.md` and `public-release-approval-and-incident-runbook.md`; cross-links from the tenant settings reference, Tutorial 07 and the capability matrix, audit and ownership pages.
+  - Demo group `operations/safe-public-sharing` (walkthrough 09), with an offline model exposure scanner, an embed-code sweep, TMDL fixtures and a dry-run cloud smoke script.
+  - Deployer governance: `python -m scripts.demo_deploy governance plan|apply|restore|scan` and `deploy --governance plan|apply`. Plan is the default and makes no network call; apply writes a snapshot first. New manifest keys `governance:` and `hub: false`; central defaults in `governance_defaults.yaml`. See [Demo Hub governance](docs/demo-hub/governance.md).
+  - Use cases `public-health-safe-sharing` (governed, aggregate-only model) and `public-health-overwide-antipattern` (a deliberate anti-pattern, isolated, `hub: false`), with synthetic generator `public_health_reporting.py`, three notebooks and tests.
 - Demo Hub: in-app **Setup guide** for every demo that is blocked on operator config or setup. Those are the five Fabric Platform Monitoring Jumpstarts, Fabric Cost Analysis, VA Knowledge Graph and Fine-Grained Security. Each card and demo page gets a Setup guide button that opens `#/setup/<slug>`. The page holds:
   - prerequisites, then numbered steps with portal and Learn links;
   - deep links to the workspace's own items, resolved from the catalog at run time;
