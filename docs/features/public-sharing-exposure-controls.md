@@ -59,7 +59,7 @@ Source: [Export and sharing settings: Publish to web](https://learn.microsoft.co
 
 Three details that surprise people:
 
-- **Choose how embed codes work** has an **Allow only existing embed codes** option. With it, users can still reach the Publish to web dialog but have to contact the admin to create a new code.
+- **Choose how embed codes work** has an **Allow only existing embed codes** option. Learn describes it this way: "users can create embed codes, but they have to contact the admin to allow them to do so".
 - **Specific security groups** limits who sees the option. The Learn table states that existing reports "continue to render for all", and that the status of a code whose owner is no longer authorized shows **Infringed**. Learn does not say more than that, so do not rely on narrowing the scope to take existing codes down. Delete the codes you do not want live.
 - **Disabling the setting does not delete embed codes.** Learn: "If you disable *Publish to web*, the existing embed codes aren't deleted. When you re-enable *Publish to web*, the existing embed codes become active again." ([Manage embed codes](https://learn.microsoft.com/fabric/admin/service-admin-portal-embed-codes)).
 
@@ -67,7 +67,7 @@ Learn's planning guidance recommends enabling the setting "for a very limited se
 
 ### Documented blockers
 
-These are the cases Learn documents in which Publish to web is not available or not supported. Nothing else is claimed to block it.
+These are the main cases in which Learn says Publish to web is not available or not supported. The [full list](https://learn.microsoft.com/power-bi/collaborate-share/service-publish-to-web#considerations-and-limitations) also covers report features such as report-level measures, R and Python visuals, and paginated reports. Those are feature limits, not data protection controls, so do not rely on them as one.
 
 | Blocker | What Learn says | Source |
 |---|---|---|
@@ -78,7 +78,7 @@ These are the cases Learn documents in which Publish to web is not available or 
 | DirectQuery, live connection, composite models on Power BI semantic models, reports shared with you, workspaces where you are not an edit member | Not supported | same |
 
 !!! note "Sensitivity labels and tags are not on the list"
-    Microsoft Learn does not list a sensitivity label or a tag as a blocker of Publish to web. A labeled model, or a workspace carrying a tag such as "Restricted", can still be published by someone who is allowed to create embed codes. Labels and tags describe the content; they do not stop this action. See the [control matrix](../best-practices/security/preventing-public-data-exposure.md#control-matrix).
+    Microsoft Learn does not list a sensitivity label or a tag as a blocker of Publish to web. Do not assume that labeling a model, or tagging a workspace as restricted, stops someone who is allowed to create embed codes. Labels and tags describe the content. See the [control matrix](../best-practices/security/preventing-public-data-exposure.md#control-matrix).
 
 !!! info "Private Link on a demo tenant"
     If your tenant has tenant-level Private Link with public access blocked, an assessment of the Publish to web setting can report it as unavailable. That is a valid finding, not an error. Note also that Learn states the OneLake catalog **Govern** section "isn't available when Private Link is activated"; its own guidance is to use the admin portal while Govern is unavailable ([Govern](https://learn.microsoft.com/fabric/governance/onelake-catalog-govern)).
