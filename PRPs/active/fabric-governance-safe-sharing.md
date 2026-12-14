@@ -72,6 +72,8 @@ Ship a governance program for this repo so that a federal audience can see, in d
 | 16 | Hub profile `default` uses `usecases: all`, which would deploy the anti-pattern model | `hub: false` manifest key / separate folder / explicit id list | Optional top-level `hub: false` key, filtered in `hub.py`, with a test; `hub.py` joins Item 3's owned files (operator, 2026-12-14) |
 | 17 | Identity used by the health scenario | Neutral program / keep the VA cohort naming | Neutral: the cohort code may be reused internally, but columns are `person_id` and the program is fictional; no VA or veteran wording in tables, manifests, notebooks or docs (operator, 2026-12-14) |
 | 18 | Same-name foreign OneLake role | Replace by name (as `va_platform`) / refuse | Roles the tool creates carry a reserved name prefix; a foreign role is never replaced, and a name clash is an error. A preserved `DefaultReader` role can still expose restricted tables, and the docs say so (author default, approved with the plan) |
+| 19 | AC7 (a public model may not contain a restricted table or column) conflicts with AC21 (the governed model carries an object-level security role) | Drop the role / weaken AC7 / split | Split: AC7 stays as written, because a public model must not need a role. AC21 is met by the role in the governed TMDL fixture and by the `model.py` generator tests; the docs say object-level security is an internal control. **Pending operator confirmation** (orchestrator, 2026-12-14) |
+| 20 | Small-cell rule | Suppress 1-10 / suppress below 11 | Suppress every count below 11, zero included, plus rates and complements that would reveal one. The current CMS LDS agreement bars cells "with a size of 1-10"; form CMS-R-0235L bars cells "less than 11" and percentages that reveal one. The demo takes the stricter reading (orchestrator, 2026-12-14) |
 
 ## Context manifest (curated codebase intelligence)
 
@@ -129,6 +131,9 @@ Ship a governance program for this repo so that a federal audience can see, in d
 19. The scanner API returns table and column names only for models that have been refreshed or republished, and needs a Fabric administrator (or a service principal allowed by the admin API tenant setting). It needs no extra licence.
 20. The Fabric GCC High page lists "Sensitivity label and share item" under governance and says items not listed are not available. Do not assume tags, domains or the Govern tab exist there; AC22 cells come from Learn or say "not stated".
 21. Publish to web is greyed out tenant-wide when public internet access is blocked through tenant-level Private Link. This demo tenant has Private Link, so `--assess` may report the setting as unavailable; that is a valid finding, not an error.
+22. Purview validates SSN number ranges, and this repo's 900-series synthetic SSNs are deliberately invalid, so the U.S. SSN type may not match them. The over-wide data therefore also carries the card industry's published test card numbers (they pass the checksum and belong to nobody) with a card type and expiry beside them. AC26 counts on the card-number type.
+23. DLP also evaluates a lakehouse when its data changes, and the service principal exclusion is documented for semantic models only. The detection proof can therefore show a lakehouse match as well as a model match. Learn lists DirectQuery and live connection as unsupported and does not mention Direct Lake either way.
+24. The deployer's model contains exactly the manifest's `gold_tables`, and the offline gate sees only columns the manifest names. A `public_shareable` use case must reference at least one column from every model table, or the gate fails closed with `unscannable-table`.
 
 ### External references
 - Publish to web (mechanism warning, limitations): https://learn.microsoft.com/power-bi/collaborate-share/service-publish-to-web
@@ -345,7 +350,7 @@ Snyk Code (MCP `snyk_code_scan`) on `scripts/demo_deploy/governance.py`, `script
 | 1 | merged | worktree-agent-a57dacafb14160b35 | sonnet | 113 scanner (3.11 + 3.13) + 300 contract tests; rework confirmed by replaying the findings; merged f6e8ee3 | 2026-12-14 |
 | 2 | merged | worktree-agent-a747c44ac65f8b30a | sonnet | review approved; 191 doc tests; mkdocs build clean; merged 2188016 | 2026-12-14 |
 | 3 | merged | worktree-agent-ab2facd0a51e9371f | sonnet | 236 + 270 tests, mypy, ruff pass; review rework confirmed; merged d250d82 | 2026-12-14 |
-| 4 | todo | | | | |
+| 4 | in-progress | (dispatched) | sonnet | | 2026-12-14 |
 | 5 | todo | | | | |
 | 6 | todo | | | | |
 
