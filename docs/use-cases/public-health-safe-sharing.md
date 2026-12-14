@@ -1,0 +1,122 @@
+---
+hero: assets/heroes/healthcare.svg
+hero_alt: Public health safe sharing, governed aggregate model versus over-wide model
+type: feature
+---
+# Public Health Safe Sharing
+
+> A fictional federal health reporting program, built twice from the same synthetic data: once as a governed, aggregate-only model that is a candidate for public sharing, and once as a deliberately over-wide model that exists to be found by scanners and policies.
+
+!!! warning "Synthetic data. Not executed in Fabric."
+    Every person, identifier and number here is generated. The program, regions and condition groups are fictional. This page and the deployer's dry-run output describe what the repository builds and checks **locally**. **Not executed in Fabric:** no workspace was created, no tag, label, role or DLP policy was applied, and nothing was published to web. Statements about what a Fabric control does come from the linked Microsoft Learn pages, not from a run of this demo.
+
+!!! example "Deploy this demo"
+    ```bash
+    python -m scripts.demo_deploy deploy public-health-safe-sharing --dry-run
+    python -m scripts.demo_deploy governance plan public-health-safe-sharing
+    python -m scripts.demo_deploy governance scan public-health-overwide-antipattern
+    ```
+    **Prerequisites:** the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md) (any non-empty salt works for the dry-run and the scan), `az login` for a real deploy, and Docker for `local-run`.
+
+    **Creates (governed):** workspace `UC - Public Health Safe Sharing`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a pipeline, a Direct Lake model over `gold_public_health_program_summary` only, a report and a Data Agent.
+
+    **Creates (anti-pattern):** a separate workspace `UC - Public Health Over-Wide Anti-Pattern (Isolated)` with a model that also holds `gold_public_health_person`. It carries `hub: false`, so a Demo Hub profile never deploys it.
+
+## Why two models
+
+Microsoft Learn is explicit about the mechanism behind a public report link: a report shared with Publish to web needs no sign-in, and anyone who can open it can reach the data in the underlying model, **including columns the report does not display**. A hidden column is not a protected column. The safe design is a model that physically contains only data cleared for the audience, plus tenant controls so nothing else can be published. The pages linked under [Related](#related) explain each control; this demo gives them something concrete to look at.
+
+| | Governed model | Over-wide anti-pattern |
+|---|---|---|
+| Use case id | `public-health-safe-sharing` | `public-health-overwide-antipattern` |
+| Model tables | `gold_public_health_program_summary` | `gold_public_health_program_summary` and `gold_public_health_person` |
+| Person-level data in the model | None | Name, SSN, birth date, email, address, payment card number |
+| Person-level data in the lakehouse | Yes, restricted (see below) | Yes |
+| Small cells | Counts below 11 withheld (NULL) | Same aggregate table, plus the person table that makes suppression meaningless |
+| `public_shareable` | `true`: the pre-share gate runs | `false` |
+| Hub profile | Eligible | `hub: false`: never deployed by `hub up` |
+| Intended use | Candidate for a reviewed public release | Scanner and DLP detection practice, in an isolated workspace, owned by a person |
+| Publish to web | Not done by this repo | **Never.** Not done by this repo, and must not be done by anyone |
+
+Both models run the same generator (`public_health_reporting.py`) and the same three notebooks (`90_public_health_person`, `90_public_health_person_cleansed`, `90_public_health_program_summary`). The only difference is which gold tables the manifest binds into the semantic model, report and agent.
+
+### The governed model
+
+* `gold_tables` lists only `gold_public_health_program_summary`, so the semantic model physically contains no person data. There is nothing to hide, so nothing relies on hiding.
+* The manifest's `governance:` block sets `public_shareable: true`, lists `silver_public_health_person` and `gold_public_health_person` as restricted tables (they exist only in the lakehouse), and names tags and a sensitivity label by display name. The label's tenant id is never committed; it comes from an untracked local file or an environment variable.
+* The generated OneLake role (`Reader`) is an allow-list over the model tables, so the restricted person tables are not readable through it. A preserved `DefaultReader` role can still grant read on them; review it in the lakehouse's OneLake security settings.
+* The aggregate table is a single non-overlapping table of cells (region, program, condition group). It publishes **no totals**, so there is nothing to subtract from.
+* Because the model uses no row-level security, the Publish to web limitation for models with row-level security does not apply to it; the model is public-shaped by content, not by a role.
+
+### The anti-pattern
+
+The anti-pattern model adds `gold_public_health_person`. The manifest and report text say so in plain words: it is a deliberate anti-pattern built with synthetic data, it must never be published to web, and the reason is that anyone who can reach such a model can query every column in it, shown or not. Its Data Agent instructions only allow aggregate questions and refuse person-level lookups, but those instructions are not a security control: the model still contains the rows.
+
+## What each control does
+
+Each control is one of **blocks**, **alerts** or **describes**. Identification is not blocking. The matrix and licensing detail live in [Preventing public data exposure](../best-practices/security/preventing-public-data-exposure.md); this table covers what this demo touches.
+
+| Control | Type | What it does here | Where it runs |
+|---|---|---|---|
+| Aggregate-only model, `gold_tables` limited to the summary | Blocks (by construction) | The model cannot return a column it does not contain | Built by `demo_deploy` |
+| Small-cell suppression in the gold notebook | Blocks disclosure of small counts | Counts below 11 are NULL, with `is_suppressed` set | Gold notebook, unit-tested |
+| Pre-share gate (`governance plan` and `governance scan`) | Blocks the local deploy path; alerts the operator | Runs the exposure scanner over the model the deployer would build and fails if it finds sensitive-name columns, person-level keys or hidden columns | Local, offline |
+| Exposure scanner | Alerts | Reports sensitive-name matches, hidden columns and detail-grain tables per table and column | Local, offline |
+| Tags, sensitivity label, description | Describes | Make the data's intended audience visible in the catalog and to other controls | `governance apply` after operator approval (not run) |
+| OneLake security role | Blocks lakehouse access to the restricted tables for readers of that role | Allow-list over the aggregate table | `governance apply` (not run) |
+| Object-level security | Blocks a column from workspace **Viewers** only | Admin, Member and Contributor bypass it; it is an internal control and **not** a Publish to web control | Model definition (see the governance tests; not used in this public model) |
+| Purview DLP for Fabric and Power BI | Alerts (policy tip, alert) or restricts access, depending on the rule | Can evaluate a semantic model for sensitive info types on publish, republish and refresh | Needs Purview licensing. Not evaluated when the publish or refresh is started by a service principal, or when the model owner is one. Not run here |
+| Publish to web tenant setting, embed-code review | Blocks / describes | Tenant-level; this repo reads it and never changes it | Admin only; out of scope for this demo |
+
+## Run it
+
+All three commands are local and make no network call. `FABRIC_POC_HASH_SALT` must be set to any non-empty value because the generator hashes with it.
+
+```bash
+# 1. What would a deploy do? (exit 0)
+python -m scripts.demo_deploy deploy public-health-safe-sharing --dry-run
+
+# 2. What governance would be applied, and does the model pass the pre-share gate? (exit 0)
+python -m scripts.demo_deploy governance plan public-health-safe-sharing
+
+# 3. Does the over-wide model get caught? (exit 1, names the planted columns)
+python -m scripts.demo_deploy governance scan public-health-overwide-antipattern
+```
+
+* The governed plan lists the workspace, tags, label, restricted tables, the service-principal calls, the administrator-only label step and the portal-only steps, and the gate reads **PASS (partial: declared columns only)**. Partial means the offline gate sees only the columns the manifest names; `apply` and `deploy` re-scan the live definition before their first write.
+* The anti-pattern scan fails and names `person_id` (person-level key) and the planted columns: `first_name`, `last_name`, `ssn`, `birth_date`, `email`, `street_address`, `diagnosis_group` and `payment_card_number`.
+* `governance apply` and `governance restore` are the only paths that change a tenant, and need an operator-approved plan. Neither was run for this page.
+
+## Small-cell suppression
+
+The gold notebook withholds every count below 11, zero included: the count and every value derived from it (here, the average months enrolled) become NULL and `is_suppressed` is true. The same function guards any rate, average or complement that would reveal a suppressed count.
+
+The threshold follows two CMS documents. The CMS Limited Data Set Data Use Agreement says no beneficiary-related data cell (for example admittances, discharges, patients) "with a size of 1-10" will be used in publication ([LDS DUA terms](https://www.cms.gov/files/document/lds-dua-terms-and-conditions.pdf)). Form CMS-R-0235L, section 8a, says no cell "less than 11 may be displayed" and that no percentages or other formulas may be used "if they result in the display of a cell less than 11" ([CMS-R-0235L](https://www.cms.gov/Medicare/CMS-Forms/CMS-Forms/downloads/cms-r-0235l.pdf)). This demo takes the stricter reading: suppress everything below 11, zero included.
+
+**Complementary suppression.** If a group of cells has a published total and exactly one cell is suppressed, that cell can be recovered by subtraction. The function therefore hides further cells in any group that publishes a total until at least two are hidden and their sum is itself at least 11, repeats across every grouping, and lists any group whose total has to be withheld. The shipped table publishes no totals, and the measures that sum the table add published cells only, so none of them equals a true total that includes a suppressed cell. The unit tests cover both cases: a table with no totals, and tables with published totals where an attacker tries to solve each suppressed cell by subtraction, by the zero-sum case and by linear algebra over overlapping totals.
+
+**What suppression does not do.** It lowers re-identification risk; it does not remove it. Small counts in other cells, other releases of the same data, and outside information can still single people out. Disclosure avoidance is a statistical review by people who know the data, not a product feature, and a model passing the scanner is not a release approval.
+
+## Why the SSNs are invalid and the card numbers are test numbers
+
+Nothing in this data can belong to a real person, by construction rather than by luck.
+
+* **SSNs** use a 900-series area and a middle group of 10-49. The 900 series is never assigned as an ordinary SSN, and the middle groups are kept out of the 70-99 range that the repo's older helper produces, which falls in the range used for real taxpayer identification numbers. Purview validates SSN ranges, so these values may not match the U.S. SSN sensitive info type; that is why the over-wide data also carries card numbers.
+* **Payment card numbers** are chosen only from a short constant list of the card industry's published test numbers. They pass the Luhn checksum, so a pattern-and-checksum detector treats them as real-looking, and they are issued to nobody. A card type and an expiry column sit beside them because Purview uses nearby keywords as supporting evidence. A test checks every number is in the list and passes Luhn.
+* **Emails** are at `example.com`, a domain reserved for documentation. **Names** come from a constant list of obviously fictional words; no Faker. **Regions** are `Region 01` to `Region 08`, never a state or county.
+* **Hashing** uses an HMAC keyed with `FABRIC_POC_HASH_SALT`, declared through the generator's `REQUIRES_ENV`, so the generator refuses to run without it.
+
+## Data model
+
+| Table | Layer | Grain | Notes |
+|---|---|---|---|
+| `bronze_public_health_person` | Bronze | One row per person | Raw synthetic person records |
+| `silver_public_health_person` | Silver | One row per `person_id` | Typed and deduplicated; restricted, lakehouse only |
+| `gold_public_health_person` | Gold | One row per `person_id` | Restricted; only the anti-pattern model binds it |
+| `gold_public_health_program_summary` | Gold | Region x program x condition group (192 cells) | The only table in the governed model; small cells NULL |
+
+## Related
+
+* [Public sharing exposure controls](../features/public-sharing-exposure-controls.md): the mechanism, the tenant setting, embed-code review and the pre-publish checklist.
+* [Preventing public data exposure](../best-practices/security/preventing-public-data-exposure.md): the control matrix (blocks, alerts, describes), licensing tiers and internal paths.
+* [Operations 09: Safe public sharing walkthrough](../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md): the scanner, fixtures and the read-only assessment, with their own "not executed in Fabric" status.

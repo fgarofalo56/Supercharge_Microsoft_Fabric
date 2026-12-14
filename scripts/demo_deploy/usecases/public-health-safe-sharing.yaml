@@ -1,0 +1,85 @@
+# Synthetic public health reporting: the GOVERNED, aggregate-only model. Synthetic data only.
+# The person-level table exists in the lakehouse only; the semantic model, report and agent bind
+# the aggregate table, where every count below 11 is suppressed (see the gold notebook).
+# The deliberately over-wide contrast model is public-health-overwide-antipattern.
+id: public-health-safe-sharing
+title: Public Health Safe Sharing
+description: A fictional federal health reporting program published the governed way. The semantic model physically contains only the aggregate table, with every count below 11 withheld, while the person-level table stays in the lakehouse as a restricted table. Synthetic data only; not executed in Fabric.
+generators:
+- key: public_health_reporting
+  records: 4000
+uploads:
+- source: bronze_public_health_person.parquet
+  target: Files/output/public_health_reporting/bronze_public_health_person.parquet
+notebooks:
+  bronze:
+  - notebooks/bronze/90_public_health_person.py
+  silver:
+  - notebooks/silver/90_public_health_person_cleansed.py
+  gold:
+  - notebooks/gold/90_public_health_program_summary.py
+gold_tables:
+- gold_public_health_program_summary
+measures:
+- name: Persons In Published Cells
+  table: gold_public_health_program_summary
+  expression: SUM(gold_public_health_program_summary[reported_count])
+  format: '#,0'
+- name: Published Cells
+  table: gold_public_health_program_summary
+  expression: CALCULATE(COUNTROWS(gold_public_health_program_summary), gold_public_health_program_summary[is_suppressed] = FALSE())
+  format: '#,0'
+- name: Suppressed Cells
+  table: gold_public_health_program_summary
+  expression: CALCULATE(COUNTROWS(gold_public_health_program_summary), gold_public_health_program_summary[is_suppressed] = TRUE())
+  format: '#,0'
+- name: Avg Months Enrolled
+  table: gold_public_health_program_summary
+  expression: DIVIDE(SUMX(gold_public_health_program_summary, gold_public_health_program_summary[reported_count] * gold_public_health_program_summary[avg_months_enrolled]), SUM(gold_public_health_program_summary[reported_count]))
+  format: '0.0'
+visual:
+  category_table: gold_public_health_program_summary
+  category_column: region
+  value_measure: Persons In Published Cells
+  table_columns:
+  - gold_public_health_program_summary.region
+  - gold_public_health_program_summary.program
+  - gold_public_health_program_summary.condition_group
+  - gold_public_health_program_summary.reported_count
+  - gold_public_health_program_summary.avg_months_enrolled
+  - gold_public_health_program_summary.is_suppressed
+dax_smoke: EVALUATE ROW("Persons In Published Cells", [Persons In Published Cells], "Published Cells", [Published Cells], "Suppressed Cells", [Suppressed Cells])
+governance:
+  public_shareable: true
+  label: Public
+  endorsement: promoted
+  tags:
+  - public-health-demo
+  - aggregate-only
+  - small-cells-suppressed
+  - synthetic-data
+  restricted_tables:
+  - silver_public_health_person
+  - gold_public_health_person
+report:
+  theme: default
+  pages:
+  - name: overview
+    title: "Aggregate counts only: cells below 11 are withheld"
+    subtitle: "Persons by region, program and condition group in a fictional reporting program (synthetic)"
+    visuals:
+    - {type: kpi_row, measures: ["Persons In Published Cells", "Published Cells", "Suppressed Cells"], grid: [0, 0, 12, 2]}
+    - {type: bar, title: "Persons in published cells by region", x: gold_public_health_program_summary.region, y: ["Persons In Published Cells"], grid: [0, 2, 6, 5]}
+    - {type: matrix, title: "Region by program (blank means suppressed)", rows: [gold_public_health_program_summary.region], columns: [gold_public_health_program_summary.program], values: ["Persons In Published Cells"], grid: [6, 2, 6, 5]}
+    - {type: table, title: "Cells", columns: [gold_public_health_program_summary.region, gold_public_health_program_summary.program, gold_public_health_program_summary.condition_group, gold_public_health_program_summary.reported_count, gold_public_health_program_summary.is_suppressed], grid: [0, 7, 12, 5]}
+agent:
+  instructions: 'You answer questions about SYNTHETIC aggregate counts for a fictional federal public health reporting program, using only the gold table gold_public_health_program_summary (one row per region, program and condition group). reported_count and avg_months_enrolled are NULL and is_suppressed is true whenever the underlying count is below 11; never estimate, back-calculate or guess a suppressed value, and say that it is withheld. The table holds no person-level data; if asked about an individual, a name, an identifier or contact details, answer that this model contains only aggregates. Totals you compute are sums of published cells only and understate the true total; say so. All data is synthetic. Never fabricate data.'
+  fewshots:
+  - question: Which regions have the most persons in published cells?
+    query: SELECT region, SUM(reported_count) AS persons_in_published_cells FROM gold_public_health_program_summary GROUP BY region ORDER BY persons_in_published_cells DESC
+  - question: How many cells are suppressed in each program?
+    query: SELECT program, SUM(CASE WHEN is_suppressed = 1 THEN 1 ELSE 0 END) AS suppressed_cells FROM gold_public_health_program_summary GROUP BY program ORDER BY program
+  - question: What is the published count for each condition group in Region 01?
+    query: SELECT condition_group, SUM(reported_count) AS persons_in_published_cells FROM gold_public_health_program_summary WHERE region = 'Region 01' GROUP BY condition_group ORDER BY condition_group
+  - question: What is the average months enrolled by program, using published cells only?
+    query: SELECT program, SUM(reported_count * avg_months_enrolled) / NULLIF(SUM(reported_count), 0) AS avg_months_enrolled FROM gold_public_health_program_summary WHERE is_suppressed = 0 GROUP BY program ORDER BY program
