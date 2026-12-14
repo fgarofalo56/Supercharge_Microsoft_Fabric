@@ -17,6 +17,34 @@ Finding kinds:
                     key, a hidden ``isKey`` column or a hidden sort-by column is
                     ordinary in an aggregate model and does not block on its own.
 
+``unscannable-table`` a table has neither columns nor measures (for example only a
+                    partition or a calculated source), so there is nothing to
+                    inspect. BLOCKS the scan. A measures-only table is fine; if it
+                    also has a partition a non-blocking note is added.
+``quasi-identifier`` a column named like ``Age``, ``Gender``, ``Sex``, ``Race``,
+                    ``Ethnicity``, ``Latitude``, ``Longitude``, ``BirthYear``, a bare
+                    ``Name`` or ``Notes``. Normal in an aggregate model, so NON-blocking:
+                    a person should look.
+``possible-person-table`` one table holds three or more quasi-identifier columns AND
+                    either a bare ``Name`` column or no numeric or aggregate column
+                    (numeric ``dataType``, a ``sum``/``average``-style ``summarizeBy``,
+                    or a name with an aggregate token; the quasi-identifier columns
+                    and key columns do not count). BLOCKS the scan: it looks like a
+                    person-level table.
+``suppressed-match`` a sensitive pattern matched, but the name reads as an aggregate
+                    (``DiagnosisCount``, ``TotalSalary``, ``EmailOpenRate``) or is on a
+                    small explicit list (``PhoneCalls``, ``IcdChapter``). NON-blocking,
+                    listed so it is not hidden. The rule never applies to
+                    ``government-id`` or ``personal-name`` patterns: ``ssn_count`` blocks.
+
+Each column is matched by its display name AND its ``sourceColumn`` (``Harmless`` with
+``sourceColumn: SSN`` blocks; ``[SSN]`` and ``Table[SSN]`` forms are read).
+
+LIMITS, plainly: this scanner is NAME-BASED. It does not read data, DAX or Power Query
+(M), so a column can hold sensitive values under a bland name, and a measure or
+calculation can expose what a column hides. A pass is NOT proof of safety; a person
+still reviews the model before anything is published.
+
 Measures are not columns and are never scored. An input that is empty, has no
 tables, or cannot be parsed raises ``TmdlParseError`` (CLI exit 2): it never
 reads as "clean".
@@ -49,9 +77,62 @@ from typing import Any
 SENSITIVE = "sensitive-name"
 HIDDEN = "hidden-column"
 DETAIL = "detail-grain"
-KINDS = (SENSITIVE, HIDDEN, DETAIL)
-# Kinds that always fail the scan. ``hidden-column`` fails only when non-structural.
-FAIL_KINDS = (SENSITIVE, DETAIL)
+UNSCANNABLE = "unscannable-table"
+QUASI = "quasi-identifier"
+PERSON_TABLE = "possible-person-table"
+SUPPRESSED = "suppressed-match"
+KINDS = (SENSITIVE, HIDDEN, DETAIL, UNSCANNABLE, QUASI, PERSON_TABLE, SUPPRESSED)
+# Kinds that always fail the scan. ``hidden-column`` fails only when non-structural;
+# ``unscannable-table`` fails unless it is the non-blocking measures-only partition note;
+# ``quasi-identifier`` and ``suppressed-match`` never fail.
+FAIL_KINDS = (SENSITIVE, DETAIL, PERSON_TABLE)
+
+# Labels whose matches are never suppressed by the aggregate-name rule.
+PROTECTED_LABELS = frozenset({"government-id", "personal-name"})
+# Whole tokens that, at the start or end of a name, mark an aggregate (min/max excluded).
+AGGREGATE_TOKENS = frozenset(
+    {"count", "total", "avg", "average", "sum", "rate", "pct", "percent"}
+)
+# Explicit benign phrases: a match lying inside one of these is suppressed (not hidden).
+BENIGN_PHRASES: tuple[tuple[str, ...], ...] = (
+    ("phone", "calls"),
+    ("phone", "call"),
+    ("icd", "chapter"),
+    ("icd", "chapters"),
+    ("email", "opens"),
+    ("email", "opened"),
+)
+# Whole-name quasi-identifiers (the entire column name must equal one of these).
+QUASI_NAMES: tuple[tuple[str, ...], ...] = (
+    ("age",),
+    ("gender",),
+    ("sex",),
+    ("race",),
+    ("ethnicity",),
+    ("latitude",),
+    ("longitude",),
+    ("birth", "year"),
+    ("birthyear",),
+    ("name",),
+    ("notes",),
+    ("note",),
+)
+NUMERIC_TYPES = frozenset(
+    {
+        "int64",
+        "int",
+        "integer",
+        "double",
+        "decimal",
+        "number",
+        "currency",
+        "float",
+        "fixeddecimal",
+    }
+)
+AGGREGATE_SUMMARIZE = frozenset(
+    {"sum", "average", "count", "distinctcount", "min", "max"}
+)
 
 # Pattern label -> phrases. A phrase matches when its tokens appear contiguously
 # in the column's tokens. Joined spellings (firstname, zipcode) are listed too,
@@ -66,6 +147,13 @@ DEFAULT_PATTERNS: dict[str, tuple[str, ...]] = {
         "national id",
         "tax id",
         "itin",
+        "hicn",
+        "dl number",
+        "dlnumber",
+        "dl num",
+        "dl no",
+        "driver lic",
+        "drivers lic",
     ),
     "personal-name": (
         "first name",
@@ -80,6 +168,14 @@ DEFAULT_PATTERNS: dict[str, tuple[str, ...]] = {
         "family name",
         "maiden name",
         "legal name",
+        "fname",
+        "lname",
+        "f name",
+        "l name",
+        "first nm",
+        "firstnm",
+        "last nm",
+        "lastnm",
     ),
     "contact": (
         "email",
@@ -88,8 +184,21 @@ DEFAULT_PATTERNS: dict[str, tuple[str, ...]] = {
         "mobile",
         "address",
         "street",
+        "addr",
+        "e mail",
+        "cell",
     ),
-    "birth": ("dob", "birth date", "birthdate", "date of birth", "dateofbirth"),
+    "birth": (
+        "dob",
+        "birth date",
+        "birthdate",
+        "date of birth",
+        "dateofbirth",
+        "birth dt",
+        "birthdt",
+        "birthday",
+        "birth day",
+    ),
     "small-geography": ("zip", "zipcode", "zip code", "postal code", "postcode"),
     "health": (
         "diagnosis",
@@ -98,6 +207,16 @@ DEFAULT_PATTERNS: dict[str, tuple[str, ...]] = {
         "medical record",
         "mbi",
         "prescription",
+        "diag",
+        "dx",
+        "patient notes",
+        "patient note",
+        "clinical notes",
+        "clinician notes",
+        "physician notes",
+        "provider notes",
+        "medical notes",
+        "case notes",
     ),
     "financial": (
         "credit card",
@@ -124,6 +243,14 @@ PERSON_WORDS = frozenset(
         "employee",
         "user",
         "citizen",
+        "bene",
+        "pat",
+        "pt",
+        "subscriber",
+        "mbr",
+        "insured",
+        "policyholder",
+        "cardholder",
         "resident",
         "client",
         "subject",
@@ -175,7 +302,7 @@ class Finding:
 
     table: str
     column: str | None
-    kind: str  # sensitive-name | hidden-column | detail-grain
+    kind: str  # one of KINDS
     detail: str
 
 
@@ -206,6 +333,9 @@ class Column:
     calculated: bool = False
     is_key: bool = False
     sort_by: str | None = None
+    source: str | None = None  # the sourceColumn value, reduced to the bare column name
+    data_type: str | None = None
+    summarize_by: str | None = None
 
 
 @dataclass
@@ -216,6 +346,7 @@ class Table:
     hidden: bool = False
     columns: dict[str, Column] = field(default_factory=dict)
     measures: list[str] = field(default_factory=list)
+    has_partition: bool = False
 
 
 @dataclass
@@ -270,15 +401,91 @@ def _flush_relationship(rel: dict[str, tuple[str | None, str]], model: Model) ->
             model.relationship_refs.add((table, column))
 
 
+def _read_source_column(raw: str) -> str | None:
+    """Reduce a ``sourceColumn`` value to the bare column name.
+
+    Handles ``SSN``, ``'Social Security'``, ``"SSN"``, ``[SSN]`` and ``Table[SSN]``.
+    """
+    value = raw.lstrip(" :=").strip()
+    if not value:
+        return None
+    bracket = re.search(r"\[(.+)\]\s*$", value)
+    if bracket:
+        return bracket.group(1).strip()
+    if value.startswith("'"):
+        try:
+            return read_name(value)[0]
+        except TmdlParseError:
+            return value.strip("'")
+    return value.strip('"')
+
+
 def _is_true(stripped: str, key: str) -> bool:
     return bool(re.fullmatch(rf"{key}(\s*[:=]\s*true)?", stripped, re.IGNORECASE))
+
+
+def strip_block_comments(text: str) -> str:
+    """Blank out ``/* ... */`` comments, keeping line structure.
+
+    Quoted names (``'...'``), double-quoted strings, ``//`` line comments and fenced
+    ``` blocks are copied through untouched, so a ``/*`` inside them is not a comment.
+    Quote state resets at each newline, so one stray apostrophe cannot hide the rest.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    quote = ""
+    fenced = False
+    while i < n:
+        ch = text[i]
+        if text.startswith("```", i):
+            fenced = not fenced
+            out.append("```")
+            i += 3
+            continue
+        if fenced:
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "\n":
+            quote = ""
+            out.append(ch)
+            i += 1
+            continue
+        if quote:
+            if ch == quote:
+                quote = ""
+            out.append(ch)
+            i += 1
+            continue
+        if ch in "'\"":
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if text.startswith("//", i):
+            end = text.find("\n", i)
+            end = n if end == -1 else end
+            out.append(text[i:end])
+            i = end
+            continue
+        if text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end == -1 else end + 2
+            out.append("".join("\n" if c == "\n" else " " for c in text[i:end]))
+            i = end
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 
 def _significant_lines(text: str) -> list[tuple[int, str, int]]:
     """(indent, stripped, line number) for lines outside comments and fenced blocks."""
     out: list[tuple[int, str, int]] = []
     in_fence = False
-    for number, raw in enumerate(text.removeprefix(chr(0xFEFF)).splitlines(), 1):
+    for number, raw in enumerate(
+        strip_block_comments(text.removeprefix(chr(0xFEFF))).splitlines(), 1
+    ):
         stripped = raw.strip()
         fences = stripped.count("```")
         if in_fence:
@@ -358,6 +565,8 @@ def _parse_file(name: str, text: str, model: Model) -> int:
                     raise TmdlParseError(f"{where}: {exc}") from exc
                 table.measures.append(mname)
                 in_measure = True
+            elif re.match(r"partition\s", stripped):
+                table.has_partition = True
             elif _is_true(stripped, "isHidden"):
                 table.hidden = True
         elif indent > child_indent and item is not None and not in_measure:
@@ -365,6 +574,12 @@ def _parse_file(name: str, text: str, model: Model) -> int:
                 item.hidden = True
             elif _is_true(stripped, "isKey"):
                 item.is_key = True
+            elif re.match(r"sourceColumn\b", stripped):
+                item.source = _read_source_column(stripped[len("sourceColumn") :])
+            elif re.match(r"dataType\b", stripped):
+                item.data_type = stripped[len("dataType") :].lstrip(" :=").lower()
+            elif re.match(r"summarizeBy\b", stripped):
+                item.summarize_by = stripped[len("summarizeBy") :].lstrip(" :=").lower()
             elif stripped.startswith("sortByColumn"):
                 try:
                     item.sort_by, _ = read_name(
@@ -419,9 +634,17 @@ def compile_patterns(
     return out
 
 
-def _contains(tokens: list[str], phrase: tuple[str, ...]) -> bool:
+def _find(tokens: list[str], phrase: tuple[str, ...]) -> int:
+    """Index where ``phrase`` appears contiguously in ``tokens``, or -1."""
     n = len(phrase)
-    return any(tuple(tokens[i : i + n]) == phrase for i in range(len(tokens) - n + 1))
+    for i in range(len(tokens) - n + 1):
+        if tuple(tokens[i : i + n]) == phrase:
+            return i
+    return -1
+
+
+def _contains(tokens: list[str], phrase: tuple[str, ...]) -> bool:
+    return _find(tokens, phrase) >= 0
 
 
 def is_person_key(tokens: list[str]) -> bool:
@@ -429,6 +652,58 @@ def is_person_key(tokens: list[str]) -> bool:
     if any(t in _JOINED_KEYS for t in tokens):
         return True
     return any(a in PERSON_WORDS and b in KEY_WORDS for a, b in pairwise(tokens))
+
+
+def is_quasi_identifier(tokens: list[str]) -> bool:
+    """True when the WHOLE name is a quasi-identifier (``Age`` yes, ``age_band`` no)."""
+    return tuple(tokens) in QUASI_NAMES
+
+
+def _suppression(
+    tokens: list[str], label: str, ptokens: tuple[str, ...], index: int
+) -> str | None:
+    """Reason a sensitive match is really an aggregate, or None. Never for protected labels."""
+    if label in PROTECTED_LABELS:
+        return None
+    for phrase in BENIGN_PHRASES:
+        j = _find(tokens, phrase)
+        if j >= 0 and j <= index and index + len(ptokens) <= j + len(phrase):
+            return f"explicit benign phrase '{' '.join(phrase)}'"
+    if len(tokens) > 1:
+        for tok in (tokens[0], tokens[-1]):
+            if tok in AGGREGATE_TOKENS:
+                return f"aggregate token '{tok}'"
+    return None
+
+
+def _match_name(
+    tokens: list[str], compiled: list[tuple[str, str, tuple[str, ...]]]
+) -> tuple[tuple[str, str] | None, tuple[str, str, str] | None]:
+    """(blocking match (label, phrase), suppressed match (label, phrase, reason))."""
+    suppressed: tuple[str, str, str] | None = None
+    for label, phrase, ptokens in compiled:
+        index = _find(tokens, ptokens)
+        if index < 0:
+            continue
+        reason = _suppression(tokens, label, ptokens, index)
+        if reason is None:
+            return (label, phrase), suppressed
+        if suppressed is None:
+            suppressed = (label, phrase, reason)
+    return None, suppressed
+
+
+def _numeric_or_aggregate(col: Column, tokens: list[str]) -> bool:
+    """A column that makes a table look aggregate (quasi-identifier and key columns never count)."""
+    if is_quasi_identifier(tokens) or any(t in KEY_WORDS for t in tokens):
+        return False
+    return bool(
+        (col.data_type in NUMERIC_TYPES)
+        or (col.summarize_by in AGGREGATE_SUMMARIZE)
+        or (
+            tokens and (tokens[0] in AGGREGATE_TOKENS or tokens[-1] in AGGREGATE_TOKENS)
+        )
+    )
 
 
 def score_model(
@@ -465,21 +740,76 @@ def score_model(
                 ),
                 hidden_blocks,
             )
+        if not table.columns and not table.measures:
+            add(
+                Finding(
+                    tname,
+                    None,
+                    UNSCANNABLE,
+                    "table has no columns and no measures (for example only a partition or a calculated source): nothing to inspect, review it by hand",
+                ),
+                True,
+            )
+        elif not table.columns and table.has_partition:
+            add(
+                Finding(
+                    tname,
+                    None,
+                    UNSCANNABLE,
+                    "measures-only table with a partition: the source columns are not listed here, so they were not inspected",
+                ),
+                False,
+            )
+        quasi_cols: list[str] = []
+        has_bare_name = False
+        has_aggregate = False
         for col in table.columns.values():
             tokens = tokenize(col.name)
+            src_tokens = (
+                tokenize(col.source)
+                if col.source and col.source.lower() != col.name.lower()
+                else None
+            )
             kind_note = "calculated column" if col.calculated else "column"
-            for label, phrase, ptokens in compiled:
-                if _contains(tokens, ptokens):
-                    add(
-                        Finding(
-                            tname,
-                            col.name,
-                            SENSITIVE,
-                            f"{kind_note} name matches {label} pattern '{phrase}'",
-                        ),
-                        True,
-                    )
-                    break
+            if src_tokens is None:
+                where = f"{kind_note} name"
+            else:
+                where = f"{kind_note} '{col.name}' (sourceColumn '{col.source}')"
+            hit: tuple[str, str] | None = None
+            soft: tuple[str, str, str] | None = None
+            via = ""
+            for text_tokens, source_label in (
+                (tokens, "name"),
+                (src_tokens, "sourceColumn"),
+            ):
+                if text_tokens is None:
+                    continue
+                found, maybe = _match_name(text_tokens, compiled)
+                if found and hit is None:
+                    hit, via = found, source_label
+                if maybe and soft is None:
+                    soft = maybe
+            if hit:
+                suffix = f" (in the {via})" if src_tokens is not None else ""
+                add(
+                    Finding(
+                        tname,
+                        col.name,
+                        SENSITIVE,
+                        f"{where} matches {hit[0]} pattern '{hit[1]}'{suffix}",
+                    ),
+                    True,
+                )
+            elif soft:
+                add(
+                    Finding(
+                        tname,
+                        col.name,
+                        SUPPRESSED,
+                        f"{where} matches {soft[0]} pattern '{soft[1]}' but reads as an aggregate ({soft[2]}); not blocking, a person should confirm",
+                    ),
+                    False,
+                )
             if col.hidden:
                 if (tname, col.name) in structural:
                     add(
@@ -501,7 +831,7 @@ def score_model(
                         ),
                         hidden_blocks,
                     )
-            if is_person_key(tokens):
+            if is_person_key(tokens) or (src_tokens and is_person_key(src_tokens)):
                 add(
                     Finding(
                         tname,
@@ -511,6 +841,37 @@ def score_model(
                     ),
                     True,
                 )
+            if is_quasi_identifier(tokens) or (
+                src_tokens is not None and is_quasi_identifier(src_tokens)
+            ):
+                quasi_cols.append(col.name)
+                has_bare_name = has_bare_name or tokens == ["name"]
+                add(
+                    Finding(
+                        tname,
+                        col.name,
+                        QUASI,
+                        "quasi-identifier: harmless alone, but combined with other attributes it can single out a person; a person should look",
+                    ),
+                    False,
+                )
+            elif _numeric_or_aggregate(col, tokens):
+                has_aggregate = True
+        if len(quasi_cols) >= 3 and (has_bare_name or not has_aggregate):
+            why = (
+                "a bare Name column"
+                if has_bare_name
+                else "no numeric or aggregate column"
+            )
+            add(
+                Finding(
+                    tname,
+                    None,
+                    PERSON_TABLE,
+                    f"possible person-level table: {len(quasi_cols)} quasi-identifier columns ({', '.join(quasi_cols)}) together with {why}",
+                ),
+                True,
+            )
     return ScanResult(ok=not blocking, findings=findings, blocking=blocking)
 
 

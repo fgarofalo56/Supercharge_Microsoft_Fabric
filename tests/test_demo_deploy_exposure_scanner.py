@@ -463,17 +463,34 @@ SKIP_DIRS = {"site", "temp", ".claude", ".git", "node_modules", ".venv", "__pyca
 # (model root relative to the repo, table, column, kind) -> reason. Every entry must be used.
 _CASINO = "docs/reports/semantic-model"
 _TUT57 = "docs/tutorials/57-databricks-better-together/semantic-model"
-_PLACEHOLDER = "hidden placeholder column of a measures-only table (no source data)"
-_AUDIT = (
-    "hidden ETL audit/flag column of a synthetic casino fact table (no personal data)"
+_PLACEHOLDER = (
+    "hidden constant placeholder column (expression 'Measures Table') of a "
+    "measures-only table; it holds no source data"
+)
+_ETL = (
+    "hidden ETL audit column (load timestamp or batch id) of a synthetic casino fact "
+    "table; no personal data"
+)
+_ALERTS = (
+    "hidden JSON alert-flag column of a synthetic casino fact table; no personal data"
+)
+_HELPER = (
+    "hidden helper column holding the theoretical hold percentage used by measures; "
+    "no personal data"
 )
 _CASINO_PII = (
-    "synthetic casino player table; name columns are hidden by design and hold "
-    "synthetic values; the model is a repo sample and is never published to web"
+    "player name column, hidden (not removed) in the casino sample model; the data "
+    "comes from the synthetic generators. Accepted for this repo sample only: hiding "
+    "does not protect it, so the model must not be published to the web as it is"
 )
-_CASINO_KEY = "synthetic casino player key (hashed id) in a repo sample model, never published to web"
+_CASINO_KEY = (
+    "player identifier of the casino sample model (synthetic generator data). Accepted "
+    "for this repo sample only: a model with a player-level key must not be published"
+)
 _TUT57_KEY = (
-    "synthetic retail customer key in a tutorial sample model, never published to web"
+    "customer identifier of the tutorial sample model (rows come from "
+    "generate_sample_data.py). Accepted for the tutorial sample only: a model with a "
+    "customer-level key must not be published"
 )
 ALLOW: dict[tuple[str, str, str, str], str] = {
     **{
@@ -497,20 +514,20 @@ ALLOW: dict[tuple[str, str, str, str], str] = {
         for k in ("sensitive-name", "hidden-column")
     },
     **{
-        (_CASINO, t, c, "hidden-column"): _AUDIT
-        for t, c in (
-            ("fact_compliance", "compliance_alert_flags"),
-            ("fact_compliance", "_gold_timestamp"),
-            ("fact_compliance", "_batch_id"),
-            ("fact_player_activity", "_gold_timestamp"),
-            ("fact_player_activity", "_batch_id"),
-            ("fact_slot_performance", "alert_flags"),
-            ("fact_slot_performance", "_gold_timestamp"),
-            ("fact_slot_performance", "_batch_id"),
-            ("fact_slot_performance", "_theoretical_hold_used"),
-            ("fact_table_performance", "performance_alerts"),
-            ("fact_table_performance", "_gold_timestamp"),
-            ("fact_table_performance", "_batch_id"),
+        (_CASINO, t, c, "hidden-column"): why
+        for why, t, c in (
+            (_ALERTS, "fact_compliance", "compliance_alert_flags"),
+            (_ETL, "fact_compliance", "_gold_timestamp"),
+            (_ETL, "fact_compliance", "_batch_id"),
+            (_ETL, "fact_player_activity", "_gold_timestamp"),
+            (_ETL, "fact_player_activity", "_batch_id"),
+            (_ALERTS, "fact_slot_performance", "alert_flags"),
+            (_ETL, "fact_slot_performance", "_gold_timestamp"),
+            (_ETL, "fact_slot_performance", "_batch_id"),
+            (_HELPER, "fact_slot_performance", "_theoretical_hold_used"),
+            (_ALERTS, "fact_table_performance", "performance_alerts"),
+            (_ETL, "fact_table_performance", "_gold_timestamp"),
+            (_ETL, "fact_table_performance", "_batch_id"),
         )
     },
     (_TUT57, "dim_customer", "customer_id", "detail-grain"): _TUT57_KEY,
@@ -576,3 +593,339 @@ def test_repo_wide_scan_of_committed_models() -> None:
     unused = sorted(set(ALLOW) - used)
     assert not unused, f"unused allow-list entries (remove them): {unused}"
     assert all(reason.strip() for reason in ALLOW.values())
+
+
+# --------------------------------------------------------------------------- review fixes: scanner
+
+
+def _table(name: str, *cols: str, extra: str = "") -> str:
+    body = "".join(f"    column '{c}'\n        dataType: string\n" for c in cols)
+    return f"table {name}\n{body}{extra}"
+
+
+def test_source_column_is_matched_as_well_as_the_display_name() -> None:
+    for source in ("SSN", "[SSN]", "Orders[SSN]", "'SSN'", '"SSN"'):
+        text = f"table t\n    column Harmless\n        dataType: string\n        sourceColumn: {source}\n"
+        result = scanner.scan({"t.tmdl": text})
+        assert keys(result.blocking) == {("t", "Harmless", "sensitive-name")}, source
+        detail = result.blocking[0].detail
+        assert "Harmless" in detail and "SSN" in detail, detail
+
+
+def test_source_column_person_key_is_detail_grain() -> None:
+    text = "table t\n    column Harmless\n        sourceColumn: patient_id\n"
+    assert keys(scanner.scan({"t.tmdl": text}).blocking) == {
+        ("t", "Harmless", "detail-grain")
+    }
+
+
+def test_table_without_columns_or_measures_is_unscannable_and_blocks() -> None:
+    text = 'table t\n    partition t = calculated\n        source = ROW("a", 1)\n'
+    result = scanner.scan({"t.tmdl": text})
+    assert not result.ok
+    assert keys(result.blocking) == {("t", None, "unscannable-table")}
+
+
+def test_measures_only_table_is_fine_and_a_partition_adds_a_note() -> None:
+    plain = "table t\n    measure m = 1\n"
+    assert scanner.scan({"t.tmdl": plain}).findings == []
+    with_partition = plain + "    partition t = m\n        mode: import\n"
+    result = scanner.scan({"t.tmdl": with_partition})
+    assert result.ok
+    assert keys(result.findings) == {("t", None, "unscannable-table")}
+
+
+def test_block_comments_are_stripped_but_not_inside_names_or_strings() -> None:
+    text = (
+        "/* leading\n   comment */\n"
+        "table t\n"
+        "    /* column ssn\n    column phone */\n"
+        "    column 'a/*b'\n        dataType: string\n"
+        "    column 'c*/d'\n        dataType: string\n"
+        '    measure m = "x /* not a comment */ y"\n'
+        "    column amount /* trailing */\n        dataType: double\n"
+    )
+    model = scanner.parse_model({"t.tmdl": text})
+    assert set(model.tables["t"].columns) == {"a/*b", "c*/d", "amount"}
+    assert scanner.scan({"t.tmdl": text}).ok
+
+
+@pytest.mark.parametrize(
+    ("name", "kind"),
+    [
+        ("BeneID", "detail-grain"),
+        ("PatId", "detail-grain"),
+        ("SubscriberId", "detail-grain"),
+        ("MemberId", "detail-grain"),
+        ("FName", "sensitive-name"),
+        ("LName", "sensitive-name"),
+        ("FirstNm", "sensitive-name"),
+        ("HICN", "sensitive-name"),
+        ("DLNumber", "sensitive-name"),
+        ("Addr1", "sensitive-name"),
+        ("E-mail", "sensitive-name"),
+        ("Cell", "sensitive-name"),
+        ("CellPhone", "sensitive-name"),
+        ("Birth_Dt", "sensitive-name"),
+        ("Birthday", "sensitive-name"),
+        ("BirthDay", "sensitive-name"),
+        ("DiagCode", "sensitive-name"),
+        ("Dx", "sensitive-name"),
+        ("PatientNotes", "sensitive-name"),
+        ("ssn_count", "sensitive-name"),
+        ("SsnTotal", "sensitive-name"),
+        ("FirstNameCount", "sensitive-name"),
+    ],
+)
+def test_names_that_must_block(name: str, kind: str) -> None:
+    result = scanner.scan({"t.tmdl": _table("t", name)})
+    assert ("t", name, kind) in keys(result.blocking), (name, result.findings)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "DiagnosisCount",
+        "EmailOpenRate",
+        "PhoneCalls",
+        "ZipCount",
+        "IcdChapter",
+        "TotalSalary",
+        "AvgSalary",
+    ],
+)
+def test_aggregate_names_pass_but_are_listed_as_notes(name: str) -> None:
+    result = scanner.scan({"t.tmdl": _table("t", name)})
+    assert result.ok, (name, result.blocking)
+    assert [f.kind for f in result.findings] == ["suppressed-match"], name
+
+
+def test_quasi_identifiers_are_non_blocking_notes() -> None:
+    names = ["Age", "Gender", "Sex", "Race", "Ethnicity", "Latitude", "Longitude"]
+    names += ["BirthYear", "Notes"]
+    for name in names:
+        result = scanner.scan({"t.tmdl": _table("t", name, "visit_count")})
+        assert result.ok, name
+        assert keys(result.findings) == {("t", name, "quasi-identifier")}, name
+    assert scanner.scan({"t.tmdl": _table("t", "Name", "visit_count")}).ok
+
+
+def test_age_band_and_state_name_are_not_quasi_identifiers() -> None:
+    assert (
+        scanner.scan({"t.tmdl": _table("t", "age_band", "State Name")}).findings == []
+    )
+
+
+def test_three_quasi_identifiers_without_an_aggregate_column_block() -> None:
+    result = scanner.scan({"t.tmdl": _table("t", "Age", "Gender", "Race")})
+    assert ("t", None, "possible-person-table") in keys(result.blocking)
+
+
+def test_three_quasi_identifiers_with_a_bare_name_block_even_with_a_count() -> None:
+    text = _table("t", "Name", "Age", "Sex", "visit_count")
+    result = scanner.scan({"t.tmdl": text})
+    assert ("t", None, "possible-person-table") in keys(result.blocking)
+
+
+def test_quasi_identifiers_beside_a_numeric_aggregate_do_not_block() -> None:
+    text = _table("t", "Age", "Gender", "Race") + (
+        "    column visits\n        dataType: int64\n        summarizeBy: sum\n"
+    )
+    assert scanner.scan({"t.tmdl": text}).ok
+    two = _table("t", "Age", "Gender")
+    assert scanner.scan({"t.tmdl": two}).ok
+
+
+# --------------------------------------------------------------------------- review fixes: sweep
+
+ZERO = "00000000-0000-0000-0000-0000000000"
+
+
+def _scan_with(dataset_extra: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "workspaces": [
+            {
+                "id": ZERO + "b1",
+                "reports": [{"id": ZERO + "a1", "datasetId": ZERO + "d1"}],
+                "datasets": [{"id": ZERO + "d1", **dataset_extra}],
+            }
+        ]
+    }
+
+
+CODE = [{"artifactId": ZERO + "a1", "artifactType": "Report", "displayName": "R"}]
+GOOD_TABLE = {"name": "good", "columns": [{"name": "region_group"}]}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"name": "partial_one"},
+        {"name": "partial_two", "columns": []},
+        {"name": "partial_three", "columns": None},
+        {"name": "partial_four", "columns": [], "measures": [{"name": "m"}]},
+    ],
+)
+def test_sweep_partial_schema_is_never_clean(bad: dict[str, Any]) -> None:
+    rows = sweep_mod.sweep(CODE, _scan_with({"tables": [GOOD_TABLE, bad]}))
+    assert rows[0].status == sweep_mod.UNAVAILABLE
+    assert any(bad["name"] in n for n in rows[0].notes), rows[0].notes
+    assert sweep_mod.exit_code(rows) == 3
+
+
+def test_sweep_partial_schema_with_visible_exposure_is_exposed() -> None:
+    leaky = {"name": "leaky", "columns": [{"name": "ssn"}]}
+    rows = sweep_mod.sweep(CODE, _scan_with({"tables": [leaky, {"name": "gap"}]}))
+    assert rows[0].status == sweep_mod.EXPOSED
+    assert any("gap" in n for n in rows[0].notes)
+
+
+def test_sweep_complete_schema_is_still_clean() -> None:
+    rows = sweep_mod.sweep(CODE, _scan_with({"tables": [GOOD_TABLE]}))
+    assert rows[0].status == sweep_mod.CLEAN
+
+
+@pytest.mark.parametrize(
+    "flag",
+    [
+        {"schemaRetrievalError": "boom: secret detail"},
+        {"schemaMayNotBeUpToDate": True},
+    ],
+)
+def test_sweep_schema_flags_stop_clean_without_echoing_raw_text(
+    flag: dict[str, Any],
+) -> None:
+    rows = sweep_mod.sweep(CODE, _scan_with({"tables": [GOOD_TABLE], **flag}))
+    assert rows[0].status == sweep_mod.UNAVAILABLE
+    assert "secret detail" not in " ".join(rows[0].notes)
+    assert rows[0].notes
+
+
+def test_sweep_non_report_artifact_stays_unavailable_with_a_reason() -> None:
+    code = [{"artifactId": ZERO + "a1", "artifactType": "Dashboard"}]
+    rows = sweep_mod.sweep(code, _scan_with({"tables": [GOOD_TABLE]}))
+    assert rows[0].status == sweep_mod.UNAVAILABLE
+    assert "not a report" in rows[0].notes[0]
+
+
+def test_sweep_missing_report_mentions_truncation_when_truncated() -> None:
+    code = [{"artifactId": ZERO + "ff", "artifactType": "Report"}]
+    rows = sweep_mod.sweep(code, _scan_with({"tables": [GOOD_TABLE]}), truncated=True)
+    assert rows[0].status == sweep_mod.UNAVAILABLE
+    assert "truncated" in rows[0].notes[0]
+    assert sweep_mod.exit_code(rows) != 0
+
+
+class FakeApi:
+    """Records calls; serves canned pages for the embed-code listing."""
+
+    def __init__(self, pages: list[tuple[int, dict[str, Any]]]) -> None:
+        self.pages = pages
+        self.urls: list[str] = []
+
+    def __call__(
+        self, method: str, url: str, token: str, body: Any = None
+    ) -> tuple[int, dict[str, Any]]:
+        self.urls.append(url)
+        return self.pages[min(len(self.urls), len(self.pages)) - 1]
+
+
+BASE = "https://api.powerbi.com/v1.0/myorg/admin"
+
+
+def test_embed_code_paging_follows_the_token_without_double_encoding() -> None:
+    token = "abc%2Bdef%3D%3D"  # already percent-encoded, as Learn returns it
+    api = FakeApi(
+        [
+            (
+                200,
+                {
+                    "artifactAccessEntities": [{"artifactId": "1"}],
+                    "continuationToken": token,
+                    "continuationUri": "https://evil.example/next",
+                },
+            ),
+            (200, {"artifactAccessEntities": [{"artifactId": "2"}]}),
+        ]
+    )
+    codes = sweep_mod.fetch_embed_codes(api, BASE, "t")
+    assert [c["artifactId"] for c in codes] == ["1", "2"]
+    assert (
+        api.urls[1]
+        == f"{BASE}/widelySharedArtifacts/publishedToWeb?continuationToken={token}"
+    )
+    assert "evil.example" not in api.urls[1]
+
+
+def test_embed_code_token_survives_the_url_guard_unchanged() -> None:
+    smoke = _load("cloud_smoke")
+    url = (
+        f"{BASE}/widelySharedArtifacts/publishedToWeb?continuationToken=LDEs%2BMA%3D%3D"
+    )
+    assert smoke.safe_url(url) == url
+
+
+def test_embed_code_paging_is_bounded() -> None:
+    api = FakeApi([(200, {"continuationToken": "t0"})])
+    # the same token forever must stop, not loop
+    with pytest.raises(sweep_mod.SweepError):
+        sweep_mod.fetch_embed_codes(api, BASE, "t")
+    endless = [(200, {"continuationToken": f"t{i}"}) for i in range(10)]
+    api = FakeApi(endless)
+    with pytest.raises(sweep_mod.SweepError, match="more pages"):
+        sweep_mod.fetch_embed_codes(api, BASE, "t", max_pages=3)
+    assert len(api.urls) == 3
+
+
+def test_embed_code_failed_page_is_an_error_not_a_short_list() -> None:
+    api = FakeApi([(200, {"continuationToken": "t1"}), (500, {"error": "HTTP 500"})])
+    with pytest.raises(sweep_mod.SweepError, match="page 2"):
+        sweep_mod.fetch_embed_codes(api, BASE, "t")
+
+
+def test_main_exits_non_zero_when_paging_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def boom(_max: int) -> Any:
+        raise sweep_mod.SweepError("incomplete")
+
+    monkeypatch.setattr(sweep_mod, "live_inputs", boom)
+    assert sweep_mod.main(["--assess", "--admin"]) == 2
+
+
+def test_live_inputs_includes_personal_workspaces_and_reports_truncation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[str, str, Any]] = []
+
+    class FakeSmoke:
+        POWERBI_HOST = "api.powerbi.com"
+
+        @staticmethod
+        def get_token(_host: str) -> str:
+            return "t"
+
+        @staticmethod
+        def call(
+            method: str, url: str, _token: str, body: Any = None
+        ) -> tuple[int, dict[str, Any]]:
+            calls.append((method, url, body))
+            if "publishedToWeb" in url:
+                return 200, {"artifactAccessEntities": []}
+            if "workspaces/modified" in url:
+                return 200, {"value": [{"id": ZERO + "b1"}, {"id": ZERO + "b2"}]}
+            if method == "POST":
+                return 202, {"id": ZERO + "c1"}
+            if "scanStatus" in url:
+                return 200, {"status": "Succeeded"}
+            return 200, {"workspaces": []}
+
+    monkeypatch.setattr(sweep_mod, "_load_sibling", lambda _name: FakeSmoke)
+    _codes, scan_result = sweep_mod.live_inputs(1)
+    listing = next(u for _m, u, _b in calls if "workspaces/modified" in u)
+    assert "excludePersonalWorkspaces=False" in listing
+    assert scan_result["truncated"] is True
+    posted = next(b for m, _u, b in calls if m == "POST")
+    assert posted == {"workspaces": [ZERO + "b1"]}
+    _codes, whole = sweep_mod.live_inputs(5)
+    assert whole["truncated"] is False

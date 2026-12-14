@@ -134,6 +134,8 @@ _ID_RE = re.compile(
 _WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,63}$")
 _VERSION_RE = re.compile(r"^v[0-9]+(\.[0-9]+)?$")
 _QUERY_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '-]{0,256}$")
+# A continuation token is opaque base64-like text (decoded here, re-encoded once below).
+_TOKEN_VALUE_RE = re.compile(r"^[A-Za-z0-9_.:/ '=+,~-]{0,2048}$")
 _HOSTS = (FABRIC_HOST, POWERBI_HOST)
 
 
@@ -168,7 +170,8 @@ def safe_url(url: str) -> str:
         parts.query, keep_blank_values=True, strict_parsing=bool(parts.query)
     )
     for key, value in pairs:
-        if not _WORD_RE.match(key) or not _QUERY_VALUE_RE.match(value):
+        allowed = _TOKEN_VALUE_RE if key == "continuationToken" else _QUERY_VALUE_RE
+        if not _WORD_RE.match(key) or not allowed.match(value):
             raise ValueError(f"refusing query parameter {key[:40]!r}")
     quoted = "/".join(urllib.parse.quote(segment, safe="") for segment in segments)
     query = (

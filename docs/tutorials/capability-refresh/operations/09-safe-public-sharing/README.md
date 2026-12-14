@@ -100,8 +100,16 @@ python scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/cl
 | `sensitive-name` | A column name matches a pattern (government id, personal name, contact, birth, small geography, health, financial, credential). Names are matched on tokens, so `classname` or `shipping` do not trip `ssn` or `pin`. | Yes |
 | `detail-grain` | A table has a person-level key (`person_id`, `patientId`, `member key`). Its rows are about individuals. | Yes |
 | `hidden-column` | A column or table is hidden. It is always reported. | Only when it is **not structural**. A hidden relationship key, `isKey` column or sort-by column is ordinary in an aggregate model and does not fail on its own. |
+| `unscannable-table` | A table has neither columns nor measures (for example only a partition or a calculated source), so there is nothing to inspect. A measures-only table with a partition gets a non-blocking note instead. | Yes (the note: no) |
+| `quasi-identifier` | A column named exactly `Age`, `Gender`, `Sex`, `Race`, `Ethnicity`, `Latitude`, `Longitude`, `BirthYear`, `Name` or `Notes`. Normal in an aggregate model, so it is a note for a person to look at. | No |
+| `possible-person-table` | One table holds three or more quasi-identifier columns together with a bare `Name` column or with no numeric or aggregate column (numeric data type, `sum`/`average`-style summarisation, or an aggregate word such as `count` or `total` in the name). It looks like a person-level table. | Yes |
+| `suppressed-match` | A sensitive pattern matched, but the name reads as an aggregate (`DiagnosisCount`, `TotalSalary`, `EmailOpenRate`) or is on a short explicit list (`PhoneCalls`, `IcdChapter`). Listed so it is not hidden. Never applied to government-id or personal-name patterns: `ssn_count` still blocks. | No |
 
-Measures are not columns and are never scored. An input that is empty, has no tables or cannot be parsed raises an error and exits 2: it never reads as clean. Patterns are configurable (`--patterns <file.json>`). Passing means "no listed pattern matched in the column names", not "this model is safe to publish": a column can hold sensitive values under a bland name, and the scanner cannot see data.
+Each column is matched on its display name **and** its `sourceColumn`, so `Harmless` over `sourceColumn: SSN` blocks. Measures are not columns and are never scored. An input that is empty, has no tables or cannot be parsed raises an error and exits 2: it never reads as clean. Patterns are configurable (`--patterns <file.json>`).
+
+**What a pass means.** The scanner is name-based. It does not read data, DAX or Power Query (M). Passing means "no listed pattern matched in the column names", not "this model is safe to publish": a column can hold sensitive values under a bland name, and a measure can expose what a column hides. A person still reviews the model before anything is published.
+
+The sweep treats a schema as complete only when every table came back with columns. A table with no columns, a table with measures but no columns (the API does not say whether columns were withheld), a `schemaRetrievalError` or a `schemaMayNotBeUpToDate` flag keeps a dataset from being `clean`: it is `exposed` if the visible tables already show exposure, otherwise `schema unavailable`, with the reason in the notes. Live mode lists every embed-code page (a bounded loop; a failed page or the bound stops the run with exit 2 instead of reporting on a partial list) and includes personal workspaces, because Publish to web also works from My Workspace. If `--max-workspaces` truncates the workspace list, the sweep says so and any embed code whose report was not scanned is `schema unavailable`.
 
 ---
 
@@ -171,7 +179,7 @@ Not executed in Fabric. Working directory: repository root.
 4. Live estate sweep, read-only, Fabric administrator only: `python scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/exposure_sweep.py --assess --admin`. The metadata scan is started with a POST (`workspaces/getInfo`); that call is a read operation and runs only behind these two flags.
 5. `--execute` always refuses: there is no mutating operation in this group.
 
-Sweep exit codes: 1 if any model is exposed, 3 if none is exposed but a schema is unavailable, 0 only when every embed code was scored clean, 2 for unusable input. A model with no returned schema is never reported as clean.
+Sweep exit codes: 1 if any model is exposed, 3 if none is exposed but a schema is unavailable, 0 only when every embed code was scored clean, 2 for unusable input or a live listing that could not be read in full. A model with no returned schema is never reported as clean.
 
 ### Error recovery
 

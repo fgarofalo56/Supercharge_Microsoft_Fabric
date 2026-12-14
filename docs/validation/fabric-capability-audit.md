@@ -8,7 +8,7 @@
 
 Four research lanes (Data Factory and databases; lakehouse, Spark, warehouse and Power BI; RTI, AI and IQ; governance, operations and lifecycle) read Microsoft Learn through the Learn MCP tools, the release tracker (What's new in Microsoft Fabric) and the repository, then wrote rows to a shared schema. The assembler normalised the four files, merged cross-lane duplicates, applied the availability/action rules and validated the result (unique ids, enums, official domains, every `source_pages` and existing-path `walkthrough`/`use_case` resolves, `execution_evidence` constant). Specific official articles win over the release tracker; unresolved conflicts are `blocked` with availability `unconfirmed`, never guessed. Commercial documentation does not establish GCC or FedRAMP availability; no row claims it.
 
-The matrix holds **457 rows**: 473 lane rows less 17 dropped by 17 merges and 1 excluded gave 455 at Item 1, and Item 10 added 2.
+The matrix held **457 rows** at the 2026-12-05 cutoff (see the 2026-12-14 section for the current count): 473 lane rows less 17 dropped by 17 merges and 1 excluded gave 455 at Item 1, and Item 10 added 2.
 
 ## Source universe
 
@@ -219,7 +219,7 @@ PRP `fabric-governance-safe-sharing` (Item 1) added operations group `09-safe-pu
 
 | Row | Availability | Basis |
 |---|---|---|
-| `ops-publish-to-web-embed-code-governance` | ga | Publish to web is GA (operator-confirmed 2026-12-14). The embed-code management article carries no stage banner and is treated as part of that GA feature; no separate row was made for it. |
+| `ops-publish-to-web-embed-code-governance` | ga | Publish to web is GA: the Microsoft Learn article for Publish to web, read 2026-12-14, carries no preview notice (no operator confirmation was involved). The embed-code management article carries no stage banner and is treated as part of that GA feature; no separate row was made for it. |
 | `ops-pre-publish-model-review` | ga | Reviews behaviour of the GA Publish to web feature (the whole model is queryable). The scanner is this repository's tool and has no Fabric stage. |
 
 Counts after the addition, recounted by script from the matrix (not incremented by hand): **459 rows**; ga 250; public-preview 191; unconfirmed 10; deprecated 4; roadmap 2; retired 2; action add 279; gap missing 270; workload Admin 40 and Security 28; authoring disposition authored-demo-bundle 439; operations demo groups 9. The count tables earlier on this page are the 2026-12-05 baseline and are not rewritten. Neither new row is executed in Fabric.
