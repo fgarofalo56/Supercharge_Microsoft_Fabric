@@ -2,8 +2,8 @@
 
 > The demo deployer can attach tags, descriptions, OneLake security roles and a sensitivity label to a deployed use case. It is **plan-only by default**; nothing changes in a tenant until you run `apply`.
 
-!!! warning "Not executed in Fabric"
-    This page documents commands and their dry-run behaviour as the code defines them. The governance steps were tested locally against recorded responses. They have **not been executed in a Fabric tenant** by this repo. The deployer's authoritative reference is the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md); the flags below match `python -m scripts.demo_deploy governance --help`.
+!!! warning "Partly executed in Fabric"
+    This page documents commands and their dry-run behaviour as the code defines them. The steps were tested locally against recorded responses. `governance apply` and `governance restore` were also run live on 2026-12-14 against one new workspace, and descriptions and tags were rolled out to 22 existing workspaces; see [Live evidence (2026-12-14)](../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14) for what that shows and what it does not. Not executed: publishing to web, any tenant setting change, protection policies and endorsement. The deployer's authoritative reference is the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md); the flags below match `python -m scripts.demo_deploy governance --help`.
 
 ## 1️⃣ The four commands
 

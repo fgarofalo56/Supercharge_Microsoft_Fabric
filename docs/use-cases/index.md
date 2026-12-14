@@ -192,7 +192,7 @@ Real-world analytics scenarios demonstrating Microsoft Fabric capabilities acros
 
     ---
 
-    A fictional health reporting program built twice from synthetic data: a governed, aggregate-only model, and a deliberately over-wide anti-pattern model that exists to be found by the local exposure scanner. Simulated locally; not executed in Fabric.
+    A fictional health reporting program built twice from synthetic data: a governed, aggregate-only model, and a deliberately over-wide anti-pattern model that exists to be found by the local exposure scanner. Simulated locally, then partly run live in a demo tenant; see [Live evidence](governance/public-health-safe-sharing.md#live-evidence-2026-12-14).
 
     [:octicons-arrow-right-24: Safe sharing](governance/public-health-safe-sharing.md)
 

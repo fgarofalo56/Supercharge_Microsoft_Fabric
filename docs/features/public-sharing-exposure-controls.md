@@ -21,8 +21,8 @@ type: feature
 
 **Verified on Microsoft Learn: 2026-12-14.** Every product statement on this page was read from the Microsoft Learn page linked beside it on that date. Where this page says Learn does not state something, it means the pages listed in [References](#references) do not say it.
 
-!!! warning "Not executed in Fabric"
-    Nothing on this page was run against a Fabric tenant. No tenant setting was read or changed, no embed code was created, and nothing was published to the web. The companion walkthrough ([Safe public sharing](../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md)) describes a local simulation and a read-only assessment script; it carries its own statement of what ran.
+!!! warning "Documentation, with limited live evidence"
+    This page is documentation. No tenant setting was changed, no embed code was created and nothing was published to the web. A read-only estate sweep and a read-only what-if scoring did run; see [Live evidence (2026-12-14)](../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14). The companion walkthrough ([Safe public sharing](../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md)) carries its own statement of what ran.
 
 ---
 
@@ -203,7 +203,7 @@ The scanner (metadata scanning) APIs return names, owner, sensitivity label, tag
 
 - Semantic models that have not been refreshed or republished are returned without table and column names.
 - DirectQuery-only models return table and column metadata only if some action has been taken on the model.
-- Real-time datasets, models with **object-level security**, live-connection models and Excel full-fidelity datasets are not supported for this metadata; the response carries a `schemaRetrievalError`. A sweep must report these as "schema unavailable", never as clean.
+- Real-time datasets, models with **object-level security**, live-connection models and Excel full-fidelity datasets are not supported for this metadata; the response carries a `schemaRetrievalError`. A sweep must report these as "schema unavailable", never as clean. As an illustration, in a read-only what-if over the live models behind 37 demo reports, 26 came back "schema unavailable" because the API returned no column metadata (see [Live evidence](../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14)).
 - Models larger than 1 GB in shared (non-Premium) workspaces return no such metadata.
 - The scan needs a Fabric administrator, or a service principal allowed to use the admin APIs.
 
@@ -214,7 +214,7 @@ The scanner (metadata scanning) APIs return names, owner, sensitivity label, tag
 - That a sensitivity label, tag, DLP policy or protection policy stops Publish to web. Learn does not say so.
 - That DLP "restrict access" closes an existing anonymous embed code. Learn describes restrict access as limiting access to the item for users; it does not state what happens to an existing embed code, and this page does not assume.
 - That copies already fetched by a third party can be recalled. Learn does not address them.
-- That anything here was executed in Fabric.
+- That anything beyond the [live evidence](../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14) was executed in Fabric.
 
 ---
 

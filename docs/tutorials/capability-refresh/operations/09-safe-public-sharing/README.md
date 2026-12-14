@@ -1,7 +1,7 @@
 # Operations 09: Safe public sharing (Publish to web and model exposure)
 
-!!! warning "Not executed in Fabric (as of 2026-12-14)"
-    Nothing on this page has been run against a Fabric tenant. The local steps run a **simulation** in plain Python over synthetic files; the portal steps and the cloud smoke test are **manual** and unverified until someone with an approved sandbox executes them and records the result. The scanner reads text files. It never contacts Fabric, and nothing in this group is ever published to the web.
+!!! warning "Not executed in Fabric (as of 2026-12-14), apart from the read-only assessment"
+    The portal steps in Part B were not executed in Fabric, and this group has no mutating cloud step. The read-only assessment (`cloud_smoke.py --assess`) and the read-only estate sweep did run on 2026-12-14; what ran, and what it does not prove, is in [Live evidence (2026-12-14)](../../../../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14). The local steps run a **simulation** in plain Python over synthetic files. The scanner reads text files and never contacts Fabric. Nothing in this group is ever published to the web.
 
 > **Bundle:** [Operations](../index.md) | **Rows covered:** 2 (0 public preview) | **Verified against official docs:** 2026-12-14 | **Execution evidence:** not-executed-in-fabric
 
@@ -45,7 +45,7 @@ Both rows are GA. The Publish to web article and the embed-code article carry no
 ## How this walkthrough is organised
 
 1. **Part A (local simulation, runs on your laptop).** Scan the two fixture models, run the estate sweep over fixture JSON, and check the small-cell rule on generated data.
-2. **Part B (Fabric portal, manual).** One section per matrix row with steps, expected observations and rollback. Not executed.
+2. **Part B (Fabric portal, manual).** One section per matrix row with steps, expected observations and rollback. Not executed in Fabric.
 3. **Part C (cloud smoke test, read-only).** `--assess` reads the Publish to web setting and lists embed codes where the caller is allowed.
 
 **Approval rule.** This group has no administrative change at all: `MUTATIONS` in `cloud_smoke.py` is empty and `--execute` only refuses. Turning Publish to web off, scoping it to a group, or deleting an embed code are separate portal actions for a Fabric administrator with their own approval.
@@ -171,7 +171,7 @@ Identification is not blocking. Each control below is classified, and the classi
 
 ## Part C: Cloud smoke test (read-only)
 
-Not executed in Fabric. Working directory: repository root.
+Not executed in Fabric apart from the read-only assessment in steps 3 and 4, which ran (see [Live evidence](../../../../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14)). Working directory: repository root.
 
 1. `python scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/preflight.py` exits 0 only when `FABRIC_TENANT_ID` and `FABRIC_POC_HASH_SALT` are set and valid.
 2. Default (no network): `python scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/cloud_smoke.py` prints the plan and exits 0.

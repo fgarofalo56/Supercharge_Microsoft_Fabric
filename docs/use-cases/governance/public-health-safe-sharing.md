@@ -7,8 +7,8 @@ type: feature
 
 > A fictional federal health reporting program, built twice from the same synthetic data: once as a governed, aggregate-only model that is a candidate for public sharing, and once as a deliberately over-wide model that exists to be found by scanners and policies.
 
-!!! warning "Synthetic data. Not executed in Fabric."
-    Every person, identifier and number here is generated. The program, regions and condition groups are fictional. This page and the deployer's dry-run output describe what the repository builds and checks **locally**. **Not executed in Fabric:** no workspace was created, no tag, label, role or DLP policy was applied, and nothing was published to web. Statements about what a Fabric control does come from the linked Microsoft Learn pages, not from a run of this demo.
+!!! warning "Synthetic data. Partly executed in Fabric."
+    Every person, identifier and number here is generated. The program, regions and condition groups are fictional. The dry-run commands below run **locally**. The governance commands, the two workspaces and one DLP policy were also run live on 2026-12-14; what ran, and what it does not prove, is in [Live evidence (2026-12-14)](#live-evidence-2026-12-14). **Not executed in Fabric:** publishing anything to web, any tenant setting change, protection policies, endorsement, the portal walkthrough steps, and object-level security in a live model. Statements about what a Fabric control does come from the linked Microsoft Learn pages unless the live evidence table says otherwise.
 
 !!! example "Deploy this demo"
     ```bash
@@ -63,10 +63,10 @@ Each control is one of **blocks**, **alerts** or **describes**. Identification i
 | Small-cell suppression in the gold notebook | Blocks disclosure of small counts | Counts below 11 are NULL, with `is_suppressed` set | Gold notebook, unit-tested |
 | Pre-share gate (`governance plan` and `governance scan`) | Blocks the local deploy path; alerts the operator | Runs the exposure scanner over the model the deployer would build and fails if it finds sensitive-name columns, person-level keys or hidden columns | Local, offline |
 | Exposure scanner | Alerts | Reports sensitive-name matches, hidden columns and detail-grain tables per table and column | Local, offline |
-| Tags, sensitivity label, description | Describes | Make the data's intended audience visible in the catalog and to other controls | `governance apply` after operator approval (not run) |
-| OneLake security role | Blocks lakehouse access to the restricted tables for readers of that role | Allow-list over the aggregate table | `governance apply` (not run) |
-| Object-level security | Blocks a column from workspace **Viewers** only | Admin, Member and Contributor bypass it; it is an internal control and **not** a Publish to web control | Model definition (see the governance tests; not used in this public model) |
-| Purview DLP for Fabric and Power BI | Alerts (policy tip, alert) or restricts access, depending on the rule | Can evaluate a semantic model for sensitive info types on publish, republish and refresh | Needs Purview licensing. Not evaluated when the publish or refresh is started by a service principal, or when the model owner is one. Not run here |
+| Tags, sensitivity label, description | Describes | Make the data's intended audience visible in the catalog and to other controls | `governance apply` after operator approval (run live; see [Live evidence](#live-evidence-2026-12-14)) |
+| OneLake security role | Blocks lakehouse access to the restricted tables for readers of that role | Allow-list over the aggregate table | `governance apply` (run live; see [Live evidence](#live-evidence-2026-12-14)) |
+| Object-level security | Blocks a column from workspace **Viewers** only | Admin, Member and Contributor bypass it; it is an internal control and **not** a Publish to web control | Model definition (see the governance tests; not used in this public model; not executed in a live model) |
+| Purview DLP for Fabric and Power BI | Alerts (policy tip, alert) or restricts access, depending on the rule | Can evaluate a semantic model for sensitive info types on publish, republish and refresh | Needs Purview licensing. Not evaluated when the publish or refresh is started by a service principal, or when the model owner is one. See [Live evidence](#live-evidence-2026-12-14) for the one policy created |
 | Publish to web tenant setting, embed-code review | Blocks / describes | Tenant-level; this repo reads it and never changes it | Admin only; out of scope for this demo |
 
 ## Run it
@@ -86,7 +86,7 @@ python -m scripts.demo_deploy governance scan public-health-overwide-antipattern
 
 * The governed plan lists the workspace, tags, label, restricted tables, the service-principal calls, the administrator-only label step and the portal-only steps, and the gate reads **PASS (partial: declared columns only)**. Partial means the offline gate sees only the columns the manifest names; `apply` and `deploy` re-scan the live definition before their first write.
 * The anti-pattern scan fails and names `person_id` (person-level key) and the planted columns: `first_name`, `last_name`, `ssn`, `birth_date`, `email`, `street_address`, `diagnosis_group` and `payment_card_number`.
-* `governance apply` and `governance restore` are the only paths that change a tenant, and need an operator-approved plan. Neither was run for this page.
+* `governance apply` and `governance restore` are the only paths that change a tenant, and need an operator-approved plan. Both were run live on 2026-12-14; see [Live evidence](#live-evidence-2026-12-14).
 
 ## Small-cell suppression
 
@@ -116,8 +116,25 @@ Nothing in this data can belong to a real person, by construction rather than by
 | `gold_public_health_person` | Gold | One row per `person_id` | Restricted; only the anti-pattern model binds it |
 | `gold_public_health_program_summary` | Gold | Region x program x condition group (192 cells) | The only table in the governed model; small cells NULL |
 
+## Live evidence (2026-12-14)
+
+This is the one place that records what ran in Fabric. Other pages link here. The run was in a demo tenant, by a signed-in user with Fabric administrator rights, with synthetic data only.
+
+| Step | Result | What it does not prove |
+|---|---|---|
+| Deploy two workspaces: the governed `public-health-safe-sharing` and the isolated `public-health-overwide-antipattern` | Both deployed. Pipelines, model refresh and the DAX smoke query completed | That either model is safe to publish, or that any report was shared |
+| `governance apply` on the governed workspace | The scanner ran over the live model (1 table, 9 columns: pass) and a snapshot was written. Descriptions, tags, one OneLake reader role and a sensitivity label were then applied and read back by API. The pre-existing `DefaultReader` role was kept throughout | That a scan pass is a release approval |
+| `governance restore`, then a second `apply` | Restore returned descriptions, tags and roles to the earlier state; labels stayed, as documented. The second apply gave the same state as the first | That a label can be undone by restore |
+| Two defects found by that run, both fixed | The default label was a parent label, which cannot be applied. The model's `Public` label and `aggregate-only` tags had also been put on the lakehouse, which holds the person-level table too. The lakehouse now gets its own label (`Confidential \ Anyone (unrestricted)`) and only the neutral tags, and the live item was corrected | That no other defect exists |
+| Rollout of descriptions and tags to 22 existing single-demo workspaces | 4 items each, read back, one snapshot per workspace. Labels were left out. Workspaces where several demos share one lakehouse were left out | Anything about labels on those workspaces, or about the workspaces that were left out |
+| Estate sweep (`exposure_sweep.py`), read-only against the tenant | There were no Publish to web embed codes, so no published model was scored | That nothing is shared in any other way |
+| Read-only what-if: the live models behind 37 demo reports scored as if each were published | 2 flagged (the over-wide model, with 9 blocking findings, and one demo with a synthetic `patient_id`), 9 clean (including the governed model), 26 "schema unavailable" because the API returned no column metadata. A scratch script on top of the sweep's functions did this; it is not a shipped command | Anything about the 26 models with no column metadata. No model was published |
+| One DLP policy in Microsoft Purview, scoped to the isolated workspace only, for the Credit Card Number (medium confidence) and U.S. Social Security Number types, with policy tip and alert and no restriction | **Policy created; detection result pending.** | Whether the policy detects the planted data. No detection, tip or alert is claimed |
+
+**Not executed:** publishing anything to web, any tenant setting change, protection policies, endorsement, the portal walkthrough steps, and object-level security in a live model.
+
 ## Related
 
 * [Public sharing exposure controls](../../features/public-sharing-exposure-controls.md): the mechanism, the tenant setting, embed-code review and the pre-publish checklist.
 * [Preventing public data exposure](../../best-practices/security/preventing-public-data-exposure.md): the control matrix (blocks, alerts, describes), licensing tiers and internal paths.
-* [Operations 09: Safe public sharing walkthrough](../../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md): the scanner, fixtures and the read-only assessment, with their own "not executed in Fabric" status.
+* [Operations 09: Safe public sharing walkthrough](../../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md): the scanner, fixtures and the read-only assessment, with their own execution status.

@@ -11,8 +11,8 @@ type: best-practice
 
 A template an agency privacy office can adapt. It has two parts: an approval checklist to use **before** anything is published to the public web, and an incident runbook to use if something protected may have been exposed.
 
-!!! warning "Not legal advice, and not executed in Fabric"
-    This page does not give legal advice and does not state any statutory deadline or notification requirement. Notification duties, timelines and the definition of a reportable incident come from your agency's own breach and incident-response policy and from your counsel. Where this page says "per your policy", it means exactly that. Nothing on this page was run against a Fabric tenant.
+!!! warning "Not legal advice, and a template that was not exercised in Fabric"
+    This page does not give legal advice and does not state any statutory deadline or notification requirement. Notification duties, timelines and the definition of a reportable incident come from your agency's own breach and incident-response policy and from your counsel. Where this page says "per your policy", it means exactly that. This page is a template and was not itself run. The governance steps it refers to ran only as recorded in [Live evidence (2026-12-14)](../../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14); no incident or approval procedure was exercised in Fabric.
 
 How to adopt it: copy the checklist and runbook into your agency's control documents, replace the bracketed role names with your own, and have your privacy office, security office and counsel review the result. Roles named here are placeholders: **Data owner**, **Approver**, **Privacy office**, **Security office**, **Fabric administrator**, **Counsel**.
 

@@ -13,8 +13,8 @@ type: best-practice
 >
 > **The claim it does not make.** It does not say the product would have stopped it. Identification is not blocking. Whether protected data is exposed depends on how the tenant is configured, how the data is designed and who operates the controls. That is shared responsibility, and this page says where each side of it sits.
 
-!!! warning "Not executed in Fabric"
-    This page is documentation grounded in Microsoft Learn. Nothing here was run against a Fabric tenant. The companion [walkthrough](../../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md) describes what was simulated locally and what was not.
+!!! warning "Documentation, with limited live evidence"
+    This page is documentation grounded in Microsoft Learn. Only a few steps were run against a Fabric tenant; the [Live evidence (2026-12-14)](../../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14) table says which, and what they do not prove. Not executed: publishing to web, any tenant setting change, protection policies, endorsement and object-level security in a live model. The companion [walkthrough](../../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md) describes what was simulated locally and what was not.
 
 ---
 

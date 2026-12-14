@@ -21,8 +21,8 @@ type: feature
 
 **Verified on Microsoft Learn: 2026-12-14.**
 
-!!! warning "Not executed in Fabric"
-    This page is documentation. No label was applied, no DLP policy was created and no protection policy was created in a Fabric tenant for it. The DLP detection walkthrough below is a procedure to follow in a test tenant; it has not been run.
+!!! warning "Documentation, with limited live evidence"
+    This page is documentation. On 2026-12-14 a sensitivity label was applied and read back on the governed workspace. A DLP policy step is also recorded in [Live evidence (2026-12-14)](../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14). No protection policy was created, and the DLP detection walkthrough below was not followed as written.
 
 !!! note "Where the stage is not stated"
     Learn does not put a preview or GA label on every page. Where a fetched page carries no statement, this page says so rather than guessing. The one explicit preview statement among the pages used here is in the DLP credit-card walkthrough: "The features used in this scenario are in preview."

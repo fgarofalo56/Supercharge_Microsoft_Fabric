@@ -24,7 +24,7 @@ type: feature
 
 ## 🎯 Purpose
 
-This page tracks the **latest Microsoft Fabric releases that matter to this POC**, distilled from the official [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) and the [Fabric Updates Blog](https://blog.fabric.microsoft.com/). It is a **point-in-time snapshot with a release-tracker cutoff of 2026-12-05** — Microsoft Learn is the live source of truth. Per-capability availability for this repo is recorded row by row in the [capability coverage matrix](../validation/fabric-capability-coverage.yaml) and explained in the [capability audit](../validation/fabric-capability-audit.md); where this page and the matrix differ, the matrix is the reconciled record. Nothing listed here has been **executed in Fabric** by this repo; the capability-refresh walkthroughs give local simulations and portal checklists. Each entry notes whether this repo already covers the capability or links to where it does.
+This page tracks the **latest Microsoft Fabric releases that matter to this POC**, distilled from the official [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) and the [Fabric Updates Blog](https://blog.fabric.microsoft.com/). It is a **point-in-time snapshot with a release-tracker cutoff of 2026-12-05** — Microsoft Learn is the live source of truth. Per-capability availability for this repo is recorded row by row in the [capability coverage matrix](../validation/fabric-capability-coverage.yaml) and explained in the [capability audit](../validation/fabric-capability-audit.md); where this page and the matrix differ, the matrix is the reconciled record. Nothing listed here has been **executed in Fabric** by this repo, except the governance and safe public sharing entry below; the capability-refresh walkthroughs give local simulations and portal checklists. Each entry notes whether this repo already covers the capability or links to where it does.
 
 > **Rule of thumb:** Fabric ships fast. Before relying on any entry here, confirm current GA/preview status on Microsoft Learn.
 
@@ -32,7 +32,7 @@ This page tracks the **latest Microsoft Fabric releases that matter to this POC*
 
 ## 🗓️ 2026-12-14 — New in this repo: governance and safe public sharing
 
-This entry records what this repo now documents and demonstrates. It is not a Microsoft release, and it adds no new product claims: the citations are on the linked pages. Everything below was **simulated locally and not executed in Fabric**.
+This entry records what this repo now documents and demonstrates. It is not a Microsoft release, and it adds no new product claims: the citations are on the linked pages. Everything below was simulated locally. Part of it was also run live in a demo tenant on 2026-12-14; see [Live evidence (2026-12-14)](../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14) for what ran and what did not.
 
 | Addition | What it is |
 |----------|------------|
