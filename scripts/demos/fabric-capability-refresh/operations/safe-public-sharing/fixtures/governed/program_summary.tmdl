@@ -1,0 +1,60 @@
+/// Aggregate-only table: one row per period, region group, age band and service
+/// category. Counts below 11 are suppressed (null) before they reach this model.
+/// Suppression lowers re-identification risk; it does not remove it.
+
+table program_summary
+    lineageTag: gv-program-summary
+
+    column period_key
+        dataType: int64
+        summarizeBy: none
+        sourceColumn: period_key
+        isHidden
+
+    column region_group
+        dataType: string
+        summarizeBy: none
+        sourceColumn: region_group
+
+    column age_band
+        dataType: string
+        summarizeBy: none
+        sourceColumn: age_band
+        sortByColumn: age_band_sort
+
+    column age_band_sort
+        dataType: int64
+        summarizeBy: none
+        sourceColumn: age_band_sort
+        isHidden
+
+    column service_category
+        dataType: string
+        summarizeBy: none
+        sourceColumn: service_category
+
+    column service_count
+        dataType: int64
+        summarizeBy: sum
+        sourceColumn: service_count
+        description: "Suppressed (blank) when the underlying count is below 11"
+
+    column 'Count Is Suppressed' = ISBLANK([service_count])
+        dataType: boolean
+        summarizeBy: none
+
+    column review_status
+        dataType: string
+        summarizeBy: none
+        sourceColumn: review_status
+        description: "Operational column hidden from the Viewer role by object-level security"
+
+    measure 'Services Reported' = SUM(program_summary[service_count])
+        formatString: #,0
+
+    partition program_summary = entity
+        mode: directLake
+        source
+            entityName: program_summary
+            schemaName: dbo
+            expressionSource: DatabaseQuery

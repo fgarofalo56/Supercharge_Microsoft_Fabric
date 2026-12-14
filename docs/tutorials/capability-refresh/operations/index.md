@@ -12,7 +12,7 @@
 
 ## What this bundle is
 
-Eight grouped, reproducible demos for the capacity, governance, security, networking, monitoring, DevOps, extensibility and resilience capabilities tracked in the dated capability matrix. Each group has a business use case, a walkthrough, a test plan that keeps *local simulation*, *portal validation* and *cloud smoke evidence* apart, and a set of Python scripts under `scripts/demos/fabric-capability-refresh/operations/<group>/`.
+Nine grouped, reproducible demos for the capacity, governance, security, networking, monitoring, DevOps, extensibility and resilience capabilities tracked in the dated capability matrix. Each group has a business use case, a walkthrough, a test plan that keeps *local simulation*, *portal validation* and *cloud smoke evidence* apart, and a set of Python scripts under `scripts/demos/fabric-capability-refresh/operations/<group>/`.
 
 **Read-only by default.** Every group starts from a read-only posture assessment. Administrative changes (surge protection rules, network policies, keys, tenant settings) are never made during import, preflight or the local tests, and each one needs a separately approved scope, a recorded prior value, an expected result, a rollback and a cost or availability limit before anyone runs it.
 
@@ -28,6 +28,7 @@ Eight grouped, reproducible demos for the capacity, governance, security, networ
 | 06 | Git, deployment pipelines, plans, variable libraries, fabric-cicd and APIs | 14 (7) | [README](06-devops-lifecycle/README.md) | [TEST_PLAN](06-devops-lifecycle/TEST_PLAN.md) |
 | 07 | Extensibility toolkit and user data functions | 3 (1) | [README](07-extensibility-and-udf/README.md) | [TEST_PLAN](07-extensibility-and-udf/TEST_PLAN.md) |
 | 08 | Resilience and government-cloud boundaries | 3 (0) | [README](08-resilience-and-government-clouds/README.md) | [TEST_PLAN](08-resilience-and-government-clouds/TEST_PLAN.md) |
+| 09 | Safe public sharing (Publish to web and model exposure) | 2 (0) | [README](09-safe-public-sharing/README.md) | [TEST_PLAN](09-safe-public-sharing/TEST_PLAN.md) |
 
 Groups 05 to 08 are authored in a parallel lane and may be added to the site after groups 01 to 04; until their pages exist, their links are forward links.
 

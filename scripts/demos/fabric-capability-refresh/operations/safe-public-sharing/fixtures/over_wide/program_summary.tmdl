@@ -1,0 +1,34 @@
+/// The aggregate table the report was meant to show. It is fine on its own; the
+/// problem is that it sits in the same model as the person-level tables.
+
+table program_summary
+    lineageTag: ow-program-summary
+
+    column reporting_month
+        dataType: string
+        summarizeBy: none
+        sourceColumn: reporting_month
+        sortByColumn: reporting_month_sort
+
+    column reporting_month_sort
+        dataType: int64
+        summarizeBy: none
+        sourceColumn: reporting_month_sort
+        isHidden
+
+    column service_category
+        dataType: string
+        summarizeBy: none
+        sourceColumn: service_category
+
+    column service_count
+        dataType: int64
+        summarizeBy: sum
+        sourceColumn: service_count
+
+    partition program_summary = entity
+        mode: directLake
+        source
+            entityName: program_summary
+            schemaName: dbo
+            expressionSource: DatabaseQuery

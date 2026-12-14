@@ -213,6 +213,17 @@ Item 10 lane A re-read the most specific official Learn article for every confli
 
 **Not re-verified by Item 10** (so their `verified_on` stays 2026-12-04): all rows not named above, whose stage was read by the Item 1 lanes; the Terraform provider, Extensibility Toolkit, scalar UDF and external data sharing conflicts were not re-read; the BYOK-capacity half of Eventhouse CMK; the Snowflake mirroring "1000-table cap" (not found in the 2026-12-05 article text). Roadmap (roadmap.fabric.microsoft.com) is a JavaScript shell and was not used as evidence. The published GitHub Pages URLs were not re-fetched.
 
+## Safe-sharing addition (2026-12-14)
+
+PRP `fabric-governance-safe-sharing` (Item 1) added operations group `09-safe-public-sharing` and two rows, and raised `metadata.cutoff` and `metadata.verified_on` from 2026-12-05 to 2026-12-14. The two new rows carry `verified_on: 2026-12-14`; **every earlier row keeps the `verified_on` it already had** (2026-12-04 or 2026-12-05). The raise only lifts the ceiling that the date check enforces; it is not a re-verification of older rows.
+
+| Row | Availability | Basis |
+|---|---|---|
+| `ops-publish-to-web-embed-code-governance` | ga | Publish to web is GA (operator-confirmed 2026-12-14). The embed-code management article carries no stage banner and is treated as part of that GA feature; no separate row was made for it. |
+| `ops-pre-publish-model-review` | ga | Reviews behaviour of the GA Publish to web feature (the whole model is queryable). The scanner is this repository's tool and has no Fabric stage. |
+
+Counts after the addition, recounted by script from the matrix (not incremented by hand): **459 rows**; ga 250; public-preview 191; unconfirmed 10; deprecated 4; roadmap 2; retired 2; action add 279; gap missing 270; workload Admin 40 and Security 28; authoring disposition authored-demo-bundle 439; operations demo groups 9. The count tables earlier on this page are the 2026-12-05 baseline and are not rewritten. Neither new row is executed in Fabric.
+
 ## Gap-fill pass
 
 A second pass over all four lanes used full article fetches (not search excerpts) to resolve the 21 `unconfirmed` rows, close open section enumeration and upgrade low-confidence rows. The first assembly held 370 rows; this one held 455 (Item 10 later added 2). Comparison below is against that first assembly (`baseline-matrix.yaml`, a copy of the committed first matrix).
