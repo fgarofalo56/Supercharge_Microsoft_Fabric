@@ -22,7 +22,7 @@ type: feature
 **Verified on Microsoft Learn: 2026-12-14.** Every product statement on this page was read from the Microsoft Learn page linked beside it on that date. Where this page says Learn does not state something, it means the pages listed in [References](#references) do not say it.
 
 !!! warning "Documentation, with limited live evidence"
-    This page is documentation. No tenant setting was changed, no embed code was created and nothing was published to the web. A read-only estate sweep and a read-only what-if scoring did run; see [Live evidence (2026-12-14)](../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14). The companion walkthrough ([Safe public sharing](../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md)) carries its own statement of what ran.
+    This page is documentation. No Fabric tenant setting was changed, no embed code was created and nothing was published to the web. A read-only estate sweep and a read-only what-if scoring did run; see [Live evidence (2026-12-14)](../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14). The companion walkthrough ([Safe public sharing](../tutorials/capability-refresh/operations/09-safe-public-sharing/README.md)) carries its own statement of what ran.
 
 ---
 
