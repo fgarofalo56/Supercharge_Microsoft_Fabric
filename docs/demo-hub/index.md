@@ -52,3 +52,4 @@ flowchart LR
 2. [Deploy locally](deploy-local.md) or [deploy with GitHub Actions](deploy-github-actions.md)
 3. [Verify](verify.md)
 4. [Cost and teardown](cost-and-teardown.md)
+5. [Governance](governance.md): tags, descriptions, OneLake security roles and labels, plan-only by default

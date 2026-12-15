@@ -1,0 +1,3 @@
+relationship program_summary_to_reporting_period
+    fromColumn: program_summary.period_key
+    toColumn: 'Reporting Period'.period_key

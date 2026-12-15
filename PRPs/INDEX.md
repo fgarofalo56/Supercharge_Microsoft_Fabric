@@ -21,6 +21,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [fabric-governance-safe-sharing](shipped/fabric-governance-safe-sharing.md) | 2026-12-15 | #231 |
 | [demo-hub-followups](shipped/demo-hub-followups.md) | 2026-12-10 | #208 |
 | [demo-hub-publication](shipped/demo-hub-publication.md) | 2026-12-08 | #189 |
 | [fabric-capability-refresh](shipped/fabric-capability-refresh.md) | 2026-12-06 | #184 |

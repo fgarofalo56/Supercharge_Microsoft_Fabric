@@ -1,0 +1,63 @@
+{
+  "_comment": "Synthetic fixture shaped like a metadata scanning result (datasetSchema=True). Dataset d3 has no 'tables' key (object-level security); d4 has an empty table list (never refreshed).",
+  "workspaces": [
+    {
+      "id": "00000000-0000-0000-0000-0000000000b1",
+      "reports": [
+        {"id": "00000000-0000-0000-0000-0000000000a1", "name": "Program overview", "datasetId": "00000000-0000-0000-0000-0000000000d1"},
+        {"id": "00000000-0000-0000-0000-0000000000a2", "name": "Program summary", "datasetId": "00000000-0000-0000-0000-0000000000d2"},
+        {"id": "00000000-0000-0000-0000-0000000000a3", "name": "Regional view", "datasetId": "00000000-0000-0000-0000-0000000000d3"},
+        {"id": "00000000-0000-0000-0000-0000000000a4", "name": "Monthly trend", "datasetId": "00000000-0000-0000-0000-0000000000d4"}
+      ],
+      "datasets": [
+        {
+          "id": "00000000-0000-0000-0000-0000000000d1",
+          "name": "overwide_model",
+          "tables": [
+            {
+              "name": "person_detail",
+              "columns": [
+                {"name": "person_id", "isHidden": false},
+                {"name": "first_name", "isHidden": true},
+                {"name": "ssn", "isHidden": true},
+                {"name": "email_address", "isHidden": false},
+                {"name": "age_band", "isHidden": false}
+              ]
+            },
+            {
+              "name": "program_summary",
+              "columns": [
+                {"name": "reporting_month", "isHidden": false},
+                {"name": "service_count", "isHidden": false}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000000-0000-0000-0000-0000000000d2",
+          "name": "governed_model",
+          "tables": [
+            {
+              "name": "program_summary",
+              "columns": [
+                {"name": "period_key", "isHidden": true},
+                {"name": "region_group", "isHidden": false},
+                {"name": "age_band", "isHidden": false},
+                {"name": "service_count", "isHidden": false}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "00000000-0000-0000-0000-0000000000d3",
+          "name": "ols_model"
+        },
+        {
+          "id": "00000000-0000-0000-0000-0000000000d4",
+          "name": "never_refreshed_model",
+          "tables": []
+        }
+      ]
+    }
+  ]
+}

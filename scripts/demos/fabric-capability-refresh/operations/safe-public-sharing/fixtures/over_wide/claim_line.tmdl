@@ -1,0 +1,45 @@
+/// Claim lines keyed to a person. Tab-indented on purpose (parser coverage).
+
+table claim_line
+	lineageTag: ow-claim-line
+
+	column claim_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: claim_id
+
+	column patientId
+		dataType: string
+		summarizeBy: none
+		sourceColumn: patient_id
+
+	column diagnosis_code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: diagnosis_code
+
+	column Icd10Code
+		dataType: string
+		summarizeBy: none
+		sourceColumn: icd10_code
+		isHidden
+
+	column service_month
+		dataType: dateTime
+		summarizeBy: none
+		sourceColumn: service_month
+
+	column paid_amount
+		dataType: double
+		summarizeBy: sum
+		sourceColumn: paid_amount
+
+	measure 'Paid Total' = SUM(claim_line[paid_amount])
+		formatString: \$#,0
+
+	partition claim_line = entity
+		mode: directLake
+		source
+			entityName: claim_line
+			schemaName: dbo
+			expressionSource: DatabaseQuery

@@ -124,6 +124,109 @@ are tagged `StateOrProvince` in the model so maps geocode.
 Capacity: build at `F64`; close out with `capacity.close_out()` which scales to
 `TARGET_SKU_AT_CLOSE` (`F16`).
 
+
+## Governance (tags, descriptions, OneLake roles, label)
+
+`apply` and `restore` were run live on 2026-12-14 against one new workspace, and descriptions and tags were rolled out to 22 existing workspaces. What ran and what it does not prove is in [Live evidence (2026-12-14)](../../docs/use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14).
+
+```bash
+python -m scripts.demo_deploy governance plan <id>                  # default: prints every call, makes none
+python -m scripts.demo_deploy governance apply <id>                 # the only mutating path
+python -m scripts.demo_deploy governance restore <id> --snapshot <file> [--dry-run]
+python -m scripts.demo_deploy governance scan <id> [--tmdl-dir DIR] # exposure scanner, offline
+python -m scripts.demo_deploy deploy <id> --governance plan|apply   # plan is the default
+```
+
+Every use case resolves to a complete config without editing its manifest:
+`governance_defaults.yaml` (defaults, then `overrides.<id>`), then the manifest's
+own `governance:` block (see `usecases/_schema.yaml`). Tags are unioned; label and
+endorsement are replaced. Only tags, label and endorsement may be set centrally
+(`lakehouse_label` is manifest only).
+
+- **plan** makes no network call and no `az` token call. It prints each intended
+  call as `[dry-run] METHOD path`, grouped by the identity that needs it (service
+  principal, Fabric administrator) plus portal-only steps. Workspace and item ids
+  are placeholders (`<workspace-id>`); configured GUIDs are never printed.
+- **apply** reads the current state, writes a snapshot to
+  `temp/demo_deploy/state/governance/` (gitignored, atomic, never overwritten)
+  before its first write, applies each step, then reads back and compares. Exit
+  codes: `0` all good, `1` a step failed or did not read back, `3` applied but a
+  step needs an operator input that is missing (label or tag id). Endorsement is
+  always a printed portal step and does not affect the exit code.
+- **restore** returns tags (only ones this tool manages), descriptions and this
+  tool's OneLake roles to the snapshot. It refuses a snapshot taken for another
+  use case or workspace. It does not remove sensitivity labels this tool set: it
+  lists the affected items as an operator step (portal). A snapshot taken after an
+  earlier apply returns to the applied state, not the original; restore prints a
+  warning naming the earliest snapshot for that use case and workspace.
+
+**OneLake roles.** The roles PUT replaces the whole set, so every page of the
+current roles is read first and merged; a role this tool did not create is never
+changed or removed, and if the read fails nothing is PUT. Our roles are named
+`DdGov<fingerprint><Name>` (alphanumeric only; the fingerprint is derived from the
+use-case id). A role is treated as ours only if it carries that marker and an
+earlier snapshot that recorded its roles, for the same workspace and use case,
+shows it did not exist before our first write (no such snapshot: nothing is ours); any other role with a planned name is a clash and is an
+error. `?dryRun=true` is used as a pre-check: a reply that says the route or
+parameter is unsupported (404, 405, 501, or a 400 naming `dryRun`) skips it, any
+other 4xx or 5xx stops the step. The API's `If-Match` header is not sent (the
+shared `fabric.call` helper takes no headers); instead the roles are re-read just
+before the PUT and the step aborts if they changed. A preserved `DefaultReader`
+role can still grant read on restricted tables: review it in the portal.
+
+**Sensitivity label.** Each item's current label is read with Get Item
+(`GET /v1/workspaces/{workspaceId}/items/{itemId}`, `sensitivityLabel.id`) and
+recorded in the snapshot (`label_id`). An item that already carries a different
+label is left unchanged and listed as "already labelled, left unchanged" (never
+counted as applied), so a stricter label is not weakened. Items with no label are
+set in one `bulkSetLabels` request, then every one is read back with Get Item and
+compared; an empty or per-item-less bulk reply is not "ok" by itself. Label GUIDs
+are never printed.
+
+**Lakehouse that holds restricted data.** When the resolved config has any
+restricted table or column, `lh_gold` also holds data the aggregate-only items do
+not, so it must not inherit their claims. It then gets the manifest's optional
+`lakehouse_label` (manifest only, never central; same format as `label`). If that
+is not set the lakehouse is not labelled, and plan and apply say so (`apply` shows a
+`skipped` step, exit code unchanged). It receives only the central default tags
+(`defaults:` in `governance_defaults.yaml`), never override or manifest tags. A
+`public_shareable` use case with restricted data whose `lakehouse_label` equals its
+`label` is a `ManifestError`. Items are grouped by label: one `bulkSetLabels`
+request per distinct label, each read back; the combined step is `failed` if any
+group failed, `not-applied` (exit `3`) if any group lacks a label id, and its text
+names the label and items. Restore uses the full tag set, so tags an earlier apply
+put on the lakehouse are removed by restoring the earlier snapshot.
+
+**Operator-only inputs** (never committed): the sensitivity label GUID and Fabric
+tag ids come from untracked `temp/governance.local.yaml`
+(`label_ids: {'General \ Anyone (unrestricted)': <id>}`, `tag_ids: {<tag name>: <id>}`, optional `members`
+for the roles) or from `DEMO_GOVERNANCE_LABEL_IDS` / `DEMO_GOVERNANCE_TAG_IDS`
+(JSON). Label assignment and tag creation need a Fabric administrator; the deploy
+service principal does not have that. A missing id is printed as a step and the
+rest carries on.
+
+**Use a label that can be applied.** Microsoft Learn: a label that has sublabels
+"can't be applied by itself to content". Name the sublabel as
+`Parent \ Sublabel`. An id is only ever used for the label name it is mapped to.
+
+**Pre-share gate.** For `public_shareable: true`, `plan`, `apply` and
+`deploy --governance apply` run `exposure_scanner.py` (from the
+`safe-public-sharing` demo group, loaded by file path) and fail closed: a failing
+scan or a scanner that cannot be loaded is an error. `plan` has no network, so it
+scans the model as far as the manifest declares it (relationship keys, visual and
+report column references, restricted columns) and says what it could not see (the
+live gold columns); that result reads `PASS (partial: declared columns only)`.
+`governance scan --tmdl-dir` fails if the path is not a directory or holds no
+`*.tmdl` file. `apply` scans the real live definition before its first write.
+
+**Object-level security.** When the block lists restricted model tables or
+columns, `model.py` adds a `GovernedViewers` role to the generated TMDL
+(`metadataPermission: none`). It applies to workspace Viewers only; Admin, Member
+and Contributor bypass it. With no such lists the generated TMDL is unchanged.
+
+**`hub: false`.** A manifest may set a top-level `hub: false`: `hub up` leaves it
+out of `usecases: all`, an explicit profile list naming it is an error, and
+`list` still shows it.
 ## Shared workspaces
 
 Several use cases can deploy into one workspace (set the same `workspace:` key, e.g.

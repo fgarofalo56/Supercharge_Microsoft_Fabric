@@ -644,6 +644,8 @@ If `silver_slot_cleansed` schema changes:
 
 ### 6.1 Apply Sensitivity Labels
 
+> **What labels do and do not do (verified on Microsoft Learn 2026-12-14; not executed in Fabric).** A sensitivity label classifies an item and can feed a DLP condition or a protection policy, so a label helps *identify* what a model holds. Learn does not list a sensitivity label (or a Fabric tag) as something that blocks Publish to web, and labeling is not enforced for every item type (mandatory labeling is fully supported for Power BI items only). Read [Sensitivity labels, DLP and protection policies](../../features/sensitivity-labels-information-protection.md), [Fabric tags](../../features/fabric-tags.md) and [Preventing public data exposure](../../best-practices/security/preventing-public-data-exposure.md) before treating a label as a safeguard for anything shared publicly.
+
 1. In Purview, go to **Information Protection**
 2. Configure labels for Fabric assets:
 
@@ -693,7 +695,7 @@ If `silver_slot_cleansed` schema changes:
 > | OneLake catalog (Explore, Govern, Secure tabs) | GA | Shows only items the user can access; Govern is rolling out by region and is not available when Private Link is active; no cross-tenant or guest users | [OneLake catalog overview](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview) |
 > | Catalog Search REST API | Preview | Delegated scope `Catalog.Read.All`; returns only entries the caller can read | [Catalog - Search](https://learn.microsoft.com/rest/api/fabric/core/catalog/search) |
 > | Fabric policies (tenant policy sets) | Preview | Policies tenant setting; not supported in some capacity regions | [Fabric policies overview](https://learn.microsoft.com/fabric/governance/fabric-policies-overview) |
-> | Protection policies for Fabric (Purview labels with access control) | Preview | Needs a label scoped to files and other data assets with access control; limits of 50 policies and 100 users or groups per policy | [Protection policies overview](https://learn.microsoft.com/fabric/governance/protection-policies-overview) |
+> | Protection policies for Fabric (Purview labels with access control) | Preview per the Purview portal page name; the Fabric overview page carries no stage statement (checked 2026-12-14) | Needs a label scoped to files and other data assets with access control; limits of 50 policies and 100 users or groups per policy | [Protection policies overview](https://learn.microsoft.com/fabric/governance/protection-policies-overview) |
 >
 > Learn names the catalog's AI-generated item description feature "AI Auto-Summary". Details: [OneLake catalog](../../features/onelake-catalog.md), [Fabric policies and connection governance](../../features/fabric-policies-and-connection-governance.md), [OneLake security](../../features/onelake-security.md), and the [governance, catalog and policies walkthrough](../capability-refresh/operations/02-governance-catalog-policies/README.md).
 
@@ -748,7 +750,7 @@ For regulatory audits:
 
 ```markdown
 # Casino Data Governance Compliance Report
-## 📅 Period: Q4 2024
+## 📅 Period: [reporting period, for example the quarter under review]
 
 ### 1. Data Inventory
 - Total cataloged assets: 45
@@ -905,6 +907,10 @@ Continue to **[Tutorial 08: Database Mirroring](../08-database-mirroring/README.
 | Sensitivity Labels | [Information Protection](https://learn.microsoft.com/purview/information-protection) |
 | OneLake catalog (Fabric-native discovery and governance) | [Learn](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview) |
 | Capability refresh: governance, catalog and policies | [Walkthrough](../capability-refresh/operations/02-governance-catalog-policies/README.md) |
+| Public sharing exposure controls (Publish to web, embed codes, auditing) | [Feature page](../../features/public-sharing-exposure-controls.md) |
+| Sensitivity labels, DLP and protection policies | [Feature page](../../features/sensitivity-labels-information-protection.md) |
+| Fabric tags | [Feature page](../../features/fabric-tags.md) |
+| Preventing public data exposure; release approval and incident runbook | [Best practice](../../best-practices/security/preventing-public-data-exposure.md), [Runbook](../../best-practices/security/public-release-approval-and-incident-runbook.md) |
 
 ---
 

@@ -238,6 +238,7 @@ nav:
       - Deploy Locally: demo-hub/deploy-local.md
       - Deploy with GitHub Actions: demo-hub/deploy-github-actions.md
       - Verify: demo-hub/verify.md
+      - Governance: demo-hub/governance.md
       - Cost and Teardown: demo-hub/cost-and-teardown.md
     - Role-Based Quickstarts:
       - Overview: quickstarts/index.md
@@ -347,6 +348,8 @@ nav:
         - CCPA Privacy Rights: best-practices/security/ccpa-privacy-rights.md
         - SOC 2 Type II Readiness: best-practices/security/soc2-type2-readiness.md
         - ISO 27001 Mapping: best-practices/security/iso27001-mapping.md
+        - Preventing Public Data Exposure: best-practices/security/preventing-public-data-exposure.md
+        - Public Release Approval & Incident Runbook: best-practices/security/public-release-approval-and-incident-runbook.md
       - Operations:
         - Change Management: best-practices/operations/change-management.md
         - Observability Stack: best-practices/operations/observability-stack.md
@@ -454,6 +457,7 @@ nav:
         - External Data Sharing: features/external-data-sharing.md
         - Fabric Apps (Rayfin SDK): features/fabric-apps.md
         - Fabric Policies & Connection Governance: features/fabric-policies-and-connection-governance.md
+        - Fabric Tags: features/fabric-tags.md
         - HorizonDB (PostgreSQL): features/horizondb.md
         - Industry Solutions: features/industry-solutions.md
         - Lakehouse Schemas, Transformations & Maintenance: features/lakehouse-schemas-transformations-maintenance.md
@@ -462,8 +466,10 @@ nav:
         - Notebook Agentic Tooling: features/notebook-agentic-tooling.md
         - OneLake Storage Tiers & Reporting: features/onelake-storage-tiers-and-reporting.md
         - Operations Agent: features/operations-agent.md
+        - Public Sharing Exposure Controls: features/public-sharing-exposure-controls.md
         - Roadmap Watch List: features/roadmap-watchlist.md
         - Semantic Model Views & Descriptions: features/semantic-model-views-and-descriptions.md
+        - Sensitivity Labels & Information Protection: features/sensitivity-labels-information-protection.md
         - Spark Compute & Drivers: features/spark-compute-and-drivers.md
         - SQL Analytics Endpoint Sync: features/sql-analytics-endpoint-sync.md
         - Tenant Settings Reference: features/tenant-settings-reference.md
@@ -659,6 +665,9 @@ nav:
           - "08 — Resilience & Government Clouds":
             - Walkthrough: tutorials/capability-refresh/operations/08-resilience-and-government-clouds/README.md
             - Test Plan: tutorials/capability-refresh/operations/08-resilience-and-government-clouds/TEST_PLAN.md
+          - "09 — Safe Public Sharing":
+            - Walkthrough: tutorials/capability-refresh/operations/09-safe-public-sharing/README.md
+            - Test Plan: tutorials/capability-refresh/operations/09-safe-public-sharing/TEST_PLAN.md
       - Instructor Guide: poc-agenda/instructor-guide/README.md
     - Notebook Guides:
       - Cross-Reference Index: notebooks/README.md
@@ -701,6 +710,7 @@ nav:
     - Healthcare & Life Sciences:
       - Commercial Healthcare Operations: use-cases/commercial-healthcare-operations.md
       - Pharma Clinical Trials: use-cases/pharma-clinical-trials.md
+      - Public Health Safe Sharing: use-cases/governance/public-health-safe-sharing.md
     - Financial Services:
       - Financial Fraud Detection: use-cases/financial-fraud-detection.md
       - Insurance Claims Analytics: use-cases/insurance-claims-analytics.md

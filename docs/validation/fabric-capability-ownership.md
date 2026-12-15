@@ -4,6 +4,8 @@
 
 Exact paths for Items 2 to 8 and 10 so they can be dispatched without overlapping writes. Row ids refer to the matrix. Paths marked *coordinate with use-case-depth* overlap the unmerged `docs/use-case-depth` baseline (HEAD `251389d` plus uncommitted changes in the main checkout); inspect their current content before editing and never reset or stash that checkout.
 
+> **Safe-sharing addition (2026-12-14).** Operations group `09-safe-public-sharing` and two rows (`ops-publish-to-web-embed-code-governance`, `ops-pre-publish-model-review`) were added by PRP `fabric-governance-safe-sharing`; the matrix cutoff moved to 2026-12-14 (see the audit page). Existing rows keep their own `verified_on`.
+
 > **Item 10 reconciliation (2026-12-05).** Per-bundle row counts below now follow the final matrix (rows whose stage was rechecked moved between preview and GA, and three rows became blocked and left their demo group: `analytics-lakehouse-maintenance-activity`, `intel-ds-ai-functions-notebooks`, `ops-workspace-ip-firewall`; their ids may still appear in the file lists below as historical ownership, but they have no runnable demo until the conflict is resolved, see the audit). Two rows were added without a demo group: `ops-capacity-overage` (guidance in `docs/features/capacity-surge-and-billing.md`) and `analytics-pbi-scorecard-hierarchies-heatmap-retired` (notice in `docs/features/scorecards-metrics.md`). No owned path changed.
 
 
@@ -578,6 +580,24 @@ Row ids: `ops-workload-hub`, `ops-user-data-functions-core`, `ops-workload-hub-w
 - `scripts/demos/fabric-capability-refresh/operations/resilience-and-government-clouds/sample_inputs/README.md`: sample-input recipe
 
 Row ids: `ops-onelake-dr-geo-replication`, `ops-fabric-gcc-high-restrictions`, `ops-fabric-gcc-commercial`
+
+### 09 `safe-public-sharing`: Safe public sharing (Publish to web and model exposure)
+
+Added 2026-12-14 by PRP `fabric-governance-safe-sharing` (Item 1). 2 rows (0 public preview). Files:
+
+- `docs/tutorials/capability-refresh/operations/09-safe-public-sharing/README.md`: walkthrough: prerequisites, permissions, ordered steps, expected observations, controls classified as blocks, alerts or describes (not executed in Fabric)
+- `docs/tutorials/capability-refresh/operations/09-safe-public-sharing/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/preflight.py`: fails on missing configuration; zero cloud calls
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/generate_sample_inputs.py`: deterministic synthetic inputs (seeded; no PII; hashed identifiers use `FABRIC_POC_HASH_SALT`)
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/local_validation.py`: local assertions against the generated inputs and the fixtures
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/cloud_smoke.py`: dry-run by default; `--assess` is read-only; no mutating operation exists
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/exposure_scanner.py`: TMDL exposure scanner (standard library, no network)
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/exposure_sweep.py`: estate sweep joining embed codes to metadata-scan schemas; offline by default, read-only live mode behind `--assess --admin`
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/fixtures/`: `over_wide/` and `governed/` TMDL models and `sweep/` JSON
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/sample_inputs/README.md`: sample-input recipe
+- `tests/test_demo_deploy_exposure_scanner.py`: scanner, sweep and repo-wide model scan tests
+
+Row ids: `ops-publish-to-web-embed-code-governance`, `ops-pre-publish-model-review`
 
 ## Item 7: existing tutorials, notebooks and tutorial-local scripts
 
