@@ -1,6 +1,8 @@
 ---
 name: capability-matrix-enumeration
-status: backlog
+status: active
+started: 2026-12-15
+branch: feat/capability-matrix-enumeration
 priority: P2
 order: 10
 depends_on: []
@@ -43,7 +45,7 @@ This is acceptance criterion 1 of the shipped `fabric-capability-refresh` PRP, w
 ### Files that matter
 - `docs/validation/fabric-capability-coverage.yaml` (about 11,200 lines):
   - `metadata.source_universe` is a list of `{section, lane, status, read, open}`.
-  - `capabilities` holds 457 rows.
+  - `capabilities` holds 459 rows (457 when this PRP was written; re-measured 2026-12-14).
   - `metadata.enums`, `exclusions`, `dedup_rules` and `counts` must stay consistent with the rows.
 - `tests/test_fabric_capability_coverage.py` (690 lines): schema, enum, completeness, destination and counts checks. Read it before adding rows.
 - `docs/validation/fabric-capability-audit.md`: the audit narrative and the monthly recheck procedure.
@@ -112,10 +114,10 @@ For Items 1-4:
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | | | |
-| 2 | todo | | | | |
-| 3 | todo | | | | |
-| 4 | todo | | | | |
+| 1 | in-progress | (research, no branch) | sonnet | dispatched as general-purpose agent | 2026-12-15 |
+| 2 | in-progress | (research, no branch) | sonnet | dispatched as general-purpose agent | 2026-12-15 |
+| 3 | in-progress | (research, no branch) | sonnet | dispatched as general-purpose agent | 2026-12-15 |
+| 4 | in-progress | (research, no branch) | sonnet | dispatched as general-purpose agent | 2026-12-15 |
 | 5 | todo | | | | |
 
 ## Completion note (filled at ship)

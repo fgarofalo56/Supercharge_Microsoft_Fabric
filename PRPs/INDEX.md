@@ -4,13 +4,14 @@
 
 ## Active
 
-_none_
+| PRP | Priority | Progress | Items | Models | Review |
+|---|---|---|---|---|---|
+| [capability-matrix-enumeration](active/capability-matrix-enumeration.md) | P2 | 0/5 (0%) | todo 1, in-progress 4 | opus / sonnet | none |
 
 ## Backlog
 
 | PRP | Priority | Order | Depends on | Blockers | Models | Review |
 |---|---|---|---|---|---|---|
-| [capability-matrix-enumeration](backlog/capability-matrix-enumeration.md) | P2 | 10 | - | - | opus / sonnet | none |
 | [use-case-report-upgrade](backlog/use-case-report-upgrade.md) | P2 | 20 | - | - | opus / sonnet | none |
 
 ## Blocked
