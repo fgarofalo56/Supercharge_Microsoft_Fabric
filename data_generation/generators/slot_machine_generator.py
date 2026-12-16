@@ -23,7 +23,13 @@ class SlotMachineGenerator(BaseGenerator):
     # Machine configurations
     MACHINE_TYPES = ["Video Slots", "Mechanical Reels", "Video Poker", "Progressive"]
     DENOMINATIONS = [0.01, 0.05, 0.25, 0.50, 1.00, 2.00, 5.00, 10.00, 25.00, 100.00]
-    MANUFACTURERS = ["Spindleworth Gaming", "Novareel Gaming", "Tumblewick Games", "Redquill Gaming", "Brassfern Gaming"]
+    MANUFACTURERS = [
+        "Spindleworth Gaming",
+        "Novareel Gaming",
+        "Tumblewick Games",
+        "Redquill Gaming",
+        "Brassfern Gaming",
+    ]
     ZONES = ["North", "South", "East", "West", "VIP", "High Limit", "Penny"]
 
     # Event types based on SAS protocol (aligned with schema)
