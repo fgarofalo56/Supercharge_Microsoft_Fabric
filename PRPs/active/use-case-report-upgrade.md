@@ -131,11 +131,11 @@ Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 0 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
+| 0 | merged | worktree-agent-acda9d4b3b305be9b | sonnet | 440 tests, ruff, mypy green; merge 29d8de2, cleanup fix 5355087; Snyk: 4 findings in the new file reviewed, no fix needed | 2026-12-15 |
 | 1 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
 | 2 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
 | 3 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
-| 4 | todo | | | | |
+| 4 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
 | 5 | todo | | | | |
 
 ## Completion note (filled at ship)
