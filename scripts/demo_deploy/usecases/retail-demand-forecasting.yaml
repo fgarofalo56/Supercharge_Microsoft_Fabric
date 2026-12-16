@@ -22,6 +22,10 @@ measures:
   - {name: Units Sold, table: gold_retail_demand, expression: "SUM(gold_retail_demand[daily_qty])", format: "#,0"}
   - {name: Avg Seasonal Index, table: gold_retail_demand, expression: "AVERAGE(gold_retail_demand[seasonal_index])", format: "0.00"}
   - {name: Total 12M CLV, table: gold_retail_customer_360, expression: "SUM(gold_retail_customer_360[clv_12m])", format: "$#,0"}
+  - {name: Avg Selling Price, table: gold_retail_demand, expression: "DIVIDE(SUM(gold_retail_demand[daily_revenue]), SUM(gold_retail_demand[daily_qty]))", format: "$#,0.00"}
+  - {name: Avg Discount, table: gold_retail_demand, expression: "DIVIDE(SUMX(gold_retail_demand, gold_retail_demand[avg_discount_pct] * gold_retail_demand[txn_count]), SUM(gold_retail_demand[txn_count]))", format: "0.0%"}
+  - {name: Customers, table: gold_retail_customer_360, expression: "COUNTROWS(gold_retail_customer_360)", format: "#,0"}
+  - {name: Avg 12M CLV, table: gold_retail_customer_360, expression: "AVERAGE(gold_retail_customer_360[clv_12m])", format: "$#,0"}
 visual:
   category_table: gold_retail_demand
   category_column: category
@@ -58,3 +62,38 @@ agent:
       query: >-
         SELECT rfm_segment, COUNT(*) AS customers, AVG(clv_12m) AS avg_clv_12m
         FROM gold_retail_customer_360 GROUP BY rfm_segment ORDER BY customers DESC
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Retail demand at a glance"
+      subtitle: "Revenue, units, price and discount by category, region and store format (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Revenue", "Units Sold", "Avg Selling Price", "Avg Discount"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Daily revenue", x: gold_retail_demand.txn_date, y: ["Total Revenue"], grid: [0, 2, 7, 5]}
+        - {type: bar, title: "Revenue by category", x: gold_retail_demand.category, y: ["Total Revenue"], top_n: 10, grid: [7, 2, 5, 5]}
+        - {type: bar, title: "Revenue by region", x: gold_retail_demand.region, y: ["Total Revenue"], grid: [0, 7, 6, 5]}
+        - {type: column, title: "Units sold by store format", x: gold_retail_demand.store_format, y: ["Units Sold"], grid: [6, 7, 6, 5]}
+    - name: why
+      title: "What shapes demand across the range"
+      subtitle: "Revenue by category, subcategory, region and format, with the seasonal index by month"
+      visuals:
+        - {type: decomposition_tree, title: "What drives revenue", analyze: "Total Revenue", explain_by: [gold_retail_demand.category, gold_retail_demand.store_format, gold_retail_demand.region, gold_retail_demand.subcategory], grid: [0, 0, 6, 6]}
+        - {type: line, title: "Seasonal index by month", x: gold_retail_demand.month_num, y: ["Avg Seasonal Index"], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Revenue by category and store format", rows: [gold_retail_demand.category], columns: [gold_retail_demand.store_format], values: ["Total Revenue"], color_scale: ["Total Revenue"], grid: [0, 6, 12, 6]}
+    - name: customers
+      title: "Loyalty customers and lifetime value"
+      subtitle: "Customer counts and twelve-month value by RFM segment and value tier"
+      visuals:
+        - {type: key_influencers, title: "What influences the value tier", target: gold_retail_customer_360.clv_tier, explain_by: [gold_retail_customer_360.rfm_segment, gold_retail_customer_360.customer_segment], grid: [0, 0, 6, 6]}
+        - {type: bar, title: "Average 12-month value by RFM segment", x: gold_retail_customer_360.rfm_segment, y: ["Avg 12M CLV"], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Customers by RFM segment and value tier", rows: [gold_retail_customer_360.rfm_segment], columns: [gold_retail_customer_360.clv_tier], values: ["Customers"], color_scale: ["Customers"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Customer outreach worklist"
+      subtitle: "Filter by RFM segment, value tier or customer segment; color shows 12-month value"
+      visuals:
+        - {type: slicer, field: gold_retail_customer_360.rfm_segment, style: dropdown, grid: [0, 0, 4, 1]}
+        - {type: slicer, field: gold_retail_customer_360.clv_tier, style: dropdown, grid: [4, 0, 4, 1]}
+        - {type: slicer, field: gold_retail_customer_360.customer_segment, style: dropdown, grid: [8, 0, 4, 1]}
+        - {type: table, title: "Loyalty customers", columns: [gold_retail_customer_360.loyalty_id, gold_retail_customer_360.customer_segment, gold_retail_customer_360.rfm_segment, gold_retail_customer_360.clv_tier, gold_retail_customer_360.recency_days, gold_retail_customer_360.frequency, gold_retail_customer_360.monetary, "Total 12M CLV"], color_scale: ["Total 12M CLV"], grid: [0, 1, 12, 11]}
