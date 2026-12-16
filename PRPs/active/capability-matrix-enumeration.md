@@ -39,6 +39,9 @@ This is acceptance criterion 1 of the shipped `fabric-capability-refresh` PRP, w
 | 2 | Published-site comparison section | in scope / out | **Out of scope.** It is a site check, not a source of capabilities. Leave it `partial` with that reason. |
 | 3 | New rows without docs | write docs now / record as gaps | **Record as gaps** in the ownership page. Writing feature docs is separate work. |
 | 4 | Execution | session / orchestrated | **session**, `max_lanes: 4`. Research only: no capacity and no tenant changes. |
+| 5 | Lane agents and scratch path (2026-12-15, at plan approval) | `implementer` in worktrees writing to `temp/matrix-walk/` / `general-purpose` agents writing to `temp/capability-matrix-enumeration/` | **`general-purpose` on Sonnet, no worktree isolation, scratch in `temp/capability-matrix-enumeration/`.** The kit's `implementer` agent has no web or Learn tools, and the kit's scratch rule is `temp/<prp-name>/`. Items 1-4 produce no commits. |
+| 6 | Stage corrections on rows that sit in demo bundles (2026-12-15, mid-flight) | extend scope and fix the bundles / hold the corrections and open an issue | **Extend scope.** Item 5 also edits the walkthrough README and TEST_PLAN and the `local_validation.py` coverage map of three bundles (`intelligence/05-data-agents-operations-agent`, `intelligence/03-eventhouse-operations-security`, `data-movement/07-operational-databases-hub`), plus the group row lists on two use-case pages, because the bundles' own contract tests fail when a row's stage changes or a row is retired. |
+| 7 | Monthly feature-summary blogs (2026-12-15) | read through a browser / leave partial | **Left partial.** Every blog host returned HTTP 403 to automated requests, and auto mode refused a browser-driven read. The section stays `partial` with that reason; a browser pass needs the owner's go-ahead. |
 
 ## Context manifest (curated codebase intelligence)
 
@@ -95,7 +98,7 @@ For Items 1-4:
 
 ### Item 5: Apply, reconcile and document (sequential)
 - Deliverable: apply the four patches to the YAML, update counts, the audit and ownership pages, `whats-new.md` conflicts and a CHANGELOG line.
-- Owned files: `docs/validation/fabric-capability-coverage.yaml`, `fabric-capability-audit.md`, `fabric-capability-ownership.md`, `docs/features/whats-new.md`, `CHANGELOG.md`.
+- Owned files: `docs/validation/fabric-capability-coverage.yaml`, `fabric-capability-audit.md`, `fabric-capability-ownership.md`, `docs/features/whats-new.md`, `CHANGELOG.md`. Added by clarification 6: the README, TEST_PLAN and `local_validation.py` of the three named demo bundles, `docs/use-cases/commercial-healthcare-operations.md`, `docs/use-cases/manufacturing-predictive-maintenance.md`, and the row count in `README.md`.
 - Depends on: Items 1-4.
 - Acceptance criteria: AC1-AC5.
 
@@ -114,10 +117,10 @@ For Items 1-4:
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | in-progress | (research, no branch) | sonnet | dispatched as general-purpose agent | 2026-12-15 |
-| 2 | in-progress | (research, no branch) | sonnet | dispatched as general-purpose agent | 2026-12-15 |
-| 3 | in-progress | (research, no branch) | sonnet | dispatched as general-purpose agent | 2026-12-15 |
-| 4 | in-progress | (research, no branch) | sonnet | dispatched as general-purpose agent | 2026-12-15 |
-| 5 | todo | | | | |
+| 1 | merged | (research, no branch) | sonnet | report in: all 4 sections enumerated from five toc.json files (about 1,320 leaf URLs; 249 per-source connector pages accounted for by connector-overview; 1 URL 404); 44 new rows, 1 correction, 21 exclusions, 9 conflicts; agent validation OK apart from cutoff date; patch applied and tested in 6746eda | 2026-12-15 |
+| 2 | merged | (research, no branch) | sonnet | round 2 in: all 7 sections enumerated from RTI, apps and data-science toc.json (292 leaf pages downloaded and parsed for title and stage banner, not read line by line); 28 new rows, 9 corrections, 25 exclusions, 7 conflicts; agent validation OK; patch applied and tested in 6746eda | 2026-12-15 |
+| 3 | merged | (research, no branch) | sonnet | round 2 in: all 5 sections enumerated from security and onelake toc.json; 11 new rows, 1 correction, 15 exclusions, 6 conflicts; agent validation OK at cutoff 2026-12-15; patch applied and tested in 6746eda | 2026-12-15 |
+| 4 | merged | (research, no branch) | sonnet | round 3 in: Administration enumerated from admin and enterprise toc.json (43 more pages), DevOps enumerated, six AC3 verdicts; 20 new rows, 5 corrections, 15 exclusions, 4 conflicts; validator 0 problems. Monthly summaries: blogs HTTP 403 via fetch; browser attempt refused by auto mode, section stays partial with that reason; patch applied and tested in 6746eda | 2026-12-15 |
+| 5 | merged | feat/capability-matrix-enumeration | opus (orchestrator) | 6746eda: coverage and demo contracts 276 passed; documentation and maintenance contracts 194 passed; mkdocs build --strict exit 0; ruff clean on the edited scripts. One lane-2 correction rejected on re-read, two kept unconfirmed, one duplicate row dropped. PR CI pending | 2026-12-15 |
 
 ## Completion note (filled at ship)

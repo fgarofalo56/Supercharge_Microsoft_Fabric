@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [capability-matrix-enumeration](active/capability-matrix-enumeration.md) | P2 | 0/5 (0%) | todo 1, in-progress 4 | opus / sonnet | none |
+| [capability-matrix-enumeration](active/capability-matrix-enumeration.md) | P2 | 5/5 (100%) | merged 5 | opus / sonnet | none |
 
 ## Backlog
 
