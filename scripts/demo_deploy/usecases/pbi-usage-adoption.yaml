@@ -85,7 +85,7 @@ report:
         - {type: matrix, title: "Views and capacity by workspace", rows: [gold_pbi_capacity_by_workspace.workspace_name], values: ["Report Views", "Total CU Seconds", "Throttling Seconds", "Capacity Operations"], color_scale: ["Throttling Seconds"], grid: [0, 6, 12, 6]}
     - name: worklist
       title: "Report and workspace worklist"
-      subtitle: "Filter by workspace or report; color shows views and throttling time"
+      subtitle: "Workspace filters both tables, report filters the first; color shows views and throttling time"
       visuals:
         - {type: slicer, field: gold_pbi_capacity_by_workspace.workspace_name, style: dropdown, grid: [0, 0, 6, 1]}
         - {type: slicer, field: gold_pbi_report_views.report_name, style: dropdown, grid: [6, 0, 6, 1]}

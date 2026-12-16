@@ -84,7 +84,7 @@ report:
         - {type: kpi_row, measures: ["Total Flights", "On-Time Rate", "Cancelled Flights", "Total Safety Incidents"], grid: [0, 0, 12, 2]}
         - {type: line, title: "On-time rate by month", x: gold_dot_carrier_performance.report_period, y: ["On-Time Rate"], grid: [0, 2, 6, 5]}
         - {type: bar, title: "On-time rate by carrier", x: gold_dot_carrier_performance.carrier_name_std, y: ["On-Time Rate"], grid: [6, 2, 6, 5]}
-        - {type: bar, title: "Passengers by airport (top 10)", x: gold_dot_airport_metrics.airport_name, y: ["Airport Passengers"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Passengers by airport", x: gold_dot_airport_metrics.airport_name, y: ["Airport Passengers"], top_n: 10, grid: [0, 7, 6, 5]}
         - {type: bar, title: "Cancelled flights by carrier", x: gold_dot_carrier_performance.carrier_name_std, y: ["Cancelled Flights"], grid: [6, 7, 6, 5]}
     - name: why
       title: "What shapes carrier performance"
