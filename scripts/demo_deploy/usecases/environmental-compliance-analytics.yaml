@@ -73,34 +73,34 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Environmental compliance overview"
-      subtitle: "Air quality, toxic releases and drinking water violations by state and facility (synthetic)"
+      title: "Ohio has the most drinking water violations"
+      subtitle: "Air quality, toxic releases and drinking water violations by date, state and report year (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Avg Daily AQI", "AQI Exceedance Days", "Total Toxic Releases Lbs", "Water Violations"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Average daily AQI by date", x: gold_epa_air_quality_index.date, y: ["Avg Daily AQI"], grid: [0, 2, 6, 5]}
         - {type: filled_map, title: "Toxic releases by state", location: gold_epa_facility_risk.state, value: "Total Toxic Releases Lbs", grid: [6, 2, 6, 5]}
-        - {type: bar, title: "Toxic releases by facility", x: gold_epa_facility_risk.facility_name, y: ["Total Toxic Releases Lbs"], top_n: 10, grid: [0, 7, 6, 5]}
-        - {type: bar, title: "Water violations by state", x: gold_epa_water_compliance.state, y: ["Water Violations"], top_n: 10, grid: [6, 7, 6, 5]}
+        - {type: column, title: "Toxic releases by latest report year", x: gold_epa_facility_risk.latest_report_year, y: ["Total Toxic Releases Lbs"], grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Ohio leads water violations", x: gold_epa_water_compliance.state, y: ["Water Violations"], top_n: 10, grid: [6, 7, 6, 5]}
     - name: media
-      title: "Air, industry and water side by side"
-      subtitle: "Exceedance days by pollutant, releases by industry, AQI by state and water systems by compliance tier"
+      title: "Community water systems log the most violations"
+      subtitle: "Exceedance days by pollutant, AQI by state, water violations by system type and systems by source"
       visuals:
         - {type: column, title: "AQI exceedance days by dominant pollutant", x: gold_epa_air_quality_index.dominant_pollutant, y: ["AQI Exceedance Days"], grid: [0, 0, 6, 6]}
-        - {type: treemap, title: "Toxic releases by industry sector", x: gold_epa_facility_risk.industry_sector, y: ["Total Toxic Releases Lbs"], grid: [6, 0, 6, 6]}
+        - {type: bar, title: "Community systems lead violations", x: gold_epa_water_compliance.pws_type, y: ["Water Violations"], grid: [6, 0, 6, 6]}
         - {type: bar, title: "Average daily AQI by state", x: gold_epa_air_quality_index.state, y: ["Avg Daily AQI"], top_n: 10, grid: [0, 6, 6, 6]}
-        - {type: donut, title: "Water systems by compliance tier", x: gold_epa_water_compliance.compliance_tier, y: ["Water Systems"], grid: [6, 6, 6, 6]}
+        - {type: donut, title: "Water systems by source type", x: gold_epa_water_compliance.source_type, y: ["Water Systems"], grid: [6, 6, 6, 6]}
     - name: why
-      title: "What sits behind facility risk and the state scorecard"
-      subtitle: "Key influencers on facility risk tier, high-risk facilities by attribute, and the health index by state"
+      title: "What sits behind toxic releases and water violations"
+      subtitle: "Toxic releases and water violations broken down step by step, and the health index by state and tier"
       visuals:
-        - {type: key_influencers, title: "What influences facility risk tier", target: gold_epa_facility_risk.risk_tier, explain_by: [gold_epa_facility_risk.industry_sector, gold_epa_facility_risk.state, gold_epa_facility_risk.yoy_trend_direction], grid: [0, 0, 6, 6]}
-        - {type: decomposition_tree, title: "Breaking down high-risk facilities", analyze: "High Risk Facilities", explain_by: [gold_epa_facility_risk.industry_sector, gold_epa_facility_risk.state, gold_epa_facility_risk.county], grid: [6, 0, 6, 6]}
-        - {type: matrix, title: "Environmental health index by state and year", rows: [gold_epa_environmental_scorecard.state], columns: [gold_epa_environmental_scorecard.report_year], values: ["Avg Environmental Health Index"], color_scale: ["Avg Environmental Health Index"], grid: [0, 6, 12, 6]}
+        - {type: decomposition_tree, title: "Breaking down toxic releases", analyze: "Total Toxic Releases Lbs", explain_by: [gold_epa_facility_risk.state, gold_epa_facility_risk.latest_report_year], grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "Breaking down water violations", analyze: "Water Violations", explain_by: [gold_epa_water_compliance.pws_type, gold_epa_water_compliance.source_type, gold_epa_water_compliance.state], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Environmental health index by state and tier", rows: [gold_epa_environmental_scorecard.state], columns: [gold_epa_environmental_scorecard.health_tier], values: ["Avg Environmental Health Index"], color_scale: ["Avg Environmental Health Index"], grid: [0, 6, 12, 6]}
     - name: worklist
       title: "Water system compliance worklist"
-      subtitle: "Filter by state, compliance tier or system type; color shades the compliance score"
+      subtitle: "Filter by state, system type or source; color shades the compliance score"
       visuals:
         - {type: slicer, field: gold_epa_water_compliance.state, style: dropdown, grid: [0, 0, 4, 2]}
-        - {type: slicer, field: gold_epa_water_compliance.compliance_tier, style: dropdown, grid: [4, 0, 4, 2]}
-        - {type: slicer, field: gold_epa_water_compliance.pws_type, style: dropdown, grid: [8, 0, 4, 2]}
-        - {type: table, title: "Public water systems", columns: [gold_epa_water_compliance.pws_name, gold_epa_water_compliance.state, gold_epa_water_compliance.pws_type, gold_epa_water_compliance.compliance_tier, "Water Violations", "Critical Water Violations", "Avg Compliance Score"], color_scale: ["Avg Compliance Score"], grid: [0, 2, 12, 10]}
+        - {type: slicer, field: gold_epa_water_compliance.pws_type, style: dropdown, grid: [4, 0, 4, 2]}
+        - {type: slicer, field: gold_epa_water_compliance.source_type, style: dropdown, grid: [8, 0, 4, 2]}
+        - {type: table, title: "Public water systems", columns: [gold_epa_water_compliance.pws_name, gold_epa_water_compliance.state, gold_epa_water_compliance.pws_type, gold_epa_water_compliance.source_type, "Water Violations", "Critical Water Violations", "Avg Compliance Score"], color_scale: ["Avg Compliance Score"], grid: [0, 2, 12, 10]}

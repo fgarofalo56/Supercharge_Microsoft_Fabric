@@ -65,33 +65,33 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Agricultural production and food safety overview"
-      subtitle: "Production value, planted acreage and recalls by year, state and commodity (synthetic)"
+      title: "Corn leads planted area; beef leads food recalls"
+      subtitle: "Production value, planted acreage and recalls by year, state, commodity and product (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Production Value", "Area Planted", "Total Recalls", "High Risk Recalls"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Production value by year", x: gold_usda_state_agriculture.year, y: ["Production Value"], grid: [0, 2, 6, 5]}
-        - {type: bar, title: "Production value by state", x: gold_usda_state_agriculture.state_name, y: ["Production Value"], top_n: 10, grid: [6, 2, 6, 5]}
-        - {type: bar, title: "Area planted by commodity", x: gold_usda_crop_summary.commodity, y: ["Area Planted"], top_n: 10, grid: [0, 7, 6, 5]}
-        - {type: stacked_column, title: "Recalls by year and recall class", x: gold_usda_food_safety_dashboard.recall_year, y: ["Total Recalls"], legend: gold_usda_food_safety_dashboard.recall_class, grid: [6, 7, 6, 5]}
+        - {type: bar, title: "Mississippi leads production value", x: gold_usda_state_agriculture.state_name, y: ["Production Value"], top_n: 10, grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Corn has the most planted area", x: gold_usda_crop_summary.commodity, y: ["Area Planted"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: stacked_column, title: "Beef has the most recalls", x: gold_usda_food_safety_dashboard.product_type, y: ["Total Recalls"], legend: gold_usda_food_safety_dashboard.recall_class, grid: [6, 7, 6, 5]}
     - name: crops
-      title: "Where the crops are grown"
-      subtitle: "Dominant commodity, planted acreage over time and state production value by year"
+      title: "Corn, wheat and soybeans lead production value"
+      subtitle: "Dominant commodity, planted acreage over time and state production value by dominant commodity"
       visuals:
-        - {type: treemap, title: "Production value by dominant commodity", x: gold_usda_state_agriculture.dominant_commodity, y: ["Production Value"], grid: [0, 0, 5, 6]}
-        - {type: stacked_column, title: "Area planted by year and commodity", x: gold_usda_crop_summary.year, y: ["Area Planted"], legend: gold_usda_crop_summary.commodity, grid: [5, 0, 7, 6]}
-        - {type: matrix, title: "Production value by state and year", rows: [gold_usda_state_agriculture.state_name], columns: [gold_usda_state_agriculture.year], values: ["Production Value"], color_scale: ["Production Value"], grid: [0, 6, 12, 6]}
+        - {type: treemap, title: "Corn leads production value", x: gold_usda_state_agriculture.dominant_commodity, y: ["Production Value"], grid: [0, 0, 6, 6]}
+        - {type: stacked_column, title: "Area planted by year and commodity", x: gold_usda_crop_summary.year, y: ["Area Planted"], legend: gold_usda_crop_summary.commodity, grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Production value by state and dominant commodity", rows: [gold_usda_state_agriculture.state_name], columns: [gold_usda_state_agriculture.dominant_commodity], values: ["Production Value"], color_scale: ["Production Value"], grid: [0, 6, 12, 6]}
     - name: why
-      title: "What sits behind the crop flags and the recalls"
-      subtitle: "Key influencers on the crop performance flag, and a breakdown of recalls by class and product"
+      title: "Every high-risk recall is Class I"
+      subtitle: "Production value and recalls broken down step by step, and recalls by product type and class"
       visuals:
-        - {type: key_influencers, title: "What influences the crop performance flag", target: gold_usda_crop_summary.performance_flag, explain_by: [gold_usda_crop_summary.commodity, gold_usda_crop_summary.agg_level_desc, gold_usda_crop_summary.state_name], grid: [0, 0, 6, 6]}
-        - {type: decomposition_tree, title: "Breaking down recalls", analyze: "Total Recalls", explain_by: [gold_usda_food_safety_dashboard.recall_class, gold_usda_food_safety_dashboard.product_type, gold_usda_food_safety_dashboard.most_common_reason, gold_usda_food_safety_dashboard.recall_trend], grid: [6, 0, 6, 6]}
+        - {type: decomposition_tree, title: "Breaking down production value", analyze: "Production Value", explain_by: [gold_usda_state_agriculture.dominant_commodity, gold_usda_state_agriculture.state_name, gold_usda_state_agriculture.year], grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "Breaking down recalls", analyze: "Total Recalls", explain_by: [gold_usda_food_safety_dashboard.recall_class, gold_usda_food_safety_dashboard.product_type, gold_usda_food_safety_dashboard.most_common_reason], grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Recalls by product type and recall class", rows: [gold_usda_food_safety_dashboard.product_type], columns: [gold_usda_food_safety_dashboard.recall_class], values: ["Total Recalls"], color_scale: ["Total Recalls"], grid: [0, 6, 12, 6]}
     - name: worklist
-      title: "Recall worklist by quarter, class and product"
-      subtitle: "Filter by class, product type or year; color shades the high-risk recall count"
+      title: "Recall worklist by class, product and reason"
+      subtitle: "Filter by class, product type or reason; color shades the high-risk recall count"
       visuals:
         - {type: slicer, field: gold_usda_food_safety_dashboard.recall_class, style: dropdown, grid: [0, 0, 4, 2]}
         - {type: slicer, field: gold_usda_food_safety_dashboard.product_type, style: dropdown, grid: [4, 0, 4, 2]}
-        - {type: slicer, field: gold_usda_food_safety_dashboard.recall_year, style: dropdown, grid: [8, 0, 4, 2]}
-        - {type: table, title: "Recalls by quarter, class and product", columns: [gold_usda_food_safety_dashboard.recall_year, gold_usda_food_safety_dashboard.recall_quarter, gold_usda_food_safety_dashboard.recall_class, gold_usda_food_safety_dashboard.product_type, "Total Recalls", "High Risk Recalls", "Pounds Recalled"], color_scale: ["High Risk Recalls"], grid: [0, 2, 12, 10]}
+        - {type: slicer, field: gold_usda_food_safety_dashboard.most_common_reason, style: dropdown, grid: [8, 0, 4, 2]}
+        - {type: table, title: "Recalls by class, product and reason", columns: [gold_usda_food_safety_dashboard.recall_class, gold_usda_food_safety_dashboard.product_type, gold_usda_food_safety_dashboard.most_common_reason, "Total Recalls", "High Risk Recalls", "Pounds Recalled"], color_scale: ["High Risk Recalls"], grid: [0, 2, 12, 10]}
