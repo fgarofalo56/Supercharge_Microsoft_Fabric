@@ -64,20 +64,19 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Facility access at a glance"
-      subtitle: "Wait days, access score and appointment volume by month, state and facility type (synthetic)"
+      title: "Clinics deliver most appointments (synthetic)"
+      subtitle: "Wait days, access score and appointments by facility type, plus facility counts by state (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Facilities", "Avg New-Patient Wait Days (Synthetic)", "Avg Access Score (Synthetic)", "Appointments (Synthetic)"], grid: [0, 0, 12, 2]}
-        - {type: line, title: "New-patient wait days by month (synthetic)", x: gold_va_access_monthly.metric_month, y: ["Avg New-Patient Wait Days (Synthetic)"], grid: [0, 2, 7, 5]}
-        - {type: filled_map, title: "New-patient wait days by state (synthetic)", location: gold_va_facility_dim.state, value: "Avg New-Patient Wait Days (Synthetic)", grid: [7, 2, 5, 5]}
-        - {type: bar, title: "Facilities by state", x: gold_va_facility_dim.state, y: ["Facilities"], top_n: 10, grid: [0, 7, 6, 5]}
-        - {type: column, title: "Appointments by facility type (synthetic)", x: gold_va_facility_dim.facility_type, y: ["Appointments (Synthetic)"], grid: [6, 7, 6, 5]}
+        - {type: column, title: "New-patient wait by type (synthetic)", x: gold_va_facility_dim.facility_type, y: ["Avg New-Patient Wait Days (Synthetic)"], grid: [0, 2, 6, 5]}
+        - {type: column, title: "Clinics lead appointments (synthetic)", x: gold_va_facility_dim.facility_type, y: ["Appointments (Synthetic)"], grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Facilities by state", x: gold_va_facility_dim.state, y: ["Facilities"], top_n: 10, grid: [0, 7, 12, 5]}
     - name: why
-      title: "What sits behind wait days and access scores"
+      title: "Longer waits go with lower access scores (synthetic)"
       subtitle: "Appointments by state, type and city, and facility wait days against access score"
       visuals:
         - {type: decomposition_tree, title: "Where appointments are delivered (synthetic)", analyze: "Appointments (Synthetic)", explain_by: [gold_va_facility_dim.state, gold_va_facility_dim.facility_type, gold_va_facility_dim.city], grid: [0, 0, 6, 6]}
-        - {type: scatter, title: "Wait days vs access score by facility (synthetic)", details: gold_va_facility_dim.facility_name, x: "Avg New-Patient Wait Days (Synthetic)", y: "Avg Access Score (Synthetic)", size: "Appointments (Synthetic)", grid: [6, 0, 6, 6]}
+        - {type: scatter, title: "Longer waits, lower scores (synthetic)", details: gold_va_facility_dim.facility_name, x: "Avg New-Patient Wait Days (Synthetic)", y: "Avg Access Score (Synthetic)", size: "Appointments (Synthetic)", grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Access measures by state (synthetic)", rows: [gold_va_facility_dim.state], values: ["Avg New-Patient Wait Days (Synthetic)", "Avg Access Score (Synthetic)", "Appointments (Synthetic)"], color_scale: ["Avg New-Patient Wait Days (Synthetic)", "Avg Access Score (Synthetic)"], grid: [0, 6, 12, 6]}
     - name: worklist
       title: "Facility worklist: access by location"
@@ -85,4 +84,4 @@ report:
       visuals:
         - {type: slicer, field: gold_va_facility_dim.state, style: dropdown, grid: [0, 0, 6, 2]}
         - {type: slicer, field: gold_va_facility_dim.facility_type, style: dropdown, grid: [6, 0, 6, 2]}
-        - {type: table, title: "Facilities (synthetic access metrics)", columns: [gold_va_facility_dim.facility_name, gold_va_facility_dim.city, gold_va_facility_dim.state, gold_va_facility_dim.facility_type, "Avg New-Patient Wait Days (Synthetic)", "Avg Access Score (Synthetic)", "Appointments (Synthetic)"], color_scale: ["Avg New-Patient Wait Days (Synthetic)"], grid: [0, 2, 12, 10]}
+        - {type: table, title: "Facilities (synthetic access metrics)", columns: [gold_va_facility_dim.facility_name, gold_va_facility_dim.state, gold_va_facility_dim.facility_type, "Avg New-Patient Wait Days (Synthetic)", "Avg Access Score (Synthetic)", "Appointments (Synthetic)"], color_scale: ["Avg New-Patient Wait Days (Synthetic)"], grid: [0, 2, 12, 10]}

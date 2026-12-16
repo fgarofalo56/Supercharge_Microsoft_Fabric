@@ -80,29 +80,29 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Weather, storms and climate at a glance"
-      subtitle: "Station temperature and precipitation with storm events and damage by state and year (synthetic)"
+      title: "Thunderstorm wind is most frequent; hail does the most damage"
+      subtitle: "Station temperature and precipitation with storm events and damage by type and state (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Avg Temperature F", "Total Precipitation In", "Storm Events", "Total Storm Damage"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Average temperature by date", x: gold_noaa_weather_summary.date, y: ["Avg Temperature F"], grid: [0, 2, 6, 5]}
         - {type: filled_map, title: "Storm damage by state", location: gold_noaa_storm_impact.state, value: "Total Storm Damage", grid: [6, 2, 6, 5]}
-        - {type: bar, title: "Storm events by type", x: gold_noaa_storm_impact.event_type, y: ["Storm Events"], top_n: 10, grid: [0, 7, 6, 5]}
-        - {type: column, title: "Storm events by year", x: gold_noaa_storm_impact.event_year, y: ["Storm Events"], grid: [6, 7, 6, 5]}
+        - {type: bar, title: "Thunderstorm wind is the most frequent", x: gold_noaa_storm_impact.event_type, y: ["Storm Events"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Hail causes the most damage", x: gold_noaa_storm_impact.event_type, y: ["Total Storm Damage"], top_n: 10, grid: [6, 7, 6, 5]}
     - name: why
-      title: "What drives storm damage and county risk"
-      subtitle: "Damage by event type, state and year, county risk tier drivers, and event counts by type and year"
+      title: "Hail leads storm damage; county risk rises with hazard types"
+      subtitle: "Damage broken down by event type and state, county risk score by hazard types, and event measures by type"
       visuals:
-        - {type: key_influencers, title: "What influences county risk tier", target: gold_noaa_severe_weather_risk.risk_tier, explain_by: [gold_noaa_severe_weather_risk.state, gold_noaa_severe_weather_risk.hazard_type_count, gold_noaa_severe_weather_risk.years_with_events], grid: [0, 0, 6, 6]}
-        - {type: decomposition_tree, title: "Where storm damage comes from", analyze: "Total Storm Damage", explain_by: [gold_noaa_storm_impact.event_type, gold_noaa_storm_impact.state, gold_noaa_storm_impact.event_year], grid: [6, 0, 6, 6]}
-        - {type: matrix, title: "Storm events by type and year", rows: [gold_noaa_storm_impact.event_type], columns: [gold_noaa_storm_impact.event_year], values: ["Storm Events"], color_scale: ["Storm Events"], grid: [0, 6, 12, 6]}
+        - {type: decomposition_tree, title: "Where storm damage comes from", analyze: "Total Storm Damage", explain_by: [gold_noaa_storm_impact.event_type, gold_noaa_storm_impact.state], grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "County risk by hazard types", analyze: "County Risk Score", explain_by: [gold_noaa_severe_weather_risk.hazard_type_count, gold_noaa_severe_weather_risk.state], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Storm events, damage and casualties by type", rows: [gold_noaa_storm_impact.event_type], values: ["Storm Events", "Total Storm Damage", "Storm Casualties"], color_scale: ["Total Storm Damage"], grid: [0, 6, 12, 6]}
     - name: climate
       title: "Climate trends by station and state"
-      subtitle: "Annual temperature, degree days and hot days from station records"
+      subtitle: "Average temperature, degree days and hot days by station state"
       visuals:
-        - {type: line, title: "Average annual temperature", x: gold_noaa_climate_trends.obs_year, y: ["Avg Annual Temperature F"], grid: [0, 0, 6, 5]}
-        - {type: stacked_column, title: "Heating and cooling degree days by year", x: gold_noaa_climate_trends.obs_year, y: ["Heating Degree Days", "Cooling Degree Days"], grid: [6, 0, 6, 5]}
+        - {type: bar, title: "Average temperature by station state", x: gold_noaa_climate_trends.station_state, y: ["Avg Annual Temperature F"], top_n: 16, grid: [0, 0, 6, 5]}
+        - {type: stacked_column, title: "Degree days by station state", x: gold_noaa_climate_trends.station_state, y: ["Heating Degree Days", "Cooling Degree Days"], grid: [6, 0, 6, 5]}
         - {type: bar, title: "Hot days by station state", x: gold_noaa_climate_trends.station_state, y: ["Hot Days"], top_n: 10, grid: [0, 5, 6, 7]}
-        - {type: matrix, title: "Average annual temperature by state and year", rows: [gold_noaa_climate_trends.station_state], columns: [gold_noaa_climate_trends.obs_year], values: ["Avg Annual Temperature F"], color_scale: ["Avg Annual Temperature F"], grid: [6, 5, 6, 7]}
+        - {type: matrix, title: "Climate measures by station state", rows: [gold_noaa_climate_trends.station_state], values: ["Avg Annual Temperature F", "Cooling Degree Days", "Hot Days"], color_scale: ["Avg Annual Temperature F"], grid: [6, 5, 6, 7]}
     - name: worklist
       title: "County worklist: severe weather risk"
       subtitle: "Filter by state or risk tier; color shows the composite county risk score"
