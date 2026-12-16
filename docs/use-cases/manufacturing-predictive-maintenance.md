@@ -639,7 +639,7 @@ This section ties the plant scenario above to the Fabric capabilities that were 
 
 **Verify.** The planted most-similar note ranks first; the callout policy lists only the approved endpoint; an update policy produces the expected derived rows from a backfilled source.
 
-**Coverage rows:** `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-kql-database-core`, `intel-eventhouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-continuous-ingestion-azure-storage`, `intel-eventhouse-azure-monitor-ingestion`, `intel-eventhouse-entity-diagram`, `intel-eventhouse-security-opp-cmk-private-link`, `intel-eventhouse-endpoint-lakehouse-warehouse`, `intel-eventhouse-vector-search`, `intel-eventhouse-openai-plugins`.
+**Coverage rows:** `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-kql-database-core`, `intel-eventhouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-continuous-ingestion-azure-storage`, `intel-eventhouse-entity-diagram`, `intel-eventhouse-security-opp-cmk-private-link`, `intel-eventhouse-endpoint-lakehouse-warehouse`, `intel-eventhouse-vector-search`, `intel-eventhouse-openai-plugins`.
 
 ### Outcome 5: Make historian analytics cheaper and faster
 

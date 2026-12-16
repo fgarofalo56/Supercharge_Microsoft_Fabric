@@ -1,0 +1,550 @@
+sections:
+- section: Administration (SKUs, regions, trial, roles, permissions, Power BI admin items)
+  status: enumerated
+  read: 'Child lists came from two tables of contents: https://learn.microsoft.com/en-us/fabric/admin/toc.json (141 items) and https://learn.microsoft.com/en-us/fabric/enterprise/toc.json (fetched 2026-12-15; its Power BI enterprise subtree has 42 leaves under powerbi/, plus the GCC High and GCC Medium pages and the SRE page). https://learn.microsoft.com/en-us/power-bi/admin/toc.json returned 404 (one attempt); Power BI admin pages are linked from the fabric/admin TOC. Round 1 pages fetched in full: admin-overview; admin-center; roles; capacity-settings; portal-workspaces; workspace-retention; service-admin-premium-capacity-notifications; service-admin-portal-users; service-admin-portal-audit-logs; enterprise/licenses; buy-capacity; scale-capacity; fabric-quotas; fabric-copilot-capacity; earlier-pass reads region-availability, fundamentals/fabric-trial, roles-workspaces, security/permission-model. Round 2 pages fetched in full (all under /fabric/): admin/fabric-switch; admin/find-fabric-home-region; admin/service-admin-custom-branding; admin/service-admin-premium-multi-geo; admin/service-admin-portal-featured-content; admin/service-admin-portal-organizational-visuals; admin/organizational-visuals; admin/service-admin-portal-embed-codes; admin/service-admin-portal-azure-connections; admin/fabric-identities-manage; admin/service-admin-portal-premium-per-user; admin/enable-service-principal-admin-apis; admin/service-interruption-notifications; admin/query-text-storage; admin/service-admin-access-usage; admin/service-admin-portal-refresh-summary; admin/portal-workspace; admin/portal-workspace-capacity-reassignment; admin/retention-recovery; admin/item-recovery; enterprise/fabric-close-end-cancel; enterprise/sku-considerations; enterprise/fabric-features; enterprise/fabric-release-management; enterprise/powerbi/desktop-admin-sign-in-form; enterprise/powerbi/service-admin-entra-b2b. Round 3 (2026-12-15), all fetched in full: the other 40 leaves of the enterprise/powerbi/ subtree (aggregations-auto; aggregations-auto-configure; service-admin-auditing; service-encryption-byok; service-admin-failover; aas-pbi-migration-overview; onelake-integration-overview; service-admin-power-bi-licensing; service-government-us-overview; service-government-us-signup; regions-power-bi-china-cloud; service-premium-what-is; service-premium-features; service-premium-per-user-faq; service-premium-backup-restore-dataset; service-premium-auto-scale; service-admin-premium-workloads; service-premium-large-models; service-premium-service-principal; service-premium-connect-tools; troubleshoot-xml-analysis-endpoint; service-premium-faq; service-security-data-protection-overview; service-security-sensitivity-label-overview; service-security-enable-data-sensitivity-labels; service-security-apply-data-sensitivity-labels; service-security-sensitivity-label-change-enforcement; service-security-sensitivity-label-custom-help-link; service-security-sensitivity-label-audit-schema; service-admin-power-bi-security; service-premium-service-tags; service-security-private-links-on-premises; service-admin-mobile-intune; service-premium-scale-out; service-premium-scale-out-configure; service-premium-scale-out-test; service-premium-scale-out-sync-replica; service-premium-scale-out-app; semantic-model-operations; service-admin-reference), plus enterprise/us-government-community-cloud-high, enterprise/us-government-community-cloud-medium and enterprise/fabric-site-reliability-engineering-model. The Privacy levels TOC entry points to /power-query/privacy-levels and belongs to the Power Query documentation, not this section. TOC children assigned to other sections (an assignment, not an omission): governance/* articles to the OneLake catalog, Domains/endorsement/tags/metadata scanning, protection policies, DLP, Fabric policies and External data sharing sections; tenant settings reference pages to the Tenant settings section; monitoring hub, admin monitoring and audit-log pages (admin/track-user-activities, admin/operation-list) to the Monitoring section; capacity operations, metrics app, chargeback, SKU estimator, surge, throttling, on-demand billing, capacity planning and capacity events pages to the Capacity operations section.'
+  open: none. Pricing tables and per-region feature lists stay excluded. Applicability to Fabric F SKUs is not stated in the Premium-era articles for automatic aggregations, backup and restore and BYOK; the rows say so and the owner should confirm before any demo.
+- section: DevOps (Git, deployment pipelines, variable libraries, fabric-cicd, REST, CLI, Terraform, toolkit, UDF)
+  status: enumerated
+  read: 'Landing: /fabric/cicd/cicd-overview (lists Git integration, deployment pipelines, REST APIs, variable library, deployment plan, Fabric CLI, Terraform and fabric-cicd) and /rest/api/fabric/articles/ (lists REST overview, Terraform provider, item management, Azure capacity APIs, Fabric MCP servers, CLI, fabric-cicd). Children fetched in full: /fabric/cicd/manage-deployment; /fabric/cicd/deployment-pipelines/intro-to-deployment-pipelines; /fabric/cicd/deployment-pipelines/deployment-pipelines-new-ui; /fabric/cicd/variable-library/variable-library-overview; /fabric/cicd/deployment-plan/deployment-plan-overview; /rest/api/fabric/articles/fabric-ci-cd; /fabric/fundamentals/understand-best-practices-fabric-cicd; /fabric/extensibility-toolkit/extensibility-toolkit-overview; /fabric/workload-development-kit/development-kit-overview; /fabric/data-warehouse/develop-scalar-functions; /fabric/data-warehouse/how-to-inline-udf; /sql/t-sql/statements/create-function-sql-data-warehouse?view=fabric. Earlier-pass reads kept: intro-to-git-integration, fabric-command-line-interface, tutorial-end-to-end-automation, user-data-functions-overview.'
+  open: 'none. Note ops-fabric-admin-apis stays unconfirmed by design: Admin API stages vary per method and method lists are excluded; the Terraform provider, scalar UDF and Extensibility Toolkit stage questions are in conflicts and corrections below.'
+- section: Official monthly summaries
+  status: partial
+  read: 'Power BI monthly update, Nov 2026, fetched in full from https://learn.microsoft.com/power-bi/fundamentals/desktop-latest-update and https://learn.microsoft.com/power-bi/fundamentals/whats-new (both serve Nov 2026, the latest published; no Dec 2026 update exists yet). /power-bi/fundamentals/service-features-whats-new returned 404. Fetched in full: Power BI mobile apps what-is-new (Feb 2026 to Dec 2026), Power BI Report Server what-is-new (Jan and May 2026), Power BI Desktop change log, Fabric what-is-new tracker (owned by the release-tracker section). The Power BI archive Jan to Oct 2026 read by the prior pass is kept. Blog posts: no month could be fetched, see open.'
+  open: 'Blog feature summaries not fetchable on 2026-12-15: every request to the three public hosts returned HTTP 403 Forbidden through WebFetch. Attempts: https://blog.fabric.microsoft.com/en-us/blog/category/monthly-update and the same with a trailing slash (403, 403); https://blog.fabric.microsoft.com/en/blog/fabric-january-2026-feature-summary and /en-us/blog/fabric-january-2026-feature-summary (403, 403); https://community.fabric.microsoft.com/t5/Fabric-Updates-Blog/Fabric-January-2026-Feature-Summary/ba-p/5172360 (403); https://community.fabric.microsoft.com/t5/Power-BI-Updates-Blog/Power-BI-September-2026-Feature-Summary/ba-p/5325831 (403); https://powerbi.microsoft.com/en-us/blog/category/features/ (403). Because the 403 is host-wide, the Fabric posts for February to December 2026 and the Power BI posts for the other months were not individually requested, so there is no per-month entry table. Search-result excerpts (not reads) show the January 2026 post lists AI auto-summary for semantic models (preview), OneLake catalog parent-child hierarchy, item reference, Git with GitHub Enterprise Cloud data residency, Git branching from the last sync point and the Python SDK for the Fabric REST API (preview); none was checked against the matrix and no row is proposed from a blog. The Learn pages above carry the same entries in summary form. The Power BI Report Server page was read for 2026 sections only; its on-premises items are excluded.'
+new_rows:
+- id: ops-fabric-copilot-capacity
+  title: Fabric Copilot capacity (designate a capacity to bill Copilot and data agent usage for a user group)
+  workload: Platform/Admin
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/fabric-copilot-capacity
+  official_section: 'Fabric Copilot capacity (full fetch, 2026-12-15): no preview banner'
+  restrictions: Home region of the tenant only; at least F2 or P1; one Copilot capacity per user (most recently created wins); Embedded license mode unsupported; does not support Fabric AI functions; Fabric admin must authorize capacity admins via the Copilot tenant setting and the capacity admin assigns the user group in capacity settings
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No repo coverage found by title or URL slug in the matrix; not grepped in docs/ beyond the matrix.
+  action: add
+  action_reason: 'Documentation-level addition: administration capability with its own article and no preview label. No demo is proposed because it needs two admin roles and a billing capacity; stage taken from the absence of a label (no article states GA).'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-capacity-quotas
+  title: Fabric capacity quotas (view and increase CU quota per subscription and region)
+  workload: Platform/Admin
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/fabric-quotas
+  official_section: 'Microsoft Fabric capacity quotas (full fetch, 2026-12-15): no preview banner'
+  restrictions: Quota counts provisioned capacity CUs plus configured capacity overage thresholds and on-demand billing categories; view via Azure Quotas or Fabric Capacities List Usages API; increase via portal or Fabric Capacities Update ARM API (api-version 2023-11-01); needs Contributor to view and Quota Request Operator to manage
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No repo coverage found by title or URL slug in the matrix.
+  action: add
+  action_reason: 'Documentation-level addition: Azure-side administration capability with its own article, no preview label. No demo proposed (needs an Azure subscription quota request).'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-workspace-retention-recovery
+  title: Workspace retention and recovery (deleted workspace restore, 7 to 90 day retention period, My workspace 30 days)
+  workload: Platform/Admin
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/admin/workspace-retention
+  official_section: Set up and manage workspace retention (full fetch, 2026-12-15); admin/portal-workspaces Retention and recovery section (full fetch)
+  restrictions: Tenant admin only; Define workspace retention period tenant setting 7 to 90 days (default 7 when off); My workspaces fixed 30 days; shortening the period can permanently delete already deleted workspaces; item recovery default 3 days (3 to 90) per portal-workspaces
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Only analytics-warehouse-dropped-warehouse-recovery covers a narrower item-level case; no row covers tenant workspace retention.
+  action: add
+  action_reason: 'Documentation-level addition: distinct admin capability (Govern > Workspaces restore and permanent delete) with its own article, no preview label.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-capacity-throttling-notifications
+  title: Capacity throttling and utilization email notifications (threshold, exceeded, autoscale events)
+  workload: Platform/Admin
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/admin/service-admin-premium-capacity-notifications
+  official_section: 'Configure notifications (full fetch, 2026-12-15): no preview banner; Govern > Capacities > Settings > Throttling notifications'
+  restrictions: Capacity admin only; checked every 15 minutes; three-hour quiet period after a notification; autoscale options apply to Power BI Premium only; distinct from ops-surge-notifications (surge protection)
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: ops-surge-notifications covers surge protection banners and emails only; the capacity threshold notification setting has no row.
+  action: add
+  action_reason: 'Documentation-level addition: own article, no preview label; the article is written for Power BI Premium, so applicability to F capacities is not stated and should be confirmed before any demo.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-deployment-pipelines-new-ui
+  title: Deployment pipelines new user interface (stage perspective, folders, flat list; toggle to original UI)
+  workload: Platform/DevOps
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/cicd/deployment-pipelines/deployment-pipelines-new-ui
+  official_section: 'Note: The new UI is currently in preview and is available to all users (full fetch); also intro-to-deployment-pipelines Note: The new Deployment pipeline user interface is currently in preview'
+  restrictions: Workspace folders, parent/child items and visibility of unsupported items work only in the new UI; functionality otherwise unchanged; old UI available through a toggle
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: ops-deployment-pipelines covers stages, rules, compare and API; the new UI preview is not mentioned in it.
+  action: add
+  action_reason: 'Documentation-level addition: preview UI variant with its own article. No demo proposed; portal-only UI change with no automation surface.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-workspace-cmk-eventhouse
+  title: Customer-managed keys for Eventhouse (workspace CMK with Azure Key Vault)
+  workload: Security
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse-encryption
+  official_section: Data encryption in Fabric Eventhouse (title carries no Preview marker; full fetch); security/workspace-customer-managed-keys Supported items lists Eventhouse with no preview marker; whats-new Sept 2026 Eventhouse customer-managed keys (Generally Available)
+  restrictions: When enabled, Eventhouse scales to a minimum of 16 virtual cores (CU impact); queries are not encrypted with CMK; each Eventhouse runs in a single region; access is suspended automatically when key access is revoked and resumes when restored
+  source_pages: []
+  published_urls: []
+  gap: stale-status
+  gap_detail: docs/best-practices/customer-managed-keys.md:48 says Eventhouse is platform-managed key only (line cited by the existing ops-workspace-cmk-eventhouse-and-byok row, not re-read here).
+  action: add
+  action_reason: 'Split from ops-workspace-cmk-eventhouse-and-byok: the Eventhouse half is now GA by three agreeing sources, so it no longer needs blocking. No demo proposed: requires Key Vault, a CMK enabled workspace and a 16 vCore minimum.'
+  owner_item:
+  - 8
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-pbi-mobile-fabric-apps
+  title: View and navigate Fabric apps in Power BI mobile (Dec 2026)
+  workload: Power BI
+  availability: unconfirmed
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/power-bi/explore-reports/mobile/mobile-apps-fabric-apps
+  official_section: 'Power BI mobile what-is-new, December 2026: View and navigate Fabric apps in Power BI mobile; article fetched in full'
+  restrictions: Phones and tablets, iOS and Android; Apps page, Workspaces page, org app navigation, search, recents, favorites, launch item, full-screen view
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: analytics-pbi-mobile-apps (Jul to Sep 2026 items) does not include the Dec 2026 Fabric apps entry; Fabric Apps rows dm-apps-* are public-preview.
+  action: blocked
+  action_reason: 'Stage not established: the mobile article and the what-is-new entry carry no preview label, but the feature displays Fabric Apps, which the matrix rows dm-apps-rayfin-backend, dm-apps-functions-connectors-storage and dm-apps-anonymous-access carry as public-preview. Confirm the Fabric Apps stage before choosing ga. No new demo: stage unconfirmed (see action_reason).'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+- id: ops-capacity-multi-geo
+  title: Multi-Geo (create capacities in regions other than the tenant home region; move workspaces between capacities)
+  workload: Platform/Admin
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/admin/service-admin-premium-multi-geo
+  official_section: 'Configure Multi-Geo support for Fabric (full fetch, 2026-12-15): no preview banner'
+  restrictions: Region is chosen when the capacity is created and does not change; PPU unsupported; China North unsupported; Metrics and Q&A settings unsupported; tenant metadata stays in the home region; workspaces holding non-Power BI Fabric items cannot move between regions; large-format semantic models must not move; source data may remain up to 30 days after a move
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Only ops-fabric-region-availability mentions regions; no row covers Multi-Geo data residency.
+  action: add
+  action_reason: 'Documentation-level addition: distinct administration capability with its own article, no preview label. No demo proposed: needs a capacity in a second region.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-item-recovery-recycle-bin
+  title: Item soft-delete and recovery (workspace recycle bin, Recover Item REST API, 3 to 90 day retention)
+  workload: Platform/Admin
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/admin/item-recovery
+  official_section: 'Recover or permanently delete items (full fetch, 2026-12-15): no preview banner; admin/retention-recovery (full fetch) lists supported item types, a few marked preview (data agent, graph, map, ontology, SQL database)'
+  restrictions: Item Recovery tenant setting, on by default with 3 days (3 to 90), set by a tenant admin; Contributor and above recover, only Workspace Admin permanently deletes; only listed item types are recoverable; share permissions are not restored; soft-deleted items still bill OneLake storage; REST recover fails with 409 on a name conflict
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Only analytics-warehouse-dropped-warehouse-recovery (warehouse) cites this article; ops-workspace-retention-recovery covers workspaces, not items.
+  action: add
+  action_reason: 'Documentation-level addition: item-level recovery is a distinct capability with its own article. Stage by absence of a label on the feature; individual item types carry preview marks in the supported list.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-organizational-visuals-store
+  title: Organizational visuals store and Power BI visuals admin controls (add visuals from file or AppSource, certified-only, export and local storage switches)
+  workload: Power BI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/admin/organizational-visuals
+  official_section: 'Manage Power BI visuals admin settings (full fetch, 2026-12-15): no preview banner; admin/service-admin-portal-organizational-visuals (full fetch) only points to it'
+  restrictions: Fabric admin only; tenant switches apply to the service and Desktop needs group policy registry keys; organizational visuals deploy to Desktop automatically; Report Server does not support them; deleting an uploaded visual is irreversible
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers the organizational visuals store; analytics-pbi-visual-style-presets-slicers-accessibility covers authoring styles only.
+  action: add
+  action_reason: 'Documentation-level addition: admin-managed visual store with its own article, no preview label. No demo proposed: tenant-admin only.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-pbi-semantic-model-onelake-integration
+  title: OneLake integration for semantic models (import tables written automatically as Delta tables in OneLake)
+  workload: Power BI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/onelake-integration-overview
+  official_section: 'OneLake integration for semantic models (full fetch, 2026-12-15): no preview banner'
+  restrictions: Power BI Premium P and Fabric F SKUs only (not Pro, PPU or Embedded A/EM); import tables only (no measures, DirectQuery, hybrid, calculation group or system aggregation tables); needs at least one refresh; not supported with BYOK workspaces or Multi-Geo capacities; old Delta versions deleted after 3 days; tenant settings Users can create Fabric items and Semantic models can export data to OneLake (on by default)
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row in the matrix covers this by title, URL slug or keyword (grepped 2026-12-15).
+  action: add
+  action_reason: 'Documentation-level addition: distinct semantic-model capability with its own article and no stage label (stage by absence of a label). No demo proposed: needs a Premium or Fabric workspace and a semantic model refresh.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-pbi-semantic-model-query-scale-out
+  title: Semantic model query scale-out (read-only replicas, auto or manual sync, replica compare)
+  workload: Power BI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-scale-out
+  official_section: 'Power BI semantic model scale-out (full fetch, 2026-12-15): no preview banner; configure, sync, test and compare articles also read in full'
+  restrictions: Needs large semantic model storage format; PPU, P, A and Fabric F SKUs; enabled per model through the Datasets REST API (maxReadOnlyReplicas) or Query scale-out in model settings; tenant setting Scale-out queries for large semantic models (on by default); with autoSyncReadOnlyReplicas false, XMLA and REST refreshes need a manual sync and role or data source changes are blocked; F64 typically does not scale beyond one replica
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row in the matrix covers this by title, URL slug or keyword (grepped 2026-12-15).
+  action: add
+  action_reason: 'Documentation-level addition: distinct capability with its own article and no stage label. The test and replica-compare articles are walkthrough samples, grouped here. No demo proposed.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-pbi-large-semantic-model-storage-format
+  title: Large semantic model storage format (models above the default size limit, on-demand load, eviction)
+  workload: Power BI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-large-models
+  official_section: 'Large semantic models in Power BI Premium (full fetch, 2026-12-15): no preview banner'
+  restrictions: Enable per model (settings), per workspace default (Premium settings) or PowerShell; all Fabric F, Premium P, Embedded A SKUs and PPU; size limit equals capacity size or the admin-set maximum; Desktop upload still 10 GB; only in regions with Azure Premium Files; push semantic models unsupported; model stays in its region; unavailable for US DoD
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row in the matrix covers this by title, URL slug or keyword (grepped 2026-12-15).
+  action: add
+  action_reason: 'Documentation-level addition: distinct capability with its own article and no stage label. Prerequisite for scale-out, XMLA write and AAS migration.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-pbi-xmla-endpoint
+  title: XMLA endpoint for semantic models (read-only default, read-write for Premium, PPU and Fabric capacities; service principal automation)
+  workload: Power BI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-connect-tools
+  official_section: 'Semantic model connectivity with the XMLA endpoint (full fetch, 2026-12-15): no preview banner; service-premium-service-principal and troubleshoot-xml-analysis-endpoint also read in full'
+  restrictions: Read-write must be enabled per capacity (or in the PPU admin portal) and the tenant setting Allow XMLA endpoints and Analyze in Excel with on-premises semantic models must be on; write operations stop PBIX download of the model; service principals need the Service principals can call Fabric public APIs setting and workspace Member or Admin, and cannot be RLS or OLS role members; default semantic models cannot be edited through XMLA; client library minimum versions apply
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row in the matrix covers this by title, URL slug or keyword (grepped 2026-12-15).
+  action: add
+  action_reason: 'Documentation-level addition: distinct capability with its own articles and no stage label. Service principal automation and the troubleshooting guide are grouped here, not rowed separately. No demo proposed.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-pbi-automatic-aggregations
+  title: Automatic aggregations for DirectQuery semantic models (ML-trained in-memory aggregation cache, Train and Refresh Now)
+  workload: Power BI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/aggregations-auto
+  official_section: 'Automatic aggregations (full fetch, 2026-12-15): no preview banner; aggregations-auto-configure also read in full'
+  restrictions: Supported plans named are Power BI Premium per capacity, PPU and Embedded (Fabric F SKUs are not named); DirectQuery and composite models on Azure SQL Database, Synapse dedicated pool, SQL Server 2019+, BigQuery, Snowflake, Databricks, Redshift; model owner only; enhanced metadata required; settings do not move through deployment pipelines; no SSO data sources with dynamic security; training limited to 60 minutes; not available in Desktop; model cannot be downloaded as PBIX
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row in the matrix covers this by title, URL slug or keyword (grepped 2026-12-15).
+  action: add
+  action_reason: 'Documentation-level addition: distinct capability with its own articles and no stage label; F SKU applicability is not stated and must be confirmed before any demo.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-pbi-semantic-model-backup-restore
+  title: Semantic model backup and restore (ABF files through the XMLA endpoint with ADLS Gen2)
+  workload: Power BI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-backup-restore-dataset
+  official_section: 'Back up and restore semantic models with Power BI Premium (full fetch, 2026-12-15): no preview banner'
+  restrictions: Needs a Premium or PPU capacity and XMLA; ADLS Gen2 account attached at tenant or workspace level, not in a VNet and with the firewall off; no Power BI UI, SSMS or TMSL only; restore only as Large Model (Premium) and only enhanced format (V3) models; ignoreIncompatibilities and forceRestore options; version history restore for metadata-only mode models
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row in the matrix covers this by title, URL slug or keyword (grepped 2026-12-15).
+  action: add
+  action_reason: 'Documentation-level addition: distinct capability with its own article and no stage label; applicability to Fabric F capacities is not stated.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-pbi-aas-migration
+  title: Migrate Azure Analysis Services models to Power BI (pairing, migrate, server redirection, report rebind)
+  workload: Power BI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/aas-pbi-migration-overview
+  official_section: 'Migrate Azure Analysis Services to Power BI (full fetch, 2026-12-15): no preview banner'
+  restrictions: Same tenant; AAS server admin plus subscription Owner or Contributor; Premium per capacity, PPU or Embedded workspace; large model format, XMLA read-write and ADLS Gen2 on the workspace; up to five models migrated concurrently; service principals not migrated; migrated models cannot be downloaded as PBIX; redirection and rebind are separate steps
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row in the matrix covers this by title, URL slug or keyword (grepped 2026-12-15).
+  action: add
+  action_reason: 'Documentation-level addition: distinct migration capability with its own article and no stage label. No demo proposed: needs an Azure Analysis Services server.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-power-bi-byok
+  title: Power BI bring your own encryption keys (BYOK) for import semantic models on Premium capacities
+  workload: Security
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-encryption-byok
+  official_section: 'Bring your own encryption keys for Power BI (full fetch, 2026-12-15): no preview banner'
+  restrictions: Imported semantic models from PBIX only (not live connection, push, streaming, Excel or metrics); RSA or RSA-HSM 4096-bit keys in Key Vault with wrap and unwrap for the Power BI service principal; enabled by PowerShell (Add-PowerBIEncryptionKey) and cannot be disabled once enabled; -Default blocks creating non-BYOK Premium capacities; workspace cannot move directly to shared capacity; revocation makes data unreadable within 30 minutes; not supported with OneLake integration
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: ops-workspace-customer-managed-keys covers Fabric workspace CMK and ops-workspace-cmk-eventhouse-and-byok only the BYOK-capacity half of workspace CMK; this tenant PowerShell BYOK for Power BI semantic models has no row.
+  action: add
+  action_reason: 'Documentation-level addition: distinct security capability with its own article and no stage label; F SKU applicability is not stated (article speaks of Premium capacities).'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-capacity-workload-settings
+  title: Capacity workload settings (semantic models memory, query timeout, row limits, automatic page refresh, paginated reports outbound connectivity)
+  workload: Platform/Admin
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-admin-premium-workloads
+  official_section: 'Configure workloads in a Premium capacity (full fetch, 2026-12-15): page itself carries no banner; the AI workload section is headed AI (Preview)'
+  restrictions: Capacity admin in OneLake catalog > Govern > Capacities > Workloads; workloads are always on and cannot be disabled; semantic model settings include Max Memory, Query Timeout (3600 s default), Max Result Row Count, Max Intermediate Row Set Count, Max Offline Semantic Model Size and XMLA endpoint; SKU hard ceilings listed for F2 to F8192; AI workload section labelled Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: ops-capacity-management-govern covers pause, resize and reassign; the per-workload tuning settings have no row.
+  action: add
+  action_reason: 'Documentation-level addition: distinct admin configuration with its own article. Stage by absence of a label on the page; the AI workload subsection carries a Preview heading and is not separately rowed. No demo proposed.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: ops-power-bi-sensitivity-labels
+  title: Sensitivity labels in Power BI (apply in service and Desktop, export protection, inheritance, label change enforcement, audit events)
+  workload: Security
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-security-sensitivity-label-overview
+  official_section: 'Sensitivity labels in Power BI (full fetch, 2026-12-15): no preview banner; enable, apply, change-enforcement, custom-help-link and audit-schema articles also read in full; PDF label export in Desktop and the workspace admin override tenant setting are labelled preview'
+  restrictions: Needs Azure Information Protection P1 or P2 plus Pro or PPU to apply labels; Do Not Forward, user-defined and HYOK labels and parent labels unsupported; labels do not control access in the service, only exported files; protected PBIX unsupported through service principals; not supported for B2B or multi-tenant; override of automatically applied labels is a preview tenant setting
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: ops-sensitivity-labels-default-mandatory covers default and mandatory label policy and ops-domain-default-sensitivity-label the domain default; the core Power BI label behaviour (export persistence, inheritance, change enforcement, audit schema) has no row.
+  action: add
+  action_reason: 'Documentation-level addition: core label behaviour with its own overview article and no stage label. The five related articles are grouped here. No demo proposed: needs Purview labels owned by the tenant.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+corrections:
+- id: ops-extensibility-toolkit
+  field: availability
+  from: unconfirmed
+  to: ga
+  url: https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview
+  evidence: 'The overview (full fetch 2026-12-15) has no preview or GA banner and says in a Note: The Extensibility Toolkit is the modern evolution of the Workload Development Kit. development-kit-overview carries the same Note pointing to the toolkit. No whats-new entry mentions the toolkit. Stage is by absence of a label only; the repo claim GA March 2026 (docs/features/fabric-extensibility-toolkit.md:26) still has no Learn statement behind it. Companion change: action blocked to update, and clear action_reason of the blocked text.'
+- id: ops-extensibility-toolkit
+  field: action
+  from: blocked
+  to: update
+  url: https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview
+  evidence: Follows the availability change above (validate_policy requires unconfirmed rows to be blocked and only them). Row keeps gap stale-status.
+- id: ops-workspace-cmk-eventhouse-and-byok
+  field: availability
+  from: unconfirmed
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/security/workspace-customer-managed-keys
+  evidence: 'Considerations and limitations: You can turn on CMK for workspaces hosted in BYOK capacities. The same or separate keys can be used to protect both items in a CMK-enabled workspace and semantic models residing on the BYOK capacity. (preview). Narrow the row title to the BYOK-capacity half, set action update, and move the Eventhouse half to new row ops-workspace-cmk-eventhouse (GA).'
+- id: ops-workspace-cmk-eventhouse-and-byok
+  field: action
+  from: blocked
+  to: update
+  url: https://learn.microsoft.com/fabric/security/workspace-customer-managed-keys
+  evidence: Follows the availability change above; the Eventhouse conflict (article titled Preview vs tracker GA) is resolved because the article title is now Data encryption in Fabric Eventhouse with no Preview marker.
+- id: dm-mirror-snowflake
+  field: restrictions
+  from: the Item 2 note about a 1000-table cap was not found in the 2026-12-05 article text and is unconfirmed.
+  to: Maximum 1,000 tables can be mirrored (limitations page); with Mirror all data the first 1,000 tables sorted by schema then table name are mirrored and the rest are skipped; with individual selection more than 1,000 cannot be selected. The main mirroring/snowflake article does not state the cap.
+  url: https://learn.microsoft.com/fabric/mirroring/snowflake-limitations
+  evidence: 'Replication and data limitations: The maximum number of tables that can be mirrored into Fabric is 1,000 tables. Any tables above the 1000 limit currently can''t be replicated. Also if you select Mirror all data, the tables to be mirrored over will be determined by taking the first 1,000 tables when all tables are sorted alphabetically based on the schema name and then the table name.'
+exclusions:
+- id: pbirs-2026-release-features
+  title: Power BI Report Server Jan 2026 and May 2026 release features (Button slicer GA, Card visual GA and small multiples, matrix and table auto-expand, SCOM management pack deprecation, partner visuals)
+  reason: On-premises product outside the Microsoft Fabric capability matrix; the Learn what-is-new page is per release rather than a Fabric feature list. Fetched in full, no rows.
+- id: pbi-nov-2026-minor-reporting
+  title: Nov 2026 minor reporting entries (PowerPoint add-in performance, slicer mode in custom themes, plot area background, blank-report guidance)
+  reason: Minor UI enhancements grouped under analytics-pbi-visual-style-presets-slicers-accessibility and analytics-pbi-report-authoring-preview-items per dedup_rules; no separate article.
+- id: pbi-mobile-2026-minor
+  title: Power BI mobile 2026 minor entries (iOS Liquid Glass look, docked footer on iOS, report page mobile-layout icon, in-report Copilot full chat, guest standalone Copilot chat)
+  reason: Grouped under analytics-pbi-mobile-apps and the standalone Copilot retirement row analytics-pbi-copilot-retirement; standalone Copilot is retiring Jan 2027 per the Nov 2026 update, so a separate row would be misleading.
+- id: azure-fabric-capacity-rest-apis
+  title: Azure Fabric capacity REST APIs (Fabric Capacities List Usages, Update, Get)
+  reason: API method list, covered descriptively by the new ops-capacity-quotas row and the existing ops-capacity-skus-and-licenses row; methods are not rowed.
+- id: fabric-admin-roles-reference
+  title: Fabric admin roles (Power Platform and Fabric admin, capacity admin, domain admin)
+  reason: Role reference page (admin/roles), a concept page; role-based access is described by ops-workspace-roles and ops-domains-subdomains.
+- id: pbi-admin-featured-content
+  title: Admin portal Featured content tab (list and delete featured items)
+  reason: Admin tab for a Power BI Home feature controlled by a tenant setting; fetched in full (service-admin-portal-featured-content). Setting-level detail, grouped under ops-govern-admin-experiences and the tenant settings rows.
+- id: pbi-admin-ppu-settings
+  title: Power BI Premium Per-User admin tab (automatic refresh minimum interval, change detection, XMLA read/write)
+  reason: Per-user-license setting page (service-admin-portal-premium-per-user, full fetch); settings, not a capability. P SKU retirement is covered by ops-capacity-skus-and-licenses.
+- id: pbi-admin-refresh-summary
+  title: Admin portal Refresh summary (capacity refresh history, export)
+  reason: Report-style admin tab (service-admin-portal-refresh-summary, full fetch); no stage and no feature article beyond the tab.
+- id: fabric-service-interruption-notifications
+  title: Service interruption email notifications (tenant setting)
+  reason: Single tenant setting under Help and support (service-interruption-notifications, full fetch); covered by the ops-tenant-settings rows.
+- id: fabric-diagnostic-query-text-storage
+  title: Diagnostic query text storage (tenant setting, on by default, under 30 days)
+  reason: Single tenant setting (query-text-storage, full fetch); a privacy notice rather than an enabled capability.
+- id: pbi-b2b-guest-access
+  title: Microsoft Entra B2B guest access for Power BI (planned and ad hoc invites, From external orgs tab, licensing matrix)
+  reason: Fetched in full (enterprise/powerbi/service-admin-entra-b2b). Mostly Entra procedure and licensing tables, controlled by export and sharing tenant settings and ops-conditional-access. The tenant switcher is labelled preview in the article but is a navigation affordance, not rowed.
+- id: pbi-premium-autoscale
+  title: Autoscale with Power BI Premium (Azure subscription v-cores added for 24 hours when interactive throttling occurs)
+  reason: 'Legacy Power BI Premium P SKU capability: the article (service-premium-auto-scale, full fetch) states Autoscale is available for Premium P SKUs and is not available for Fabric F SKUs, and not for GCC. P SKU retirement is already covered by ops-capacity-skus-and-licenses; Fabric Spark autoscale billing is the separate row ops-autoscale-billing-spark. No retirement date is stated, so nothing new to report.'
+- id: pbi-us-government-and-china-clouds
+  title: Power BI for US government (GCC, GCC High, DoD) and Power BI operated by 21Vianet in China (feature availability tables, enrollment)
+  reason: Per-cloud feature availability lists and an enrollment procedure (service-government-us-overview, service-government-us-signup, regions-power-bi-china-cloud, all full fetches); per-region feature lists stay excluded per the section note. Fabric-level government coverage already exists as ops-fabric-gcc-high-restrictions and ops-fabric-gcc-commercial.
+- id: pbi-intune-mobile-app-protection
+  title: Configure Power BI mobile apps with Microsoft Intune (app protection policies)
+  reason: 'Intune-side procedure (service-admin-mobile-intune, full fetch): add the app, assign it, create app protection policies. No Fabric or Power BI setting is introduced; mobile coverage is analytics-pbi-mobile-apps.'
+- id: pbi-private-links-on-premises-clients
+  title: Private endpoints for Power BI access from on-premises clients (ExpressRoute, DNS Private Resolver, conditional forwarders)
+  reason: Network procedure extending the existing tenant Private Link row ops-tenant-private-link (service-security-private-links-on-premises, full fetch); the Azure-side components are not Fabric capabilities.
+conflicts:
+- topic: Terraform provider for Microsoft Fabric stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/cicd/cicd-overview
+    says: 'Terraform and fabric-cicd: For infrastructure as code, use the Terraform provider for Fabric to provision Fabric environments such as workspaces and capacities. No stage label.'
+  - url: https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd
+    says: Microsoft released the Fabric provider for Terraform in 2025, making it possible to set up the infrastructure for a Fabric CI/CD project. No stage label; pins provider microsoft/fabric version 1.8.0 in the sample.
+  - url: https://learn.microsoft.com/rest/api/fabric/articles/
+    says: Has a section headed Terraform provider for Fabric (Getting started, Documentation, Quickstarts, Source code, Samples). No stage label.
+  - url: https://learn.microsoft.com/fabric/release-plan/shared-experiences
+    says: 'Prior pass search excerpt: Fabric Terraform Provider Shipped (Q3 2024), Release Type Public preview. Not re-verified: today the page returns only a JavaScript shell with no feature rows.'
+  recommendation: 'record as an unresolved conflict: the three current Learn articles have no label, the only explicit stage statement is a stale 2024 release-plan entry that could not be re-read, so keep ops-terraform-provider unconfirmed and blocked. If the matrix owner accepts no label means GA, the row could move to ga, but the release-plan entry then needs to be shown as superseded.'
+- topic: Warehouse scalar UDF stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+    says: 'Preview table: Scalar user-defined functions (UDFs) ... Scalar user-defined functions (UDFs) are now supported as a preview feature.'
+  - url: https://learn.microsoft.com/fabric/data-warehouse/develop-scalar-functions
+    says: 'Full fetch: no preview banner or stage word for native scalar UDFs; the only preview mention is Use user data functions in Fabric Data Warehouse (preview).'
+  - url: https://learn.microsoft.com/fabric/data-warehouse/how-to-inline-udf
+    says: 'Full fetch: no preview banner or stage word.'
+  - url: https://learn.microsoft.com/sql/t-sql/statements/create-function-sql-data-warehouse?view=fabric
+    says: 'Full fetch: Note: External UDFs are a preview feature in Fabric Data Warehouse. Native scalar and inline TVF syntax carries no stage label.'
+  recommendation: 'record as an unresolved conflict: the release tracker says preview while all three specific articles are unlabeled and the T-SQL reference labels only external UDFs as preview. Keep analytics-warehouse-scalar-udfs unconfirmed and blocked. Separate finding for the analytics lane: External UDFs (CREATE FUNCTION AS EXTERNAL FUNCTION referencing a user data function) are a stated preview feature, and a row for them was not checked.'
+- topic: External data sharing stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-overview
+    says: 'Full fetch: describes the feature as available with no preview banner or stage word.'
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-enable
+    says: 'Full fetch: enable steps for the External data sharing and Users can accept external data shares tenant settings; no stage label.'
+  - url: https://learn.microsoft.com/fabric/admin/tenant-settings-index
+    says: 'Users can accept external data shares: ... For more information about the security limitations of this preview feature, view the feature documentation. The sibling setting External data sharing has no preview wording.'
+  recommendation: 'record as an unresolved conflict: two feature articles say nothing about a stage while the consumer-side tenant setting text says preview. Keep ops-external-data-sharing unconfirmed and blocked.'
+- topic: Power BI Premium feature list stage labels versus matrix rows
+  sources:
+  - url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-features
+    says: 'Full fetch: lists Direct Lake (preview), Insights (preview) and Virtual network data gateway (preview) in the Premium feature table.'
+  - url: https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview
+    says: Rows analytics-pbi-direct-lake-on-onelake, analytics-pbi-direct-lake-on-sql-fallback (official_url direct-lake-overview, direct-lake-how-it-works) and dm-vnet-gateway (official_url data-integration/vnet/overview) are recorded ga from earlier rounds; the specific articles carry no preview label.
+  recommendation: 'Do not correct the rows: the feature list is a summary table whose preview marks look stale against the specific articles. Record as a conflict between two official sources; the matrix owner can ask for the Direct Lake and VNet gateway stage to be re-checked against the release tracker.'

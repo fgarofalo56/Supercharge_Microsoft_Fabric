@@ -6,7 +6,7 @@
 > **🏠 [Home](../../../../index.md)** › **📖 Capability refresh** › **[Intelligence](../index.md)** › **Eventhouse Operations, Vector Search and Security**
 
 !!! warning "Not executed in Fabric (as of 2026-12-04)"
-    Nothing in this walkthrough has been run against a Fabric tenant. Part A is a **local simulation** (plain Python, no cloud). Part B lists **portal steps** with expected observations taken from the official articles. 4 of 10 capabilities here are **public preview**; each carries its own label below. A page badge or a passing local check is not evidence that a capability works in your tenant.
+    Nothing in this walkthrough has been run against a Fabric tenant. Part A is a **local simulation** (plain Python, no cloud). Part B lists **portal steps** with expected observations taken from the official articles. 3 of 9 capabilities here are **public preview**, and one more row is kept only as a retirement note; each carries its own label below. A page badge or a passing local check is not evidence that a capability works in your tenant.
 
 ---
 
@@ -24,7 +24,7 @@ Use-case page: [Manufacturing predictive maintenance](../../../../use-cases/manu
 | `intel-eventhouse-kql-database-core` | Eventhouse and KQL database: tables, functions, materialized views, update policies, retention | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse) |
 | `intel-eventhouse-update-policies-accelerated-shortcuts` | Eventhouse update policies with accelerated shortcuts; folders in Eventhouse tree | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/manage-monitor-table) |
 | `intel-eventhouse-continuous-ingestion-azure-storage` | Continuous ingestion from Azure Storage to Eventhouse | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview) |
-| `intel-eventhouse-azure-monitor-ingestion` | Azure Monitor to Fabric Eventhouse | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse) |
+| `intel-eventhouse-azure-monitor-ingestion` | Azure Monitor to Fabric Eventhouse: retired, not part of this walkthrough | **Retired** | [Learn](https://learn.microsoft.com/azure/azure-monitor/vm/send-fabric-destination) |
 | `intel-eventhouse-entity-diagram` | Eventhouse entity diagram | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse) |
 | `intel-eventhouse-security-opp-cmk-private-link` | Eventhouse outbound access protection, workspace Private Link, customer-managed keys | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse) |
 | `intel-eventhouse-endpoint-lakehouse-warehouse` | Eventhouse endpoint for lakehouse and warehouse | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse-as-endpoint) |
@@ -169,15 +169,13 @@ Each section states the mode, what to do, what you should observe and how to ver
 - **Expect**: Local: each blob is ingested once and a re-scan is a no-op. Portal: new blobs appear in the table, old ones are not duplicated.
 - **Verify**: Local `PASS  continuous ingestion` (two checks); portal row count equals total rows in the blobs.
 
-#### `intel-eventhouse-azure-monitor-ingestion`: Azure Monitor to Fabric Eventhouse
+#### `intel-eventhouse-azure-monitor-ingestion`: Azure Monitor to Fabric Eventhouse (retired; not part of this walkthrough)
 
-- **Availability**: Public preview ([official article](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse))
-- **Mode**: Local simulation + portal
-- **Restrictions**: Needs Azure Monitor tenant resources; assessment-only demo.
-- **Feature page**: see Related below
-- **Do**: Preview, assessment-only. Needs Azure Monitor tenant resources; read the article and compare its column mapping to the local mapping.
-- **Expect**: Local: the mapping keeps four columns and drops the extra one. Portal: only if you own Azure Monitor resources.
-- **Verify**: Local `PASS  monitor mapping keeps 4 columns`.
+- **Availability**: **Retired** ([official article](https://learn.microsoft.com/azure/azure-monitor/vm/send-fabric-destination)). Read 2026-12-15, the article says: "The preview feature described in this article retires on September 1, 2026. After that date, Microsoft no longer supports the Azure Data Explorer and Fabric eventhouse destinations for data collection rules. Use the Mirror Azure Monitor (preview) feature instead."
+- **Mode**: None. This row was removed from the local simulation coverage and from the portal steps on 2026-12-15.
+- **Do**: Don't set up a data collection rule with a Fabric eventhouse destination. The article names Mirror Azure Monitor (public preview) as the replacement.
+- **Expect**: Nothing to observe here. `local_validation.py` still runs its record-mapping check on the sample logs, but that check no longer stands for a supported capability.
+- **Verify**: Nothing to verify for this row.
 
 #### `intel-eventhouse-entity-diagram`: Eventhouse entity diagram
 

@@ -1,0 +1,351 @@
+# Item 3 patch: OneLake, governance and security lane. Read date 2026-12-15.
+sections:
+  - section: 'OneLake (analytics-facing: shortcuts, Iceberg, table APIs, tiers, access)'
+    status: enumerated
+    read: 'Landing learn.microsoft.com/fabric/onelake/onelake-overview (full child list walked) plus, in full: onelake-iceberg-tables; table-apis/table-apis-overview; table-apis/additional-table-metadata; onelake-file-explorer; unify-data; onelake-access-api; onelake-azure-synapse-analytics; onelake-azure-storage-explorer; onelake-azure-databricks; onelake-foundry-knowledge; onelake-disaster-recovery; configure-soft-delete. Read in earlier passes: onelake-shortcuts; onelake-shortcut-security. Security, catalog and diagnostics children are accounted under their own sections.'
+    open: 'none. Storage tiers and item-size reporting are not linked from the overview; their rows (analytics-onelake-storage-tiers-lifecycle, analytics-onelake-item-size-reporting) come from earlier passes. The recover-deleted-files article (onelake/soft-delete) is linked from onelake-disaster-recovery and is a how-to under the new soft-delete row.'
+  - section: 'OneLake security'
+    status: enumerated
+    read: 'Learn has no landing article for the section; child list = the Secure data node of https://learn.microsoft.com/en-us/fabric/onelake/toc.json (fetched with WebFetch 2026-12-15; 13 top-level groups, Secure data holds 22 entries) cross-checked against the links in onelake/security/get-started-security. Fetched in full: get-started-security; create-manage-roles; data-access-control-model; table-column-row-security; row-level-security-syntax; read-secured-data; sql-analytics-endpoint-onelake-security; troubleshoot-onelake-security-for-sql-analytics-endpoints; onelake-security-integrations-overview; onelake-security-integrations-external-engines; authorized-access-for-principal-reference (deprecated API page linked from the external-engines article); best-practices-secure-data-in-onelake; and, from the same TOC node, onelake-shared-access-signature-overview; how-to-create-a-onelake-shared-access-signature; onelake-manage-inbound-access; onelake-manage-inbound-access-trusted-resources; onelake-manage-outbound-access. The TOC entry Encrypt data with customer-managed keys points at security/workspace-customer-managed-keys, read under the Networking and security section.'
+    open: 'none. Round 2 opened the three leaves round 1 had classified from link text: table-column-row-security (no stage label; concept page, row ops-onelake-security-rls-cls stays ga), row-level-security-syntax (no stage label; syntax reference, not a capability) and onelake-security-integrations-external-engines (title and body say preview; confirms ops-onelake-security-authorized-third-party-engines public-preview; it also carries a deprecation notice for the legacy principalAccess API, disabled 2027-07-01). No stage label of any row in this section changes.'
+  - section: 'Domains, endorsement, tags, metadata scanning, protection policies, DLP, Fabric policies'
+    status: enumerated
+    read: 'Landing governance/governance-compliance-overview walked; fetched in full: domains; domain-default-sensitivity-label; endorsement-overview; tags-overview; metadata-scanning-overview; information-protection; data-loss-prevention-overview; protection-policies-overview; protection-policies-create; purview/data-gov-protection-policy; fabric-policies-overview; microsoft-purview-fabric. Fabric policies child articles (get-started, rest-api, the three policy articles) are linked from fabric-policies-overview and covered by ops-fabric-policies-core and the three ops-fabric-policy-* rows.'
+    open: 'none. Protection policies stage is now sourced: the create article names the portal page Protection policies (preview) and the Purview article is titled Get started with protection policies (preview); the Fabric overview is silent (see conflicts).'
+  - section: 'External data sharing'
+    status: enumerated
+    read: 'governance/external-data-sharing-overview; external-data-sharing-enable; external-data-sharing-manage, all fetched in full. None of the three carries a preview or GA banner or title label.'
+    open: 'none for enumeration. The stage verdict (article silent versus tenant-setting text calling it a preview feature) is left to lane 4; this lane did not re-read the tenant settings index.'
+  - section: 'Networking and security (Private Link, MPE, OAP, TWA, CMK, workspace identity, conditional access)'
+    status: enumerated
+    read: 'Child list = https://learn.microsoft.com/en-us/fabric/security/toc.json fetched with WebFetch 2026-12-15 (79 entries; fetchable, so it is the authority), cross-checked against links on security-overview and protect-inbound-traffic. Every leaf of that TOC was fetched in full: round 1 (security-overview; protect-inbound-traffic; security-managed-vnets-fabric-overview; security-service-tags; security-lockbox; security-workspace-level-firewall-set-up; security-managed-private-endpoints-overview) plus round 2 (all other entries: security-fundamentals; security-feature-availability; power-bi-security; permission-model; security-privileged-identity-management; workspace-identity and workspace-identity-authenticate; the five fabric-managed-identity-* articles; white-paper-landing-page; fabric-allow-list-urls; power-bi-allow-list-urls; security-inbound-overview; security-private-links-overview and -use; security-workspace-enable-inbound-access-protection; the workspace-level private link overview, support, set-up, same-tenant and cross-tenant articles; security-cross-workspace-communication; the four private-link example articles; security-fabric-multi-workspace-api-overview; security-workspace-level-firewall-overview and set-up; security-managed-private-endpoints-create; connect-to-on-premise-sources-using-managed-private-endpoints; workspace-outbound-access-protection overview, tenant-setting, set-up, allow-list-endpoint, allow-list-connector and all 24 per-workload articles; security-trusted-workspace-access; workspace-customer-managed-keys; security-b2b; security-lockbox; service-admin-row-level-security; service-admin-object-level-security; reliability-fabric; experience-specific-guidance; security-scenario; security-conditional-access). Also fetched: admin/tenant-settings-index and admin/service-admin-premium-multi-geo. Earlier passes: eventhouse-encryption (Eventhouse BYOK verdict belongs to lane 4).'
+    open: 'none for enumeration. Stage questions that remain are recorded under conflicts (data connection rules portal label, Fabric Maps OAP, Eventhouse BYOK left to lane 4), not unread pages.'
+
+new_rows:
+  - id: analytics-onelake-additional-table-metadata-api
+    title: 'OneLake additional table metadata API (preview): read and write table and column descriptions and tags'
+    workload: OneLake
+    availability: public-preview
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/onelake/table-apis/additional-table-metadata
+    official_section: Read and write additional table metadata (preview)
+    restrictions: 'Article title and Important banner say public preview. GET/POST on onelake.table.fabric.microsoft.com/common/v1/<ws>/<item>/schemas/<schema>/tables/<table>/additionalMetadata; POST replaces all additional metadata (not a partial update); description max 1,024 chars, tag keys 128, values 256; on an internal table shortcut it reads and writes the target table metadata and needs permission on both paths.'
+    source_pages:
+      - docs/features/onelake-iceberg-interop.md
+    published_urls: []
+    gap: none
+    gap_detail: 'docs/features/onelake-iceberg-interop.md:37 and :400 already list the API as public preview; no walkthrough or demo exists.'
+    action: retain
+    action_reason: 'Coverage verified at docs/features/onelake-iceberg-interop.md:37 (labelled public preview, matching the article banner). Enumeration-only row from the 2026-12-15 walk of onelake/table-apis (#185); no demo group, because the API is a REST call with no portal flow.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+  - id: ops-onelake-file-level-soft-delete
+    title: 'OneLake file-level soft delete (per-workspace retention 1-365 days, default 7) and recovery'
+    workload: OneLake
+    availability: ga
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/onelake/configure-soft-delete
+    official_section: Configure file-level soft delete in OneLake
+    restrictions: 'No stage label on configure-soft-delete or onelake-disaster-recovery (GA by the no-label rule). Needs workspace admin; on by default with 7-day retention, configurable 1-365 days in Workspace settings > OneLake or via REST (GET workspaces/{id}/onelake/settings, POST .../modifyFileSoftDelete); soft-deleted data is billed at the active rate; a retention change applies only to files deleted afterwards; permanent workspace deletion deletes data immediately; not applied to nonbilled or partially billed (mirrored) storage accounts.'
+    source_pages:
+      - docs/best-practices/fabric-dr-authoritative-answers.md
+    published_urls: []
+    gap: incomplete
+    gap_detail: 'docs/best-practices/fabric-dr-authoritative-answers.md:442-452 explains soft delete versus DR and links the recover article; the workspace retention setting and REST API are not described.'
+    action: update
+    action_reason: 'Enumeration-only row from the 2026-12-15 walk of the OneLake overview (#185); page needs the retention setting and REST calls added. No demo group: not assigned.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+  - id: analytics-onelake-foundry-knowledge-source
+    title: 'OneLake files as a Microsoft Foundry knowledge source (Azure AI Search OneLake indexer)'
+    workload: OneLake
+    availability: unconfirmed
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/onelake/onelake-foundry-knowledge
+    official_section: Use OneLake files in Microsoft Foundry
+    restrictions: 'Needs a lakehouse with files in Files, a Foundry project and an Azure AI Search service (Basic or higher) in the same tenant; data may leave the Fabric compliance boundary or region (article Important note).'
+    source_pages: []
+    published_urls: []
+    gap: missing
+    gap_detail: 'No repo page covers the Foundry OneLake knowledge source (grep docs 2026-12-15).'
+    action: blocked
+    action_reason: 'Conflict: onelake-foundry-knowledge has no stage label, but onelake/security/read-secured-data lists Foundry IQ indexing of OneLake files as Public preview. Stage not established; no demo until resolved.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: blocked-no-demo
+    execution_evidence: not-executed-in-fabric
+  - id: ops-dlp-policy-tips-and-alerts
+    title: 'Purview DLP for Fabric: sensitive-info and label detection, policy tips and alerts'
+    workload: Security
+    availability: ga
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/governance/data-loss-prevention-overview
+    official_section: How DLP policies for Fabric and Power BI work; Supported actions
+    restrictions: 'No stage label on the article (GA by the no-label rule). Needs Purview licensing and a compliance or security admin role; supported items: semantic models, lakehouses, warehouses, KQL, mirrored, SQL and Cosmos databases; Delta tables only; custom policy only (no templates); advanced classifiers (EDM, trainable) unsupported; not in China North; DLP evaluation consumes capacity; the restrict-access action is its own row (ops-dlp-restrict-access).'
+    source_pages:
+      - docs/features/sensitivity-labels-information-protection.md
+    published_urls: []
+    gap: none
+    gap_detail: 'docs/features/sensitivity-labels-information-protection.md:39, :105 and :134-137 cover detection, policy tips, alerts and policy creation; ops-dlp-restrict-access covers only the restrict-access action.'
+    action: retain
+    action_reason: 'Coverage verified at docs/features/sensitivity-labels-information-protection.md:105 (policy tip and alert actions). Enumeration-only row from the 2026-12-15 walk of governance (#185); the live DLP detection result belongs to the safe-sharing work (PR #231) and is not repeated here.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+  - id: ops-sensitivity-label-inheritance-programmatic
+    title: 'Sensitivity label inheritance (downstream, on creation, on update) and programmatic labeling'
+    workload: Security
+    availability: ga
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/governance/information-protection
+    official_section: Capabilities; Considerations and limitations
+    restrictions: 'No stage label on the article (GA by the no-label rule), but support varies: downstream inheritance is on by default (not Power BI item to Fabric item); inheritance from data sources is semantic models only; export carrying the label is Power BI items only; programmatic labeling uses the Power BI admin REST APIs and needs a Fabric administrator. Default and mandatory labeling are ops-sensitivity-labels-default-mandatory.'
+    source_pages:
+      - docs/features/sensitivity-labels-information-protection.md
+    published_urls: []
+    gap: none
+    gap_detail: 'docs/features/sensitivity-labels-information-protection.md:55-59 covers programmatic labeling and each inheritance mode.'
+    action: retain
+    action_reason: 'Coverage verified at docs/features/sensitivity-labels-information-protection.md:56 (downstream inheritance, matching the article). Enumeration-only row from the 2026-12-15 walk of governance (#185).'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+  - id: ops-managed-virtual-networks
+    title: 'Managed virtual networks (per-workspace network isolation for Spark workloads)'
+    workload: Security
+    availability: ga
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/security/security-managed-vnets-fabric-overview
+    official_section: What are managed virtual networks?
+    restrictions: 'No stage label (GA by the no-label rule). Provisioned automatically when a managed private endpoint is added, or when tenant Private Link is on and the first Spark job or lakehouse operation runs; starter pools are then disabled and sessions start in about 3 to 5 minutes; not supported in Switzerland West and West Central US.'
+    source_pages:
+      - docs/best-practices/network-security.md
+    published_urls: []
+    gap: none
+    gap_detail: 'docs/best-practices/network-security.md:364-368 has a Managed VNet section.'
+    action: retain
+    action_reason: 'Coverage verified at docs/best-practices/network-security.md:368 (Managed VNet isolation for Spark compute). Enumeration-only row from the 2026-12-15 walk of security (#185); the managed private endpoints that depend on it are ops-managed-private-endpoints.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+  - id: ops-azure-service-tags
+    title: 'Azure service tags for Fabric (DataFactory, PowerBI, EventHub, KustoAnalytics, SQL and others)'
+    workload: Security
+    availability: ga
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/security/security-service-tags
+    official_section: Which service tags are supported?
+    restrictions: 'No stage label (GA by the no-label rule). Seven tags are listed with inbound/outbound direction and regional/Azure Firewall support; there is no tag for untrusted Data Engineering code; regional tags need the home region, the capacity region and paired regions.'
+    source_pages: []
+    published_urls: []
+    gap: missing
+    gap_detail: 'No repo page covers Fabric service tags (grep docs/best-practices/network-security.md and docs/security.md 2026-12-15).'
+    action: add
+    action_reason: 'Enumeration-only row from the 2026-12-15 walk of security (#185); no page or demo is assigned yet, and a network-rule walkthrough would need Azure changes, so none is proposed.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+  - id: ops-customer-lockbox
+    title: 'Customer Lockbox for Microsoft Fabric (approve or deny Microsoft engineer access to data)'
+    workload: Security
+    availability: ga
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/security/security-lockbox
+    official_section: Customer Lockbox for Microsoft Fabric
+    restrictions: 'No stage label (GA by the no-label rule). Enabled in the Azure portal by a Microsoft Entra Global Administrator; requests wait four days and approval grants eight hours of access by default; not triggered for emergencies, accidental exposure or legal demands; covers Power BI, Real-Time Intelligence, Data Engineering, Data Factory and OneLake.'
+    source_pages: []
+    published_urls: []
+    gap: missing
+    gap_detail: 'No repo page covers Customer Lockbox for Fabric (grep docs 2026-12-15).'
+    action: add
+    action_reason: 'Enumeration-only row from the 2026-12-15 walk of security (#185). Needs Global Administrator and an Azure tenant setting, so no demo is proposed.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+  - id: ops-fabric-managed-identity
+    title: 'Fabric managed identity (preview): reusable identity item with Bind/Assume permissions'
+    workload: Security
+    availability: public-preview
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/security/fabric-managed-identity-overview
+    official_section: Fabric managed identity overview (preview)
+    restrictions: 'All five articles (overview, permission model, create and manage, grant access, support and limitations) are titled preview and carry the banner "This feature is in preview". A Fabric item backed by its own Entra application and service principal; Bind permission assigns it to an item, Assume permission acts as it; needs the tenant setting Users can create Fabric managed identities (preview); default tenant cap 10,000 Fabric identities shared with workspace identities; recovery follows the Fabric Item Recovery tenant setting (3 days default, 3 to 90 days); cannot be selected for connection authentication. That tenant setting is not listed in admin/tenant-settings-index on 2026-12-15.'
+    source_pages: []
+    published_urls: []
+    gap: missing
+    gap_detail: 'No repo page covers Fabric managed identity (grep docs 2026-12-15); docs cover workspace identity only.'
+    action: add
+    action_reason: 'Enumeration-only row from the 2026-12-15 walk of security (#185). Needs a tenant setting and Entra permissions, so no demo is proposed.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+  - id: ops-onelake-user-delegated-sas
+    title: 'OneLake shared access signature (user-delegated SAS, 1-hour maximum, folder and file scope)'
+    workload: OneLake
+    availability: ga
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/onelake/onelake-shared-access-signature-overview
+    official_section: What is a OneLake shared access signature (SAS)?
+    restrictions: 'No stage label on the overview or the create article (GA by the no-label rule). Backed by a Microsoft Entra identity and a user delegation key; lifetime at most 1 hour; grants access to folders and files within a data item only, not management operations; two switches: tenant setting Use short-lived user-delegated SAS tokens and a delegated workspace setting Authenticate with OneLake user-delegated SAS tokens (off by default); not compatible with tools that expect container-level permissions (Azure Storage Explorer); usage is logged by OneLake diagnostics, key creation by operation generateonelakeudk in Purview.'
+    source_pages: []
+    published_urls: []
+    gap: missing
+    gap_detail: 'No repo page covers OneLake SAS (grep docs 2026-12-15).'
+    action: add
+    action_reason: 'Enumeration-only row from the 2026-12-15 walk of the OneLake Secure data TOC node (#185). Needs tenant and workspace admin settings and a token flow, so no demo is proposed.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+  - id: ops-multi-geo
+    title: 'Multi-Geo (place capacities and their content in regions other than the tenant home region)'
+    workload: Admin
+    availability: ga
+    verified_on: '2026-12-15'
+    official_url: https://learn.microsoft.com/fabric/admin/service-admin-premium-multi-geo
+    official_section: Multi-Geo support for Fabric
+    restrictions: 'No stage label (GA by the no-label rule). Chosen per capacity at creation (Region dropdown); workspaces move between capacities in the same region; some tenant metadata stays in the home region (permissions, push datasets, dashboard and report metadata, semantic model credentials); not supported in China North, for Premium Per-User, Metrics in Power BI or Power BI Q&A settings; workspaces with non-Power BI Fabric items cannot be moved between regions; moved source data can remain up to 30 days.'
+    source_pages: []
+    published_urls: []
+    gap: missing
+    gap_detail: 'No repo page covers Multi-Geo (grep docs 2026-12-15); ops-fabric-region-availability mentions it only as a restriction note.'
+    action: add
+    action_reason: 'Enumeration-only row from the 2026-12-15 walk of security-overview links (#185). Needs new capacities in other regions, so no demo is proposed.'
+    owner_item: []
+    demo_group: null
+    use_case: 'new: no use case assigned (enumeration row)'
+    walkthrough: null
+    authoring_disposition: no-demo-by-design
+    execution_evidence: not-executed-in-fabric
+corrections:
+  - id: ops-workspace-ip-firewall
+    field: availability
+    from: unconfirmed
+    to: ga
+    url: https://learn.microsoft.com/fabric/admin/tenant-settings-index
+    evidence: 'Index row, verbatim: "Configure workspace-level IP firewall rules and trusted resource instances | With this setting enabled, workspace admins can configure IP firewall rules and trusted resource instances in Workspace settings. Even when the tenant blocks public access, this setting still allows workspace admins to grant access from specific IP firewall rules and designated trusted resource instances." No preview text on the row. security-workspace-level-firewall-overview and security-workspace-level-firewall-set-up (and onelake-manage-inbound-access-trusted-resources for the resource-instance half) also carry no preview or GA label, so by the no-label rule the row is ga. Consequential edits for the coordinator: restrictions still quotes the removed tenant-setting labels (preview); action blocked and its action_reason must change with availability (blocked is the unconfirmed-only action).'
+exclusions:
+  - id: onelake-file-explorer
+    title: OneLake file explorer sync, icons, version notes
+    reason: Detail of existing row analytics-onelake-access-file-explorer-adls-apis (Windows-only app, tenant setting Users can sync data in OneLake with the OneLake File Explorer app).
+  - id: onelake-azure-integrations
+    title: Synapse, Azure Storage Explorer and Azure Databricks connection tutorials
+    reason: Tutorials for existing row analytics-onelake-access-file-explorer-adls-apis; no stage label on any of them.
+  - id: onelake-unify-data
+    title: Unify data with OneLake shortcuts and mirroring
+    reason: Decision guide (concept page) over analytics-onelake-shortcuts-core and the dm- mirroring rows.
+  - id: onelake-security-concept-pages
+    title: data-access-control-model, create-manage-roles, read-secured-data, sql-analytics-endpoint-onelake-security
+    reason: Concept, how-to and per-engine matrix pages under ops-onelake-security-* rows; section Exclusions cover per-engine permission matrices.
+  - id: purview-insider-risk-management
+    title: Purview Insider Risk Management indicators for Fabric
+    reason: Listed in governance/microsoft-purview-fabric but configured and documented in Purview (purview/insider-risk-management-settings-policy-indicators), outside the Fabric Learn roots; Purview Data Map and live view are out of scope per the section Exclusions.
+  - id: domain-tenant-settings
+    title: Domain admin tenant settings (override workspace assignments (preview), domain default label (preview))
+    reason: Per-setting stages are not rows (tenant settings section); the default-label feature is already ops-domain-default-sensitivity-label.
+  - id: governance-health-insights
+    title: Governance Health, Insights, Recommended actions, Coverage, Visibility
+    reason: Views inside the Govern experience, covered by ops-onelake-catalog-govern.
+  - id: fabric-certifications-and-multi-geo
+    title: Compliance certifications list; multi-geo support
+    reason: Certifications are a list, not a capability; multi-geo is configured from admin/service-admin-premium-multi-geo, outside this lane roots (flagged to the coordinator).
+  - id: external-data-sharing-manage
+    title: Manage and revoke external data shares
+    reason: Management tab and revoke action belong to existing row ops-external-data-sharing.
+  - id: security-network-per-article-detail
+    title: 'Private-link set-up, support-matrix, same-tenant and four example articles; tenant-level private-link set-up; managed private endpoint create; OAP set-up, tenant-setting, allow-list-endpoint and per-workload articles for Data Engineering, Data Factory, Data Warehouse, Graph, mirrored databases, OneLake, semantic models, reports, paginated reports, Activator, Eventhouse, Fabric Maps'
+    reason: 'How-to, scenario and per-item support pages under existing rows ops-tenant-private-link, ops-workspace-private-link, ops-workspace-inbound-access-protection, ops-cross-tenant-workspace-private-link, ops-managed-private-endpoints, ops-outbound-access-protection-core, ops-eventhouse-outbound-access-protection; section Exclusions (per-item private link support matrices). None of the listed articles carries a stage label that contradicts its row.'
+  - id: oap-realtime-per-workload-previews
+    title: 'OAP for KQL queryset (preview), Real-Time Dashboard (preview), Azure/Fabric/Business events (preview)'
+    reason: 'Per-workload OAP articles that state preview in body or title; fold under existing preview row ops-oap-realtime-intelligence (suggest adding the three to its restrictions text). Eventstream, Operations agent, Data agent, Data Science and mirrored catalogs/Snowflake (all preview) already have rows ops-oap-realtime-intelligence, ops-oap-agents, ops-oap-data-science, ops-oap-mirrored-catalogs-snowflake with matching stage.'
+  - id: mpe-private-link-service-direct-connect
+    title: 'Private Link Service Direct Connect (preview) section of connect-to-on-premise-sources-using-managed-private-endpoints'
+    reason: 'Section of an article under ops-managed-private-endpoints (ga); its text says currently in public preview and available in select regions. Suggest noting it in that row restrictions; not rowed separately because it has no article of its own.'
+  - id: security-concept-and-reference-pages
+    title: 'security-fundamentals; security-feature-availability (row ops-security-feature-availability-matrix); power-bi-security; permission-model (row ops-item-permissions-and-sharing); security-privileged-identity-management; workspace-identity-authenticate; security-b2b; fabric-allow-list-urls; power-bi-allow-list-urls; white-paper-landing-page; security-scenario; reliability-fabric (row ops-onelake-dr-geo-replication); experience-specific-guidance; security-cross-workspace-communication; security-fabric-multi-workspace-api-overview'
+    reason: 'Concept, reference, how-to or Entra-side pages (PIM is configured in Microsoft Entra; guest sharing is a one-paragraph note on workspace-only sharing; the multi-workspace API page is an API overview), none a Fabric capability with its own stage. No stage label seen on any except per-item preview markers inside matrices.'
+  - id: powerbi-rls-ols-security-articles
+    title: 'Row-level security (RLS) with Power BI; Object-level security (OLS)'
+    reason: 'Power BI semantic-model security articles listed in the Fabric security TOC; Power BI modelling features outside this section. No stage label seen.'
+  - id: onelake-network-and-misc-pages
+    title: 'onelake-manage-inbound-access; onelake-manage-outbound-access; onelake-manage-inbound-access-trusted-resources; best-practices-secure-data-in-onelake; troubleshoot-onelake-security-for-sql-analytics-endpoints; authorized-access-for-principal-reference (deprecated API)'
+    reason: 'OneLake views of existing rows (ops-workspace-private-link, ops-outbound-access-protection-core, ops-workspace-ip-firewall resource-instance half) plus a best-practices page, a troubleshooting page and a deprecated API contract page. Only the deprecated page carries a label (deprecated, disabled 2027-07-01); the replacement Get Principal Access Records API is preview, consistent with ops-onelake-security-authorized-third-party-engines.'
+conflicts:
+  - topic: Foundry knowledge source stage for OneLake files
+    sources:
+      - url: https://learn.microsoft.com/fabric/onelake/onelake-foundry-knowledge
+        says: 'No stage label in title or body; only an Important note on data leaving the compliance boundary.'
+      - url: https://learn.microsoft.com/fabric/onelake/security/read-secured-data
+        says: 'Engine table row: Foundry IQ (Azure AI Search OneLake indexer) - N/A, indexes files only, not tables - Public preview.'
+    recommendation: 'Keep analytics-onelake-foundry-knowledge-source unconfirmed/blocked until the Azure AI Search OneLake indexer article (search-how-to-index-onelake-files) is read for its own label.'
+  - topic: Protection policies stage
+    sources:
+      - url: https://learn.microsoft.com/fabric/governance/protection-policies-overview
+        says: 'Title and body carry no preview or GA label.'
+      - url: https://learn.microsoft.com/fabric/governance/protection-policies-create
+        says: 'Procedure names the Microsoft Purview portal page "Protection policies (preview)" (steps 1, 2 and Manage).'
+      - url: https://learn.microsoft.com/purview/data-gov-protection-policy
+        says: 'Article title: "Get started with protection policies (preview)"; lists Microsoft Fabric as a supported source.'
+    recommendation: 'Existing availability public-preview is supported by two preview-labelled sources; no correction. Residual: no Fabric-article banner, so a GA entry in What''s New would supersede it.'
+  - topic: Workspace IP firewall rules stage (resolved in round 2, see corrections)
+    sources:
+      - url: https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up
+        says: 'No preview or GA label in title or body; tenant setting described as enabled by default.'
+      - url: https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-overview
+        says: 'No preview or GA label in title or body.'
+      - url: https://learn.microsoft.com/fabric/admin/tenant-settings-index
+        says: 'Row "Configure workspace-level IP firewall rules and trusted resource instances": no preview mark. Article and index agree, so no conflict remains.'
+    recommendation: 'Apply the ga correction (see corrections).'
+  - topic: Outbound access protection data connection rules stage
+    sources:
+      - url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-allow-list-connector
+        says: 'Title has no label, but a step says: "Make sure the Block outbound public access toggle is enabled so that the Data connection rules (preview) section appears."'
+      - url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview
+        says: 'No preview label on data connection rules; only dbt Job (preview) and Real-Time Events (preview) are marked in the supported-items table.'
+    recommendation: 'Keep ops-oap-data-connection-rules ga (title and overview unlabelled) but flag the portal UI label for a Learn or What''s New check.'
+  - topic: Fabric Maps workspace OAP stage
+    sources:
+      - url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-fabric-maps
+        says: 'No preview or GA label in the article.'
+      - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-activator-alerts
+        says: 'Row intel-maps-external-feature-services-oap cites What''s New for Workspace OAP for Maps (preview); not re-read here.'
+    recommendation: 'No change; the grouped Maps row stays public-preview. The per-feature split is for the RTI lane.'
+  - topic: External data sharing stage (recorded only; verdict is lane 4)
+    sources:
+      - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-overview
+        says: 'No stage banner or title label.'
+      - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-enable
+        says: 'No stage banner or title label.'
+      - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-manage
+        says: 'No stage banner or title label.'
+    recommendation: 'No change to ops-external-data-sharing from this lane; lane 4 owns the verdict against the tenant-setting text.'

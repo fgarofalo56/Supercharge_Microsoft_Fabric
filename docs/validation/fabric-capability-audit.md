@@ -8,7 +8,7 @@
 
 Four research lanes (Data Factory and databases; lakehouse, Spark, warehouse and Power BI; RTI, AI and IQ; governance, operations and lifecycle) read Microsoft Learn through the Learn MCP tools, the release tracker (What's new in Microsoft Fabric) and the repository, then wrote rows to a shared schema. The assembler normalised the four files, merged cross-lane duplicates, applied the availability/action rules and validated the result (unique ids, enums, official domains, every `source_pages` and existing-path `walkthrough`/`use_case` resolves, `execution_evidence` constant). Specific official articles win over the release tracker; unresolved conflicts are `blocked` with availability `unconfirmed`, never guessed. Commercial documentation does not establish GCC or FedRAMP availability; no row claims it.
 
-The matrix held **457 rows** at the 2026-12-05 cutoff (see the 2026-12-14 section for the current count): 473 lane rows less 17 dropped by 17 merges and 1 excluded gave 455 at Item 1, and Item 10 added 2.
+The matrix held **457 rows** at the 2026-12-05 cutoff (see the [2026-12-15 section](#source-universe-walk-2026-12-15) for the current count): 473 lane rows less 17 dropped by 17 merges and 1 excluded gave 455 at Item 1, and Item 10 added 2.
 
 ## Source universe
 
@@ -55,7 +55,7 @@ Status is honest and comes from the lane gap-fill tables (`gapfill/<lane>-sectio
 | Networking and security (Private Link, MPE, OAP, TWA, CMK, workspace identity, conditional access) | ops | **partial** | Fully fetched: /security/security-trusted-workspace-access; /security/workspace-identity; /security/security-conditional-access; /security/workspace-outbound-access-protection-eventstream; /real-time-intelligence/eventhouse-encryption | Tenant/workspace Private Link, MPE, workspace CMK, IP firewall, per-workload OAP articles not re-fetched; Eventhouse CMK conflict Exclusions: Per-item private link support matrices |
 | DevOps (Git, deployment pipelines, variable libraries, fabric-cicd, REST, CLI, Terraform, toolkit, UDF) | ops | **partial** | Fully fetched: /cicd/git-integration/intro-to-git-integration; /rest/api/fabric/articles/fabric-command-line-interface; /cicd/tutorial-end-to-end-automation; /data-engineering/user-data-functions/user-data-functions-overview; /extensibility-toolkit/extensibility-toolkit-overview; /workload-development-kit/development-kit-overview | Deployment pipelines, variable library, fabric-cicd, REST areas not re-fetched; Terraform, Admin APIs, Extensibility Toolkit stages unresolved Exclusions: REST methods; legacy WDK as a row |
 
-Totals: 15 enumerated, 2 enumerated with a stated qualifier, 20 partial, 1 not enumerated.
+Totals: 15 enumerated, 2 enumerated with a stated qualifier, 20 partial, 1 not enumerated. This table and these totals are the 2026-12-05 baseline; the [2026-12-15 walk](#source-universe-walk-2026-12-15) moved 18 of the 20 partial sections to enumerated.
 
 24 rows still record that the feature article was not fetched or that the stage came from a search excerpt; Item 2 authors must read the full article before writing procedures. Rows treated as GA only because no preview label was observed are lower confidence.
 
@@ -223,6 +223,156 @@ PRP `fabric-governance-safe-sharing` (Item 1) added operations group `09-safe-pu
 | `ops-pre-publish-model-review` | ga | Reviews behaviour of the GA Publish to web feature (the whole model is queryable). The scanner is this repository's tool and has no Fabric stage. |
 
 Counts after the addition, recounted by script from the matrix (not incremented by hand): **459 rows**; ga 250; public-preview 191; unconfirmed 10; deprecated 4; roadmap 2; retired 2; action add 279; gap missing 270; workload Admin 40 and Security 28; authoring disposition authored-demo-bundle 439; operations demo groups 9. The count tables earlier on this page are the 2026-12-05 baseline and are not rewritten. Neither new row is executed in Fabric.
+
+## Source-universe walk (2026-12-15)
+
+PRP `capability-matrix-enumeration` (issue #185) finished walking the Microsoft Learn sections that the earlier passes had left `partial`. Four research lanes walked each section to its leaf articles, and the results were applied to the matrix one lane at a time, with the coverage and demo contracts run after each. **Nothing was executed in Fabric**, and no tenant, capacity or cloud resource was touched: this is reading and bookkeeping only.
+
+### How the child lists were established
+
+The earlier passes could not see a table of contents, so they followed links from landing pages. This pass found that each docset's `toc.json` (for example `https://learn.microsoft.com/en-us/fabric/security/toc.json`) can be fetched with a plain HTTP request, although the Learn documentation tool refuses it. The table of contents is therefore the child list for every section marked enumerated below; where a group of articles has no table of contents of its own, the section's `read` note in the matrix says so.
+
+How the leaf pages were read differs by lane, and the difference matters for confidence:
+
+- **Governance, security and OneLake; administration and DevOps:** each leaf article was fetched in full and read.
+- **Data Factory, databases, Data Engineering and Warehouse; Real-Time Intelligence, data agents, MCP and Apps:** the leaf pages (about 1,320 and 292 respectively) were downloaded in full and parsed by script for title, stage banner and retirement wording. They were not read line by line. That is enough to account for every leaf and to catch a stage label, but not to vouch for limitations stated only in body text.
+- **Per-source connector pages (249):** not opened one by one; the matrix does not row connectors per source, and `connector-overview` is the single account for them.
+
+### Section status after the walk
+
+| Section | Before | After | What remains open |
+|---|---|---|---|
+| Official monthly summaries | partial | **partial** | Blog feature summaries not fetchable on 2026-12-15: every request to the three public hosts returned HTTP 403 Forbidden through WebFetch. Attempts: https://blog.fabric.microsoft.com/en-us/blog/category/monthly-update and the same with a trailing slash (403, 403); https://blog.fabric.microsoft.com/en/blog/fabric-january-2026-feature-summary and /en-us/blog/fabric-january-2026-feature-summary (403, 403); … |
+| Published GitHub Pages site (source vs site comparison) | partial | **partial** | Out of scope for enumeration by decision (PRP capability-matrix-enumeration, clarification 2): this is a check of the published site against the repo, not a source of capabilities, so it stays partial. Content was compared for about a dozen pages; for the rest only the HTTP status was checked. |
+| Data Factory, connectors, migration | partial | **enumerated** | none |
+| Databases and mirroring | partial | **enumerated** | none |
+| Fabric Apps | partial | **enumerated** | none |
+| Data Engineering (Spark, Lakehouse, notebooks, environments) | partial | **enumerated** | none |
+| Data Warehouse and SQL analytics endpoint | partial | **enumerated** | none |
+| OneLake (analytics-facing: shortcuts, Iceberg, table APIs, tiers, access) | partial | **enumerated** | none. Storage tiers and item-size reporting are not linked from the overview; their rows (analytics-onelake-storage-tiers-lifecycle, analytics-onelake-item-size-reporting) come from earlier passes. The recover-deleted-files article (onelake/soft-delete) is linked from onelake-disaster-recovery and is a how-to under the new soft-delete row. |
+| RTI: Activator | partial | **enumerated** | none |
+| RTI: Real-Time Dashboards | partial | **enumerated** | none |
+| RTI: Maps | partial | **enumerated** | none |
+| RTI: Eventhouse (incl. vector search) | partial | **enumerated** | none |
+| Data agents | partial | **enumerated** | none |
+| Fabric MCP | partial | **enumerated** | none |
+| Domains, endorsement, tags, metadata scanning, protection policies, DLP, Fabric policies | partial | **enumerated** | none. Protection policies stage is now sourced: the create article names the portal page Protection policies (preview) and the Purview article is titled Get started with protection policies (preview); the Fabric overview is silent (see conflicts). |
+| External data sharing | partial | **enumerated** | none for enumeration. The stage is still in conflict (the articles carry no label; the tenant settings index calls the accept setting a preview feature), so ops-external-data-sharing stays unconfirmed; see the audit's 2026-12-15 section. |
+| OneLake security | partial | **enumerated** | none. Round 2 opened the three leaves round 1 had classified from link text: table-column-row-security (no stage label; concept page, row ops-onelake-security-rls-cls stays ga), row-level-security-syntax (no stage label; syntax reference, not a capability) and onelake-security-integrations-external-engines (title and body say preview; confirms ops-onelake-security-authorized-third-party-engines public-preview; it … |
+| Administration (SKUs, regions, trial, roles, permissions, Power BI admin items) | partial | **enumerated** | none. Pricing tables and per-region feature lists stay excluded. Applicability to Fabric F SKUs is not stated in the Premium-era articles for automatic aggregations, backup and restore and BYOK; the rows say so and the owner should confirm before any demo. |
+| Networking and security (Private Link, MPE, OAP, TWA, CMK, workspace identity, conditional access) | partial | **enumerated** | none for enumeration. Stage questions that remain are recorded under conflicts (data connection rules portal label, Fabric Maps OAP, Eventhouse BYOK left to lane 4), not unread pages. |
+| DevOps (Git, deployment pipelines, variable libraries, fabric-cicd, REST, CLI, Terraform, toolkit, UDF) | partial | **enumerated** | none. Note ops-fabric-admin-apis stays unconfirmed by design: Admin API stages vary per method and method lists are excluded; the Terraform provider, scalar UDF and Extensibility Toolkit stage questions are in conflicts and corrections below. |
+
+Totals now: 33 enumerated, 2 enumerated with a stated qualifier, 2 partial, 1 not enumerated. The full `read` and `open` text for each section is in `metadata.source_universe`; the table above truncates long notes.
+
+The two sections that stay partial, and why:
+
+- **Official monthly summaries:** the Learn pages were read, but the monthly feature-summary blog posts were not. Every request to `blog.fabric.microsoft.com`, `community.fabric.microsoft.com` and `powerbi.microsoft.com/blog` returned HTTP 403 on 2026-12-15. The URLs tried are in the section's `open` note.
+- **Published GitHub Pages site:** out of scope by decision. It is a check of the published site against the repo, not a source of capabilities.
+
+The Fabric roadmap stays not enumerated by decision: roadmap entries are not proof of availability.
+
+### Counts after the walk
+
+Recounted by script from the matrix, not incremented by hand: **561 rows** (459 before, 102 added). Availability: deprecated 5; ga 305; public-preview 232; retired 3; roadmap 1; unconfirmed 15. Action: add 354; blocked 15; retain 26; roadmap 1; update 165. Gap: incomplete 136; incorrect 18; missing 350; none 31; stale-status 26. Authoring disposition: authored-demo-bundle 437; authored-feature-page 4; blocked-no-demo 15; no-demo-by-design 104; roadmap-isolated 1. Exclusions recorded: 77. The count tables earlier on this page are the 2026-12-05 baseline and are not rewritten.
+
+New rows by workload:
+
+| Workload | Rows before | Added | Rows now |
+|---|---|---|---|
+| Admin | 40 | 7 | 47 |
+| Apps | 3 | 4 | 7 |
+| Data Engineering | 46 | 16 | 62 |
+| Data Factory | 61 | 14 | 75 |
+| Data Science | 20 | 8 | 28 |
+| Data Warehouse | 33 | 5 | 38 |
+| Databases | 14 | 5 | 19 |
+| IQ | 22 | 1 | 23 |
+| Industry | 9 | 0 | 9 |
+| Mirroring | 24 | 4 | 28 |
+| OneLake | 31 | 4 | 35 |
+| Platform/DevOps | 23 | 2 | 25 |
+| Power BI | 40 | 9 | 49 |
+| RTI | 65 | 14 | 79 |
+| Security | 28 | 9 | 37 |
+
+None of the 102 new rows has a demo group or walkthrough. 79 have no repo page at all and are listed as gaps in [the ownership map](fabric-capability-ownership.md#rows-without-an-owning-page-2026-12-15-walk); the other 23 name a repo page that mentions the capability or already covers it. New rows marked `ga` take that stage from the absence of a preview label on the specific article, which is lower confidence than an explicit statement.
+
+### Stage corrections applied to existing rows
+
+| Row | Change | Evidence (read 2026-12-15) |
+|---|---|---|
+| `dm-database-hub-telemetry-adx` | ga → public-preview | Row official_url article H1 reads "Query performance monitoring telemetry (preview)"; the prerequisite article database/hub/add-sql is titled "Enable performance monitoring for Microsoft SQL (preview)". See the Database Hub conflict for the overview page wording. |
+| `intel-data-agent-foundry-service` | public-preview → deprecated | Article says the integration is retiring and "Starting November 6, 2026, it won't be supported", pointing to Fabric IQ. That date precedes 2026-12-15, so retired is also arguable; title still says (preview). Maintainers choose deprecated or retired. |
+| `intel-eventhouse-azure-monitor-ingestion` | public-preview → retired | Article: "The preview feature described in this article retires on September 1, 2026"; Fabric eventhouse DCR destinations unsupported after that date. Replacement is Mirror Azure Monitor (preview). |
+| `analytics-pbi-desktop-for-apps` | roadmap → public-preview | Fabric Apps article title: 'Create Fabric apps with Power BI Desktop for Apps (preview)'; it links 'Set up Power BI Desktop for Apps (preview)', 'Create and edit a Fabric app (preview)', 'Publish a Fabric app and manage access (preview)'. A published article with a preview label contradicts roadmap. Row belongs to the … |
+| `ops-workspace-cmk-eventhouse-and-byok` | unconfirmed → public-preview | Considerations and limitations: You can turn on CMK for workspaces hosted in BYOK capacities. The same or separate keys can be used to protect both items in a CMK-enabled workspace and semantic models residing on the BYOK capacity. (preview). Narrow the row title to the BYOK-capacity half, set action update, and move the … |
+
+Consequences applied with them: `intel-data-agent-foundry-service` and `intel-eventhouse-azure-monitor-ingestion` left their demo groups, and their walkthroughs now carry a retirement note instead of runnable steps; `dm-database-hub-telemetry-adx` is relabelled preview in its walkthrough; `ops-workspace-cmk-eventhouse-and-byok` now covers only the BYOK-capacity half, with the Eventhouse half in the new GA row `ops-workspace-cmk-eventhouse`; `analytics-pbi-desktop-for-apps` is no longer roadmap-only. Three rows also had their official URL repointed to the more specific article, and three had a dated note appended to `restrictions` (including the Snowflake 1,000-table limit on `dm-mirror-snowflake`).
+
+Proposed corrections that were **not** applied:
+
+| Row | Proposed | Why not |
+|---|---|---|
+| `ops-workspace-ip-firewall` | unconfirmed → ga | The only basis is that the articles carry no label, which is the evidence the row was blocked on. No official source states a stage, so the row stays unconfirmed and blocked; the re-read is recorded in its `action_reason`. |
+| `ops-extensibility-toolkit` | unconfirmed → ga | The only basis is that the articles carry no label, which is the evidence the row was blocked on. No official source states a stage, so the row stays unconfirmed and blocked; the re-read is recorded in its `action_reason`. |
+| `intel-data-agent-alm-git-deployment` | ga -> public-preview | Lane 2 proposed ga -> public-preview, quoting 'Source control for Fabric data agents is currently in preview'. The live article (data-science/data-agent-source-control, read 2026-12-15) has no such sentence: its only preview wording is 'Bulk synchronization via batch APIs (preview)'. Row stays ga; the batch-API preview is noted in restrictions. |
+
+### The six re-verification conflicts from issue #185
+
+| Topic | Row | Outcome | Basis (read 2026-12-15) |
+|---|---|---|---|
+| Terraform provider | `ops-terraform-provider` | Recorded conflict, row stays unconfirmed | The current Learn articles (cicd overview, best practices, REST articles) carry no stage label. The only explicit stage statement is a 2024 release-plan entry saying public preview, and that page now returns a JavaScript shell that could not be re-read. |
+| Extensibility Toolkit | `ops-extensibility-toolkit` | Recorded conflict, row stays unconfirmed | The overview has no stage banner and calls the toolkit the modern evolution of the Workload Development Kit. The workspace-level additional-workloads setting is still labelled preview. No Learn page supports the repo's 'GA March 2026' wording. |
+| Warehouse scalar UDFs | `analytics-warehouse-scalar-udfs` | Recorded conflict, row stays unconfirmed | The release tracker says scalar UDFs are a preview feature. develop-scalar-functions, how-to-inline-udf and the T-SQL CREATE FUNCTION reference carry no label; only external UDFs are labelled preview there. |
+| External data sharing | `ops-external-data-sharing` | Recorded conflict, row stays unconfirmed | The overview and enable articles carry no label, while the tenant settings index still describes the accept setting with 'the security limitations of this preview feature'. |
+| Eventhouse customer-managed keys, BYOK half | `ops-workspace-cmk-eventhouse-and-byok` | Corrected and split | The Eventhouse encryption article is no longer titled preview and the tracker says GA, so the Eventhouse half is the new GA row ops-workspace-cmk-eventhouse. The workspace CMK article marks CMK in BYOK-capacity workspaces '(preview)', so this row is now public-preview and covers that half only. |
+| Snowflake 1,000-table cap | `dm-mirror-snowflake` | Corrected | The limit is still stated, on mirroring/snowflake-limitations and not on mirroring/snowflake. The row's restrictions now say so. |
+
+### Conflicts recorded by the walk (26)
+
+Where two official sources disagree, or a preview label sits inside an otherwise unlabelled article, the walk recorded the conflict and did not pick a side. The sources and exact wording for each are in `validation/capability-matrix-walk-2026-12-15/conflicts.yaml` (the per-lane source tables are in the same folder); the recommendation column is what the lane proposed, not a decision.
+
+| Topic | Lane recommendation |
+|---|---|
+| Database Hub stage: overview says GA, monitoring and telemetry articles say preview | Keep dm-database-hub as ga on the overview wording but flag in its gap_detail; apply the dm-database-hub-telemetry-adx correction. Ask the doc owners which label is current before any demo is labelled. |
+| Mirroring extended capabilities: are views GA or preview | dm-mirror-views-snowflake stays ga (two of three statements); record the inconsistent note in the row. No change made. |
+| Mirrored catalog and Azure Monitor items: tracker says preview, articles carry no label | Keep public-preview (the tracker names the stage; the articles are silent) and treat Dremio as the one with a contrary signal (get-started table implies GA). Do not flip without a dated GA announcement. |
+| Mirrored SharePoint List stage | dm-mirror-sharepoint-list already records ga with this lag noted; leave as is and re-check when the get-started table changes. |
+| Copy job CDC for Azure SQL Database: sibling articles disagree | dm-copyjob-cdc-azure-sql-sqlserver is ga against cdc-copy-job; split the row by source (Azure SQL DB preview per its own article) or confirm the stage with the doc owner. |
+| Apache Airflow workspace identity stage | Split workspace-identity authentication out of dm-airflow-fabric-item-operators as preview, or keep ga and add the limitation text. |
+| Rows marked public-preview whose specific article has no preview wording | These rows take their stage from the release tracker. Leave unchanged; per the rule that Learn labels win, flag for a tracker recheck rather than editing now. |
+| Job concurrency and queue monitoring: TOC label versus article | Keep ga (the article wins over the TOC) and re-check at the next pass. |
+| Lakehouse maintenance activity (carried over) | The unconfirmed row can likely move to ga on the article alone, but the earlier lane found tracker wording that said preview; leave blocked until that is re-read. |
+| Fabric Maps tile sets stage | Do not choose. Keep core row GA and add a restrictions note that tile sets and scheduled refresh are labelled preview on their own article. |
+| Fabric Apps stage | Do not choose. Keep dm-apps-* public-preview and the four new dm-apps rows unconfirmed/blocked until the tracker is re-checked; the Learn-label rule alone would say GA for the unlabelled articles but sub-features are individually labelled preview. |
+| Data agent Purview and semantic model features inside a GA article | Keep core GA; the preview sub-features are covered by intel-data-agent-semantic-model-config-templates. |
+| Fabric Maps ontology layers inside a GA core row | Keep the new preview row intel-maps-ontology-layers and remove ontology from the GA row title when the patch is applied. |
+| Data agent topics and NL2SQL stage | Do not choose. The grouped row mixes GA (topics, NL2SQL on standard runtime) and preview (templates, datetime awareness, graph source); consider splitting. |
+| Data agent Copilot Studio pages | Keep the GA row (newer article); the old page is still in the TOC with a preview title. |
+| Fabric Foundry integration pages | Already handled by the foundry-service correction and the Fabric IQ row; the observability article is mapped to intel-data-agent-foundry-service. |
+| Foundry knowledge source stage for OneLake files | Keep analytics-onelake-foundry-knowledge-source unconfirmed/blocked until the Azure AI Search OneLake indexer article (search-how-to-index-onelake-files) is read for its own label. |
+| Protection policies stage | Existing availability public-preview is supported by two preview-labelled sources; no correction. Residual: no Fabric-article banner, so a GA entry in What's New would supersede it. |
+| Workspace IP firewall rules stage (resolved in round 2, see corrections) | Apply the ga correction (see corrections). |
+| Outbound access protection data connection rules stage | Keep ops-oap-data-connection-rules ga (title and overview unlabelled) but flag the portal UI label for a Learn or What's New check. |
+| Fabric Maps workspace OAP stage | No change; the grouped Maps row stays public-preview. The per-feature split is for the RTI lane. |
+| External data sharing stage (recorded only; verdict is lane 4) | No change to ops-external-data-sharing from this lane; lane 4 owns the verdict against the tenant-setting text. |
+| Terraform provider for Microsoft Fabric stage | record as an unresolved conflict: the three current Learn articles have no label, the only explicit stage statement is a stale 2024 release-plan entry that could not be re-read, so keep ops-terraform-provider unconfirmed and blocked. If the matrix owner … |
+| Warehouse scalar UDF stage | record as an unresolved conflict: the release tracker says preview while all three specific articles are unlabeled and the T-SQL reference labels only external UDFs as preview. Keep analytics-warehouse-scalar-udfs unconfirmed and blocked. Separate finding … |
+| External data sharing stage | record as an unresolved conflict: two feature articles say nothing about a stage while the consumer-side tenant setting text says preview. Keep ops-external-data-sharing unconfirmed and blocked. |
+| Power BI Premium feature list stage labels versus matrix rows | Do not correct the rows: the feature list is a summary table whose preview marks look stale against the specific articles. Record as a conflict between two official sources; the matrix owner can ask for the Direct Lake and VNet gateway stage to be re-checked … |
+
+### Blocked rows now (15)
+
+All have availability `unconfirmed`, action `blocked` and no demo group: `dm-copyjob-custom-capture-names`, `analytics-lakehouse-maintenance-activity`, `analytics-warehouse-scalar-udfs`, `intel-ds-ai-functions-notebooks`, `ops-workspace-ip-firewall`, `ops-terraform-provider`, `ops-fabric-admin-apis`, `ops-extensibility-toolkit`, `ops-external-data-sharing`, `dm-apps-fabric-iq-connector`, `dm-apps-deploy-git-github-actions-lifecycle`, `dm-apps-ai-agent-authoring-and-templates`, `dm-apps-monitoring-app-metrics`, `analytics-onelake-foundry-knowledge-source`, `analytics-pbi-mobile-fabric-apps`. The earlier "Blocked and conflicting rows" table is the 2026-12-05 baseline; `ops-workspace-cmk-eventhouse-and-byok` has left it.
+
+### What this walk did not do
+
+- **Older rows were not re-verified.** Only new rows and rows named above carry `verified_on: 2026-12-15`. Raising `metadata.cutoff` lifts the ceiling the date check enforces; it is not a re-read of the other rows.
+- **Sections that were already enumerated were not re-walked.** 7 of them still have an `open` note saying that some sub-articles were not fetched or were read from an index or excerpt: Real-Time Intelligence: Eventstream sources; RTI: Eventstream destinations and processing; Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler; Industry solutions; OneLake catalog (Explore, Govern, Secure); Capacity operations (surge, on-demand billing, metrics, chargeback); Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics). Those notes are unchanged and are the next thing to close.
+- **A live stage check was run on the 115 rows dated 2026-12-15**, by script against each row's official URL. 112 matched. The three flags are known mixed pages: `dm-copilot-pipelines` (the page labels only the Dataflow Gen2 experience preview), `dm-mirror-automatic-reseed` (only the user-assigned managed identity part is preview) and `intel-data-agent-alm-git-deployment` (preview wording on the concept page belongs to other sub-features).
+- **No repo page was written or corrected for the new rows.** Feature pages that contradict the matrix are listed, not edited, apart from the three walkthroughs named above.
+
 
 ## Gap-fill pass
 
@@ -499,6 +649,13 @@ Run on the first working week of each month, or when a monthly summary names a f
 
 6. **Propagate corrections** to pages that contradict the matrix (feature, tutorial and use-case pages are owned by their own items; list them rather than editing from the matrix task), then update `docs/features/whats-new.md` with the month's highlights and the source links used.
 7. Record what was and was not rechecked in `metadata` and in the "Item 10 final reconciliation" section's "Not re-verified" paragraph. Cloud tests, deployment and publication each need separate approval; until then `execution_evidence` stays `not-executed-in-fabric`.
+
+### Recheck log
+
+- **2026-12-15: full source-universe walk** (PRP `capability-matrix-enumeration`, issue #185). Scope: the 20 sections that were `partial`. Result: 18 moved to enumerated, 2 stay partial with a stated reason, 102 rows added, 5 stage corrections applied, 26 conflicts recorded. Details: [Source-universe walk (2026-12-15)](#source-universe-walk-2026-12-15).
+- **Technique worth reusing:** fetch each docset's `toc.json` (for example `https://learn.microsoft.com/en-us/fabric/data-factory/toc.json`) with a plain HTTP request to get the real child list, then compare its leaves with the matrix's `official_url` values. The Learn documentation tool refuses `toc.json`; `curl` does not.
+- **Known blocks:** the monthly feature-summary blogs returned HTTP 403 to automated requests on 2026-12-15, and `learn.microsoft.com/fabric/release-plan/` pages return a JavaScript shell. Read them in a browser if a month's summary matters.
+- **Editing note:** this walk applied its changes by loading the YAML, changing rows and dumping it again, after checking that a load-and-dump of the committed file reproduced it exactly apart from the quoting of one `gap_detail` line. Row order is unchanged and new rows are appended at the end.
 
 ## Pointers
 

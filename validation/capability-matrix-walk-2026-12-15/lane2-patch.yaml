@@ -1,0 +1,858 @@
+# Lane 2 (RTI and AI), round 2. Read date 2026-12-15; row verified_on 2026-12-15 (matrix cutoff to be moved to 2026-12-15 when the patch is applied).
+sections:
+- section: 'RTI: Activator'
+  status: enumerated
+  read: 'Child list established from the Learn tables of contents fetched over HTTPS with WebFetch/urllib: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/toc.json (1,656 entries, saved
+    as item2-toc/real-time-intelligence.json), Activator group (46 entries; 45 fetched under this section, the 46th, activator-get-data-real-time-dashboard, is listed under Real-Time Dashboards). All fetched
+    in full 2026-12-15, including the previously unread ingestion-powerbi, ingestion-event-streams, ingestion-fabric-events, ingestion-azure-events, activator-alert-queryset, activator-detection-conditions,
+    activator-assign-data-objects, activator-query-frequency, activator-get-data-real-time-dashboard, plus 8 Real-Time hub set-alerts pages, ontology business rules, OneLake rules, Power Automate actions,
+    trigger-driven agents and the how-to pages. Every leaf is dispositioned in item2-sources.md. Round 1 pages (MCP fetch) are listed in item2-sources.md.'
+  open: none
+- section: 'RTI: Real-Time Dashboards'
+  status: enumerated
+  read: 'Child list established from the Learn tables of contents fetched over HTTPS with WebFetch/urllib: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/toc.json (1,656 entries, saved
+    as item2-toc/real-time-intelligence.json), Real-Time Dashboard group (31 entries, 29 unique pages because dashboard-permissions and dashboard-data-source-access appear twice). All 29 fetched in full,
+    including all visual, parameter, Copilot, kiosk, monitoring, Activator-alert, Power BI and embed/Git link pages. Round 1 pages (MCP fetch) are listed in item2-sources.md.'
+  open: none
+- section: 'RTI: Maps'
+  status: enumerated
+  read: 'Child list established from the Learn tables of contents fetched over HTTPS with WebFetch/urllib: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/toc.json (1,656 entries, saved
+    as item2-toc/real-time-intelligence.json), Map group (40 entries). All 40 fetched in full (about-*, tutorials, how-tos, sharing, permissions, REST, glossary, monitoring). Round 1 pages (MCP fetch) are
+    listed in item2-sources.md.'
+  open: none
+- section: 'RTI: Eventhouse (incl. vector search)'
+  status: enumerated
+  read: 'Child list established from the Learn tables of contents fetched over HTTPS with WebFetch/urllib: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/toc.json (1,656 entries, saved
+    as item2-toc/real-time-intelligence.json), Eventhouse group (420 entries): 76 Fabric-hosted articles fetched in full including manage-monitor-eventhouse, monitor-eventhouse-activity-by-application,
+    eventhouse-compute-observability, database-shortcut, query-acceleration-overview, query-acceleration, onelake-shortcuts, event-house-onelake-availability, migrate-synapse-data-explorer and its REST
+    pages, vector-database and both tutorials, python-plugin, and the ai_embeddings and ai_chat_completion plugin references (kusto/query, fetched over HTTPS). The remaining 344 TOC entries are Kusto management-command
+    and API/SDK reference (334) and 10 /azure/ connector articles, excluded by rule and not fetched (see exclusions). ''one-logical-copy'', named in round 1, is not a TOC entry; the OneLake availability
+    article (event-house-onelake-availability, which describes the logical copy) is the Eventhouse equivalent. Round 1 pages (MCP fetch) are listed in item2-sources.md.'
+  open: none
+- section: Data agents
+  status: enumerated
+  read: 'Child list established from https://learn.microsoft.com/en-us/fabric/data-science/toc.json (218 entries, item2-toc/data-science.json): ''Fabric data agent'' group (37 leaves) plus the Governance
+    entry data-agent-purview-governance. All 38 fetched in full, including how-to-create-data-agent, data-agent-sharing, data-agent-tenant-settings, fabric-data-agent-foundry-observability and the newly
+    found runtime, build-with-AI, code interpreter, copilot-feedback, source-control, service-principal, SDK and evaluation pages. Round 1 pages (MCP fetch) are listed in item2-sources.md.'
+  open: none
+- section: Fabric MCP
+  status: enumerated
+  read: 'Child list: REST landing fabric-mcp-servers-list (round 1) plus the RTI TOC group ''Build AI agents'' (6 entries: ai-agents-eventhouse, mcp-overview, mcp-local-server, mcp-remote-eventhouse, mcp-remote-activator,
+    mcp-remote-operations-agent), all fetched in full. The REST MCP articles (rest/api/fabric/articles/mcp-servers/) have no toc.json fetched by this lane; their child list is the server table on fabric-mcp-servers-list,
+    read in round 1 (core-remote and pro-dev-local read in full; the other servers listed there are rowed by intel-mcp-other-servers-preview and belong to the Warehouse, OneLake, Data Factory and Power
+    BI sections). Method stated here as the sourced child list. Round 1 pages (MCP fetch) are listed in item2-sources.md.'
+  open: none
+- section: Fabric Apps
+  status: enumerated
+  read: 'Child list established from https://learn.microsoft.com/en-us/fabric/apps/toc.json (47 entries, item2-toc/apps.json). 45 unique pages fetched in full (landing page plus 44 articles); not fetched:
+    the external JavaScript SDK reference link at /javascript/api/fabric-apps-sdk-javascript (API reference) and the duplicate hosting#share-a-specific-app-view-with-deep-links anchor of hosting. Round
+    1 pages (MCP fetch) are listed in item2-sources.md.'
+  open: none
+new_rows:
+- id: intel-eventhouse-capacity-planner-scheduler
+  title: Eventhouse Capacity Planner and scheduled minimum capacity
+  workload: RTI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse-smart-capacity-control
+  official_section: Eventhouse smart capacity control (no stage label on the article, so GA by the Learn-label rule)
+  restrictions: Capacity admin or Eventhouse owner; minimum capacity applies per time block.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for Capacity Planner / Capacity Scheduler returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-maps-wms-wmts-planetary-computer-imagery
+  title: Fabric Maps external WMS and WMTS imagery including Planetary Computer Pro
+  workload: RTI
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-external-sourced-imagery
+  official_section: About externally sourced imagery in Fabric Maps (preview)
+  restrictions: WMTS with Microsoft Entra OAuth for Planetary Computer Pro; external service must be reachable.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: The GA core Maps row restrictions text folds WMS/WMTS imagery into a GA row; the article is preview.
+  action: add
+  action_reason: Separate preview leaf; no repo coverage found.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-data-agent-foundry-fabric-iq-tool
+  title: Foundry agent with the Fabric IQ tool over a data agent (replaces the Foundry integration)
+  workload: Data Science
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-science/data-agent-foundry-fabric-iq
+  official_section: Title carries (preview)
+  restrictions: Multiple agents behind an MCP endpoint; Foundry project required.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row for the Fabric IQ route; the older Foundry row points to a retiring path.
+  action: add
+  action_reason: Replacement path for intel-data-agent-foundry-service; no repo coverage found.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-data-agent-azure-ai-search-source
+  title: Data agent Azure AI Search index as an unstructured source
+  workload: Data Science
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-science/data-agent-ai-search-index
+  official_section: Title carries (preview)
+  restrictions: Needs an Azure AI Search index and access for the agent identity.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for data-agent-ai-search returned 0 hits.
+  action: add
+  action_reason: No repo coverage found.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-data-agent-semantic-model-config-templates
+  title: Data agent semantic model source configuration, example queries and query templates
+  workload: Data Science
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-science/data-agent-semantic-model-sources
+  official_section: Configuration and example queries/templates labelled preview on the article
+  restrictions: 'Semantic model must be accessible to the caller. Same article: the agentic DAX generation is ''generally available in the standard runtime''; semantic model configurations and query templates
+    are the preview parts; Q&A retires in December 2026.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for data-agent-semantic-model returned 0 hits.
+  action: add
+  action_reason: No repo coverage found.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-data-agent-agent-365-observability
+  title: Data agent observability through Agent 365
+  workload: Data Science
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-science/fabric-data-agent-agent-365-observability
+  official_section: No stage label on the article; it says it 'applies to supported agents that are generally available or in preview', so GA by the Learn-label rule
+  restrictions: Fabric tenant setting plus Agent 365 / E7 licensing; applies to new agents only.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for agent-365 returned 0 hits.
+  action: add
+  action_reason: No repo coverage found.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-mcp-fabric-local-server
+  title: Fabric MCP Server, local open-source (docs, onelake, core, datafactory toolsets)
+  workload: Platform/DevOps
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/rest/api/fabric/articles/mcp-servers/pro-dev-local/overview-local-mcp-server
+  official_section: No stage label on the article (open-source server), GA by the Learn-label rule
+  restrictions: Runs on the developer machine; the article carries no stage label, so GA is by rule only.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Core remote row covers the remote server; no row for the local server toolsets.
+  action: add
+  action_reason: No repo coverage found.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-eventhouse-onelake-availability
+  title: Eventhouse OneLake availability (logical Delta Lake copy of KQL database data)
+  workload: RTI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/event-house-onelake-availability
+  official_section: Turn on OneLake availability for an eventhouse (no stage label on the article, so GA by the Learn-label rule)
+  restrictions: Creates a logical copy of KQL database data in Delta Lake format that other Fabric engines can query; see the article prerequisites.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for OneLake availability and event-house-onelake returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-eventhouse-database-and-onelake-shortcuts
+  title: KQL database shortcuts and OneLake shortcuts in a KQL database
+  workload: RTI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/database-shortcut
+  official_section: Create a database shortcut; Create OneLake shortcuts in a KQL database (neither carries a stage label)
+  restrictions: Database shortcut is read-only access to another KQL database or an Azure Data Explorer database without re-ingesting; OneLake shortcuts are queried as external tables.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for database-shortcut returned 0 hits; OneLake shortcuts in KQL databases not rowed.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-eventhouse-query-acceleration-onelake-shortcuts
+  title: Query acceleration policy over OneLake shortcuts in Eventhouse
+  workload: RTI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/query-acceleration-overview
+  official_section: Query acceleration for OneLake shortcuts - overview; Query acceleration over OneLake shortcuts (no stage label on either)
+  restrictions: Applies to OneLake shortcuts accessed through external_table(); the accelerated update-policy source is a separate preview row (analytics-lakehouse-update-policies-accelerated-shortcuts).
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for query-acceleration matched only the warehouse GPU row and the update-policy rows, not the Eventhouse policy itself.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-eventhouse-hot-windows-cold-data
+  title: Eventhouse hot windows for querying cold data
+  workload: RTI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/query-cold-data-hot-windows
+  official_section: Query cold data with hot windows (no stage label)
+  restrictions: Applies when cold data is large and the relevant data lies anywhere in the past; see the article for the policy settings.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for hot window and cold data returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-eventhouse-migrate-synapse-data-explorer
+  title: Migrate Azure Synapse Data Explorer to Eventhouse (UI and REST validate/migrate APIs)
+  workload: RTI
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/migrate-synapse-data-explorer
+  official_section: Title 'Migrate from Azure Synapse Data Explorer to Fabric Eventhouse (preview)'; body 'Important This feature is in preview'; REST pages titled '(preview)'
+  restrictions: 'Source product: the same article says Azure Synapse Data Explorer (Preview) was to be retired on October 7, 2025, so the migration path is for clusters that still exist.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for migrate-synapse and Synapse Data Explorer returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-eventhouse-large-message-support
+  title: Eventhouse large message support (Allow large values for a column)
+  workload: RTI
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/get-data-overview
+  official_section: 'Section ''Large message support (preview)'': ''Important This feature is in preview'''
+  restrictions: Offered in the Get data preview step for Eventstream and local file sources; applies only to data ingested after the change.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for large message returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-eventhouse-skills-for-fabric-kql
+  title: Skills for Fabric for Eventhouse and KQL databases (eventhouse-authoring-cli, eventhouse-consumption-cli)
+  workload: RTI
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/ai-agents-eventhouse
+  official_section: Title 'Build AI agents for Real-Time Intelligence (preview)'
+  restrictions: Open-source skills run by AI coding agents; the article carries the preview label on the whole page.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: analytics-warehouse-mcp-and-skills covers the warehouse skill only; no Eventhouse skills row.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-activator-trigger-driven-local-agents
+  title: Connect a local AI agent to Activator triggers
+  workload: RTI
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-trigger-driven-agents
+  official_section: Title 'Connect a local AI agent to Activator triggers (preview)'
+  restrictions: A background caller polls for activations and hands them to a local coding agent; see the article for the two scenarios.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for trigger-driven and local AI agent returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-activator-onelake-item-rules
+  title: Activator rules for OneLake items (file events and pipeline, Spark job, notebook run status templates)
+  workload: RTI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/create-manage-rules-onelake
+  official_section: Create and manage Activator rules for OneLake items (no stage label on the article)
+  restrictions: Templates for file created or deleted events and for the status of processes that touch OneLake items.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for create-manage-rules-onelake and OneLake items returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-activator-power-automate-custom-actions
+  title: Activator custom actions through Power Automate flows
+  workload: RTI
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-trigger-power-automate-flows
+  official_section: Trigger custom actions (Power Automate flows) (no stage label on the article)
+  restrictions: Requires a Power Automate flow defined first; the custom action is reusable across rules in the Activator item.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for Power Automate found only a gap_detail mention and an OAP restriction, no row for the feature.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-iq-ontology-business-rules
+  title: Ontology business rules (natural-language rules and guardrails)
+  workload: IQ
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/iq/ontology/how-to-use-rules
+  official_section: Title 'Create and manage business rules in ontology (preview)'; body 'Important This feature is in preview'
+  restrictions: Listed under the Activator TOC group; belongs to the IQ ontology area. Coordinator should dedupe against any IQ-lane row.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for how-to-use-rules and business rule returned 0 hits although the IQ section is marked enumerated.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-maps-ontology-layers
+  title: Fabric Maps ontology layers
+  workload: RTI
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-ontology-layers
+  official_section: about-ontology-layers and add-ontology-layer both carry 'Important This feature is in preview'
+  restrictions: Up to 100,000 features per entity per the how-to; the GA core Maps row currently lists ontology layers.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: The GA core Maps row folds ontology layers into a GA row; both Learn articles are preview.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-rti-copilot-dashboard-explore-data
+  title: Copilot-assisted data exploration in Real-Time Dashboards
+  workload: RTI
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-explore-data
+  official_section: Title 'Copilot-assisted real-time data exploration (Preview)'; body 'Important This feature is in preview'
+  restrictions: intel-rti-copilot-kql-dashboards is GA and lists dashboard exploration; dashboard generation (copilot-generate-dashboard) carries no label.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Exploration is preview on its own article while the grouped row is GA.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-data-agent-runtime-standard-and-preview
+  title: 'Data agent runtimes: Standard (GA) and Preview runtime'
+  workload: Data Science
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-science/data-agent-runtime
+  official_section: '''Standard runtime - the generally available (GA) runtime''; ''Preview runtime'' carries the latest improvements before they graduate to GA'
+  restrictions: Choice of runtime is per agent; templates and improved datetime awareness for SQL sources exist only on the preview runtime.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for data-agent-runtime returned 0 hits; the topics row mentions a runtime model upgrade only.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-data-agent-build-with-ai-and-authoring-skill
+  title: Data agent Build agent with AI mode and context authoring skill
+  workload: Data Science
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-science/data-agent-creator-agent-overview
+  official_section: 'Build agent with AI: ''This feature is in preview and supports SQL, Eventhouse, and Power BI semantic model sources''; the context authoring skill article carries no label'
+  restrictions: Updates replace existing configuration blocks when applied during the preview; the skill is part of Skills for Fabric.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for data-agent-creator and authoring skill returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-data-agent-code-interpreter
+  title: Data agent code interpreter tool
+  workload: Data Science
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-science/data-agent-code-interpreter
+  official_section: Title 'Enable the code interpreter tool (preview) for your data agent'; 'Important This feature is in preview'
+  restrictions: Secure sandboxed Python for analysing retrieved data; needs F2 or higher capacity or P1 or higher with Fabric enabled.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for data-agent-code-interpreter returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: intel-data-agent-copilot-user-feedback
+  title: Data agent user feedback (thumbs up/down) in Microsoft Copilot
+  workload: Data Science
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-feedback
+  official_section: Title 'Get user feedback for a Fabric data agent in Microsoft Copilot (preview)'
+  restrictions: Applies to data agents published to Microsoft Copilot; the co-publisher article carries no label.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for copilot-feedback returned 0 hits.
+  action: add
+  action_reason: No repo coverage found; owner item 2 to decide demo scope.
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-apps-fabric-iq-connector
+  title: Fabric Apps connector to Fabric IQ (MCP connector over Power BI data)
+  workload: Apps
+  availability: unconfirmed
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/apps/fabric-iq-connector
+  official_section: Article has no stage label (mentions replacing configuration 'from an earlier preview'); release tracker marks the Apps workload preview
+  restrictions: Delegated connector; use executeQuery.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for fabric-iq-connector returned 0 hits.
+  action: blocked
+  action_reason: 'Stage not established: Learn Fabric Apps articles carry no workload-level label while the tracker rows (dm-apps-*) say Public Preview. Conflict recorded in item2.yaml, not resolved.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+- id: dm-apps-deploy-git-github-actions-lifecycle
+  title: 'Fabric Apps deployment and lifecycle: rayfin up, Git integration, GitHub Actions, dev/prod workspaces'
+  workload: Apps
+  availability: unconfirmed
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/apps/deploy-app
+  official_section: deploy-app, source-control, deploy-github-actions, dev-prod-workflow and fabric-apps-lifecycle-management carry no stage label; deploy-app mentions a 'PostgreSQL database (preview)'
+    tenant setting
+  restrictions: 'GitHub Actions workflow signs in with a service principal and runs rayfin up; lifecycle guide is dated ''Status: November 2026''.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for these slugs returned 0 hits.
+  action: blocked
+  action_reason: 'Stage not established: see the Fabric Apps conflict in item2.yaml.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+- id: dm-apps-ai-agent-authoring-and-templates
+  title: 'Fabric Apps AI-agent authoring: data app template, visual components, GitHub Copilot and Claude Code recipes, app templates'
+  workload: Apps
+  availability: unconfirmed
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/apps/ai-agent-development-for-apps
+  official_section: No stage label; the article says 'Validate preview limitations before approving a use case'
+  restrictions: Covers data-apps-template, visual-components, create-app-with-github-copilot, create-app-with-claude-code and author-templates.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for these slugs returned 0 hits.
+  action: blocked
+  action_reason: 'Stage not established: see the Fabric Apps conflict in item2.yaml.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+- id: dm-apps-monitoring-app-metrics
+  title: Fabric Apps built-in metrics, application events and logs
+  workload: Apps
+  availability: unconfirmed
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/apps/app-metrics
+  official_section: Monitor usage and troubleshoot your Fabric app (no stage label)
+  restrictions: Built-in metrics first, then collected application events and logs.
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: Matrix grep for app-metrics returned 0 hits.
+  action: blocked
+  action_reason: 'Stage not established: see the Fabric Apps conflict in item2.yaml.'
+  owner_item:
+  - 2
+  demo_group: null
+  use_case: 'new: no repo coverage'
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+corrections:
+- id: intel-data-agent-foundry-service
+  field: availability
+  from: public-preview
+  to: deprecated
+  url: https://learn.microsoft.com/fabric/data-science/data-agent-foundry
+  evidence: Article says the integration is retiring and "Starting November 6, 2026, it won't be supported", pointing to Fabric IQ. That date precedes 2026-12-15, so retired is also arguable; title still
+    says (preview). Maintainers choose deprecated or retired.
+- id: intel-eventhouse-azure-monitor-ingestion
+  field: availability
+  from: public-preview
+  to: retired
+  url: https://learn.microsoft.com/azure/azure-monitor/vm/send-fabric-destination
+  evidence: 'Article: "The preview feature described in this article retires on September 1, 2026"; Fabric eventhouse DCR destinations unsupported after that date. Replacement is Mirror Azure Monitor (preview).'
+- id: intel-eventhouse-azure-monitor-ingestion
+  field: official_url
+  from: https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse
+  to: https://learn.microsoft.com/azure/azure-monitor/vm/send-fabric-destination
+  url: https://learn.microsoft.com/azure/azure-monitor/vm/send-fabric-destination
+  evidence: The Eventhouse overview does not describe this feature; the Azure Monitor article does. Host learn.microsoft.com is allowed.
+- id: intel-maps-core-eventhouse-lakehouse-layers
+  field: restrictions
+  from: includes external WMS/WMTS imagery under the GA core row
+  to: external WMS/WMTS imagery is preview (see intel-maps-wms-wmts-planetary-computer-imagery); ontology layers are preview (see intel-maps-ontology-layers); tilesets and scheduled refresh are labelled
+    preview on their own articles (conflict); embedded KQL querysets in layers are deprecated, migrate to Kusto functions
+  url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-external-sourced-imagery
+  evidence: 'about-external-sourced-imagery is labelled preview; about-kusto-integration says embedded KQL querysets are deprecated and existing layers worked only until June 29, 2026. Round 2: about-ontology-layers
+    and add-ontology-layer say ''Important This feature is in preview''; about-tile-sets title says (preview).'
+- id: analytics-pbi-desktop-for-apps
+  field: availability
+  from: roadmap
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/apps/create-app-power-bi-desktop
+  evidence: 'Fabric Apps article title: ''Create Fabric apps with Power BI Desktop for Apps (preview)''; it links ''Set up Power BI Desktop for Apps (preview)'', ''Create and edit a Fabric app (preview)'',
+    ''Publish a Fabric app and manage access (preview)''. A published article with a preview label contradicts roadmap. Row belongs to the analytics lane.'
+- id: intel-data-agent-alm-git-deployment
+  field: availability
+  from: ga
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/data-science/data-agent-source-control
+  evidence: 'Article: ''Source control for Fabric data agents is currently in preview.'' and ''Bulk synchronization via batch APIs (preview)''. The row reasoned from the GA concept article; the specific
+    article is preview.'
+- id: intel-eventhouse-openai-plugins
+  field: official_url
+  from: https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse
+  to: https://learn.microsoft.com/kusto/query/ai-embeddings-plugin?view=microsoft-fabric
+  url: https://learn.microsoft.com/kusto/query/ai-embeddings-plugin?view=microsoft-fabric
+  evidence: Eventhouse overview does not describe the plugins. ai_embeddings plugin (preview) and ai_chat_completion plugin (preview) (kusto/query/ai-chat-completion-plugin?view=microsoft-fabric) are the
+    specific articles, both titled (preview), Applies to Microsoft Fabric. Availability public-preview confirmed. The vector-database article describes ai_embeddings without a label.
+- id: intel-eventhouse-continuous-ingestion-azure-storage
+  field: official_url
+  from: https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview
+  to: https://learn.microsoft.com/fabric/real-time-intelligence/get-data-azure-storage
+  url: https://learn.microsoft.com/fabric/real-time-intelligence/get-data-azure-storage
+  evidence: 'get-data-azure-storage: ''Continuous ingestion (preview): ... allows an eventhouse to listen to Azure'' storage events; it is the specific article. Availability public-preview confirmed.'
+- id: intel-rti-copilot-kql-dashboards
+  field: restrictions
+  from: (grouped GA row listing NL to KQL, dashboard generation and exploration)
+  to: Dashboard exploration with Copilot is preview (see intel-rti-copilot-dashboard-explore-data); generation (copilot-generate-dashboard) carries no label
+  url: https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-explore-data
+  evidence: Title 'Copilot-assisted real-time data exploration (Preview)'; 'Important This feature is in preview.'
+exclusions:
+- id: excl-activator-limitations
+  title: Activator limitations page
+  reason: Limits list for existing rows, not a capability.
+- id: excl-activator-capacity-usage
+  title: Activator capacity consumption and billing
+  reason: Billing meters, not a capability.
+- id: excl-apps-licensing
+  title: Fabric Apps licensing
+  reason: Licensing terms, not a capability.
+- id: excl-apps-share-app
+  title: Fabric Apps share and deep links
+  reason: Operation within dm-apps-rayfin-backend, not a separate leaf.
+- id: excl-apps-hosting-tenant-controls
+  title: Fabric Apps static hosting tenant controls (public-facing, authorized embedding, strict CSP, preview)
+  reason: Tenant switches within the Apps workload; grouped under dm-apps-anonymous-access / dm-apps-rayfin-backend. Maintainers may promote to a row.
+- id: excl-eventhouse-encryption-byok
+  title: Eventhouse customer-managed keys page
+  reason: Recorded as seen; lane 4 owns BYOK analysis. Mapped to intel-eventhouse-security-opp-cmk-private-link.
+- id: excl-mirror-azure-monitor
+  title: Mirror Azure Monitor (preview), successor to Eventhouse DCR ingestion
+  reason: Mirroring workload, outside this lane; seen only in search excerpts. Coordinator should route to the mirroring lane.
+- id: excl-mcp-servers-list-and-rti-overview
+  title: fabric-mcp-servers-list and RTI mcp-overview landing pages
+  reason: Catalogue pages; tool lists are excluded by rule. Mapped to intel-mcp-other-servers-preview and intel-rti-mcp-eventhouse-activator-remote.
+- id: excl-rti-activator-ingestion-overview
+  title: Activator ingestion overview, KQL queryset and Real-Time Dashboard ingestion pages
+  reason: Explain data sources for rules; covered by intel-activator-query-visibility-and-sources.
+- id: excl-eventhouse-kusto-management-commands
+  title: 'Eventhouse TOC: Management commands (307 entries) and API/SDK reference (27 entries) under /kusto/'
+  reason: 'Command and API reference, not capabilities (BRIEF: API method lists are not rows). Listed in the TOC but not fetched; counted from toc.json.'
+- id: excl-eventhouse-external-adx-connector-articles
+  title: 'Eventhouse TOC: 10 connector articles hosted under /azure/ (Synapse, Data Factory, Event Hubs, Functions, Stream Analytics, Logstash, OpenTelemetry, Power Automate, Splunk, Splunk UF)'
+  reason: Per-connector detail (dedup rule); hosted outside the Fabric docs set; not fetched.
+- id: excl-eventhouse-get-data-per-connector
+  title: Eventhouse get-data and connector how-tos (local file, S3, Event Hubs, OneLake, Eventstream, Real-Time hub, other, Flink, Kafka, Log4J, Spark, Cribl, Fluent Bit, Fluentd, NLog, Serilog, Telegraf,
+    copy activity)
+  reason: Per-source how-tos grouped under intel-eventhouse-kql-database-core; continuous Azure Storage ingestion and large message support have their own rows.
+- id: excl-eventhouse-monitoring-log-tables
+  title: Eventhouse monitoring log tables (capacity throttling, sub-optimal size, scale-out, metrics, command, data operation, ingestion results, query logs) and activity-by-application
+  reason: Schema pages for workspace monitoring tables; mapped to ops-eventhouse-monitoring-tables. Articles carry no stage label whereas that row is public-preview (inherits from workspace monitoring).
+- id: excl-eventhouse-billing-reliability-deploy
+  title: Eventhouse resource consumption, cost per GB, compute usage, reliability, deploy with Fabric API, manage and monitor pages
+  reason: Billing, guidance or API how-to; not capabilities. Smart capacity control is rowed separately.
+- id: excl-eventhouse-migrate-azure-data-explorer
+  title: Migrate from Azure Data Explorer to Eventhouse guide
+  reason: Guide using database shortcuts and endpoint redirection; covered by intel-eventhouse-database-and-onelake-shortcuts. No stage label.
+- id: excl-eventhouse-snowflake-onelake
+  title: Query Fabric OneLake Delta tables from Snowflake
+  reason: OneLake interop how-to that relies on OneLake availability; belongs to the OneLake section. No stage label.
+- id: excl-maps-tutorials-rest-glossary
+  title: Maps tutorials (4), REST API automation, error handling, create-and-configure-by-REST, glossary, create-map, configure-map-settings, data-layer-management, filter-data, customize-map
+  reason: Tutorials, API how-tos and settings detail under intel-maps-core-eventhouse-lakehouse-layers; not capabilities.
+- id: excl-maps-sharing-permissions-monitoring
+  title: Maps sharing (direct, org apps preview, pin to Real-Time Dashboard), permissions, workspace monitoring
+  reason: Pin to Real-Time Dashboard is in intel-maps-external-feature-services-oap; org apps in analytics-pbi-org-apps; permissions and monitoring are operations of the map item (monitoring maps to ops-workspace-monitoring).
+- id: excl-dashboard-howtos-and-embedding
+  title: Real-Time Dashboard how-tos (permissions, data source access, kiosk mode, conditional formatting, interactions, markdown, parameters, workspace monitoring, Power BI report links) and embed/Git
+    links
+  reason: Operations of intel-realtime-dashboard-core. Embed quickstart and Git get-started pages belong to Embed and DevOps sections.
+- id: excl-activator-howtos-and-concepts
+  title: Activator concept and how-to pages (trigger model, detection settings, latency, throttling, assign data, query frequency, combine streams, stopped-events alert, cost reduction, troubleshooting,
+    tutorials)
+  reason: Concepts, limits, tutorials and how-tos for intel-activator-* rows; not capabilities.
+- id: excl-activator-real-time-hub-set-alerts
+  title: Real-Time hub set-alerts how-tos (streams, workspace item, OneLake, job, Azure Blob, capacity overview, custom capacity, capacity operation events)
+  reason: Event-source specific how-tos; the Real-Time Hub section is enumerated; anomaly alerts are intel-anomaly-detection-set-alerts.
+- id: excl-data-agent-config-howtos
+  title: Data agent configuration how-tos (create, tenant settings, sharing, context, example queries, validation, schema descriptions, best practices, iterative process, tutorial, SQL sources, ontology
+    sources, routing, visuals, co-publishers)
+  reason: Configuration and admin pages for existing rows (intel-data-agent-core, -topics-nl2sql-rows, -mcp-and-visuals, -copilot-studio-m365, intel-iq-ontology-agent); not separate capabilities.
+- id: excl-data-agent-purview-and-foundry-observability
+  title: Audit logging with Purview (preview) and Foundry observability (preview) for data agents
+  reason: Mapped to intel-dspm-for-ai-copilots-data-agents and intel-data-agent-foundry-service; both pages say 'This feature is in preview'.
+- id: excl-apps-concepts-reference
+  title: Fabric Apps concept, reference and how-to pages (rayfin overview, pricing, create-app quickstarts, data models, data permissions, schema changes, GraphQL read/write, authentication, dynamic claims,
+    SSO, redirect URIs, function secrets and external resources, CSP, project structure, programming model, SDK migration, CLI reference, troubleshooting, FAQ)
+  reason: Folded into dm-apps-rayfin-backend, dm-apps-functions-connectors-storage and dm-apps-anonymous-access; reference and troubleshooting are not capabilities. The JavaScript SDK reference link (/javascript/api/)
+    was not fetched (API reference).
+- id: excl-mcp-incidental-pages
+  title: operations-agent group pages, copilot-real-time-intelligence, copilot-writing-queries, Anomaly Detector group, Digital Twin Builder group
+  reason: Fetched or listed incidentally; they belong to the Operations agents, Copilot experiences and other enumerated sections.
+conflicts:
+- topic: Fabric Maps tile sets stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-tile-sets
+    says: Title 'What is a tileset in Fabric Maps? (preview)'; section 'Data refresh and scheduling (Preview)'.
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/create-tile-sets
+    says: 'Title ''Create tilesets'' has no label; ''Step 4: Tileset schedule (preview)'' with ''Important This feature is in preview.'''
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-fabric-maps
+    says: No stage label; matrix core row cites whats-new GA Jul/Aug 2026 for tilesets and data-driven styling.
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps
+    says: No stage label (resolves; the old official_url on the core row is valid).
+  recommendation: Do not choose. Keep core row GA and add a restrictions note that tile sets and scheduled refresh are labelled preview on their own article.
+- topic: Fabric Apps stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/apps/overview
+    says: No stage label on overview, connectors, anonymous-data-access, functions, storage, licensing, hosting body, share-app, authentication, deploy, CLI, FAQ or any of the ~40 other Apps articles.
+  - url: https://learn.microsoft.com/fabric/apps/hosting
+    says: '''Tenant controls (preview)''; ''Important These preview controls aren''t available in every Fabric Apps environment.'' Settings: ''Allow public-facing Fabric apps (preview)'', ''Require authorized
+      embedding for Fabric apps (preview)'', ''Enforce a strict content security policy for static-hosted Fabric Apps (preview)''.'
+  - url: https://learn.microsoft.com/fabric/apps/create-app-power-bi-desktop
+    says: Title 'Create Fabric apps with Power BI Desktop for Apps (preview)'.
+  - url: https://learn.microsoft.com/fabric/apps/data-models
+    says: '''For PostgreSQL, a Fabric administrator must opt your tenant into Fabric HorizonDB Public Preview.'''
+  - url: https://learn.microsoft.com/fabric/apps/deploy-app
+    says: '''PostgreSQL database (preview) tenant setting''.'
+  - url: https://learn.microsoft.com/fabric/apps/fabric-apps-lifecycle-management
+    says: '''Note Status: November 2026. Fabric Apps features evolve quickly; confirm against the linked Microsoft Learn articles''.'
+  - url: https://learn.microsoft.com/fabric/apps/ai-agent-development-for-apps
+    says: '''Validate preview limitations before approving a use case.'''
+  - url: https://roadmap.fabric.microsoft.com/
+    says: Matrix rows dm-apps-* are public-preview based on the release tracker (per row official_section).
+  recommendation: Do not choose. Keep dm-apps-* public-preview and the four new dm-apps rows unconfirmed/blocked until the tracker is re-checked; the Learn-label rule alone would say GA for the unlabelled
+    articles but sub-features are individually labelled preview.
+- topic: Data agent Purview and semantic model features inside a GA article
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-science/concept-data-agent
+    says: Data agent is generally available; Purview controls and semantic-model example queries are preview.
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-semantic-model-sources
+    says: Configuration and example queries/templates in preview.
+  recommendation: Keep core GA; the preview sub-features are covered by intel-data-agent-semantic-model-config-templates.
+- topic: Fabric Maps ontology layers inside a GA core row
+  sources:
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-ontology-layers
+    says: '''Important This feature is in preview.'''
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/add-ontology-layer
+    says: '''Important This feature is in preview.'''
+  - url: docs/validation/fabric-capability-coverage.yaml#intel-maps-core-eventhouse-lakehouse-layers
+    says: Title lists ontology layers under availability ga.
+  recommendation: Keep the new preview row intel-maps-ontology-layers and remove ontology from the GA row title when the patch is applied.
+- topic: Data agent topics and NL2SQL stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-runtime
+    says: '''NL2SQL, schema object descriptions, and topics are generally available on the standard runtime.'' Templates and improved datetime awareness are ''available only on the preview runtime''.'
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-sql-sources
+    says: '''These capabilities are generally available on the standard runtime.'' ''Templates remain in preview''.'
+  - url: docs/validation/fabric-capability-coverage.yaml#intel-data-agent-topics-nl2sql-rows
+    says: Grouped row is public-preview from whats-new preview rows.
+  recommendation: Do not choose. The grouped row mixes GA (topics, NL2SQL on standard runtime) and preview (templates, datetime awareness, graph source); consider splitting.
+- topic: Data agent Copilot Studio pages
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio
+    says: Title 'Consume a Fabric Data Agent in Microsoft Copilot Studio (preview)'.
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio-tool
+    says: Title 'Add a Fabric data agent as a tool in Microsoft Copilot Studio' with no label.
+  recommendation: Keep the GA row (newer article); the old page is still in the TOC with a preview title.
+- topic: Fabric Foundry integration pages
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-foundry
+    says: '''Important This integration is retiring and replaced by the Fabric IQ (OneLake Catalog) tool. Starting November 6, 2026, it won''t be supported.'''
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-foundry-fabric-iq
+    says: Title '(preview)'.
+  - url: https://learn.microsoft.com/fabric/data-science/fabric-data-agent-foundry-observability
+    says: '''Important This feature is in preview.'''
+  recommendation: Already handled by the foundry-service correction and the Fabric IQ row; the observability article is mapped to intel-data-agent-foundry-service.

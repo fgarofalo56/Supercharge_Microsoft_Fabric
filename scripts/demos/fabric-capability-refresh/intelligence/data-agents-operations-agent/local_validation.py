@@ -59,7 +59,6 @@ COVERAGE: dict[str, str] = {
     "intel-data-agent-sdk-evaluation": "simulated: evaluation metrics against a stub",
     "intel-data-agent-service-principal": "simulated: auth configuration rules",
     "intel-data-agent-copilot-studio-m365": "portal-only",
-    "intel-data-agent-foundry-service": "simulated: one data agent per Foundry agent",
     "intel-data-agent-mcp-and-visuals": "simulated: published-only MCP exposure",
     "intel-data-agent-topics-nl2sql-rows": "simulated: 1,000-row cap and topics",
     "intel-data-agent-alm-git-deployment": "simulated: manifest diff",
@@ -335,7 +334,7 @@ def readme_checks() -> list[Check]:
     return [
         (
             f"coverage map has all {len(COVERAGE)} row ids of the group",
-            len(COVERAGE) == 12,
+            len(COVERAGE) == 11,
         ),
         (f"README mentions every row id (missing: {missing})", not missing),
         ("README carries an availability label for every row", not unlabeled),

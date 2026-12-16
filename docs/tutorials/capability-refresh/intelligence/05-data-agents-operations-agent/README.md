@@ -9,7 +9,7 @@
 > **🏠 [Home](../../../../index.md)** › **📖 Capability refresh** › **Intelligence** › **Data Agents and Operations Agents**
 
 !!! warning "Not executed in Fabric (as of 2026-12-04)"
-    Nothing in this walkthrough has been run against a Fabric tenant. Part A is a **local simulation** (plain Python, no cloud, no model calls). Part B lists **portal and notebook steps** with expected observations taken from the official articles. 7 of 12 capabilities here are **public preview**; each carries its own label below. A page badge or a passing local check is not evidence that a capability works in your tenant.
+    Nothing in this walkthrough has been run against a Fabric tenant. Part A is a **local simulation** (plain Python, no cloud, no model calls). Part B lists **portal and notebook steps** with expected observations taken from the official articles. 6 of 11 capabilities here are **public preview**, and one more row is kept only as a retirement note; each carries its own label below. A page badge or a passing local check is not evidence that a capability works in your tenant.
 
 ---
 
@@ -30,7 +30,7 @@ Use-case page: [Commercial healthcare operations](../../../../use-cases/commerci
 | `intel-data-agent-sdk-evaluation` | Data agent Python SDK and evaluation | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-end-to-end-tutorial) |
 | `intel-data-agent-service-principal` | Data agent service principal authentication | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-service-principal) |
 | `intel-data-agent-copilot-studio-m365` | Data agent in Copilot Studio (GA) and Microsoft 365 Copilot | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio-tool) |
-| `intel-data-agent-foundry-service` | Data agent in Azure AI Foundry Agent Service (and observability) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-foundry) |
+| `intel-data-agent-foundry-service` | Data agent in Azure AI Foundry Agent Service (and observability): retiring, not part of this walkthrough | **Deprecated** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-foundry) |
 | `intel-data-agent-mcp-and-visuals` | Data agent as MCP server (tasks GA), data agent visualizations (GA), source routing (GA) | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-mcp-server) |
 | `intel-data-agent-topics-nl2sql-rows` | Data agent topics, improved NL2SQL engine, 1,000-row results, runtime model upgrade, graph/ontology sources | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-science/concept-data-agent) |
 | `intel-data-agent-alm-git-deployment` | Data agent ALM: diagnostics, Git integration and deployment pipelines | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/concept-data-agent) |
@@ -178,14 +178,13 @@ Each section states the mode, what to do, what you should observe and how to ver
 - **Expect**: The Copilot Studio agent calls the data agent and the answer cites the same tables. A user without a license or without read access gets a refusal. Where Learn pages still say preview, trust the matrix label (GA) but record what you see.
 - **Verify**: record the portal observation (screenshot or text) in your run notes; there is no local check for this row.
 
-#### `intel-data-agent-foundry-service`: Data agent in Azure AI Foundry Agent Service (and observability)
+#### `intel-data-agent-foundry-service`: Data agent in Azure AI Foundry Agent Service (retiring; not part of this walkthrough)
 
-- **Availability**: **Public preview** ([official article](https://learn.microsoft.com/fabric/data-science/data-agent-foundry))
-- **Mode**: Local simulation plus portal
-- **Restrictions**: One data agent per Foundry agent; AI Developer RBAC role; same tenant.
-- **Do**: Run the local binding check. In the portal, add the data agent as a tool to a Foundry agent (preview) using a user with the Azure AI Developer role in the same tenant.
-- **Expect**: Locally: a Foundry agent bound to two data agents is flagged (one data agent per Foundry agent). In the portal: the tool is added once and queries run under the signed-in user's identity.
-- **Verify**: run `local_validation.py` (Step A2) and see the PASS lines for: simulated: one data agent per Foundry agent; then record the portal observation in your run notes.
+- **Availability**: **Deprecated** ([official article](https://learn.microsoft.com/fabric/data-science/data-agent-foundry)). Read 2026-12-15, the article says: "This integration is retiring and replaced by the Fabric IQ (OneLake Catalog) tool. Starting November 6, 2026, it won't be supported." The article is still titled "(preview)".
+- **Mode**: None. This row was removed from the local simulation coverage and from the portal steps on 2026-12-15.
+- **Do**: Don't build a new Foundry agent on the Microsoft Fabric tool. For an existing one, follow the migration article, [Consume Fabric data agent from Microsoft Foundry via Fabric IQ](https://learn.microsoft.com/fabric/data-science/data-agent-foundry-fabric-iq) (public preview; matrix row `intel-data-agent-foundry-fabric-iq-tool`, no demo yet).
+- **Expect**: Nothing to observe here. The sample inputs still contain a Foundry binding and `local_validation.py` still flags a Foundry agent bound to two data agents, but that check no longer stands for a supported capability.
+- **Verify**: Nothing to verify for this row.
 
 #### `intel-data-agent-mcp-and-visuals`: Data agent as MCP server (tasks GA), data agent visualizations (GA), source routing (GA)
 

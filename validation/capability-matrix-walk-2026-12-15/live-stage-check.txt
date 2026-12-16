@@ -1,0 +1,5 @@
+rows to check 115
+FLAG intel-data-agent-alm-git-deployment | ga | row ga but page title_preview=False banner_preview=True | preview mentions=4 | Fabric data agent creation - Microsoft Fabric | Microsoft Learn | https://learn.microsoft.com/fabric/data-science/concept-data-agent
+FLAG dm-copilot-pipelines | ga | row ga but page title_preview=False banner_preview=True | preview mentions=15 | Microsoft Copilot in Fabric in the Data Factory Workload Overview - Mi | https://learn.microsoft.com/fabric/data-factory/copilot-fabric-data-factory
+FLAG dm-mirror-automatic-reseed | ga | row ga but page title_preview=False banner_preview=True | preview mentions=1 | Automatic reseed for Fabric Mirrored Databases from Azure SQL Database | https://learn.microsoft.com/fabric/mirroring/azure-sql-database-automatic-reseed
+flags 3 of 115

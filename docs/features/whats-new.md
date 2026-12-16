@@ -18,7 +18,7 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-12-05` | **Release-tracker cutoff:** `2026-12-05` | **Version:** 1.2.0
+**Last Updated:** `2026-12-15` | **Release-tracker cutoff:** `2026-12-05` | **Version:** 1.2.0
 
 ---
 
@@ -29,6 +29,38 @@ This page tracks the **latest Microsoft Fabric releases that matter to this POC*
 > **Rule of thumb:** Fabric ships fast. Before relying on any entry here, confirm current GA/preview status on Microsoft Learn.
 
 ---
+
+## 🗓️ 2026-12-15 — Capability matrix walk: stage corrections and open conflicts
+
+This entry records a documentation audit of this repo, not a Microsoft release. The [capability coverage matrix](../validation/fabric-capability-coverage.yaml) was walked against the Microsoft Learn tables of contents for the sections that had been only partly read. It now holds 561 rows (102 added), and 33 of its 38 source sections are fully enumerated. Nothing here was run in Fabric. Method, limits and the full conflict list are in the [audit](../validation/fabric-capability-audit.md#source-universe-walk-2026-12-15).
+
+### Stage corrections
+
+| Capability | Was | Now | Source (read 2026-12-15) |
+|---|---|---|---|
+| Data agent in Foundry Agent Service | Public preview | Deprecated: the article says the integration is retiring, replaced by the Fabric IQ tool, and unsupported from 2026-11-06 | [/fabric/data-science/data-agent-foundry](https://learn.microsoft.com/fabric/data-science/data-agent-foundry) |
+| Azure Monitor data collection rules to a Fabric eventhouse | Public preview | Retired on 2026-09-01; the article points to Mirror Azure Monitor (preview) | [/azure/azure-monitor/vm/send-fabric-destination](https://learn.microsoft.com/azure/azure-monitor/vm/send-fabric-destination) |
+| Database Hub query performance telemetry | GA | Public preview: the article is titled "(preview)" | [/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry](https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry) |
+| Power BI Desktop for Apps | Roadmap | Public preview: a published article carries the label | [/fabric/apps/create-app-power-bi-desktop](https://learn.microsoft.com/fabric/apps/create-app-power-bi-desktop) |
+| Customer-managed keys in BYOK-capacity workspaces | Unconfirmed (grouped with Eventhouse CMK) | Public preview; Eventhouse CMK is now a separate GA row | [/fabric/security/workspace-customer-managed-keys](https://learn.microsoft.com/fabric/security/workspace-customer-managed-keys) |
+
+### Conflicts re-checked and still open
+
+Each of these was re-read on 2026-12-15. Official sources still disagree or say nothing about stage, so the matrix keeps the row `unconfirmed` and this repo does not call the capability GA or preview. Confirm on Microsoft Learn before relying on any of them.
+
+| Capability | What the sources say |
+|---|---|
+| Terraform provider (`ops-terraform-provider`) | The current Learn articles (cicd overview, best practices, REST articles) carry no stage label. The only explicit stage statement is a 2024 release-plan entry saying public preview, and that page now returns a JavaScript shell that could not be re-read. |
+| Extensibility Toolkit (`ops-extensibility-toolkit`) | The overview has no stage banner and calls the toolkit the modern evolution of the Workload Development Kit. The workspace-level additional-workloads setting is still labelled preview. No Learn page supports the repo's 'GA March 2026' wording. |
+| Warehouse scalar UDFs (`analytics-warehouse-scalar-udfs`) | The release tracker says scalar UDFs are a preview feature. develop-scalar-functions, how-to-inline-udf and the T-SQL CREATE FUNCTION reference carry no label; only external UDFs are labelled preview there. |
+| External data sharing (`ops-external-data-sharing`) | The overview and enable articles carry no label, while the tenant settings index still describes the accept setting with 'the security limitations of this preview feature'. |
+
+Two more from the same list were resolved: the Snowflake mirroring limit of 1,000 tables is still documented, on the limitations page ([/fabric/mirroring/snowflake-limitations](https://learn.microsoft.com/fabric/mirroring/snowflake-limitations)); and Eventhouse customer-managed keys are GA while CMK in BYOK-capacity workspaces is preview (table above).
+
+The walk recorded 26 conflicts in total, including Fabric Apps (the release tracker says preview, most Apps articles carry no label), Database Hub (the overview says GA, its monitoring articles say preview) and Copy job CDC for Azure SQL Database (sibling articles disagree). The audit lists all of them.
+
+---
+
 
 ## 🗓️ 2026-12-14 — New in this repo: governance and safe public sharing
 
