@@ -4,13 +4,13 @@
 
 ## Active
 
-_none_
+| PRP | Priority | Progress | Items | Models | Review |
+|---|---|---|---|---|---|
+| [use-case-report-upgrade](active/use-case-report-upgrade.md) | P2 | 0/6 (0%) | todo 2, in-progress 4 | opus / sonnet | none |
 
 ## Backlog
 
-| PRP | Priority | Order | Depends on | Blockers | Models | Review |
-|---|---|---|---|---|---|---|
-| [use-case-report-upgrade](backlog/use-case-report-upgrade.md) | P2 | 20 | - | - | opus / sonnet | none |
+_none_
 
 ## Blocked
 

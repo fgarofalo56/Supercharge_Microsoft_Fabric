@@ -1,6 +1,6 @@
 ---
 name: use-case-report-upgrade
-status: backlog
+status: active
 priority: P2
 order: 20
 depends_on: []
@@ -8,6 +8,8 @@ review: none
 orchestrator_model: opus
 implementer_model: sonnet
 created: 2026-12-13
+started: 2026-12-15
+branch: feat/use-case-report-upgrade
 issues: [181]
 execution: session
 max_lanes: 4
@@ -31,8 +33,8 @@ Every non-VA use case gets a hand-written, multi-page report whose titles state 
 |---|----------|-----------------|----------|
 | 1 | Scope | non-VA only / also the 18 VA long-tail manifests without a report | **Non-VA only**, as #181 states. The VA long tail is a separate follow-up if wanted. |
 | 2 | Execution | session / orchestrated | **session**, because AC5 is a live smoke on a billed capacity. |
-| 3 | Capacity | F16 / scale to F64 for the redeploys | **Proposed: F16, resumed only for the Item 5 window and paused after.** Confirm at plan approval; the operator owns resume, scale and pause. |
-| 4 | Redeploy path | full `deploy <id>` / new `report-only` subcommand | **Proposed: add `deploy <id> --report-only`** (Item 0), which pushes the model and report without re-running the pipeline when the gold tables already exist. That avoids about 20 min per use case. Confirm at plan approval. |
+| 3 | Capacity | F16 / scale to F64 for the redeploys | **F16, resumed only for the Item 5 window and paused after.** Confirmed at plan approval 2026-12-15; the operator owns resume, scale and pause. |
+| 4 | Redeploy path | full `deploy <id>` / new `report-only` subcommand | **Add `deploy <id> --report-only`** (Item 0), which pushes the model and report without re-running the pipeline when the gold tables already exist. That avoids about 20 min per use case. Confirmed at plan approval 2026-12-15. |
 
 ## Context manifest (curated codebase intelligence)
 
@@ -67,8 +69,10 @@ Every non-VA use case gets a hand-written, multi-page report whose titles state 
 ### External references
 - PBIR format: https://learn.microsoft.com/power-bi/developer/projects/projects-report
 - Export a report page to a file (REST `ExportTo`): https://learn.microsoft.com/rest/api/power-bi/reports/export-to-file-in-group
+  - A multi-page PNG export comes back as a `.zip` with one file per page. PNG also needs the tenant setting "Export reports as image files", which is off by default; check it before Item 5 and fall back to PDF if it's off.
 
 ## Implementation blueprint
+Prep (orchestrator, approved 2026-12-15): `tests/test_demo_deploy_report.py` had no owner. The default-layout test now runs on a copy with `report=None`, the model-field check covers every manifest, and `test_visual_columns_filter_their_measures` rejects a visual whose column cannot filter its measure (it would repeat the grand total). No item edits this file.
 Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 
 ### Item 0: `--report-only` redeploy and a page-export helper
@@ -92,6 +96,19 @@ Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 - Acceptance criteria: AC1 and AC3 for the owned manifests, with local gates green. Titles start neutral ("Backlog by center") and become findings only after Item 5 checks them.
 - Pattern references: `va-disability-claims-backlog.yaml:83-117`.
 
+#### Authoring rules for Items 1-4
+1. **Verify every column in the code.** The parser checks only that a column's table is in `gold_tables`, not that the column exists, so a typo surfaces only as a broken visual in Fabric. Open the manifest's gold notebooks and confirm each `table.column` is written to that table. Check new measure expressions the same way.
+2. **Pages:** 3-4, named `overview`, `why` and `worklist`, plus at most one extra between them. `theme: default`.
+   - `overview`: a `kpi_row` (3-4 measures, grid `[0, 0, 12, 2]`), a trend over a date column, a ranked `bar`, and a `filled_map` only if a reachable column is named `state`, `primary_state` or `*_state` and holds US states. With only a region, use a bar. If the data has no date column, use another chart and say so in the report-back.
+   - `why`: `key_influencers` (categorical target with at least two values) or `decomposition_tree`, plus a `matrix` with `color_scale`.
+   - `worklist`: 1-3 `dropdown` slicers (height 1) over a `table` with `color_scale`, at a grain somebody could act on.
+3. **Don't use** `small_multiples`, `data_bars` or slicer `style: tile`. `report.py` ignores them with a warning. `top_n` works only on bar, column, line, area, stacked_column and ribbon. `donut`, `treemap`, `waterfall` and `funnel` take one measure.
+4. **Grid:** boxes on a page must not overlap. Charts are at least 4 rows high; trees and key influencers at least 5 columns by 5 rows.
+5. **Measures must be right, not just present.** Ratios are `DIVIDE` of sums, not averages of row percentages. Don't sum snapshot or already-averaged columns over time. A column can only slice a measure whose table it filters (same table, or the one side of a relationship); `test_visual_columns_filter_their_measures` enforces this. Add measures under `measures:`; don't rename or change existing ones, and don't add relationships.
+6. **Titles are neutral for now:** "Net win by zone", not "X leads". No visual title or page title may claim highest, lowest, peaked, rising or a number. Page titles at most 80 characters, subtitles at most 115. The overview subtitle ends with "(synthetic)".
+7. **No personal identifiers** (names, SSN, contact details) in any visual. Surrogate ids are fine.
+8. Add the `report:` block at the end of the file and leave everything else unchanged, apart from new measures. One-line flow style per visual, as in the pattern reference.
+
 ### Item 5: live check, titles and render review (operator window)
 - Deliverable: deploy each use case with `--report-only` (or a full deploy where gold tables are missing). Run each finding query, record it in `validation/report_titles/<id>.md`, turn titles into verified findings, then export and review the PNGs.
 - Owned files: `validation/report_titles/*.md`, title strings in the 22 manifests, `docs/use-cases/*.md` (one sentence each), `CHANGELOG.md`.
@@ -108,16 +125,16 @@ Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 - [x] Every item has owned files declared
 - [x] Every item has acceptance criteria and pattern references
 - [x] Gates are executable commands, not intentions
-- [ ] All clarification questions are decided, not guessed. Clarifications 3 and 4 are proposals to confirm at plan approval.
+- [x] All clarification questions are decided, not guessed. Clarifications 3 and 4 were confirmed at plan approval on 2026-12-15 (Items 0-4 as parallel Sonnet lanes, at most 4 at once).
 
 ## Execution state
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 0 | todo | | | | |
-| 1 | todo | | | | |
-| 2 | todo | | | | |
-| 3 | todo | | | | |
+| 0 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
+| 1 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
+| 2 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
+| 3 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
 | 4 | todo | | | | |
 | 5 | todo | | | | |
 
