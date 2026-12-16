@@ -79,28 +79,28 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Program portfolio spend and budget at a glance"
+      title: "Project Meadow has the largest spend; three of 12 programs are over budget"
       subtitle: "Spend against budget, daily cloud cost and Fabric capacity by program (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Total Spend", "Total Budget", "Budget Used %", "Programs Over Budget"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Daily cloud spend by provider", x: gold_program_daily_spend.usage_date, y: ["Cloud Spend"], legend: gold_program_daily_spend.provider, grid: [0, 2, 6, 5]}
-        - {type: bar, title: "Spend and budget by program", x: gold_program_spend_vs_budget.program_name, y: ["Total Spend", "Total Budget"], grid: [6, 2, 6, 5]}
-        - {type: donut, title: "Spend by cloud provider", x: gold_program_daily_spend.provider, y: ["Cloud Spend"], grid: [0, 7, 4, 5]}
-        - {type: bar, title: "Fabric capacity hours by workspace", x: gold_program_fabric_cu.workspace_name, y: ["Fabric CU Hours"], top_n: 10, grid: [4, 7, 4, 5]}
-        - {type: column, title: "Programs by stage", x: gold_program_summary.stage, y: ["Programs"], grid: [8, 7, 4, 5]}
+        - {type: bar, title: "Meadow has the top spend and budget", x: gold_program_spend_vs_budget.program_name, y: ["Total Spend", "Total Budget"], grid: [6, 2, 6, 5]}
+        - {type: donut, title: "AWS has the most spend", x: gold_program_daily_spend.provider, y: ["Cloud Spend"], grid: [0, 7, 4, 5]}
+        - {type: bar, title: "ws_meadow leads CU hours", x: gold_program_fabric_cu.workspace_name, y: ["Fabric CU Hours"], top_n: 10, grid: [4, 7, 4, 5]}
+        - {type: column, title: "Scale has most programs", x: gold_program_summary.stage, y: ["Programs"], grid: [8, 7, 4, 5]}
     - name: why
-      title: "Where portfolio spend and budget pressure sit"
+      title: "Over-budget programs sit in the Intake, Discovery and Scale stages"
       subtitle: "Spend broken down by stage, cloud and program, with budget use by stage and cloud"
       visuals:
         - {type: decomposition_tree, title: "What drives total spend", analyze: "Total Spend", explain_by: [gold_program_summary.stage, gold_program_summary.primary_cloud, gold_program_summary.program_name], grid: [0, 0, 6, 6]}
         - {type: scatter, title: "Budget vs spend by program", details: gold_program_summary.program_name, x: "Total Budget", y: "Total Spend", size: "Fabric CU Hours", grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Budget used by stage and primary cloud", rows: [gold_program_summary.stage], columns: [gold_program_summary.primary_cloud], values: ["Budget Used %"], color_scale: ["Budget Used %"], grid: [0, 6, 12, 6]}
     - name: worklist
-      title: "Program budget worklist"
+      title: "Three programs are over budget: Granite, Dune and Fjord"
       subtitle: "Filter by status, stage or cloud; color shows how much of each budget is used"
       visuals:
         - {type: slicer, field: gold_program_summary.status, style: dropdown, grid: [0, 0, 4, 2]}
         - {type: slicer, field: gold_program_summary.stage, style: dropdown, grid: [4, 0, 4, 2]}
         - {type: slicer, field: gold_program_summary.primary_cloud, style: dropdown, grid: [8, 0, 4, 2]}
         - {type: table, title: "Programs", columns: [gold_program_summary.program_name, gold_program_summary.stage, gold_program_summary.primary_cloud, gold_program_summary.status, "Total Spend", "Total Budget", "Budget Used %", "Budget Remaining", "Fabric CU Hours"], color_scale: ["Budget Used %"], grid: [0, 2, 12, 6]}
-        - {type: column, title: "Budget remaining by program", x: gold_program_summary.program_name, y: ["Budget Remaining"], grid: [0, 8, 12, 4]}
+        - {type: column, title: "Granite, Dune and Fjord are over budget", x: gold_program_summary.program_name, y: ["Budget Remaining"], grid: [0, 8, 12, 4]}
