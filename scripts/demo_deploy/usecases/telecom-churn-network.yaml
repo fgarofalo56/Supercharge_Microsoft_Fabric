@@ -86,9 +86,9 @@ report:
         - {type: bar, title: "Postpaid is the largest plan", x: gold_telecom_churn.plan_type, y: ["Subscribers"], grid: [6, 7, 6, 5]}
     - name: why
       title: "What relates to subscriber churn risk"
-      subtitle: "Plan, tenure, charges and usage against the churn label, plus risk tier by plan"
+      subtitle: "Churn propensity and risk tier by plan, and where monthly charges at risk sit"
       visuals:
-        - {type: key_influencers, title: "What influences the churn label", target: gold_telecom_churn.label, explain_by: [gold_telecom_churn.plan_type, gold_telecom_churn.tenure_months, gold_telecom_churn.monthly_charge, gold_telecom_churn.data_usage_gb, gold_telecom_churn.mean_throughput_mbps], grid: [0, 0, 6, 6]}
+        - {type: bar, title: "Average churn propensity by plan type", x: gold_telecom_churn.plan_type, y: ["Avg Churn Propensity"], grid: [0, 0, 6, 6]}
         - {type: decomposition_tree, title: "What drives monthly charges at risk", analyze: "Monthly Charges at Risk", explain_by: [gold_telecom_churn.plan_type, gold_telecom_churn.risk_tier], grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Subscribers by plan type and risk tier", rows: [gold_telecom_churn.plan_type], columns: [gold_telecom_churn.risk_tier], values: ["Subscribers"], color_scale: ["Subscribers"], grid: [0, 6, 12, 6]}
     - name: network

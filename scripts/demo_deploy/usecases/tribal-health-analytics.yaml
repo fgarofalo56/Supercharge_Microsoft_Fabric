@@ -79,10 +79,10 @@ report:
         - {type: bar, title: "Diabetes prevalence by area office", x: gold_tribal_community_kpis.area_office_std, y: ["Diabetes Prevalence Pct"], top_n: 10, grid: [0, 7, 6, 5]}
         - {type: donut, title: "Most patients are routine complexity", x: gold_tribal_patient_360.care_complexity, y: ["Patients"], grid: [6, 7, 6, 5]}
     - name: why
-      title: "What lies behind care complexity and telehealth use"
-      subtitle: "Care complexity drivers across patients, telehealth by service unit, and complexity mix by area office"
+      title: "Coverage, telehealth use and care complexity"
+      subtitle: "Patients by insurance type, telehealth by service unit, and complexity mix by area office"
       visuals:
-        - {type: key_influencers, title: "What influences care complexity", target: gold_tribal_patient_360.care_complexity, explain_by: [gold_tribal_patient_360.current_insurance_type, gold_tribal_patient_360.primary_area_office, gold_tribal_patient_360.emergency_visits, gold_tribal_patient_360.telehealth_visits], grid: [0, 0, 6, 6]}
+        - {type: bar, title: "Patients by insurance type", x: gold_tribal_patient_360.current_insurance_type, y: ["Patients"], grid: [0, 0, 6, 6]}
         - {type: decomposition_tree, title: "Where telehealth encounters occur", analyze: "Telehealth Encounters", explain_by: [gold_tribal_population_health.area_office_std, gold_tribal_population_health.service_unit_std], grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Patients by area office and care complexity", rows: [gold_tribal_patient_360.primary_area_office], columns: [gold_tribal_patient_360.care_complexity], values: ["Patients"], color_scale: ["Patients"], grid: [0, 6, 12, 6]}
     - name: worklist

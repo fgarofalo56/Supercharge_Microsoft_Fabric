@@ -96,7 +96,7 @@ report:
         - {type: decomposition_tree, title: "County risk by hazard types", analyze: "County Risk Score", explain_by: [gold_noaa_severe_weather_risk.hazard_type_count, gold_noaa_severe_weather_risk.state], grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Storm events, damage and casualties by type", rows: [gold_noaa_storm_impact.event_type], values: ["Storm Events", "Total Storm Damage", "Storm Casualties"], color_scale: ["Total Storm Damage"], grid: [0, 6, 12, 6]}
     - name: climate
-      title: "Climate trends by station and state"
+      title: "Climate measures by station state"
       subtitle: "Average temperature, degree days and hot days by station state"
       visuals:
         - {type: bar, title: "Average temperature by station state", x: gold_noaa_climate_trends.station_state, y: ["Avg Annual Temperature F"], top_n: 16, grid: [0, 0, 6, 5]}

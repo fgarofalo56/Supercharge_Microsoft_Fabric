@@ -5,8 +5,8 @@ titled charts, the DAX query that returns what the chart plots, and the first ro
 deployed semantic model. Use it to check that a title such as "High Limit has the highest net win" is
 true for the data in the demo.
 
-- All of the data is synthetic, apart from the VA facility names and locations in
-  `veteran-access-explorer`. The findings describe the demo, not real companies, agencies or places.
+- All of the data is synthetic, apart from the facility list in `veteran-access-explorer`, which comes
+  from a supplied CSV. The findings describe the demo, not real companies, agencies or places.
 - Titles stay neutral where the leader is within about 5% of the runner-up, or where a finding would
   rank a real company, program, payer or place.
 - Decomposition trees, tables and slicers have no query here, because they carry no finding.

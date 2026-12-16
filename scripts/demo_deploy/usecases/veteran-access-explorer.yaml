@@ -84,4 +84,4 @@ report:
       visuals:
         - {type: slicer, field: gold_va_facility_dim.state, style: dropdown, grid: [0, 0, 6, 2]}
         - {type: slicer, field: gold_va_facility_dim.facility_type, style: dropdown, grid: [6, 0, 6, 2]}
-        - {type: table, title: "Facilities (synthetic access metrics)", columns: [gold_va_facility_dim.facility_name, gold_va_facility_dim.state, gold_va_facility_dim.facility_type, "Avg New-Patient Wait Days (Synthetic)", "Avg Access Score (Synthetic)", "Appointments (Synthetic)"], color_scale: ["Avg New-Patient Wait Days (Synthetic)"], grid: [0, 2, 12, 10]}
+        - {type: table, title: "Facilities (synthetic access metrics)", columns: [gold_va_facility_dim.facility_name, gold_va_facility_dim.state, gold_va_facility_dim.facility_type, "Avg New-Patient Wait Days (Synthetic)", "Avg Access Score (Synthetic)"], color_scale: ["Avg New-Patient Wait Days (Synthetic)"], grid: [0, 2, 12, 10]}

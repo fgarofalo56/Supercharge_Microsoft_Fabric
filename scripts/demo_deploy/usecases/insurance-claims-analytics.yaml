@@ -78,9 +78,9 @@ report:
         - {type: bar, title: "Commercial has the highest severity", x: gold_insurance_loss_ratios.line_of_business, y: ["Avg Claim Severity"], grid: [6, 7, 6, 5]}
     - name: why
       title: "Commercial claims carry the highest average fraud score"
-      subtitle: "Fraud flag influencers and fraud score by line of business and loss type, plus incurred losses by state"
+      subtitle: "Average fraud score by line of business and loss type, plus incurred losses by state"
       visuals:
-        - {type: key_influencers, title: "What influences the fraud flag", target: gold_insurance_fraud_scores.fraud_flag, explain_by: [gold_insurance_fraud_scores.line_of_business, gold_insurance_fraud_scores.state, gold_insurance_fraud_scores.loss_type], grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "Breaking down the fraud score", analyze: "Avg Fraud Score", explain_by: [gold_insurance_fraud_scores.line_of_business, gold_insurance_fraud_scores.loss_type, gold_insurance_fraud_scores.state], grid: [0, 0, 6, 6]}
         - {type: matrix, title: "Losses by state and line", rows: [gold_insurance_loss_ratios.state], columns: [gold_insurance_loss_ratios.line_of_business], values: ["Incurred Losses"], color_scale: ["Incurred Losses"], grid: [6, 0, 6, 6]}
         - {type: bar, title: "Commercial has the top fraud score", x: gold_insurance_fraud_scores.line_of_business, y: ["Avg Fraud Score"], grid: [0, 6, 6, 6]}
         - {type: bar, title: "Fraud score by loss type", x: gold_insurance_fraud_scores.loss_type, y: ["Avg Fraud Score"], top_n: 10, grid: [6, 6, 6, 6]}

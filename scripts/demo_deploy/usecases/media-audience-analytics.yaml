@@ -87,7 +87,7 @@ report:
         - {type: matrix, title: "Watch hours by diversity and plan tier", rows: [gold_user_segments.content_diversity], columns: [gold_user_segments.plan_tier], values: ["Avg Watch Hours 30d"], color_scale: ["Avg Watch Hours 30d"], grid: [6, 0, 6, 6]}
         - {type: column, title: "Watch hours by content diversity", x: gold_user_segments.content_diversity, y: ["Avg Watch Hours 30d"], grid: [0, 6, 6, 6]}
         - {type: column, title: "Churn by content diversity", x: gold_user_segments.content_diversity, y: ["Avg Churn Probability"], grid: [6, 6, 6, 6]}
-    - name: recommendations
+    - name: affinity
       title: "CTN-01891 has the highest average affinity score"
       subtitle: "Average affinity score by content, plan tier and content diversity, and viewer-content pairs by plan tier"
       visuals:

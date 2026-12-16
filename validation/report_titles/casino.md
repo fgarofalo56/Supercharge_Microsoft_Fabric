@@ -38,7 +38,7 @@ EVALUATE SUMMARIZECOLUMNS('gold_slot_performance'[business_date], "Net Win", [Ne
 ... 31 rows, last: 2026-12-01T00:00:00 | 1.271e+07
 ```
 
-### IGT machines hold the most
+### Hold by machine manufacturer
 
 ```dax
 EVALUATE SUMMARIZECOLUMNS('gold_slot_performance'[manufacturer], "Hold %", [Hold %]) ORDER BY [Hold %] DESC

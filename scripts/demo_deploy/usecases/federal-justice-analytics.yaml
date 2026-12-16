@@ -78,7 +78,7 @@ report:
       subtitle: "Offense, state and risk tier breakdowns of incidents, and clearance by offense category and risk tier"
       visuals:
         - {type: decomposition_tree, title: "Incident volume by offense, state and risk tier", analyze: "Total Incidents", explain_by: [gold_doj_crime_trends.offense_category, gold_doj_crime_trends.state_code, gold_doj_crime_trends.risk_tier], grid: [0, 0, 6, 6]}
-        - {type: key_influencers, title: "What influences the risk tier", target: gold_doj_crime_trends.risk_tier, explain_by: [gold_doj_crime_trends.offense_category, gold_doj_crime_trends.state_code, gold_doj_crime_trends.arrest_rate], grid: [6, 0, 6, 6]}
+        - {type: bar, title: "Incidents by risk tier", x: gold_doj_crime_trends.risk_tier, y: ["Total Incidents"], grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Clearance rate by offense category and risk tier", rows: [gold_doj_crime_trends.offense_category], columns: [gold_doj_crime_trends.risk_tier], values: ["Clearance Rate"], color_scale: ["Clearance Rate"], grid: [0, 6, 12, 6]}
     - name: courts
       title: "Sentence length and drug seizures"
