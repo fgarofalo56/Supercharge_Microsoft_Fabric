@@ -192,10 +192,10 @@ WATER_PARAMETER_RANGES = {
 
 # Park reference data (the generator carries park name only; region and state are looked up here)
 PARK_INFO = {
-    "Yellowstone": ("WY", "Intermountain"), "Zion": ("UT", "Intermountain"),
-    "Acadia": ("ME", "Northeast"), "Grand Canyon": ("AZ", "Intermountain"),
-    "Olympic": ("WA", "Pacific West"), "Glacier": ("MT", "Intermountain"),
-    "Arches": ("UT", "Intermountain"), "Everglades": ("FL", "Southeast"),
+    "Emberfall": ("WY", "Intermountain"), "Redmantle": ("UT", "Intermountain"),
+    "Gullhaven": ("ME", "Northeast"), "Ochre Gorge": ("AZ", "Intermountain"),
+    "Mistwood Peaks": ("WA", "Pacific West"), "Frostmere": ("MT", "Intermountain"),
+    "Stonebow": ("UT", "Intermountain"), "Heronmarsh": ("FL", "Southeast"),
 }
 park_state_expr = create_map([lit(x) for k, v in PARK_INFO.items() for x in (k, v[0])])
 park_region_expr = create_map([lit(x) for k, v in PARK_INFO.items() for x in (k, v[1])])
