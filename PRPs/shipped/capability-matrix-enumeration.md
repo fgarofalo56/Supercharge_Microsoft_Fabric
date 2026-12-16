@@ -1,6 +1,8 @@
 ---
 name: capability-matrix-enumeration
-status: active
+status: shipped
+shipped: 2026-12-15
+pr: 234
 started: 2026-12-15
 branch: feat/capability-matrix-enumeration
 priority: P2
@@ -26,11 +28,16 @@ Walk every in-scope Microsoft Learn section of the capability matrix to its leaf
 This is acceptance criterion 1 of the shipped `fabric-capability-refresh` PRP, which was left honestly partial. Issue #185.
 
 ## Acceptance criteria
-- [ ] **AC1.** Every `partial` section is either `enumerated`, or stays `partial` with a specific, sourced reason. A reason such as "Learn has no landing article that lists the children" must cite the URL checked and how its children were found. Nothing remains described as "not fetched" or "via search excerpts only".
-- [ ] **AC2.** Every newly found leaf capability is either a row (with official URL, status, owner and walkthrough, per the schema) or an entry in `metadata.exclusions` with a reason. Row counts in `metadata.counts` match the rows.
-- [ ] **AC3.** The six re-verification conflicts named in #185 are resolved from current Learn pages, each with a URL and read date: Terraform provider, Extensibility Toolkit, warehouse scalar UDFs, external data sharing, the BYOK half of Eventhouse CMK, and the Snowflake 1000-table cap. Each is either a corrected row or a recorded conflict in `docs/features/whats-new.md`.
-- [ ] **AC4.** `python -m pytest tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --noconftest -q` passes, and so do the documentation contracts.
-- [ ] **AC5.** `metadata.cutoff` and `verified_on` are moved to the walk date. `docs/validation/fabric-capability-audit.md` records the walk under its "Monthly recheck procedure" (line 464). Any new row with no owning doc is listed as a gap in `fabric-capability-ownership.md`, not silently assigned.
+- [x] **AC1.** Every `partial` section is either `enumerated`, or stays `partial` with a specific, sourced reason. A reason such as "Learn has no landing article that lists the children" must cite the URL checked and how its children were found. Nothing remains described as "not fetched" or "via search excerpts only".
+  - Evidence: `metadata.source_universe` in the matrix at 6746eda. 18 of the 20 partial sections are `enumerated` with the `toc.json` URL in `read`; "Official monthly summaries" stays partial with the blog URLs tried and the HTTP 403 result; "Published GitHub Pages site" stays partial by clarification 2. Scope note: this holds for the 20 sections in scope. Seven sections that were already `enumerated` before this PRP still carry "not fetched" or excerpt wording in their `open` notes; they were not re-walked (follow-up #235).
+- [x] **AC2.** Every newly found leaf capability is either a row (with official URL, status, owner and walkthrough, per the schema) or an entry in `metadata.exclusions` with a reason. Row counts in `metadata.counts` match the rows.
+  - Evidence: 102 rows and 76 exclusions added; `metadata.counts` recomputed by script from the rows (561). The per-URL accounting is in `validation/capability-matrix-walk-2026-12-15/lane*-sources.md`. New rows carry a null walkthrough and an empty `owner_item`, as clarification 3 decided (gaps, not assignments); the schema test accepts that.
+- [x] **AC3.** The six re-verification conflicts named in #185 are resolved from current Learn pages, each with a URL and read date: Terraform provider, Extensibility Toolkit, warehouse scalar UDFs, external data sharing, the BYOK half of Eventhouse CMK, and the Snowflake 1000-table cap. Each is either a corrected row or a recorded conflict in `docs/features/whats-new.md`.
+  - Evidence: `docs/features/whats-new.md`, section "2026-12-15 — Capability matrix walk". Corrected rows: `ops-workspace-cmk-eventhouse-and-byok` (split, with new `ops-workspace-cmk-eventhouse`) and `dm-mirror-snowflake`. Recorded conflicts: the other four, rows kept `unconfirmed`.
+- [x] **AC4.** `python -m pytest tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py --noconftest -q` passes, and so do the documentation contracts.
+  - Evidence: 276 passed; `tests/test_documentation_contracts.py tests/test_maintenance_contract.py` 194 passed; `mkdocs build --strict` exit 0; all 15 check runs on PR #234 head f76071b succeeded.
+- [x] **AC5.** `metadata.cutoff` and `verified_on` are moved to the walk date. `docs/validation/fabric-capability-audit.md` records the walk under its "Monthly recheck procedure" (line 464). Any new row with no owning doc is listed as a gap in `fabric-capability-ownership.md`, not silently assigned.
+  - Evidence: both dates are `2026-12-15`; the audit has "Source-universe walk (2026-12-15)" and a "Recheck log" under the monthly recheck procedure; the ownership page has "Rows without an owning page (2026-12-15 walk)" listing 79 rows with no page and 23 with a page.
 
 ## Clarifications (decided)
 | # | Question | Options offered | Decision |
@@ -124,3 +131,20 @@ For Items 1-4:
 | 5 | merged | feat/capability-matrix-enumeration | opus (orchestrator) | 6746eda: coverage and demo contracts 276 passed; documentation and maintenance contracts 194 passed; mkdocs build --strict exit 0; ruff clean on the edited scripts. One lane-2 correction rejected on re-read, two kept unconfirmed, one duplicate row dropped. PR CI pending | 2026-12-15 |
 
 ## Completion note (filled at ship)
+
+**Shipped 2026-12-15.** PR #234 (draft until the owner merges; merging publishes the docs site). Commits on `feat/capability-matrix-enumeration`: 9f80c7a (start), 6746eda (matrix, docs, bundles, evidence), f76071b (execution state). CI: all 15 check runs on f76071b succeeded. Nothing was executed in Fabric.
+
+**Result.** 18 of the 20 partial sections enumerated; matrix 459 to 561 rows; 76 exclusions added; 5 stage corrections applied; 26 conflicts recorded; cutoff 2026-12-15.
+
+**Deviations from the blueprint.**
+- Items 1-4 ran as `general-purpose` agents without worktrees and wrote to `temp/capability-matrix-enumeration/` (clarification 5). They produced no commits, so their rows read `merged` when their patch was applied in Item 5.
+- Lanes 2, 3 and 4 needed two or three rounds each, because the first round left linked pages unread. The table of contents (`toc.json`) turned out to be fetchable by plain HTTP and became the child list.
+- Lanes 1 and 2 parsed leaf pages by script for title and stage wording; they did not read them line by line. The audit and the section `read` notes say so.
+- Item 5 was done by the orchestrator, not a dispatched implementer, and its scope grew to three demo bundles, two use-case pages and the README row count (clarification 6).
+- The lane evidence was committed under `validation/capability-matrix-walk-2026-12-15/`, which the blueprint did not plan.
+- Lane proposals overridden at apply time: `ops-workspace-ip-firewall` and `ops-extensibility-toolkit` kept `unconfirmed` (the only basis was a missing label); `intel-data-agent-alm-git-deployment` kept `ga` (the quoted evidence is not on the live page); `ops-capacity-multi-geo` dropped as a duplicate of `ops-multi-geo`.
+- `scripts/ci_parity.py` does not exist in this repo, so the CI parity step was skipped.
+
+**Descoped.** Nothing was descoped. Left open by decision or by a block: the monthly feature-summary blogs (HTTP 403; clarification 7), the published-site section (clarification 2) and the roadmap (clarification 1).
+
+**Follow-ups.** Issue #235: the blog read, feature pages that now contradict the matrix, pages or demos for the 102 new rows, the open conflicts, and the seven already-enumerated sections that still have unread sub-articles.

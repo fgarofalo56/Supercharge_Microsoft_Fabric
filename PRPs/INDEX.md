@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [capability-matrix-enumeration](active/capability-matrix-enumeration.md) | P2 | 5/5 (100%) | merged 5 | opus / sonnet | none |
+_none_
 
 ## Backlog
 
@@ -22,6 +20,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [capability-matrix-enumeration](shipped/capability-matrix-enumeration.md) | 2026-12-15 | #234 |
 | [fabric-governance-safe-sharing](shipped/fabric-governance-safe-sharing.md) | 2026-12-15 | #231 |
 | [demo-hub-followups](shipped/demo-hub-followups.md) | 2026-12-10 | #208 |
 | [demo-hub-publication](shipped/demo-hub-publication.md) | 2026-12-08 | #189 |
