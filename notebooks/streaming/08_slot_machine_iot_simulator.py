@@ -106,9 +106,9 @@ print(f"Machines     : {NUM_MACHINES}")
 # COMMAND ----------
 
 DENOMINATIONS   = [0.01, 0.02, 0.05, 0.25, 1.00, 5.00]
-GAME_IDS        = ["WOLF_RUN_3","BUFFALO_GOLD","LIGHTNING_LINK",
-                   "DRAGON_LINK","DANCING_DRUMS","GOLDEN_CENTURY",
-                   "5_DRAGONS","GOLDEN_GODDESS","MYSTICAL_MERMAID"]
+GAME_IDS        = ["MOONLIT_PINES","COPPER_COMET","LANTERN_PARADE",
+                   "EMBER_TRAIL","TUMBLING_TEACUPS","HARVEST_LEDGER",
+                   "FIVE_KINGFISHERS","ORCHARD_QUEEN","TIDEWATER_TALE"]
 TILT_CODES      = ["51","52","53","55","61","62","70","71","FF"]  # SAS fault codes
 LOCATIONS       = [f"ZONE_{z}" for z in ["A","B","C","D","E"]]
 ZONES           = LOCATIONS
