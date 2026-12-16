@@ -48,7 +48,6 @@ ALLOWED: dict[str, str] = {
 # Files that still carry real names until Item 6 re-measures them. Item 6 empties this.
 PENDING: tuple[str, ...] = (
     "validation/report_titles/small-business-lending-analytics.md",
-    "validation/report_titles/transportation-safety-analytics.md",
     "validation/report_titles/casino.md",
     "validation/report_titles/tribal-health-analytics.md",
     "validation/report_titles/natural-resources-analytics.md",

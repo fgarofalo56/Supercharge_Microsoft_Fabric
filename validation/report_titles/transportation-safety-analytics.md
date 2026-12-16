@@ -1,6 +1,6 @@
 # Report titles: Transportation Safety Analytics
 
-Checked on 2026-12-15 against the deployed semantic model (`transportation-safety-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-16 against the deployed semantic model (`transportation-safety-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Flight operations and airport traffic at a glance
 
@@ -38,21 +38,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_carrier_performance'[carrier_name_std], "On-
 ```
 
 ```text
-Breeze Airways | 0.7822
-Spirit Airlines | 0.7774
-SkyWest Airlines | 0.7723
-Mesa Airlines | 0.7684
-Delta Air Lines | 0.7434
-Horizon Air | 0.7426
-Southwest Airlines | 0.739
-Sun Country Airlines | 0.7368
-PSA Airlines | 0.7363
-Alaska Airlines | 0.7352
-American Airlines | 0.7309
-Republic Airways | 0.7292
-Frontier Airlines | 0.7291
-United Airlines | 0.7239
-... 20 rows, last: Endeavor Air | 0.7056
+Cirravelle Airways | 0.7822
+Solvanta Airlines | 0.7774
+Stratovale Airlines | 0.7723
+Mesquora Airlines | 0.7684
+Norvane Air Lines | 0.7434
+Fernhollow Air | 0.7426
+Altamere Airlines | 0.739
+Brightvane Airlines | 0.7368
+Quillwing Airlines | 0.7363
+Borealind Airlines | 0.7352
+Halcyra Airlines | 0.7309
+Kestrelane Airways | 0.7292
+Pinevault Airlines | 0.7291
+Corvantis Airlines | 0.7239
+... 20 rows, last: Wrenfield Air | 0.7056
 ```
 
 ### Passengers by airport
@@ -62,21 +62,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_airport_metrics'[airport_name], "Airport Pas
 ```
 
 ```text
-SAN Airport | 1019185
-AUS Airport | 991891
-DEN Airport | 985123
-BNA Airport | 937378
-BOS Airport | 900387
-PHX Airport | 895919
-PDX Airport | 892249
-STL Airport | 881096
-ORD Airport | 871078
-MIA Airport | 866834
-LAS Airport | 865788
-MSP Airport | 849061
-PHL Airport | 839671
-SLC Airport | 830121
-... 30 rows, last: ATL Airport | 612596
+Yarrowgate Intl | 1019185
+Kestrel Bay Intl | 991891
+Dunmarrow Intl | 985123
+Wexcombe Intl | 937378
+Ravensmoor Intl | 900387
+Lundfallow Intl | 895919
+Oxenvale Intl | 892249
+Juniper Reach Intl | 881096
+Brackfenby Intl | 871078
+Jorvale Intl | 866834
+Kelsington Intl | 865788
+Pellinore Intl | 849061
+Selwick Intl | 839671
+Quillhaven Intl | 830121
+... 30 rows, last: Alderwyck Intl | 612596
 ```
 
 ### Cancelled flights by carrier
@@ -86,21 +86,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_carrier_performance'[carrier_name_std], "Can
 ```
 
 ```text
-Delta Air Lines | 45
-Southwest Airlines | 38
-United Airlines | 37
-American Airlines | 29
-JetBlue Airways | 20
-SkyWest Airlines | 13
-Spirit Airlines | 12
-Endeavor Air | 10
-Frontier Airlines | 9
-Hawaiian Airlines | 9
-Allegiant Air | 7
-Alaska Airlines | 7
-Mesa Airlines | 6
-Republic Airways | 6
-... 20 rows, last: Compass Airlines | 3
+Norvane Air Lines | 45
+Altamere Airlines | 38
+Corvantis Airlines | 37
+Halcyra Airlines | 29
+Zephyrine Airways | 20
+Stratovale Airlines | 13
+Solvanta Airlines | 12
+Wrenfield Air | 10
+Pinevault Airlines | 9
+Tidecrest Airlines | 9
+Borealind Airlines | 7
+Larkwing Air | 7
+Kestrelane Airways | 6
+Mesquora Airlines | 6
+... 20 rows, last: Cirravelle Airways | 3
 ```
 
 ## Page: What shapes carrier performance
@@ -112,10 +112,9 @@ EVALUATE ADDCOLUMNS(VALUES('gold_dot_carrier_performance'[performance_tier]), "n
 ```
 
 ```text
-FAIR | 17
-EXCELLENT | 9
-GOOD | 8
-POOR | 4
+FAIR | 20
+GOOD | 18
+POOR | 2
 ```
 
 ### Flights, cancellations and on-time rate by carrier
@@ -125,21 +124,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_carrier_performance'[carrier_name_std], "Tot
 ```
 
 ```text
-Allegiant Air | 133 | 7 | 0.7218
-Compass Airlines | 49 | 3 | 0.7143
-Delta Air Lines | 643 | 45 | 0.7434
-Hawaiian Airlines | 157 | 9 | 0.7134
-Spirit Airlines | 274 | 12 | 0.7774
-JetBlue Airways | 330 | 20 | 0.7182
-SkyWest Airlines | 202 | 13 | 0.7723
-PSA Airlines | 91 | 5 | 0.7363
-Southwest Airlines | 590 | 38 | 0.739
-Alaska Airlines | 253 | 7 | 0.7352
-Frontier Airlines | 203 | 9 | 0.7291
-Endeavor Air | 180 | 10 | 0.7056
-Breeze Airways | 101 | 3 | 0.7822
-Horizon Air | 101 | 4 | 0.7426
-... 20 rows, last: American Airlines | 654 | 29 | 0.7309
+Kestrelane Airways | 144 | 6 | 0.7292
+Brightvane Airlines | 95 | 4 | 0.7368
+Corvantis Airlines | 594 | 37 | 0.7239
+Borealind Airlines | 253 | 7 | 0.7352
+Zephyrine Airways | 330 | 20 | 0.7182
+Tallowick Airlines | 49 | 3 | 0.7143
+Stratovale Airlines | 202 | 13 | 0.7723
+Pinevault Airlines | 203 | 9 | 0.7291
+Mesquora Airlines | 95 | 6 | 0.7684
+Wrenfield Air | 180 | 10 | 0.7056
+Halcyra Airlines | 654 | 29 | 0.7309
+Dovermere Air | 111 | 4 | 0.7207
+Solvanta Airlines | 274 | 12 | 0.7774
+Fernhollow Air | 101 | 4 | 0.7426
+... 20 rows, last: Quillwing Airlines | 91 | 5 | 0.7363
 ```
 
 ## Page: Safety incidents by FAA region and airport size
