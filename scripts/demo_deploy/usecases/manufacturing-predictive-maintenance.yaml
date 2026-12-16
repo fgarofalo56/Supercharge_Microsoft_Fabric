@@ -93,6 +93,6 @@ report:
       title: "Machine maintenance worklist"
       subtitle: "Filter by machine type or recommended action; color shows each machine's maintenance risk score"
       visuals:
-        - {type: slicer, field: gold_maintenance_predictions.machine_type, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_maintenance_predictions.recommended_action, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Machines", columns: [gold_maintenance_predictions.machine_id, gold_maintenance_predictions.machine_type, gold_maintenance_predictions.recommended_action, "Avg Risk Score", "Avg Days Since Maintenance", "Average OEE", "Anomaly Minutes"], color_scale: ["Avg Risk Score"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_maintenance_predictions.machine_type, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_maintenance_predictions.recommended_action, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Machines", columns: [gold_maintenance_predictions.machine_id, gold_maintenance_predictions.machine_type, gold_maintenance_predictions.recommended_action, "Avg Risk Score", "Avg Days Since Maintenance", "Average OEE", "Anomaly Minutes"], color_scale: ["Avg Risk Score"], grid: [0, 2, 12, 10]}

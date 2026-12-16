@@ -105,7 +105,7 @@ report:
       title: "Study and site worklist"
       subtitle: "Filter by therapeutic area or phase; color shows dropout and site score"
       visuals:
-        - {type: slicer, field: gold_pharma_enrollment_study_summary.therapeutic_area, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_pharma_enrollment_study_summary.phase, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Studies", columns: [gold_pharma_enrollment_study_summary.study_id, gold_pharma_enrollment_study_summary.phase, gold_pharma_enrollment_study_summary.therapeutic_area, "Total Subjects", "Dropout Rate", "Adverse Events", "Serious Adverse Events", "Fatal SAEs"], color_scale: ["Dropout Rate"], grid: [0, 1, 12, 5]}
+        - {type: slicer, field: gold_pharma_enrollment_study_summary.therapeutic_area, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_pharma_enrollment_study_summary.phase, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Studies", columns: [gold_pharma_enrollment_study_summary.study_id, gold_pharma_enrollment_study_summary.phase, gold_pharma_enrollment_study_summary.therapeutic_area, "Total Subjects", "Dropout Rate", "Adverse Events", "Serious Adverse Events", "Fatal SAEs"], color_scale: ["Dropout Rate"], grid: [0, 2, 12, 4]}
         - {type: table, title: "Sites", columns: [gold_pharma_enrollment_site_ranking.study_id, gold_pharma_enrollment_site_ranking.site_id, "Site Subjects", "Site Retention Rate", "Avg Visit Compliance", "Avg Site Score"], color_scale: ["Avg Site Score"], grid: [0, 6, 12, 6]}

@@ -99,8 +99,8 @@ report:
       title: "Program budget worklist"
       subtitle: "Filter by status, stage or cloud; color shows how much of each budget is used"
       visuals:
-        - {type: slicer, field: gold_program_summary.status, style: dropdown, grid: [0, 0, 4, 1]}
-        - {type: slicer, field: gold_program_summary.stage, style: dropdown, grid: [4, 0, 4, 1]}
-        - {type: slicer, field: gold_program_summary.primary_cloud, style: dropdown, grid: [8, 0, 4, 1]}
-        - {type: table, title: "Programs", columns: [gold_program_summary.program_name, gold_program_summary.stage, gold_program_summary.primary_cloud, gold_program_summary.status, "Total Spend", "Total Budget", "Budget Used %", "Budget Remaining", "Fabric CU Hours"], color_scale: ["Budget Used %"], grid: [0, 1, 12, 7]}
+        - {type: slicer, field: gold_program_summary.status, style: dropdown, grid: [0, 0, 4, 2]}
+        - {type: slicer, field: gold_program_summary.stage, style: dropdown, grid: [4, 0, 4, 2]}
+        - {type: slicer, field: gold_program_summary.primary_cloud, style: dropdown, grid: [8, 0, 4, 2]}
+        - {type: table, title: "Programs", columns: [gold_program_summary.program_name, gold_program_summary.stage, gold_program_summary.primary_cloud, gold_program_summary.status, "Total Spend", "Total Budget", "Budget Used %", "Budget Remaining", "Fabric CU Hours"], color_scale: ["Budget Used %"], grid: [0, 2, 12, 6]}
         - {type: column, title: "Budget remaining by program", x: gold_program_summary.program_name, y: ["Budget Remaining"], grid: [0, 8, 12, 4]}

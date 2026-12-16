@@ -95,6 +95,6 @@ report:
       title: "Park visitation worklist"
       subtitle: "Filter by region or state; color shows visitor volume for each park and year"
       visuals:
-        - {type: slicer, field: gold_doi_park_performance.region, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_doi_park_performance.state, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Parks by year", columns: [gold_doi_park_performance.park_name, gold_doi_park_performance.state, gold_doi_park_performance.region, gold_doi_park_performance.visit_year, gold_doi_park_performance.growth_category, "Park Visitors"], color_scale: ["Park Visitors"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_doi_park_performance.region, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_doi_park_performance.state, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Parks by year", columns: [gold_doi_park_performance.park_name, gold_doi_park_performance.state, gold_doi_park_performance.region, gold_doi_park_performance.visit_year, gold_doi_park_performance.growth_category, "Park Visitors"], color_scale: ["Park Visitors"], grid: [0, 2, 12, 10]}

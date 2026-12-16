@@ -87,7 +87,7 @@ report:
       title: "Report and workspace worklist"
       subtitle: "Workspace filters both tables, report filters the first; color shows views and throttling time"
       visuals:
-        - {type: slicer, field: gold_pbi_capacity_by_workspace.workspace_name, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_pbi_report_views.report_name, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Reports", columns: [gold_pbi_report_views.report_name, gold_pbi_report_views.workspace_name, gold_pbi_report_views.unique_viewers, gold_pbi_report_views.last_viewed_date, "Report Views"], color_scale: ["Report Views"], grid: [0, 1, 12, 6]}
+        - {type: slicer, field: gold_pbi_capacity_by_workspace.workspace_name, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_pbi_report_views.report_name, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Reports", columns: [gold_pbi_report_views.report_name, gold_pbi_report_views.workspace_name, gold_pbi_report_views.unique_viewers, gold_pbi_report_views.last_viewed_date, "Report Views"], color_scale: ["Report Views"], grid: [0, 2, 12, 5]}
         - {type: table, title: "Workspaces", columns: [gold_pbi_capacity_by_workspace.workspace_name, "Total CU Seconds", "Throttling Seconds", "Capacity Operations"], color_scale: ["Throttling Seconds"], grid: [0, 7, 12, 5]}

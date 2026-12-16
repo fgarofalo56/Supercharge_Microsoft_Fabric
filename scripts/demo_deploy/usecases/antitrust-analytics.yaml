@@ -94,7 +94,7 @@ report:
       title: "Industry worklist for merger review"
       subtitle: "Filter by sector, year or risk tier; color shades post-merger concentration"
       visuals:
-        - {type: slicer, field: gold_doj_antitrust_metrics.industry_sector, style: dropdown, grid: [0, 0, 4, 1]}
-        - {type: slicer, field: gold_doj_antitrust_metrics.fiscal_year, style: dropdown, grid: [4, 0, 4, 1]}
-        - {type: slicer, field: gold_doj_antitrust_metrics.market_risk_tier, style: dropdown, grid: [8, 0, 4, 1]}
-        - {type: table, title: "Industries by fiscal year", columns: [gold_doj_antitrust_metrics.industry_name, gold_doj_antitrust_metrics.industry_sector, gold_doj_antitrust_metrics.fiscal_year, gold_doj_antitrust_metrics.market_risk_tier, "Merger Reviews", "Challenge Rate", "Avg Post-Merger HHI", "Total Penalties"], color_scale: ["Avg Post-Merger HHI"], grid: [0, 1, 12, 10]}
+        - {type: slicer, field: gold_doj_antitrust_metrics.industry_sector, style: dropdown, grid: [0, 0, 4, 2]}
+        - {type: slicer, field: gold_doj_antitrust_metrics.fiscal_year, style: dropdown, grid: [4, 0, 4, 2]}
+        - {type: slicer, field: gold_doj_antitrust_metrics.market_risk_tier, style: dropdown, grid: [8, 0, 4, 2]}
+        - {type: table, title: "Industries by fiscal year", columns: [gold_doj_antitrust_metrics.industry_name, gold_doj_antitrust_metrics.industry_sector, gold_doj_antitrust_metrics.fiscal_year, gold_doj_antitrust_metrics.market_risk_tier, "Merger Reviews", "Challenge Rate", "Avg Post-Merger HHI", "Total Penalties"], color_scale: ["Avg Post-Merger HHI"], grid: [0, 2, 12, 10]}

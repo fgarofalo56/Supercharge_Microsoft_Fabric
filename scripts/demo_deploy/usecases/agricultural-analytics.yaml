@@ -91,7 +91,7 @@ report:
       title: "Recall worklist by quarter, class and product"
       subtitle: "Filter by class, product type or year; color shades the high-risk recall count"
       visuals:
-        - {type: slicer, field: gold_usda_food_safety_dashboard.recall_class, style: dropdown, grid: [0, 0, 4, 1]}
-        - {type: slicer, field: gold_usda_food_safety_dashboard.product_type, style: dropdown, grid: [4, 0, 4, 1]}
-        - {type: slicer, field: gold_usda_food_safety_dashboard.recall_year, style: dropdown, grid: [8, 0, 4, 1]}
-        - {type: table, title: "Recalls by quarter, class and product", columns: [gold_usda_food_safety_dashboard.recall_year, gold_usda_food_safety_dashboard.recall_quarter, gold_usda_food_safety_dashboard.recall_class, gold_usda_food_safety_dashboard.product_type, "Total Recalls", "High Risk Recalls", "Pounds Recalled"], color_scale: ["High Risk Recalls"], grid: [0, 1, 12, 10]}
+        - {type: slicer, field: gold_usda_food_safety_dashboard.recall_class, style: dropdown, grid: [0, 0, 4, 2]}
+        - {type: slicer, field: gold_usda_food_safety_dashboard.product_type, style: dropdown, grid: [4, 0, 4, 2]}
+        - {type: slicer, field: gold_usda_food_safety_dashboard.recall_year, style: dropdown, grid: [8, 0, 4, 2]}
+        - {type: table, title: "Recalls by quarter, class and product", columns: [gold_usda_food_safety_dashboard.recall_year, gold_usda_food_safety_dashboard.recall_quarter, gold_usda_food_safety_dashboard.recall_class, gold_usda_food_safety_dashboard.product_type, "Total Recalls", "High Risk Recalls", "Pounds Recalled"], color_scale: ["High Risk Recalls"], grid: [0, 2, 12, 10]}

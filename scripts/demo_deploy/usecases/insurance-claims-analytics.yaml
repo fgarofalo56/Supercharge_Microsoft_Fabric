@@ -94,6 +94,6 @@ report:
       title: "Claim review worklist"
       subtitle: "Filter by line of business or state; color shows the fraud score for each claim"
       visuals:
-        - {type: slicer, field: gold_insurance_fraud_scores.line_of_business, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_insurance_fraud_scores.state, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Claims", columns: [gold_insurance_fraud_scores.claim_id, gold_insurance_fraud_scores.line_of_business, gold_insurance_fraud_scores.state, gold_insurance_fraud_scores.loss_type, gold_insurance_fraud_scores.reserve_amt, gold_insurance_fraud_scores.report_lag_days, "Avg Fraud Score"], color_scale: ["Avg Fraud Score"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_insurance_fraud_scores.line_of_business, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_insurance_fraud_scores.state, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Claims", columns: [gold_insurance_fraud_scores.claim_id, gold_insurance_fraud_scores.line_of_business, gold_insurance_fraud_scores.state, gold_insurance_fraud_scores.loss_type, gold_insurance_fraud_scores.reserve_amt, gold_insurance_fraud_scores.report_lag_days, "Avg Fraud Score"], color_scale: ["Avg Fraud Score"], grid: [0, 2, 12, 10]}

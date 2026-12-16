@@ -94,7 +94,7 @@ report:
       title: "Revenue protection investigation worklist"
       subtitle: "Filter by district, priority or anomaly type; color shades the estimated loss"
       visuals:
-        - {type: slicer, field: gold_revenue_protection.district, style: dropdown, grid: [0, 0, 4, 1]}
-        - {type: slicer, field: gold_revenue_protection.priority, style: dropdown, grid: [4, 0, 4, 1]}
-        - {type: slicer, field: gold_revenue_protection.anomaly_type, style: dropdown, grid: [8, 0, 4, 1]}
-        - {type: table, title: "Meter-days flagged for review", columns: [gold_revenue_protection.meter_id, gold_revenue_protection.analysis_date, gold_revenue_protection.district, gold_revenue_protection.rate_class, gold_revenue_protection.anomaly_type, gold_revenue_protection.priority, "Avg Theft Score", "Estimated Revenue Loss"], color_scale: ["Estimated Revenue Loss"], grid: [0, 1, 12, 10]}
+        - {type: slicer, field: gold_revenue_protection.district, style: dropdown, grid: [0, 0, 4, 2]}
+        - {type: slicer, field: gold_revenue_protection.priority, style: dropdown, grid: [4, 0, 4, 2]}
+        - {type: slicer, field: gold_revenue_protection.anomaly_type, style: dropdown, grid: [8, 0, 4, 2]}
+        - {type: table, title: "Meter-days flagged for review", columns: [gold_revenue_protection.meter_id, gold_revenue_protection.analysis_date, gold_revenue_protection.district, gold_revenue_protection.rate_class, gold_revenue_protection.anomaly_type, gold_revenue_protection.priority, "Avg Theft Score", "Estimated Revenue Loss"], color_scale: ["Estimated Revenue Loss"], grid: [0, 2, 12, 10]}

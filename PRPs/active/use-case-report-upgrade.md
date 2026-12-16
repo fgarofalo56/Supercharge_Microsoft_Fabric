@@ -33,7 +33,7 @@ Every non-VA use case gets a hand-written, multi-page report whose titles state 
 |---|----------|-----------------|----------|
 | 1 | Scope | non-VA only / also the 18 VA long-tail manifests without a report | **Non-VA only**, as #181 states. The VA long tail is a separate follow-up if wanted. |
 | 2 | Execution | session / orchestrated | **session**, because AC5 is a live smoke on a billed capacity. |
-| 3 | Capacity | F16 / scale to F64 for the redeploys | **F16, resumed only for the Item 5 window and paused after.** Confirmed at plan approval 2026-12-15; the operator owns resume, scale and pause. |
+| 3 | Capacity | F16 / scale to F64 for the redeploys | **F16, resumed only for the Item 5 window and paused after.** Confirmed at plan approval 2026-12-15; the operator owns resume, scale and pause. Changed 2026-12-15: the capacity is now an F8 and is resumed as F8; the operator delegated resume and pause to the session, and any scaling still needs a yes. |
 | 4 | Redeploy path | full `deploy <id>` / new `report-only` subcommand | **Add `deploy <id> --report-only`** (Item 0), which pushes the model and report without re-running the pipeline when the gold tables already exist. That avoids about 20 min per use case. Confirmed at plan approval 2026-12-15. |
 
 ## Context manifest (curated codebase intelligence)
@@ -146,6 +146,6 @@ Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 | 2 | merged | worktree-agent-a74883ded4c66eeca | sonnet | merge 50ce8ce, 452 tests; same checks | 2026-12-15 |
 | 3 | merged | worktree-agent-a46835df8b03dd9e0 | sonnet | merge 4763255, 458 tests; same checks; visit-compliance weighting fixed after merge | 2026-12-15 |
 | 4 | merged | worktree-agent-a7366d9d5946bec58 | sonnet | merge b64daab, 462 tests; same checks; tip c7b8f47 | 2026-12-15 |
-| 5 | todo | | | | |
+| 5 | in-progress | feat/use-case-report-upgrade | opus | live window opened, F8 | 2026-12-15 |
 
 ## Completion note (filled at ship)

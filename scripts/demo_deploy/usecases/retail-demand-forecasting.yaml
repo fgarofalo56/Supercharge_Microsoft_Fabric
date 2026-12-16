@@ -93,7 +93,7 @@ report:
       title: "Customer outreach worklist"
       subtitle: "Filter by RFM segment, value tier or customer segment; color shows 12-month value"
       visuals:
-        - {type: slicer, field: gold_retail_customer_360.rfm_segment, style: dropdown, grid: [0, 0, 4, 1]}
-        - {type: slicer, field: gold_retail_customer_360.clv_tier, style: dropdown, grid: [4, 0, 4, 1]}
-        - {type: slicer, field: gold_retail_customer_360.customer_segment, style: dropdown, grid: [8, 0, 4, 1]}
-        - {type: table, title: "Loyalty customers", columns: [gold_retail_customer_360.loyalty_id, gold_retail_customer_360.customer_segment, gold_retail_customer_360.rfm_segment, gold_retail_customer_360.clv_tier, gold_retail_customer_360.recency_days, gold_retail_customer_360.frequency, gold_retail_customer_360.monetary, "Total 12M CLV"], color_scale: ["Total 12M CLV"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_retail_customer_360.rfm_segment, style: dropdown, grid: [0, 0, 4, 2]}
+        - {type: slicer, field: gold_retail_customer_360.clv_tier, style: dropdown, grid: [4, 0, 4, 2]}
+        - {type: slicer, field: gold_retail_customer_360.customer_segment, style: dropdown, grid: [8, 0, 4, 2]}
+        - {type: table, title: "Loyalty customers", columns: [gold_retail_customer_360.loyalty_id, gold_retail_customer_360.customer_segment, gold_retail_customer_360.rfm_segment, gold_retail_customer_360.clv_tier, gold_retail_customer_360.recency_days, gold_retail_customer_360.frequency, gold_retail_customer_360.monetary, "Total 12M CLV"], color_scale: ["Total 12M CLV"], grid: [0, 2, 12, 10]}

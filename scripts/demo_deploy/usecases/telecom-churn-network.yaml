@@ -104,6 +104,6 @@ report:
       title: "Subscriber retention worklist"
       subtitle: "Filter by plan type or risk tier; color shows each subscriber's churn propensity"
       visuals:
-        - {type: slicer, field: gold_telecom_churn.risk_tier, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_telecom_churn.plan_type, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Subscribers", columns: [gold_telecom_churn.subscriber_id, gold_telecom_churn.plan_type, gold_telecom_churn.risk_tier, gold_telecom_churn.tenure_months, gold_telecom_churn.monthly_charge, "Avg Churn Propensity"], color_scale: ["Avg Churn Propensity"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_telecom_churn.risk_tier, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_telecom_churn.plan_type, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Subscribers", columns: [gold_telecom_churn.subscriber_id, gold_telecom_churn.plan_type, gold_telecom_churn.risk_tier, gold_telecom_churn.tenure_months, gold_telecom_churn.monthly_charge, "Avg Churn Propensity"], color_scale: ["Avg Churn Propensity"], grid: [0, 2, 12, 10]}

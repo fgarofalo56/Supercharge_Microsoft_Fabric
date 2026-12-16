@@ -104,6 +104,6 @@ report:
       title: "Airport safety worklist"
       subtitle: "Filter by FAA region or airport size tier; color shows safety incidents per airport"
       visuals:
-        - {type: slicer, field: gold_dot_airport_metrics.faa_region, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_dot_airport_metrics.airport_size_tier, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Airports", columns: [gold_dot_airport_metrics.airport_name, gold_dot_airport_metrics.faa_region, gold_dot_airport_metrics.airport_size_tier, "Airport Passengers", "Airport Safety Incidents", "Airport Bird Strikes"], color_scale: ["Airport Safety Incidents"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_dot_airport_metrics.faa_region, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_dot_airport_metrics.airport_size_tier, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Airports", columns: [gold_dot_airport_metrics.airport_name, gold_dot_airport_metrics.faa_region, gold_dot_airport_metrics.airport_size_tier, "Airport Passengers", "Airport Safety Incidents", "Airport Bird Strikes"], color_scale: ["Airport Safety Incidents"], grid: [0, 2, 12, 10]}

@@ -90,6 +90,6 @@ report:
       title: "Service unit worklist: access and utilization"
       subtitle: "Filter by area office or service unit; color shows the emergency department patient rate"
       visuals:
-        - {type: slicer, field: gold_tribal_community_kpis.area_office_std, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_tribal_population_health.service_unit_std, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Service units", columns: [gold_tribal_population_health.service_unit_std, gold_tribal_population_health.area_office_std, "Service Unit Patients", "ED Patient Rate Pct", "Diabetes Patient Rate Pct", "Telehealth Encounters"], color_scale: ["ED Patient Rate Pct"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_tribal_community_kpis.area_office_std, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_tribal_population_health.service_unit_std, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Service units", columns: [gold_tribal_population_health.service_unit_std, gold_tribal_population_health.area_office_std, "Service Unit Patients", "ED Patient Rate Pct", "Diabetes Patient Rate Pct", "Telehealth Encounters"], color_scale: ["ED Patient Rate Pct"], grid: [0, 2, 12, 10]}

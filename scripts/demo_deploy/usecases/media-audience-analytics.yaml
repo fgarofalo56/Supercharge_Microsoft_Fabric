@@ -99,6 +99,6 @@ report:
       title: "Viewer retention worklist"
       subtitle: "Filter by segment or plan tier; color shows each viewer's churn probability"
       visuals:
-        - {type: slicer, field: gold_user_segments.segment, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_user_segments.plan_tier, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Viewers", columns: [gold_user_segments.user_id, gold_user_segments.segment, gold_user_segments.plan_tier, gold_user_segments.watch_hours_30d, gold_user_segments.sessions_30d, gold_user_segments.days_since_last, "Avg Churn Probability"], color_scale: ["Avg Churn Probability"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_user_segments.segment, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_user_segments.plan_tier, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Viewers", columns: [gold_user_segments.user_id, gold_user_segments.segment, gold_user_segments.plan_tier, gold_user_segments.watch_hours_30d, gold_user_segments.sessions_30d, gold_user_segments.days_since_last, "Avg Churn Probability"], color_scale: ["Avg Churn Probability"], grid: [0, 2, 12, 10]}

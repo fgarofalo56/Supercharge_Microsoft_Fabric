@@ -92,6 +92,6 @@ report:
       title: "Transaction review worklist"
       subtitle: "Filter by channel or decision; color shows the fraud score for each scored transaction"
       visuals:
-        - {type: slicer, field: gold_fraud_scores.channel, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_fraud_scores.fraud_decision, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Scored transactions", columns: [gold_fraud_scores.txn_id, gold_fraud_scores.channel, gold_fraud_scores.merchant_name, gold_fraud_scores.amount, gold_fraud_scores.fraud_decision, "Avg Fraud Score"], color_scale: ["Avg Fraud Score"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_fraud_scores.channel, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_fraud_scores.fraud_decision, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Scored transactions", columns: [gold_fraud_scores.txn_id, gold_fraud_scores.channel, gold_fraud_scores.merchant_name, gold_fraud_scores.amount, gold_fraud_scores.fraud_decision, "Avg Fraud Score"], color_scale: ["Avg Fraud Score"], grid: [0, 2, 12, 10]}

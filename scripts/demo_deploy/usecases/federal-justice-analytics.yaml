@@ -94,6 +94,6 @@ report:
       title: "State and offense worklist: clearance and arrest rates"
       subtitle: "Filter by state or offense category; color shows the clearance rate for each state, offense and year"
       visuals:
-        - {type: slicer, field: gold_doj_crime_trends.state_code, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_doj_crime_trends.offense_category, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "State, offense and year", columns: [gold_doj_crime_trends.state_code, gold_doj_crime_trends.offense_category, gold_doj_crime_trends.reporting_year, "Total Incidents", "Total Arrests", "Clearance Rate", "Arrest Rate"], color_scale: ["Clearance Rate"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_doj_crime_trends.state_code, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_doj_crime_trends.offense_category, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "State, offense and year", columns: [gold_doj_crime_trends.state_code, gold_doj_crime_trends.offense_category, gold_doj_crime_trends.reporting_year, "Total Incidents", "Total Arrests", "Clearance Rate", "Arrest Rate"], color_scale: ["Clearance Rate"], grid: [0, 2, 12, 10]}

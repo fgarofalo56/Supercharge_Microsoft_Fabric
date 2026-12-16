@@ -91,6 +91,6 @@ report:
       title: "Lender review worklist"
       subtitle: "Filter by tier or portfolio size; color shows each lender's default rate"
       visuals:
-        - {type: slicer, field: gold_sba_lender_scorecard.lender_tier, style: dropdown, grid: [0, 0, 6, 1]}
-        - {type: slicer, field: gold_sba_lender_scorecard.portfolio_concentration, style: dropdown, grid: [6, 0, 6, 1]}
-        - {type: table, title: "Lenders", columns: [gold_sba_lender_scorecard.lender_name, gold_sba_lender_scorecard.lender_tier, gold_sba_lender_scorecard.portfolio_concentration, gold_sba_lender_scorecard.states_served, "Loans Originated", "Lender Default Rate"], color_scale: ["Lender Default Rate"], grid: [0, 1, 12, 11]}
+        - {type: slicer, field: gold_sba_lender_scorecard.lender_tier, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_sba_lender_scorecard.portfolio_concentration, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Lenders", columns: [gold_sba_lender_scorecard.lender_name, gold_sba_lender_scorecard.lender_tier, gold_sba_lender_scorecard.portfolio_concentration, gold_sba_lender_scorecard.states_served, "Loans Originated", "Lender Default Rate"], color_scale: ["Lender Default Rate"], grid: [0, 2, 12, 10]}

@@ -94,7 +94,7 @@ report:
       title: "Encounter worklist for care management"
       subtitle: "Filter by payer, risk tier or disposition; color shades the risk score"
       visuals:
-        - {type: slicer, field: gold_healthcare_readmission_risk.payer, style: dropdown, grid: [0, 0, 4, 1]}
-        - {type: slicer, field: gold_healthcare_readmission_risk.risk_tier, style: dropdown, grid: [4, 0, 4, 1]}
-        - {type: slicer, field: gold_healthcare_readmission_risk.disposition, style: dropdown, grid: [8, 0, 4, 1]}
-        - {type: table, title: "Encounters", columns: [gold_healthcare_readmission_risk.encounter_id, gold_healthcare_readmission_risk.payer, gold_healthcare_readmission_risk.drg_code, gold_healthcare_readmission_risk.disposition, gold_healthcare_readmission_risk.risk_tier, "Avg Risk Score", "Avg Encounter LOS"], color_scale: ["Avg Risk Score"], grid: [0, 1, 12, 10]}
+        - {type: slicer, field: gold_healthcare_readmission_risk.payer, style: dropdown, grid: [0, 0, 4, 2]}
+        - {type: slicer, field: gold_healthcare_readmission_risk.risk_tier, style: dropdown, grid: [4, 0, 4, 2]}
+        - {type: slicer, field: gold_healthcare_readmission_risk.disposition, style: dropdown, grid: [8, 0, 4, 2]}
+        - {type: table, title: "Encounters", columns: [gold_healthcare_readmission_risk.encounter_id, gold_healthcare_readmission_risk.payer, gold_healthcare_readmission_risk.drg_code, gold_healthcare_readmission_risk.disposition, gold_healthcare_readmission_risk.risk_tier, "Avg Risk Score", "Avg Encounter LOS"], color_scale: ["Avg Risk Score"], grid: [0, 2, 12, 10]}

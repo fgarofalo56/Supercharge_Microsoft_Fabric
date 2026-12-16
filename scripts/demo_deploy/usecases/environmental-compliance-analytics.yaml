@@ -100,7 +100,7 @@ report:
       title: "Water system compliance worklist"
       subtitle: "Filter by state, compliance tier or system type; color shades the compliance score"
       visuals:
-        - {type: slicer, field: gold_epa_water_compliance.state, style: dropdown, grid: [0, 0, 4, 1]}
-        - {type: slicer, field: gold_epa_water_compliance.compliance_tier, style: dropdown, grid: [4, 0, 4, 1]}
-        - {type: slicer, field: gold_epa_water_compliance.pws_type, style: dropdown, grid: [8, 0, 4, 1]}
-        - {type: table, title: "Public water systems", columns: [gold_epa_water_compliance.pws_name, gold_epa_water_compliance.state, gold_epa_water_compliance.pws_type, gold_epa_water_compliance.compliance_tier, "Water Violations", "Critical Water Violations", "Avg Compliance Score"], color_scale: ["Avg Compliance Score"], grid: [0, 1, 12, 10]}
+        - {type: slicer, field: gold_epa_water_compliance.state, style: dropdown, grid: [0, 0, 4, 2]}
+        - {type: slicer, field: gold_epa_water_compliance.compliance_tier, style: dropdown, grid: [4, 0, 4, 2]}
+        - {type: slicer, field: gold_epa_water_compliance.pws_type, style: dropdown, grid: [8, 0, 4, 2]}
+        - {type: table, title: "Public water systems", columns: [gold_epa_water_compliance.pws_name, gold_epa_water_compliance.state, gold_epa_water_compliance.pws_type, gold_epa_water_compliance.compliance_tier, "Water Violations", "Critical Water Violations", "Avg Compliance Score"], color_scale: ["Avg Compliance Score"], grid: [0, 2, 12, 10]}
