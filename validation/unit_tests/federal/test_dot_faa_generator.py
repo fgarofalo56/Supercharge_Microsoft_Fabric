@@ -87,6 +87,13 @@ class TestDOTFAAGenerator:
                 f"Unexpected destination_airport '{record['destination_airport']}'"
             )
 
+    def test_origin_airport_name_matches_code(self, dot_faa_generator, sample_size):
+        """origin_airport_name must be the AIRPORTS name for origin_airport."""
+        names = {a["code"]: a["name"] for a in AIRPORTS}
+        for _ in range(sample_size):
+            record = dot_faa_generator.generate_record()
+            assert record["origin_airport_name"] == names[record["origin_airport"]]
+
     def test_origin_destination_differ(self, dot_faa_generator, sample_size):
         """origin_airport and destination_airport must be different."""
         for _ in range(sample_size):
