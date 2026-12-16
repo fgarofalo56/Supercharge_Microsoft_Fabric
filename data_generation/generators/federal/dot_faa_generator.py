@@ -213,7 +213,12 @@ AIRPORTS: list[dict[str, str]] = [
         "region": "AWP",
         "category": "medium_hub",
     },
-    {"code": "ZEP", "name": "Zephyr Point Intl", "region": "ASO", "category": "medium_hub"},
+    {
+        "code": "ZEP",
+        "name": "Zephyr Point Intl",
+        "region": "ASO",
+        "category": "medium_hub",
+    },
     {"code": "OXE", "name": "Oxenvale Intl", "region": "ANM", "category": "medium_hub"},
     {
         "code": "QUL",
