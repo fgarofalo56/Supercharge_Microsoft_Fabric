@@ -70,7 +70,7 @@ report:
       visuals:
         - {type: kpi_row, measures: ["Production Value", "Area Planted", "Total Recalls", "High Risk Recalls"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Production value by year", x: gold_usda_state_agriculture.year, y: ["Production Value"], grid: [0, 2, 6, 5]}
-        - {type: bar, title: "Mississippi leads production value", x: gold_usda_state_agriculture.state_name, y: ["Production Value"], top_n: 10, grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Production value by state", x: gold_usda_state_agriculture.state_name, y: ["Production Value"], top_n: 10, grid: [6, 2, 6, 5]}
         - {type: bar, title: "Corn has the most planted area", x: gold_usda_crop_summary.commodity, y: ["Area Planted"], top_n: 10, grid: [0, 7, 6, 5]}
         - {type: stacked_column, title: "Beef has the most recalls", x: gold_usda_food_safety_dashboard.product_type, y: ["Total Recalls"], legend: gold_usda_food_safety_dashboard.recall_class, grid: [6, 7, 6, 5]}
     - name: crops

@@ -73,14 +73,14 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Ohio has the most drinking water violations"
+      title: "Air quality, toxic releases and water violations overview"
       subtitle: "Air quality, toxic releases and drinking water violations by date, state and report year (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Avg Daily AQI", "AQI Exceedance Days", "Total Toxic Releases Lbs", "Water Violations"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Average daily AQI by date", x: gold_epa_air_quality_index.date, y: ["Avg Daily AQI"], grid: [0, 2, 6, 5]}
         - {type: filled_map, title: "Toxic releases by state", location: gold_epa_facility_risk.state, value: "Total Toxic Releases Lbs", grid: [6, 2, 6, 5]}
         - {type: column, title: "Toxic releases by latest report year", x: gold_epa_facility_risk.latest_report_year, y: ["Total Toxic Releases Lbs"], grid: [0, 7, 6, 5]}
-        - {type: bar, title: "Ohio leads water violations", x: gold_epa_water_compliance.state, y: ["Water Violations"], top_n: 10, grid: [6, 7, 6, 5]}
+        - {type: bar, title: "Water violations by state", x: gold_epa_water_compliance.state, y: ["Water Violations"], top_n: 10, grid: [6, 7, 6, 5]}
     - name: media
       title: "Community water systems log the most violations"
       subtitle: "Exceedance days by pollutant, AQI by state, water violations by system type and systems by source"
