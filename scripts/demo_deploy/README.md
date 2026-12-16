@@ -32,6 +32,35 @@ python -m scripts.demo_deploy validate casino           # or: validate --all
 
 `validate` prints: use case | pipeline | gold rows | model refresh | DAX | report | agent.
 
+### Report-only redeploy
+
+```bash
+python -m scripts.demo_deploy deploy casino --report-only --dry-run   # steps only, no calls
+python -m scripts.demo_deploy deploy casino --report-only
+```
+
+Updates only the semantic model and report of an already-deployed use case. It
+generates no data, uploads nothing, runs no notebook or pipeline and leaves the
+data agent alone. It needs neither `FABRIC_POC_HASH_SALT` nor the capacity
+variable. The workspace and `lh_gold` must already exist, and every gold table
+must be non-empty; otherwise it exits 1 before writing anything (run a full
+deploy first). The report is pushed only if the model refresh completes.
+`--prefix`, `--state` and `--governance` behave as in a full deploy.
+
+### Report page export
+
+```bash
+python -m scripts.demo_deploy.report_export casino                  # dry run, no calls
+python -m scripts.demo_deploy.report_export casino --apply          # PNG, one file per page
+python -m scripts.demo_deploy.report_export casino --apply --format pdf --out temp/x
+```
+
+Uses the Power BI ExportTo API and writes to `temp/report-review/<id>/` by
+default (`--prefix` matches the one used at deploy). Earlier `.png`/`.pdf` files
+in that directory are removed first. PNG export needs the tenant setting
+"Export reports as image files" (off by default); if it is refused, use
+`--format pdf`.
+
 ## Demo Hub (push-button)
 
 `hub` deploys a profile of demo workspaces, writes a catalog from the deployed-state file and publishes the Demo Hub Fabric App. Full walkthrough: [Demo Hub on the docs site](https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/demo-hub/).

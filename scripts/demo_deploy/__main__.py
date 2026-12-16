@@ -214,6 +214,97 @@ def _deploy_items(
     return _governance_step(uc, ws, governance_mode)
 
 
+def report_only_plan(uc: UseCase) -> list[str]:
+    """Steps of ``deploy --report-only``: model and report only, no data work."""
+    return [
+        f"use case: {uc.id} ({uc.title})",
+        f"workspace: {uc.workspace_name} (must already exist)",
+        "find lakehouse lh_gold (must already exist)",
+        "refresh SQL endpoint metadata (lh_gold)",
+        f"check gold tables exist and are non-empty: {uc.gold_tables}",
+        f"model: {model_mod.model_name(uc)} tables={uc.gold_tables}",
+        "model refresh + DAX smoke query",
+        f"report: {report.report_name(uc)}",
+        gov.summary_line(uc),
+    ]
+
+
+def deploy_report_only(
+    uc: UseCase,
+    dry_run: bool = False,
+    state: DeployState | None = None,
+    governance_mode: str = "plan",
+) -> int:
+    """Update the model and report of an already-deployed use case.
+
+    Never creates a workspace or lakehouse, generates data, uploads, runs a
+    notebook or pipeline, or touches the data agent.
+    """
+    if dry_run:
+        print("DRY RUN - no Azure or subprocess calls will be made")
+        for i, step in enumerate(report_only_plan(uc), 1):
+            print(f"{i:2d}. {step}")
+        return 0
+
+    hint = "run a full deploy first (python -m scripts.demo_deploy deploy <id>)"
+    ws = f.find_workspace(uc.workspace_name)
+    if not ws:
+        print(
+            f"error: workspace '{uc.workspace_name}' not found; {hint}", file=sys.stderr
+        )
+        return 1
+    gold = f.find(ws, "lh_gold", "Lakehouse")
+    if not gold:
+        print(f"error: lakehouse lh_gold not found; {hint}", file=sys.stderr)
+        return 1
+
+    if state is None:
+        state = DeployState(default_path())
+    kind = "va" if uc.id.startswith("va-") else "usecase"
+    state.record_workspace(
+        uc.workspace_name, ws, kind, f"usecase:{uc.id}", description=uc.description
+    )
+    try:
+        sql = f.lakehouse_sql_endpoint(ws, gold)
+        f.refresh_sql_metadata(ws, sql["id"])
+        try:
+            counts = model_mod.count_rows_sql(
+                sql["connectionString"], "lh_gold", uc.gold_tables
+            )
+        except Exception as exc:  # a missing table raises
+            print(
+                f"error: could not count gold tables ({type(exc).__name__}: "
+                f"{str(exc)[:120]}); {hint}",
+                file=sys.stderr,
+            )
+            return 1
+        bad = [t for t in uc.gold_tables if counts.get(t, 0) <= 0]
+        if bad:
+            print(
+                f"error: gold tables missing or empty: {bad}; {hint}", file=sys.stderr
+            )
+            return 1
+        columns = model_mod.fetch_columns_sql(
+            sql["connectionString"], "lh_gold", uc.gold_tables
+        )
+        model_id = model_mod.deploy_model(ws, uc, sql, lambda: columns)
+        status = model_mod.refresh_model(ws, model_id)
+        print(f"  model refresh: {status}")
+        if status != "Completed":
+            print(
+                "error: model refresh did not complete; report not pushed",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"  DAX smoke {model_mod.smoke_dax(ws, model_id, uc.dax_smoke)}")
+        report.deploy_report(ws, uc, model_id)
+        print(f"report updated {uc.id}")
+        return _governance_step(uc, ws, governance_mode)
+    finally:
+        _record_live_items(state, uc.workspace_name, ws)
+        state.save()
+
+
 def _governance_step(uc: UseCase, ws: str, mode: str) -> int:
     """Governance after the deploy: print the plan, or apply it with ``apply``."""
     try:
@@ -405,6 +496,11 @@ def main(argv: list[str] | None = None) -> int:
         default="plan",
         help="governance after the deploy: print the plan (default) or apply it",
     )
+    d.add_argument(
+        "--report-only",
+        action="store_true",
+        help="update only the semantic model and report of a deployed use case",
+    )
     g = sub.add_parser(
         "governance", help="tags, descriptions, OneLake roles, label (plan by default)"
     )
@@ -536,12 +632,13 @@ def main(argv: list[str] | None = None) -> int:
             uc = with_prefix(load_by_id(args.use_case), args.prefix)
             if _report_collisions(args.prefix):
                 return 2
+            run = deploy_report_only if args.report_only else deploy
             if args.dry_run:
-                return deploy(uc, True)
+                return run(uc, True)
             st = DeployState.load(args.state or default_path(args.prefix))
             st.prefix = args.prefix
             with deploy_lock(uc.id):
-                return deploy(uc, False, st, args.governance)
+                return run(uc, False, st, args.governance)
         if args.workspace:
             ids = [
                 m.id

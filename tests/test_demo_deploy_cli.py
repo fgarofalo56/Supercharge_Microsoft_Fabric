@@ -204,3 +204,220 @@ def test_governance_scan_tmdl_dir_that_is_missing_or_empty_fails(
     missing = str(tmp_path / "nope")
     assert cli.main(["governance", "scan", "casino", "--tmdl-dir", missing]) == 1
     assert "not a directory" in capsys.readouterr().out
+
+
+# ----------------------------------------------------------------- report-only
+def _report_only_env(monkeypatch, tmp_path, *, ws="ws1", gold="gold1", counts=None):  # type: ignore[no-untyped-def]
+    """Fake every REST/SQL touchpoint; returns the use case, call log and state."""
+    from scripts.demo_deploy import fabric as fab
+    from scripts.demo_deploy import model as model_mod
+    from scripts.demo_deploy import report as report_mod
+    from scripts.demo_deploy.state import DeployState
+
+    log: list[str] = []
+    uc = manifest.load_by_id("casino")
+    monkeypatch.delenv("FABRIC_POC_HASH_SALT", raising=False)
+    monkeypatch.delenv("FABRIC_CAPACITY_ID", raising=False)
+    monkeypatch.setattr(fab, "find_workspace", lambda _n: ws)
+    monkeypatch.setattr(fab, "find", lambda _w, _n, _t: gold)
+    monkeypatch.setattr(
+        fab, "lakehouse_sql_endpoint", lambda *_: {"id": "sq", "connectionString": "c"}
+    )
+    monkeypatch.setattr(
+        fab, "refresh_sql_metadata", lambda *_: log.append("sqlrefresh")
+    )
+    monkeypatch.setattr(fab, "items", lambda _w, _t=None: [])
+    for name in ("ensure_workspace", "ensure_lakehouse", "ensure_item", "run_job"):
+        monkeypatch.setattr(fab, name, _boom)
+    monkeypatch.setattr(cli, "_generate", _boom)
+    monkeypatch.setattr(cli.onelake, "upload_file", _boom)
+    monkeypatch.setattr(cli.agent_mod, "deploy_agent", _boom)
+    monkeypatch.setattr(
+        model_mod,
+        "count_rows_sql",
+        lambda *_: counts if counts is not None else {t: 5 for t in uc.gold_tables},
+    )
+    monkeypatch.setattr(model_mod, "fetch_columns_sql", lambda *_: {})
+    monkeypatch.setattr(
+        model_mod, "deploy_model", lambda *_a, **_k: (log.append("model"), "m1")[1]
+    )
+    monkeypatch.setattr(model_mod, "smoke_dax", lambda *_: "ok")
+    monkeypatch.setattr(
+        report_mod, "deploy_report", lambda *_a, **_k: log.append("report")
+    )
+    return uc, log, DeployState(tmp_path / "state.json")
+
+
+def test_report_only_dry_run_makes_no_calls(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(subprocess, "run", _boom)
+    monkeypatch.setattr(urllib.request, "urlopen", _boom)
+    monkeypatch.delenv("FABRIC_POC_HASH_SALT", raising=False)
+    assert cli.main(["deploy", "casino", "--report-only", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "DRY RUN" in out and "report:" in out and "model:" in out
+    assert "pipeline" not in out and "generate" not in out and "upload" not in out
+
+
+def test_report_only_missing_workspace(monkeypatch, tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    uc, log, st = _report_only_env(monkeypatch, tmp_path, ws=None)
+    assert cli.deploy_report_only(uc, False, st) == 1
+    assert "full deploy" in capsys.readouterr().err
+    assert log == []
+
+
+def test_report_only_missing_gold_lakehouse(monkeypatch, tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    uc, log, st = _report_only_env(monkeypatch, tmp_path, gold=None)
+    assert cli.deploy_report_only(uc, False, st) == 1
+    assert "lh_gold" in capsys.readouterr().err
+    assert log == []
+
+
+def test_report_only_empty_gold_table(monkeypatch, tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    uc0 = manifest.load_by_id("casino")
+    counts = {t: 5 for t in uc0.gold_tables}
+    counts[uc0.gold_tables[0]] = 0
+    uc, log, st = _report_only_env(monkeypatch, tmp_path, counts=counts)
+    assert cli.deploy_report_only(uc, False, st) == 1
+    assert "empty" in capsys.readouterr().err
+    assert "model" not in log and "report" not in log
+
+
+def test_report_only_missing_table_raises_cleanly(
+    monkeypatch, tmp_path, capsys
+) -> None:  # type: ignore[no-untyped-def]
+    from scripts.demo_deploy import model as model_mod
+
+    uc, log, st = _report_only_env(monkeypatch, tmp_path)
+
+    def raiser(*_a):  # type: ignore[no-untyped-def]
+        raise RuntimeError("Invalid object name")
+
+    monkeypatch.setattr(model_mod, "count_rows_sql", raiser)
+    assert cli.deploy_report_only(uc, False, st) == 1
+    assert "could not count" in capsys.readouterr().err
+    assert "model" not in log and "report" not in log
+
+
+def test_report_only_happy_path(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from scripts.demo_deploy import model as model_mod
+
+    uc, log, st = _report_only_env(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        model_mod, "refresh_model", lambda *_: (log.append("refresh"), "Completed")[1]
+    )
+    assert cli.deploy_report_only(uc, False, st) == 0
+    assert log == ["sqlrefresh", "model", "refresh", "report"]
+    assert (tmp_path / "state.json").exists()
+
+
+def test_report_only_failed_refresh_does_not_push_report(
+    monkeypatch, tmp_path, capsys
+) -> None:  # type: ignore[no-untyped-def]
+    from scripts.demo_deploy import model as model_mod
+
+    uc, log, st = _report_only_env(monkeypatch, tmp_path)
+    monkeypatch.setattr(model_mod, "refresh_model", lambda *_: "Failed")
+    assert cli.deploy_report_only(uc, False, st) == 1
+    assert "Failed" in capsys.readouterr().out
+    assert "report" not in log
+
+
+# ---------------------------------------------------------------------- export
+def _export_env(monkeypatch, status="Succeeded", post=(202, {"id": "e1"})):  # type: ignore[no-untyped-def]
+    import time as time_mod
+
+    from scripts.demo_deploy import fabric as fab
+    from scripts.demo_deploy import report_export as rx
+
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(fab, "find_workspace", lambda _n: "ws1")
+    monkeypatch.setattr(fab, "find", lambda *_: "rep1")
+    monkeypatch.setattr(time_mod, "sleep", lambda _s: None)
+
+    def fake_pbi(method, path, body=None):  # type: ignore[no-untyped-def]
+        calls.append((method, path))
+        if method == "POST":
+            assert body in ({"format": "PNG"}, {"format": "PDF"})
+            return post
+        if status == "Failed":
+            return 200, {"status": "Failed", "error": {"code": "boom"}}
+        return 200, {"status": "Succeeded"}
+
+    monkeypatch.setattr(fab, "pbi", fake_pbi)
+    return rx, calls
+
+
+def _zip_bytes(names: list[str]) -> bytes:
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for n in names:
+            zf.writestr(n, b"png-" + n.encode())
+    return buf.getvalue()
+
+
+def test_export_dry_run_makes_no_calls(monkeypatch, capsys, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from scripts.demo_deploy import fabric as fab
+    from scripts.demo_deploy import report_export as rx
+
+    monkeypatch.setattr(urllib.request, "urlopen", _boom)
+    monkeypatch.setattr(fab, "token", _boom)
+    monkeypatch.setattr(fab, "find_workspace", _boom)
+    assert rx.main(["casino", "--out", str(tmp_path / "o")]) == 0
+    assert "DRY RUN" in capsys.readouterr().out
+    assert not (tmp_path / "o").exists()
+
+
+def test_export_zip_extracts_pages(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    rx, calls = _export_env(monkeypatch)
+    monkeypatch.setattr(rx, "download", lambda *_: _zip_bytes(["p1.png", "p2.png"]))
+    out = tmp_path / "o"
+    assert rx.main(["casino", "--apply", "--out", str(out)]) == 0
+    assert sorted(p.name for p in out.iterdir()) == ["p1.png", "p2.png"]
+    assert calls[0][1].endswith("/ExportTo")
+
+
+def test_export_single_png(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    rx, _ = _export_env(monkeypatch)
+    monkeypatch.setattr(rx, "download", lambda *_: b"\x89PNGdata")
+    out = tmp_path / "o"
+    assert rx.main(["casino", "--apply", "--out", str(out)]) == 0
+    assert (out / "casino.png").read_bytes() == b"\x89PNGdata"
+
+
+def test_export_pdf(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    rx, _ = _export_env(monkeypatch)
+    monkeypatch.setattr(rx, "download", lambda *_: b"%PDF-1.7")
+    out = tmp_path / "o"
+    assert rx.main(["casino", "--apply", "--format", "pdf", "--out", str(out)]) == 0
+    assert (out / "casino.pdf").read_bytes() == b"%PDF-1.7"
+
+
+def test_export_failed_status(monkeypatch, tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    rx, _ = _export_env(monkeypatch, status="Failed")
+    monkeypatch.setattr(rx, "download", _boom)
+    assert rx.main(["casino", "--apply", "--out", str(tmp_path / "o")]) == 1
+    assert "boom" in capsys.readouterr().err
+
+
+def test_export_refused_post(monkeypatch, tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    rx, _ = _export_env(monkeypatch, post=(403, {"error": "Forbidden"}))
+    monkeypatch.setattr(rx, "download", _boom)
+    assert rx.main(["casino", "--apply", "--out", str(tmp_path / "o")]) == 1
+    err = capsys.readouterr().err
+    assert "403" in err and "Export reports as image files" in err and "pdf" in err
+
+
+def test_export_zip_member_cannot_escape(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    rx, _ = _export_env(monkeypatch)
+    monkeypatch.setattr(
+        rx, "download", lambda *_: _zip_bytes(["../evil.png", "..\\evil2.png"])
+    )
+    out = tmp_path / "sub" / "o"
+    assert rx.main(["casino", "--apply", "--out", str(out)]) == 0
+    assert sorted(p.name for p in out.iterdir()) == ["evil.png", "evil2.png"]
+    assert not (tmp_path / "sub" / "evil.png").exists()
