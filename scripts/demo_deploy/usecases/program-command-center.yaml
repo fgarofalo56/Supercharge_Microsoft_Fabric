@@ -85,7 +85,7 @@ report:
         - {type: kpi_row, measures: ["Total Spend", "Total Budget", "Budget Used %", "Programs Over Budget"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Daily cloud spend by provider", x: gold_program_daily_spend.usage_date, y: ["Cloud Spend"], legend: gold_program_daily_spend.provider, grid: [0, 2, 6, 5]}
         - {type: bar, title: "Meadow has the top spend and budget", x: gold_program_spend_vs_budget.program_name, y: ["Total Spend", "Total Budget"], grid: [6, 2, 6, 5]}
-        - {type: donut, title: "AWS has the most spend", x: gold_program_daily_spend.provider, y: ["Cloud Spend"], grid: [0, 7, 4, 5]}
+        - {type: donut, title: "Spend by cloud provider", x: gold_program_daily_spend.provider, y: ["Cloud Spend"], grid: [0, 7, 4, 5]}
         - {type: bar, title: "ws_meadow leads CU hours", x: gold_program_fabric_cu.workspace_name, y: ["Fabric CU Hours"], top_n: 10, grid: [4, 7, 4, 5]}
         - {type: column, title: "Scale has most programs", x: gold_program_summary.stage, y: ["Programs"], grid: [8, 7, 4, 5]}
     - name: why

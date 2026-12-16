@@ -25,9 +25,6 @@ measures:
   - {name: Significant Earthquakes, table: gold_doi_seismic_risk, expression: "SUM(gold_doi_seismic_risk[significant_events])", format: "#,0"}
   - {name: Avg Streamflow Cfs, table: gold_doi_water_resources, expression: "AVERAGE(gold_doi_water_resources[avg_streamflow])", format: "#,0.0"}
   - {name: Park Visitors, table: gold_doi_park_performance, expression: "SUM(gold_doi_park_performance[total_visitors])", format: "#,0"}
-  - {name: National Significant Quakes, table: gold_doi_natural_resources_dashboard, expression: "SUM(gold_doi_natural_resources_dashboard[national_significant_quakes])", format: "#,0"}
-  - {name: States In Drought, table: gold_doi_natural_resources_dashboard, expression: "SUM(gold_doi_natural_resources_dashboard[states_in_drought])", format: "#,0"}
-  - {name: National Park Visitors, table: gold_doi_natural_resources_dashboard, expression: "SUM(gold_doi_natural_resources_dashboard[national_park_visitors])", format: "#,0"}
 visual:
   category_table: gold_doi_park_performance
   category_column: park_name
@@ -73,7 +70,7 @@ report:
       visuals:
         - {type: kpi_row, measures: ["Earthquakes", "Significant Earthquakes", "Avg Streamflow Cfs", "Park Visitors"], grid: [0, 0, 12, 2]}
         - {type: bar, title: "International leads earthquake counts", x: gold_doi_seismic_risk.region, y: ["Earthquakes", "Significant Earthquakes"], grid: [0, 2, 8, 5]}
-        - {type: filled_map, title: "Utah leads park visitors", location: gold_doi_park_performance.state, value: "Park Visitors", grid: [8, 2, 4, 5]}
+        - {type: filled_map, title: "Park visitors by state", location: gold_doi_park_performance.state, value: "Park Visitors", grid: [8, 2, 4, 5]}
         - {type: bar, title: "Park visitors by park", x: gold_doi_park_performance.park_name, y: ["Park Visitors"], grid: [0, 7, 6, 5]}
         - {type: bar, title: "Average streamflow by state", x: gold_doi_water_resources.site_state, y: ["Avg Streamflow Cfs"], top_n: 10, grid: [6, 7, 6, 5]}
     - name: why

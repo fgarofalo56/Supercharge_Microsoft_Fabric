@@ -31,8 +31,6 @@ measures:
   - {name: Fatal SAEs, table: gold_pharma_safety_sae_compliance, expression: "SUM(gold_pharma_safety_sae_compliance[fatal_saes])", format: "#,0"}
   - {name: Site Subjects, table: gold_pharma_enrollment_site_ranking, expression: "SUM(gold_pharma_enrollment_site_ranking[site_subjects])", format: "#,0"}
   - {name: Site Retention Rate, table: gold_pharma_enrollment_site_ranking, expression: "DIVIDE(SUM(gold_pharma_enrollment_site_ranking[site_subjects]) - SUM(gold_pharma_enrollment_site_ranking[site_withdrawn]), SUM(gold_pharma_enrollment_site_ranking[site_subjects]))", format: "0.0%"}
-  - {name: Avg Visit Compliance, table: gold_pharma_enrollment_site_ranking, expression: "DIVIDE(SUMX(gold_pharma_enrollment_site_ranking, gold_pharma_enrollment_site_ranking[avg_visit_compliance] * gold_pharma_enrollment_site_ranking[site_subjects]), CALCULATE(SUM(gold_pharma_enrollment_site_ranking[site_subjects]), NOT ISBLANK(gold_pharma_enrollment_site_ranking[avg_visit_compliance])))", format: "0.0%"}
-  - {name: Avg Site Score, table: gold_pharma_enrollment_site_ranking, expression: "AVERAGE(gold_pharma_enrollment_site_ranking[composite_score])", format: "0.00"}
 relationships:
   - {from_table: gold_pharma_enrollment_site_ranking, from_column: study_id, to_table: gold_pharma_enrollment_study_summary, to_column: study_id}
   - {from_table: gold_pharma_safety_signals, from_column: study_id, to_table: gold_pharma_enrollment_study_summary, to_column: study_id}
