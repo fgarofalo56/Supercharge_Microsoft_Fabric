@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [fictional-demo-entities](active/fictional-demo-entities.md) | P2 | 2/7 (28%) | todo 2, in-progress 3, merged 2 | opus / sonnet | none |
+| [fictional-demo-entities](active/fictional-demo-entities.md) | P2 | 4/7 (57%) | todo 2, in-progress 1, merged 4 | opus / sonnet | none |
 
 ## Backlog
 
