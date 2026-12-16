@@ -15,7 +15,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Antitrust Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doj_antitrust_metrics`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Antitrust Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doj_antitrust_metrics`, a report, and a published Data Agent. The report has four pages: Overview, Concentration, Why and Worklist.
 
 > **Scope note: shipped versus illustrative.** The repository ships one Bronze, one Silver and one Gold notebook for DOJ data (`notebooks/bronze/18_bronze_doj.py`, `notebooks/silver/18_silver_doj.py`, `notebooks/gold/19_gold_doj_analytics.py`). They produce `gold_doj_antitrust_metrics`. The HHI-from-firm-shares, merger-pipeline stage tracking, bid-rigging, parallel-pricing, sentencing and cross-domain PySpark samples on this page are **proposed methodology**. They read and write illustrative table names such as `lh_gold.antitrust_hhi_concentration` that no notebook creates. Use them as sketches, and see [Table Inventory](#table-inventory) for what actually exists.
 

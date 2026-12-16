@@ -15,7 +15,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Environmental Compliance Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_epa_air_quality_index`, `gold_epa_facility_risk`, `gold_epa_water_compliance`, `gold_epa_environmental_scorecard`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Environmental Compliance Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_epa_air_quality_index`, `gold_epa_facility_risk`, `gold_epa_water_compliance`, `gold_epa_environmental_scorecard`, a report, and a published Data Agent. The report has four pages: Overview, Media, Why and Worklist.
 
 > **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline for EPA air quality, toxic releases and drinking water (`notebooks/bronze/15_bronze_epa.py`, `notebooks/silver/15_silver_epa.py`, `notebooks/gold/15_gold_epa_analytics.py`). ECHO enforcement scoring, GHGRP emissions intensity, census-tract environmental justice and the cross-agency (USDA, DOI, DOJ) joins on this page are **proposed methodology**. Their PySpark and SQL samples read and write illustrative `example_` tables that no notebook creates, and the column names in them are placeholders. Check [Table Inventory](#table-inventory) for what exists.
 

@@ -18,7 +18,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Retail Demand Forecasting`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_retail_demand`, `gold_retail_customer_360`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Retail Demand Forecasting`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_retail_demand`, `gold_retail_customer_360`, a report, and a published Data Agent. The report has four pages: Overview, Why, Customers and Worklist.
 
 ![Status](https://img.shields.io/badge/status-production-green)
 ![PCI-DSS](https://img.shields.io/badge/compliance-PCI--DSS%20v4.0-blue)

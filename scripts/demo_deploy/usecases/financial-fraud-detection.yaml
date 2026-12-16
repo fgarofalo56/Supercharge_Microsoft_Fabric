@@ -80,7 +80,7 @@ report:
         - {type: decomposition_tree, title: "Breaking down the average fraud score", analyze: "Avg Fraud Score", explain_by: [gold_fraud_scores.channel, gold_fraud_scores.currency, gold_fraud_scores.merchant_mcc], grid: [0, 0, 6, 6]}
         - {type: matrix, title: "Fraud score by channel and currency", rows: [gold_fraud_scores.channel], columns: [gold_fraud_scores.currency], values: ["Avg Fraud Score"], color_scale: ["Avg Fraud Score"], grid: [6, 0, 6, 6]}
         - {type: line, title: "Daily fraud rate", x: gold_daily_fraud_summary.txn_date, y: ["Fraud Rate"], grid: [0, 6, 12, 6]}
-    - name: aml
+    - name: alerts
       title: "Wire transfers carry most currency transaction reports"
       subtitle: "AML currency transaction report alerts by channel, currency and merchant category, with the alert queue"
       visuals:

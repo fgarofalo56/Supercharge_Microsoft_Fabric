@@ -15,7 +15,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Transportation Safety Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_dot_carrier_performance`, `gold_dot_safety_analytics`, `gold_dot_airport_metrics`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Transportation Safety Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_dot_carrier_performance`, `gold_dot_safety_analytics`, `gold_dot_airport_metrics`, a report, and a published Data Agent. The report has four pages: Overview, Why, Safety and Worklist.
 
 > **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline for DOT/FAA aviation data: flight operations, safety incidents and airport traffic (`notebooks/bronze/08_bronze_dot_faa.py`, `notebooks/silver/08_silver_dot_faa.py`, `notebooks/gold/08_gold_dot_faa_analytics.py`). The ASRS narrative trends, FARS highway crash analytics, NTSB investigations and weather and emissions correlations on this page are **proposed methodology**. Their PySpark samples read and write illustrative `example_` tables that no notebook creates. See [Table Inventory](#table-inventory) for what exists.
 

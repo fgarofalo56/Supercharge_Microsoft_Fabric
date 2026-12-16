@@ -13,7 +13,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Media Audience Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_content_performance`, `gold_user_segments`, `gold_content_affinity`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Media Audience Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_content_performance`, `gold_user_segments`, `gold_content_affinity`, a report, and a published Data Agent. The report has four pages: Overview, Why, Recommendations and Worklist.
 
 ## Executive Summary
 
