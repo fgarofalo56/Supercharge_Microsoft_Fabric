@@ -16,7 +16,7 @@ Real-world analytics scenarios demonstrating Microsoft Fabric capabilities acros
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Casino Floor Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 18 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `dim_date`, `dim_machine`, `gold_slot_performance`, `gold_player_360`, `gold_compliance_reporting`, `gold_table_analytics`, `gold_financial_summary`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Casino Floor Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 18 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `dim_date`, `dim_machine`, `gold_slot_performance`, `gold_player_360`, `gold_compliance_reporting`, `gold_table_analytics`, `gold_financial_summary`, a report, and a published Data Agent. The report has four pages: Overview, Players, Why and Worklist.
 
     Every use case below deploys the same way (`python -m scripts.demo_deploy list`).
 

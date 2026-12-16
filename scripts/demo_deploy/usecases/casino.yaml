@@ -57,6 +57,13 @@ measures:
   - {name: Hold %, table: gold_slot_performance, expression: "DIVIDE([Net Win], [Total Coin In])", format: "0.00%"}
   - {name: CTR Filed,table: gold_compliance_reporting, expression: "SUM(gold_compliance_reporting[ctr_count])", format: "#,0"}
   - {name: Table Win, table: gold_table_analytics, expression: "SUM(gold_table_analytics[table_win])", format: "$#,0"}
+  - {name: Jackpot Payouts, table: gold_slot_performance, expression: "SUM(gold_slot_performance[jackpot_payouts])", format: "$#,0"}
+  - {name: SAR Filed, table: gold_compliance_reporting, expression: "SUM(gold_compliance_reporting[sar_count])", format: "#,0"}
+  - {name: W-2G Filed, table: gold_compliance_reporting, expression: "SUM(gold_compliance_reporting[w2g_count])", format: "#,0"}
+  - {name: Structuring Suspects, table: gold_compliance_reporting, expression: "SUM(gold_compliance_reporting[structuring_suspect_count])", format: "#,0"}
+  - {name: Players, table: gold_player_360, expression: "COUNTROWS(gold_player_360)", format: "#,0"}
+  - {name: Avg Player Value Score, table: gold_player_360, expression: "AVERAGE(gold_player_360[player_value_score])", format: "#,0.0"}
+  - {name: High Value Players, table: gold_player_360, expression: "CALCULATE(COUNTROWS(gold_player_360), gold_player_360[player_segment] IN {\"High Value\", \"VIP\"})", format: "#,0"}
 relationships:
   - {from_table: gold_slot_performance, from_column: business_date, to_table: dim_date, to_column: date_key}
   - {from_table: gold_compliance_reporting, from_column: report_date, to_table: dim_date, to_column: date_key}
@@ -125,3 +132,40 @@ agent:
       query: >-
         SELECT report_date, total_buy_ins, total_cash_outs, net_cash_flow
         FROM gold_financial_summary ORDER BY report_date DESC
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "High Limit brings in the most slot win; baccarat loses money"
+      subtitle: "Slot coin in, net win and hold by day, zone and manufacturer, and table win by game (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Coin In", "Net Win", "Hold %", "Jackpot Payouts"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Net win by business date", x: gold_slot_performance.business_date, y: ["Net Win"], grid: [0, 2, 6, 5]}
+        - {type: bar, title: "Hold by machine manufacturer", x: gold_slot_performance.manufacturer, y: ["Hold %"], grid: [6, 2, 6, 5]}
+        - {type: bar, title: "High Limit has the highest net win", x: gold_slot_performance.zone, y: ["Net Win"], grid: [0, 7, 6, 5]}
+        - {type: column, title: "Baccarat and craps lost money", x: gold_table_analytics.game_type, y: ["Table Win"], grid: [6, 7, 6, 5]}
+    - name: players
+      title: "Player value rises with loyalty tier"
+      subtitle: "Player counts and average value score by loyalty tier and segment"
+      visuals:
+        - {type: kpi_row, measures: ["Players", "High Value Players", "Avg Player Value Score"], grid: [0, 0, 12, 2]}
+        - {type: donut, title: "Players by loyalty tier", x: gold_player_360.loyalty_tier, y: ["Players"], grid: [0, 2, 4, 5]}
+        - {type: bar, title: "Diamond players score highest", x: gold_player_360.loyalty_tier, y: ["Avg Player Value Score"], grid: [4, 2, 4, 5]}
+        - {type: bar, title: "Most common: minimal activity", x: gold_player_360.player_segment, y: ["Players"], grid: [8, 2, 4, 5]}
+        - {type: matrix, title: "Loyalty tier by player segment", rows: [gold_player_360.loyalty_tier], columns: [gold_player_360.player_segment], values: ["Players"], color_scale: ["Players"], grid: [0, 7, 12, 5]}
+    - name: why
+      title: "What drives slot results and player value"
+      subtitle: "Net win broken down by machine attributes, and key influencers on the player segment"
+      visuals:
+        - {type: decomposition_tree, title: "Breaking down net win", analyze: "Net Win", explain_by: [gold_slot_performance.zone, gold_slot_performance.manufacturer, gold_slot_performance.machine_type, gold_slot_performance.denomination], grid: [0, 0, 6, 6]}
+        - {type: key_influencers, title: "What influences the player segment", target: gold_player_360.player_segment, explain_by: [gold_player_360.loyalty_tier, gold_player_360.account_age_days, gold_player_360.marketing_opt_in], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Hold by zone and machine type", rows: [gold_slot_performance.zone], columns: [gold_slot_performance.machine_type], values: ["Hold %"], color_scale: ["Hold %"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Machine worklist and daily compliance filings"
+      subtitle: "Zone and manufacturer filter the machines; color shows hold and daily CTR volume"
+      visuals:
+        - {type: slicer, field: gold_slot_performance.zone, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_slot_performance.manufacturer, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Machines", columns: [gold_slot_performance.machine_id, gold_slot_performance.zone, gold_slot_performance.manufacturer, gold_slot_performance.machine_type, "Total Coin In", "Net Win", "Hold %"], color_scale: ["Hold %"], grid: [0, 2, 12, 6]}
+        - {type: table, title: "Daily filings", columns: [gold_compliance_reporting.report_date, "CTR Filed", "SAR Filed", "W-2G Filed", "Structuring Suspects"], color_scale: ["CTR Filed"], grid: [0, 8, 12, 4]}

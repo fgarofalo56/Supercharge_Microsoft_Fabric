@@ -1,7 +1,9 @@
 """report.py: PBIR generation (default layout + spec-driven engine)."""
 
 import copy
+import dataclasses
 import json
+import re
 from typing import Any
 
 import pytest
@@ -271,13 +273,14 @@ def test_all_manifests_load_and_build_default_or_spec() -> None:
 
 
 def test_default_layout_pages() -> None:
-    uc = manifest.load_by_id("casino")
+    # report=None: the default layout must stay covered once casino has its own report
+    uc = dataclasses.replace(manifest.load_by_id("casino"), report=None)
     spec = report.default_spec(uc)
     assert [p.name for p in spec.pages] == ["overview", "explore", "details"]
     kinds = [v.type for v in spec.pages[0].visuals]
     assert kinds[0] == "kpi_row" and "line" in kinds and "table" in kinds
     assert [v.type for v in spec.pages[1].visuals] == ["decomposition_tree", "matrix"]
-    types = [v["visual"]["visualType"] for v in _visuals(_files())]
+    types = [v["visual"]["visualType"] for v in _visuals(_files(uc))]
     assert types.count("card") == 4
     assert (
         "decompositionTreeVisual" in types
@@ -286,15 +289,72 @@ def test_default_layout_pages() -> None:
     )
 
 
-def test_visuals_use_model_fields() -> None:
-    uc = manifest.load_by_id("casino")
-    measure_names = {m.name for m in uc.measures}
-    for vis in _visuals(_files()):
-        for state in vis["visual"].get("query", {}).get("queryState", {}).values():
-            for proj in state["projections"]:
-                fld = proj["field"]
-                if "Measure" in fld:
-                    assert fld["Measure"]["Property"] in measure_names
+def _fields(vis: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """``(kind, table, name)`` for every field a visual projects."""
+    out = []
+    for state in vis["visual"].get("query", {}).get("queryState", {}).values():
+        for proj in state["projections"]:
+            for kind in ("Measure", "Column"):
+                if kind in proj["field"]:
+                    fld = proj["field"][kind]
+                    entity = fld["Expression"]["SourceRef"]["Entity"]
+                    out.append((kind, entity, fld["Property"]))
+    return out
+
+
+def _measure_tables(uc: manifest.UseCase, name: str) -> set[str]:
+    """Gold tables a measure reads, following ``[Other Measure]`` references."""
+    by_name = {m.name: m for m in uc.measures}
+    tables: set[str] = set()
+    todo, seen = [name], set()
+    while todo:
+        current = todo.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        expr = by_name[current].expression
+        tables |= {t for t in uc.gold_tables if re.search(rf"\b{re.escape(t)}\b", expr)}
+        todo += [n for n in re.findall(r"\[([^\]]+)\]", expr) if n in by_name]
+    return tables
+
+
+def _filtered_by(uc: manifest.UseCase, table: str) -> set[str]:
+    """Tables a filter on ``table`` reaches (one side -> many side, transitively)."""
+    reached, todo = {table}, [table]
+    while todo:
+        current = todo.pop()
+        for rel in uc.relationships:
+            if rel.to_table == current and rel.from_table not in reached:
+                reached.add(rel.from_table)
+                todo.append(rel.from_table)
+    return reached
+
+
+@pytest.mark.parametrize("uc", manifest.load_all(), ids=lambda uc: uc.id)
+def test_visuals_use_model_fields(uc: manifest.UseCase) -> None:
+    measures = {(m.table, m.name) for m in uc.measures}
+    for vis in _visuals(_files(uc)):
+        for kind, table, name in _fields(vis):
+            if kind == "Measure":
+                assert (table, name) in measures, f"{vis['name']}: {name}"
+            else:
+                assert table in uc.gold_tables, f"{vis['name']}: {table}.{name}"
+
+
+@pytest.mark.parametrize(
+    "uc", [u for u in manifest.load_all() if u.report], ids=lambda uc: uc.id
+)
+def test_visual_columns_filter_their_measures(uc: manifest.UseCase) -> None:
+    """A column that cannot filter a measure's table repeats the grand total."""
+    for vis in _visuals(_files(uc)):
+        fields = _fields(vis)
+        columns = {t for kind, t, _ in fields if kind == "Column"}
+        for measure in [n for kind, _, n in fields if kind == "Measure"]:
+            for table in columns:
+                unreached = _measure_tables(uc, measure) - _filtered_by(uc, table)
+                assert not unreached, (
+                    f"{vis['name']}: {table} does not filter {unreached} ({measure})"
+                )
 
 
 def test_bound_to_model_id() -> None:

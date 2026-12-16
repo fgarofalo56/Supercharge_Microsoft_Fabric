@@ -25,6 +25,12 @@ measures:
   - {name: Dropout Rate, table: gold_pharma_enrollment_study_summary, expression: "DIVIDE(SUM(gold_pharma_enrollment_study_summary[withdrawn]), SUM(gold_pharma_enrollment_study_summary[total_subjects]))", format: "0.0%"}
   - {name: Adverse Events, table: gold_pharma_safety_signals, expression: "SUM(gold_pharma_safety_signals[ae_count])", format: "#,0"}
   - {name: Serious Adverse Events, table: gold_pharma_safety_signals, expression: "SUM(gold_pharma_safety_signals[sae_count])", format: "#,0"}
+  - {name: Withdrawn Subjects, table: gold_pharma_enrollment_study_summary, expression: "SUM(gold_pharma_enrollment_study_summary[withdrawn])", format: "#,0"}
+  - {name: Drug-Related AEs, table: gold_pharma_safety_signals, expression: "SUM(gold_pharma_safety_signals[drug_related_count])", format: "#,0"}
+  - {name: AEs per Subject, table: gold_pharma_safety_signals, expression: "DIVIDE([Adverse Events], [Total Subjects])", format: "0.00"}
+  - {name: Fatal SAEs, table: gold_pharma_safety_sae_compliance, expression: "SUM(gold_pharma_safety_sae_compliance[fatal_saes])", format: "#,0"}
+  - {name: Site Subjects, table: gold_pharma_enrollment_site_ranking, expression: "SUM(gold_pharma_enrollment_site_ranking[site_subjects])", format: "#,0"}
+  - {name: Site Retention Rate, table: gold_pharma_enrollment_site_ranking, expression: "DIVIDE(SUM(gold_pharma_enrollment_site_ranking[site_subjects]) - SUM(gold_pharma_enrollment_site_ranking[site_withdrawn]), SUM(gold_pharma_enrollment_site_ranking[site_subjects]))", format: "0.0%"}
 relationships:
   - {from_table: gold_pharma_enrollment_site_ranking, from_column: study_id, to_table: gold_pharma_enrollment_study_summary, to_column: study_id}
   - {from_table: gold_pharma_safety_signals, from_column: study_id, to_table: gold_pharma_enrollment_study_summary, to_column: study_id}
@@ -64,3 +70,40 @@ agent:
       query: >-
         SELECT TOP 10 study_id, total_saes, fatal_saes FROM gold_pharma_safety_sae_compliance
         ORDER BY total_saes DESC
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Phase III and Respiratory lead enrollment; fatigue is the top event term"
+      subtitle: "Enrollment, dropout and adverse events by study, site and phase (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Subjects", "Dropout Rate", "Adverse Events", "Serious Adverse Events"], grid: [0, 0, 12, 2]}
+        - {type: column, title: "Most subjects: Phase III", x: gold_pharma_enrollment_study_summary.phase, y: ["Total Subjects", "Withdrawn Subjects"], grid: [0, 2, 4, 5]}
+        - {type: bar, title: "Respiratory enrolls most", x: gold_pharma_enrollment_study_summary.therapeutic_area, y: ["Total Subjects"], grid: [4, 2, 4, 5]}
+        - {type: bar, title: "Fatigue leads the terms", x: gold_pharma_safety_signals.meddra_pt, y: ["Adverse Events"], top_n: 10, grid: [8, 2, 4, 5]}
+        - {type: bar, title: "STUDY-0002 has the highest dropout", x: gold_pharma_enrollment_study_summary.study_id, y: ["Dropout Rate"], grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Dropout rate by therapeutic area", x: gold_pharma_enrollment_study_summary.therapeutic_area, y: ["Dropout Rate"], grid: [6, 7, 6, 5]}
+    - name: why
+      title: "Adverse event load and dropout by study, area and phase"
+      subtitle: "Adverse event load by area and phase, and how studies compare on size and dropout"
+      visuals:
+        - {type: decomposition_tree, title: "What drives adverse events", analyze: "Adverse Events", explain_by: [gold_pharma_enrollment_study_summary.therapeutic_area, gold_pharma_enrollment_study_summary.phase, gold_pharma_safety_signals.meddra_soc, gold_pharma_safety_signals.meddra_pt], grid: [0, 0, 6, 6]}
+        - {type: scatter, title: "Study size vs dropout rate", details: gold_pharma_enrollment_study_summary.study_id, x: "Total Subjects", y: "Dropout Rate", size: "Adverse Events", grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Adverse events per subject by area and phase", rows: [gold_pharma_enrollment_study_summary.therapeutic_area], columns: [gold_pharma_enrollment_study_summary.phase], values: ["AEs per Subject"], color_scale: ["AEs per Subject"], grid: [0, 6, 12, 6]}
+    - name: safety
+      title: "Gastrointestinal events lead; STUDY-0010 has the most serious events"
+      subtitle: "Event terms, system organ classes and serious events by study"
+      visuals:
+        - {type: bar, title: "Gastrointestinal leads event counts", x: gold_pharma_safety_signals.meddra_soc, y: ["Adverse Events", "Serious Adverse Events"], top_n: 10, grid: [0, 0, 6, 6]}
+        - {type: bar, title: "Drug-related events by preferred term", x: gold_pharma_safety_signals.meddra_pt, y: ["Drug-Related AEs"], top_n: 15, grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Events by organ class and study", rows: [gold_pharma_safety_signals.meddra_soc], columns: [gold_pharma_safety_signals.study_id], values: ["Adverse Events"], color_scale: ["Adverse Events"], grid: [0, 6, 8, 6]}
+        - {type: column, title: "STUDY-0010 has most SAEs", x: gold_pharma_enrollment_study_summary.study_id, y: ["Serious Adverse Events", "Fatal SAEs"], grid: [8, 6, 4, 6]}
+    - name: worklist
+      title: "Study and site worklist"
+      subtitle: "Filter by therapeutic area or phase; color shows dropout rate and subjects per site"
+      visuals:
+        - {type: slicer, field: gold_pharma_enrollment_study_summary.therapeutic_area, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_pharma_enrollment_study_summary.phase, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Studies", columns: [gold_pharma_enrollment_study_summary.study_id, gold_pharma_enrollment_study_summary.phase, gold_pharma_enrollment_study_summary.therapeutic_area, "Total Subjects", "Dropout Rate", "Adverse Events", "Serious Adverse Events", "Fatal SAEs"], color_scale: ["Dropout Rate"], grid: [0, 2, 12, 4]}
+        - {type: table, title: "Sites", columns: [gold_pharma_enrollment_site_ranking.study_id, gold_pharma_enrollment_site_ranking.site_id, "Site Subjects", "Site Retention Rate"], color_scale: ["Site Subjects"], grid: [0, 6, 12, 6]}

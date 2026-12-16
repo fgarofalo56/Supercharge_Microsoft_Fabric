@@ -23,6 +23,11 @@ measures:
   - {name: Avg Churn Propensity, table: gold_telecom_churn, expression: "AVERAGE(gold_telecom_churn[churn_propensity])", format: "0.0%"}
   - {name: High Risk Subscribers, table: gold_telecom_churn, expression: "CALCULATE(COUNTROWS(gold_telecom_churn), gold_telecom_churn[risk_tier] = \"high\")", format: "#,0"}
   - {name: Dropped Call Rate, table: gold_network_kpis, expression: "DIVIDE(SUM(gold_network_kpis[dropped_calls]), SUM(gold_network_kpis[voice_attempts]))", format: "0.0%"}
+  - {name: High Risk Share, table: gold_telecom_churn, expression: "DIVIDE([High Risk Subscribers], [Subscribers])", format: "0.0%"}
+  - {name: Monthly Charges at Risk, table: gold_telecom_churn, expression: "CALCULATE(SUM(gold_telecom_churn[monthly_charge]), gold_telecom_churn[risk_tier] = \"high\")", format: "$#,0"}
+  - {name: Network Events, table: gold_network_kpis, expression: "SUM(gold_network_kpis[total_events])", format: "#,0"}
+  - {name: Data Volume GB, table: gold_network_kpis, expression: "DIVIDE(SUM(gold_network_kpis[total_data_mb]), 1024)", format: "#,0"}
+  - {name: Avg Throughput Mbps, table: gold_network_kpis, expression: "DIVIDE(SUMX(gold_network_kpis, gold_network_kpis[avg_throughput_mbps] * gold_network_kpis[total_events]), SUM(gold_network_kpis[total_events]))", format: "0.0"}
 relationships:
   - {from_table: gold_telecom_churn, from_column: plan_type, to_table: gold_telecom_arpu, to_column: plan_type}
 visual:
@@ -66,3 +71,38 @@ agent:
       query: >-
         SELECT event_hour, SUM(total_data_mb) AS data_mb, SUM(total_events) AS events
         FROM gold_network_kpis GROUP BY event_hour ORDER BY data_mb DESC
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Nearly all subscribers sit in the low churn risk tier"
+      subtitle: "Subscribers, churn propensity, charges at risk and dropped calls (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Subscribers", "Avg Churn Propensity", "High Risk Share", "Dropped Call Rate"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Dropped call rate by hour of day", x: gold_network_kpis.event_hour, y: ["Dropped Call Rate"], grid: [0, 2, 6, 5]}
+        - {type: bar, title: "High-risk share by plan type", x: gold_telecom_churn.plan_type, y: ["High Risk Share"], grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Dropped call rate by technology", x: gold_network_kpis.technology, y: ["Dropped Call Rate"], grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Postpaid is the largest plan", x: gold_telecom_churn.plan_type, y: ["Subscribers"], grid: [6, 7, 6, 5]}
+    - name: why
+      title: "What relates to subscriber churn risk"
+      subtitle: "Churn propensity and risk tier by plan, and where monthly charges at risk sit"
+      visuals:
+        - {type: bar, title: "Average churn propensity by plan type", x: gold_telecom_churn.plan_type, y: ["Avg Churn Propensity"], grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "What drives monthly charges at risk", analyze: "Monthly Charges at Risk", explain_by: [gold_telecom_churn.plan_type, gold_telecom_churn.risk_tier], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Subscribers by plan type and risk tier", rows: [gold_telecom_churn.plan_type], columns: [gold_telecom_churn.risk_tier], values: ["Subscribers"], color_scale: ["Subscribers"], grid: [0, 6, 12, 6]}
+    - name: network
+      title: "Data volume peaks in the evening hours"
+      subtitle: "Dropped calls, throughput and traffic from the network KPI table"
+      visuals:
+        - {type: scatter, title: "Traffic vs dropped call rate by cell", details: gold_network_kpis.cell_id, x: "Network Events", y: "Dropped Call Rate", size: "Data Volume GB", grid: [0, 0, 6, 6]}
+        - {type: column, title: "Data volume peaks 18:00 to 23:00", x: gold_network_kpis.event_hour, y: ["Data Volume GB"], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Dropped call rate by technology and sector", rows: [gold_network_kpis.technology], columns: [gold_network_kpis.sector], values: ["Dropped Call Rate"], color_scale: ["Dropped Call Rate"], grid: [0, 6, 6, 6]}
+        - {type: bar, title: "LTE-A has the highest throughput", x: gold_network_kpis.technology, y: ["Avg Throughput Mbps"], grid: [6, 6, 6, 6]}
+    - name: worklist
+      title: "Subscriber retention worklist"
+      subtitle: "Filter by plan type or risk tier; color shows each subscriber's churn propensity"
+      visuals:
+        - {type: slicer, field: gold_telecom_churn.risk_tier, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_telecom_churn.plan_type, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Subscribers", columns: [gold_telecom_churn.subscriber_id, gold_telecom_churn.plan_type, gold_telecom_churn.risk_tier, gold_telecom_churn.tenure_months, gold_telecom_churn.monthly_charge, "Avg Churn Propensity"], color_scale: ["Avg Churn Propensity"], grid: [0, 2, 12, 10]}

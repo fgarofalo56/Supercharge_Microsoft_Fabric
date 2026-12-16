@@ -15,7 +15,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Natural Resources Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doi_seismic_risk`, `gold_doi_water_resources`, `gold_doi_park_performance`, `gold_doi_natural_resources_dashboard`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Natural Resources Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doi_seismic_risk`, `gold_doi_water_resources`, `gold_doi_park_performance`, `gold_doi_natural_resources_dashboard`, a report, and a published Data Agent. The report has four pages: Overview, Why, Years and Worklist.
 
 > **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline for USGS earthquakes, NWIS streamflow and NPS park visitation (`notebooks/bronze/16_bronze_doi.py`, `notebooks/silver/16_silver_doi.py`, `notebooks/gold/16_gold_doi_analytics.py`). Seismic cluster detection, Mann-Kendall streamflow trends, species habitat risk and the cross-agency joins on this page are **proposed methodology**. Their PySpark and SQL samples read and write illustrative `example_` tables that no notebook creates. See [Table Inventory](#table-inventory) for what exists.
 

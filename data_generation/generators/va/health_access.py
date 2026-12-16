@@ -53,7 +53,8 @@ def _month_weights(months: pd.DatetimeIndex) -> np.ndarray:
     m = months.month.to_numpy()
     seasonal = 1.0 + 0.18 * np.cos((m - 1) / 12 * 2 * np.pi)
     growth = 1.0 + 0.012 * np.arange(len(months))
-    return seasonal * growth
+    weights: np.ndarray = seasonal * growth
+    return weights
 
 
 def build(

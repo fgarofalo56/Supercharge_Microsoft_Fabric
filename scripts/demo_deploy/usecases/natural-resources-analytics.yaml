@@ -60,3 +60,36 @@ agent:
       query: >-
         SELECT report_year, national_park_visitors, national_earthquakes, national_significant_quakes
         FROM gold_doi_natural_resources_dashboard ORDER BY report_year
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Seismic activity, streamflow and park visitation"
+      subtitle: "Earthquakes by region, park visitors by state and streamflow by state (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Earthquakes", "Significant Earthquakes", "Avg Streamflow Cfs", "Park Visitors"], grid: [0, 0, 12, 2]}
+        - {type: bar, title: "International leads earthquake counts", x: gold_doi_seismic_risk.region, y: ["Earthquakes", "Significant Earthquakes"], grid: [0, 2, 8, 5]}
+        - {type: filled_map, title: "Park visitors by state", location: gold_doi_park_performance.state, value: "Park Visitors", grid: [8, 2, 4, 5]}
+        - {type: bar, title: "Park visitors by park", x: gold_doi_park_performance.park_name, y: ["Park Visitors"], grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Average streamflow by state", x: gold_doi_water_resources.site_state, y: ["Avg Streamflow Cfs"], top_n: 10, grid: [6, 7, 6, 5]}
+    - name: why
+      title: "Park visitors, growth drivers and earthquakes by region"
+      subtitle: "Park visitors by region and park, what influences the growth category, and earthquakes by region"
+      visuals:
+        - {type: decomposition_tree, title: "Visitors by region and park", analyze: "Park Visitors", explain_by: [gold_doi_park_performance.region, gold_doi_park_performance.park_name, gold_doi_park_performance.growth_category], grid: [0, 0, 6, 6]}
+        - {type: key_influencers, title: "What influences growth category", target: gold_doi_park_performance.growth_category, explain_by: [gold_doi_park_performance.park_name, gold_doi_park_performance.visit_year], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "International logs the most earthquakes", rows: [gold_doi_seismic_risk.region], values: ["Earthquakes", "Significant Earthquakes"], color_scale: ["Earthquakes"], grid: [0, 6, 12, 6]}
+    - name: years
+      title: "Park visitors by year, 2018 to 2025"
+      subtitle: "Annual visitors across the eight parks in the data, and each park by year"
+      visuals:
+        - {type: line, title: "Park visitors by year", x: gold_doi_park_performance.visit_year, y: ["Park Visitors"], grid: [0, 0, 12, 5]}
+        - {type: matrix, title: "Park visitors by park and year", rows: [gold_doi_park_performance.park_name], columns: [gold_doi_park_performance.visit_year], values: ["Park Visitors"], color_scale: ["Park Visitors"], grid: [0, 5, 12, 7]}
+    - name: worklist
+      title: "Park visitation worklist"
+      subtitle: "Filter by region or state; color shows visitor volume for each park and year"
+      visuals:
+        - {type: slicer, field: gold_doi_park_performance.region, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_doi_park_performance.state, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Parks by year", columns: [gold_doi_park_performance.park_name, gold_doi_park_performance.state, gold_doi_park_performance.region, gold_doi_park_performance.visit_year, gold_doi_park_performance.growth_category, "Park Visitors"], color_scale: ["Park Visitors"], grid: [0, 2, 12, 10]}
