@@ -1,0 +1,1168 @@
+sections:
+- section: Data Factory, connectors, migration
+  status: enumerated
+  read: Walked https://learn.microsoft.com/en-us/fabric/data-factory/toc.json to every leaf; fetched in full every leaf article except the per-source connector-* pages (connectors are not rowed, per the
+    section Exclusions; connector-overview fetched as the one-line account). 586 distinct URLs incl. tutorials, pricing, gateway admin pages under /data-integration/.
+  open: none
+- section: Databases and mirroring
+  status: enumerated
+  read: Walked https://learn.microsoft.com/en-us/fabric/mirroring/toc.json and .../database/toc.json (Database Hub, SQL database, HorizonDB, Cosmos DB in Fabric) to every leaf; fetched in full every leaf
+    (278 distinct URLs).
+  open: none
+- section: Data Engineering (Spark, Lakehouse, notebooks, environments)
+  status: enumerated
+  read: Walked https://learn.microsoft.com/en-us/fabric/data-engineering/toc.json to every leaf; fetched in full every leaf (293 distinct URLs).
+  open: none
+- section: Data Warehouse and SQL analytics endpoint
+  status: enumerated
+  read: Walked https://learn.microsoft.com/en-us/fabric/data-warehouse/toc.json to every leaf; fetched in full every leaf (164 distinct URLs).
+  open: none
+new_rows:
+- id: dm-dataflow-fast-copy
+  title: Fast copy in Dataflow Gen2
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-fast-copy
+  official_section: Prerequisites; Connector support; Known limitations
+  restrictions: Switches to the Copy activity backend above 100 MB files (CSV/Parquet on ADLS Gen2/Blob) or 5 million rows (databases); Lakehouse destination only; disabled when a service principal triggers
+    the refresh; fixed schema and schema-based destinations unsupported
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Article carries no preview label (updated 2026-12-14). Not in the matrix by slug or keyword.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-dataflow-modern-evaluator
+  title: Modern query evaluator for Dataflow Gen2 (CI/CD)
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-modern-evaluator
+  official_section: Overview; How to enable or disable
+  restrictions: Dataflow Gen2 with CI/CD only; on by default in new items; Db2, Informix and MQ connectors fall back to the legacy engine
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Article carries no preview label. Only dm-vnet-gateway-autoscale-modern-engine mentions a modern engine, and that is the VNet gateway,
+    a different feature.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-dataflow-cicd-portability
+  title: 'Dataflow Gen2 environment portability: Fabric variable libraries and relative references'
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-variable-library-integration
+  official_section: Variable functions; Considerations and limitations; sibling article dataflow-gen2-relative-references
+  restrictions: Variable library must be in the same workspace; only boolean, datetime, guid, integer, number, string; cannot change connections or destination mappings; no lineage link to the library
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Neither article carries a preview label. Public parameters (preview) are already covered by dm-dataflow-public-api-parameters.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-dataflow-workspace-monitoring
+  title: Workspace monitoring for Dataflow Gen2 (DataflowGen2Logs)
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-workspace-monitoring
+  official_section: Review DataflowGen2Logs; Example KQL queries
+  restrictions: Dataflow Gen2 with CI/CD only; item-level RunArtifact and ApplyChangesFromArtifact events, not per-query detail; Status is a telemetry classification, not the refresh result
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label on the article. Copy job has its own monitoring row (dm-copyjob-workspace-monitoring); Dataflow Gen2 has none.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-dataflow-document-builders-html-email
+  title: Dataflow Gen2 document builders (Excel, HTML), HTML reports and HTML email
+  workload: Data Factory
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-document-builder-excel
+  official_section: Excel and HTML document builder; HTML advanced destination; Send HTML email with navigation tables
+  restrictions: Preview. HTML email omits Chart and MultiStat parts; the email body query must have staging disabled
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Titles of dataflow-gen2-document-builder-excel, dataflow-document-builder-html, dataflow-data-destinations-html-advanced and send-html-email-dataflow
+    all say (preview). dm-dataflow-authoring-enhancements groups send email and backup but not the document builders.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-connections-azure-key-vault-references
+  title: Azure Key Vault references for Fabric connections
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/azure-key-vault-reference-configure
+  official_section: Create an Azure Key Vault reference; Supported connectors and authentication types; Limitations
+  restrictions: Fourteen connector types and four auth kinds (account key, basic, token, service principal); not available from the Modern Get Data pane; always reads the latest secret version; no lineage
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label. Only unrelated Key Vault rows exist (ops-workspace-customer-managed-keys, intel-eventstream-source-mqtt).
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-copilot-dataflow-gen2-new-experience
+  title: 'Copilot in Data Factory: new conversational experience for Dataflow Gen2'
+  workload: Data Factory
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/copilot-fabric-data-factory
+  official_section: Features of Copilot in the Data Factory workload; Supported tools and capabilities in Dataflow Gen2 (preview)
+  restrictions: Paid F2/P1 or higher; not on trial SKUs; tenant switch required; outside US/EU needs the cross-geo processing setting; some actions need per-session approval
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article states: The new Copilot experience is in preview and is specific to Dataflow Gen2. The intel section Copilot experiences
+    leaves Data Factory Copilot rows to this lane and none exists.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-copilot-pipelines
+  title: 'Copilot in Data Factory pipelines: generate, summarize, explain errors, build expressions'
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/copilot-fabric-data-factory
+  official_section: Features of Copilot in the Data Factory workload (With pipelines)
+  restrictions: Same capacity and tenant prerequisites as Copilot in Fabric; legacy experience
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. The article states the preview applies to Dataflow Gen2 only, not pipeline Copilot; the pipeline list has no stage label, so ga
+    by absence of a label. Confirm against the Copilot feature-state article (intel lane) before demoing.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-pipelines-event-triggers
+  title: Pipeline event triggers (storage and Fabric events)
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/pipeline-runs
+  official_section: Run, schedule, or use events to trigger a pipeline (event-based runs)
+  restrictions: Event-based runs start a pipeline on events such as new files arriving; interval-based schedules in the same article are preview and covered by dm-pipelines-interval-schedule
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. The article body labels only interval-based schedules as preview. No existing row covers event triggers (dm-copyjob-operations-schedules-gateway-cicd
+    covers the Copy job activity trigger only).
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-pipelines-new-monitoring-hub
+  title: New Monitoring hub for pipeline runs (health insights, alerts)
+  workload: Data Factory
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/monitor-pipeline-runs-new-monitoring-hub
+  official_section: Monitor pipeline runs in the new Monitoring hub (preview)
+  restrictions: Preview; the legacy Monitoring hub remains available; related alerting article create-alerts-for-pipeline-runs also lists Alert using an operations agent (preview), covered by intel-operations-agent-pipelines
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article states: This feature is in preview. ops-monitoring-hub covers the tenant Monitoring hub, not this pipeline experience.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-dbt-starter-project
+  title: Generate a dbt starter project from a Fabric warehouse or lakehouse
+  workload: Data Factory
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/generate-dbt-starter-project-from-fabric-source
+  official_section: Generate a dbt starter project from a Fabric warehouse or lakehouse (Preview)
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Title of the article says (Preview). dm-dbt-job and dm-dbt-fusion-preview do not cover it.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-synapse-pipelines-upgrade
+  title: Upgrade Azure Synapse Analytics pipelines to Fabric Data Factory (Migrate to Fabric)
+  workload: Data Factory
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/how-to-upgrade-your-azure-synapse-analytics-pipelines-to-fabric-data-factory
+  official_section: Upgrade your Azure Synapse Analytics pipelines to Fabric Data Factory (preview)
+  restrictions: Preview; started from the Synapse Integrate hub (Migrate to Fabric (Preview))
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Title says (preview). dm-adf-migration-assessment and dm-adf-factory-item-view-in-fabric cover ADF only.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-adf-powershell-upgrade
+  title: PowerShell module for upgrading ADF and Synapse pipelines to Fabric (incl. global parameters to variable libraries)
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/upgrade-pipelines-powershell-module-for-azure-data-factory-to-fabric
+  official_section: Upgrade Azure Data Factory and Synapse pipelines to Microsoft Fabric using PowerShell; Convert global parameters to variable libraries
+  restrictions: Microsoft.FabricPipelineUpgrade module for scripted, bulk or CI/CD upgrades; the built-in upgrade experience is recommended for most cases
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label on the article or on convert-global-parameters-to-variable-libraries.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-airflow-cicd
+  title: CI/CD (Git and deployment pipelines) for Apache Airflow jobs
+  workload: Data Factory
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-factory/cicd-apache-airflow-jobs
+  official_section: CI/CD for Apache Airflow in Fabric Data Factory
+  restrictions: Preview; private and virtual networks unsupported for Airflow jobs
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article Important banner: CI/CD in Apache Airflow in Fabric Data Factory is currently in preview. ops-git-supported-items-preview
+    names Airflow only in a list.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-mirror-operation-logs
+  title: Mirrored database operation logs
+  workload: Databases and mirroring
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/mirroring/monitor-logs
+  official_section: Mirrored database operation logs (Preview)
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Title says (Preview). No existing mirroring monitoring row.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-mirror-automatic-reseed
+  title: Automatic reseed for mirrored Azure SQL Database, SQL Managed Instance and SQL Server
+  workload: Databases and mirroring
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/mirroring/azure-sql-database-automatic-reseed
+  official_section: Automatic reseed (SQL Database, SQL Managed Instance, SQL Server articles)
+  restrictions: Protects the source transaction log when mirroring lags; user-assigned managed identity support is preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Dedicated article per source, no preview label on the reseed behaviour itself.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-mirror-network-security-perimeter
+  title: 'Mirroring behind network restrictions: network security perimeter (Azure SQL Database, Azure Cosmos DB)'
+  workload: Databases and mirroring
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/mirroring/azure-cosmos-db-private-network
+  official_section: 'Method B: Network Security Perimeter with service tags (preview); azure-sql-database Network security perimeter (preview)'
+  restrictions: Network Security Perimeter support is preview in both sources; the firewall IP-range and virtual network data gateway paths for Cosmos DB are not labelled preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Cosmos DB article: Network Security Perimeter support for Azure Cosmos DB is currently in preview. Azure SQL Database article:
+    network security perimeter (preview).'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-mirror-databricks-private-endpoint
+  title: Mirrored Azure Databricks catalog behind a private endpoint (virtual network data gateway)
+  workload: Databases and mirroring
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/mirroring/azure-databricks-private-endpoint
+  official_section: Connect to Azure Databricks workspaces behind a private endpoint
+  restrictions: Requires a virtual network data gateway
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label on the article.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-sqldb-backup-restore
+  title: 'SQL database in Fabric: automatic backups and point-in-time restore'
+  workload: Databases and mirroring
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/database/sql/backup
+  official_section: Backups; Restore
+  restrictions: Automatic backups; restore from backup
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label on backup or restore articles. No existing row.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-sqldb-performance-dashboard
+  title: 'SQL database in Fabric: Performance Dashboard and max vCore control'
+  workload: Databases and mirroring
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/database/sql/performance-dashboard
+  official_section: Performance Dashboard; Control compute usage
+  restrictions: Maximum vCore setting limits compute use
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-sqldb-copilot
+  title: Copilot in SQL database in Fabric (chat pane, code completion, quick actions)
+  workload: Databases and mirroring
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/database/sql/copilot-sql-database
+  official_section: What is Copilot in the SQL database in Fabric workload?
+  restrictions: Copilot in Fabric tenant and capacity prerequisites
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label on the overview. Copilot rows for other workloads exist elsewhere but none for SQL database.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-database-hub-sql-activator-alerts
+  title: 'Database Hub: Activator alerts and performance monitoring enablement for Microsoft SQL'
+  workload: Databases and mirroring
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/database/hub/sql-activator-alerts
+  official_section: Create Activator alerts for Microsoft SQL (preview); Enable performance monitoring for Microsoft SQL (preview)
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article text: This feature is in preview.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-cosmosdb-search-vector-fulltext-hybrid
+  title: 'Cosmos DB in Fabric: vector, full-text and hybrid search'
+  workload: Databases and mirroring
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/database/cosmos-db/full-text-indexing
+  official_section: Full text indexing and search; Index vector data; Hybrid search
+  restrictions: Full text search is stated as generally available; the vector and hybrid articles carry no preview label
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. dm-cosmosdb-in-fabric names no search capability.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-graphql-api
+  title: API for GraphQL in Microsoft Fabric
+  workload: Data Engineering
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/api-graphql-overview
+  official_section: What is Microsoft Fabric API for GraphQL?; editor; schema view; aggregations; stored procedures; APIM; local MCP server
+  restrictions: Stage taken from the overview (no preview label); monitoring dashboard and custom authorization are separate preview rows
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No existing row in any lane mentions GraphQL.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-graphql-monitoring-logging
+  title: API for GraphQL monitoring dashboard and logging
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/graphql-monitor-log
+  official_section: GraphQL monitoring dashboard and logging (preview)
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article text: Important - This feature is in preview.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-graphql-custom-authorization-udf
+  title: API for GraphQL custom authorization with user data functions
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/api-graphql-authorizer-function
+  official_section: Custom authorization with user data functions for a GraphQL API (Preview)
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Title says (Preview).
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-tsql-notebooks
+  title: T-SQL support in Fabric notebooks
+  workload: Data Engineering
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/author-tsql-notebook
+  official_section: T-SQL support in Microsoft Fabric notebooks
+  restrictions: T-SQL cells in notebooks against warehouse items
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label. The Python-notebook magic command is a separate preview row.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-tsql-magic-python-notebooks
+  title: T-SQL magic command in Fabric Python notebooks
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/tsql-magic-command-notebook
+  official_section: Run T-SQL code in Fabric Python notebooks
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article text: This feature is in preview.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-notebook-in-org-app
+  title: Notebooks in Org apps
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/notebook-in-app
+  official_section: How to integrate notebooks with Org app
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article text: This feature is in preview.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-notebookutils-power-query
+  title: NotebookUtils Power Query utilities
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/notebookutils/notebookutils-power-query
+  official_section: NotebookUtils Power Query utilities for Fabric (preview)
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Title says (preview).
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-notebook-data-export-controls
+  title: Notebook data export controls
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/notebook-data-export-controls
+  official_section: Notebook data export controls in Microsoft Fabric (preview)
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Title says (preview).
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-notebook-version-history
+  title: Notebook version history
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/how-to-use-notebook
+  official_section: How to use Microsoft Fabric notebooks > Version history
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Section states: Important - This feature is in preview.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-sjd-git-integration
+  title: Spark job definition Git integration
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/spark-job-definition-source-control
+  official_section: Spark job definition Git integration
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article text: This feature is in preview. analytics-spark-job-definitions is ga and does not cover Git.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-vscode-extension
+  title: Fabric Data Engineering VS Code extension (including VFS mode, web and Docker)
+  workload: Data Engineering
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/setup-vs-code-extension
+  official_section: Get started with the Fabric Data Engineering VS Code extension; VFS mode; VS Code for the web; Docker image
+  restrictions: GitHub Copilot and Claude Code/Codex assistance in VS Code are covered by analytics-spark-notebook-agentic-tooling (preview)
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label on the extension articles.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-autotune
+  title: Autotune for Apache Spark configurations
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/autotune
+  official_section: What is autotune for Apache Spark configurations in Fabric?
+  restrictions: Disabled by default; enable per environment or session
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article text: Autotune query tuning in Fabric is currently in preview.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-automated-table-statistics
+  title: Automated Table Statistics for Delta tables in Fabric Spark
+  workload: Data Engineering
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/automated-table-statistics
+  official_section: Configure and manage Automated Table Statistics in Fabric Spark
+  restrictions: Row counts, null counts, min/max, distinct counts collected automatically
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-structured-streaming-real-time-mode
+  title: Real-time mode in Spark Structured Streaming (Runtime 2.0)
+  workload: Data Engineering
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/structured-streaming-real-time-mode
+  official_section: Real-time mode in Structured Streaming
+  restrictions: Runtime 2.0 (Spark 4.1) or later only
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-synapse-migration-assistant
+  title: Fabric Spark Migration Assistant for Azure Synapse (guided)
+  workload: Data Engineering
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/synapse-to-fabric-spark-migration-assistant
+  official_section: Fabric Spark Migration Assistant (preview)
+  restrictions: Migrates Spark pools, notebooks, Spark job definitions and lake databases; does not move data
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article note: The guided migration workflow is currently in public preview.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-spark-monitoring-diagnostics
+  title: 'Spark monitoring and diagnostics: advisor, run series analysis, history server, diagnostic emitter, monitoring APIs'
+  workload: Data Engineering
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-engineering/spark-monitoring-overview
+  official_section: Spark monitoring and diagnostics features; Spark application monitoring APIs; Collect Spark logs and metrics
+  restrictions: The Diagnostic Emitter is stated generally available; job insights library (preview) and job concurrency monitoring are separate rows
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label on the group articles.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-warehouse-copilot
+  title: Copilot in Fabric Data Warehouse (chat pane, code completion, quick actions)
+  workload: Data Warehouse
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-warehouse/copilot
+  official_section: What is Copilot in the Data Warehouse workload (preview)?
+  restrictions: Preview
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Titles of copilot, copilot-chat-pane, copilot-code-completion and copilot-quick-action all say (preview).
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-warehouse-openrowset-onelake
+  title: 'OPENROWSET: browse and query lake files, including OneLake paths'
+  workload: Data Warehouse
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-warehouse/browse-file-content-with-openrowset
+  official_section: Browse file content using OPENROWSET function
+  restrictions: Reading files from OneLake storage with OPENROWSET is preview; external storage access is not labelled
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article text: Reading files from Fabric OneLake storage using the OPENROWSET function is currently in preview.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-warehouse-workspace-monitoring
+  title: Warehouse activity in workspace monitoring (WarehouseExecutions)
+  workload: Data Warehouse
+  availability: public-preview
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-warehouse/warehouse-workspace-monitoring
+  official_section: Monitor warehouse activity with workspace monitoring (preview)
+  restrictions: Preview; Admin role needed to enable monitoring
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'No row covers this capability and no repo page documents it. Article text: Important - This feature is in preview.'
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-warehouse-migration-assistant-synapse-sqlserver
+  title: 'Fabric Migration Assistant for Data Warehouse: Synapse dedicated SQL pool and SQL Server sources'
+  workload: Data Warehouse
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-warehouse/migration-assistant
+  official_section: Fabric Migration Assistant for Data Warehouse
+  restrictions: Only the Teradata metadata path is labelled preview (covered by dm-warehouse-migration-assistant-teradata)
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. Article labels only Teradata (preview). The existing migration-assistant row is titled and scoped to Teradata.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: analytics-warehouse-granular-security
+  title: 'Warehouse granular security: row-level security, column-level security, dynamic data masking'
+  workload: Data Warehouse
+  availability: ga
+  verified_on: '2026-12-15'
+  official_url: https://learn.microsoft.com/fabric/data-warehouse/row-level-security
+  official_section: Row-level security; Column-level security; Dynamic data masking
+  restrictions: T-SQL based; applies to Warehouse and SQL analytics endpoint
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: No row covers this capability and no repo page documents it. No preview label on the three articles. ops-onelake-security-rls-cls covers OneLake security, a different mechanism.
+  action: add
+  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing,
+    action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs
+    a separate scoping decision.'
+  owner_item: []
+  demo_group: null
+  use_case: 'new: no matching repo domain; assess before adding'
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+corrections:
+- id: dm-database-hub-telemetry-adx
+  field: availability
+  from: ga
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry
+  evidence: Row official_url article H1 reads "Query performance monitoring telemetry (preview)"; the prerequisite article database/hub/add-sql is titled "Enable performance monitoring for Microsoft SQL
+    (preview)". See the Database Hub conflict for the overview page wording.
+exclusions:
+- id: excl-df-pricing-tutorials
+  title: Data Factory pricing pages, pricing examples, guided lab and tutorials (end-to-end, copy activity tutorials, guided dataflow tutorials)
+  reason: Tutorials and billing pages; no capability of their own (section Exclusions and dedup_rules).
+- id: excl-df-connectors
+  title: Per-source connector articles (connector-*), pipeline-support and dataflow-support (connector-overview tables), connector-parity, TLS 1.3 table
+  reason: Connectors are not rowed per source (section Exclusions). connector-overview fetched and accounted as one line.
+- id: excl-df-gateway-admin
+  title: On-premises and virtual network data gateway administration articles under learn.microsoft.com/data-integration (install, proxy, HA, roles, troubleshoot)
+  reason: Operations detail beneath dm-opdg and dm-vnet-gateway; per-setting detail.
+- id: excl-df-pipeline-activities
+  title: 'Established pipeline activity articles: Append Variable, Azure Batch, Azure Databricks, Azure ML, Azure HDInsight, Copy, Delete data, Fail, Filter, For-each, Functions, Get Metadata, If Condition,
+    Invoke Pipeline, KQL, Lookup, Notebook, Outlook, Semantic model refresh, Set Variable, Spark job definition, Stored Procedure, Script, Switch, Teams, Until, Wait, Web, WebHook, Dataflow'
+  reason: Covered by dm-pipelines-core per the section Exclusions text; none of these articles carries a preview label.
+- id: excl-df-pipeline-authoring
+  title: Pipeline canvas, expressions and functions, templates, parameters, business workflow management, get data experience, debug, REST API, CI/CD, variable library integration, run conditions detail
+  reason: Concept, reference or authoring-UI pages; templates and expression language are reference. Business workflow management is a concept article built from Approval, Web and notification activities
+    (dm-pipelines-approval-activity).
+- id: excl-df-dataflow-minor
+  title: 'Dataflow Gen2: save draft/publish, preview-only step, default destination, destination validation rules, advanced edit, Excel styles and conditional formatting, relative references, parameterized
+    dataflow and variable-references tutorials, CI/CD and Git, detailed refresh logs, refresh, incremental refresh, staged data, schema drift, SCD type 1 and 2 patterns, Delphix obfuscation, performance
+    and cost benchmarks, gateway considerations, public APIs'
+  reason: Grouped under dm-dataflow-gen2-core, dm-dataflow-authoring-enhancements, dm-dataflow-cicd-default-save-as, dm-dataflow-diagnostics-download, dm-dataflow-optimized-lakehouse-copy or dm-dataflow-public-api-parameters;
+    minor UI enhancements are grouped (dedup_rules).
+- id: excl-df-migration-guides
+  title: Compare ADF and Fabric, connector continuity, upgrade best practices, upgrade planning, mapping-data-flow guide, Dataflow Gen1 migration scenarios and Save As, move queries
+  reason: Planning and guidance for dm-adf-migration-assessment, dm-dataflow-mdf-upgrade, dm-dataflow-gen1-upgrade-wizard and dm-dataflow-cicd-default-save-as; no separate capability.
+- id: excl-df-copyjob-airflow-dbt-detail
+  title: Copy job activity, incremental copy, REST API, CI/CD, VNet gateway articles; Airflow how-to articles (compute, Git sync, workspace settings, private package, SMTP, Kubernetes secret, configurations,
+    logs, Key Vault secret backend, VS Code, variable library, API, migrate from WOM); dbt GitHub, Azure DevOps, OneLake logs, pipeline activity, CI/CD, HorizonDB tutorial
+  reason: Grouped under dm-copyjob-operations-schedules-gateway-cicd, dm-airflow-job, dm-airflow-fabric-item-operators and dm-dbt-job; per-setting or how-to detail. Airflow CI/CD (preview) and the dbt starter
+    project (preview) are new rows.
+- id: excl-df-limitations-security
+  title: Data Factory limitations, secure Data Factory, keyboard shortcuts, troubleshoot guides
+  reason: Limitation, security-overview and troubleshooting pages.
+- id: excl-mirror-per-source-detail
+  title: Mirroring per-source tutorials, FAQs, limitations, secure-data and troubleshoot pages for all sources; Synapse Link migration; open mirroring landing zone format, best practices, partners; Cosmos
+    DB join/nested queries; billing pages
+  reason: Per-source tutorial and limitation pages are not rowed (section Exclusions); open mirroring detail sits under dm-mirror-open-mirroring.
+- id: excl-mirror-explore-monitor-rest-cicd
+  title: 'Mirroring overview-level pages: get started, monitor, share and manage permissions, explore (SQL endpoint, OneLake, notebooks), REST API, CI/CD, performance (SQL Server), troubleshooting'
+  reason: Concept and how-to pages under dm-mirror-* rows; the REST definition API is excluded by the section text; CI/CD for mirrored databases has no preview label and is grouped here.
+- id: excl-db-sql-fabric-detail
+  title: SQL database in Fabric how-to, tutorial, connect, deploy (REST, CLI), source control, deployment pipelines, SqlPackage, load data, query editor, authentication, authorization, auditing, protection
+    policies, CMK encryption, limitations, FAQ
+  reason: Grouped under dm-sqldb-core, dm-sqldb-data-virtualization and ops rows (ops-sql-audit-logs-warehouse, ops-workspace-customer-managed-keys); per-feature how-to detail. Skills for SQL database (preview)
+    is in dm-sqldb-max-vcores-skills-privatelinks.
+- id: excl-db-horizondb-cosmos-detail
+  title: HorizonDB tutorials, connect, query templates, monitoring, security, limitations; Cosmos DB in Fabric quickstart, sample data, indexing policies, TTL, request units, autoscale, authentication,
+    billing, mirror to OneLake (automatic), monitoring, security, limitations
+  reason: Grouped under dm-horizondb-core, dm-horizondb-mirroring-federation-copyjob, dm-horizondb-ai-extensions and dm-cosmosdb-in-fabric; every HorizonDB page carries the public-preview banner already
+    recorded.
+- id: excl-db-hub-detail
+  title: Database Hub agent FAQ, enable agents, review a performance issue, VS Code agents, limitations, monitor SQL/Cosmos DB/PostgreSQL
+  reason: Grouped under dm-database-hub and dm-database-hub-agents (see the Database Hub conflict).
+- id: excl-de-delta-spark-detail
+  title: Delta Lake feature and command pages (table maintenance, compaction, partitioning, Z-order, CLONE, RESTORE, VACUUM, REORG, change data feed, concurrency, generated columns, schema evolution/type
+    widening, time travel, variant, file skipping, driver mode snapshot, intelligent cache, low-shuffle merge); Spark structured streaming overview, stateful processing and best practices; best practices;
+    runtime lifecycle pages; capacity and workspace admin settings; compute planning, billing and queueing pages
+  reason: Per-config-key and per-feature detail (section Exclusions). Runtime pages are covered by analytics-spark-runtime-2-0 and analytics-spark-release-channels. Liquid clustering, deletion vectors,
+    column mapping, V-Order and file size already have rows.
+- id: excl-de-notebook-lakehouse-detail
+  title: Lakehouse overview, explorer, shortcuts, schemas, sharing, workspace roles, REST API, Spark views, high concurrency for lakehouse operations; notebook overview, kernels, visualization, public API,
+    limitations, NotebookUtils overview and sub-articles (file system, mount, run, credentials, lakehouse, runtime, session, UDF, variable library, business events), Spark utilities; environment compute,
+    resources, Git, API, migration; Livy overview and batch/session; VS Code assistants; Spark connectors and drivers overview; Spark security best practices; troubleshooting; Synapse migration manual guides
+    and planning phases
+  reason: Grouped under existing analytics-lakehouse-*, analytics-spark-* rows; per-API-method or per-config detail.
+- id: excl-de-partner-esri
+  title: Esri ArcGIS GeoAnalytics for Microsoft Fabric (Generally Available)
+  reason: Third-party library partner integration; third-party libraries are excluded by the section text.
+- id: excl-de-ai-functions-udf-mlv
+  title: AI functions per-function pages (data-science, intel lane), user data functions articles (ops-user-data-functions-core), materialized lake views detail pages (lineage, schedule, REST, monitoring,
+    data quality reports)
+  reason: Owned by the intel and ops lanes or grouped under analytics-spark-materialized-lake-views-core and its preview rows.
+- id: excl-wh-tsql-surface
+  title: 'Warehouse T-SQL surface: data types, tables, temp tables, statistics, collation, constraints, transactions, views, procedures, scalar and table-valued functions, string/JSON/analytical/similarity
+    functions, query labels, dimensional modeling series, range bands, OPENROWSET external lake queries (delimited, JSON, Parquet)'
+  reason: T-SQL function and operator lists are not rows (section Exclusions). Scalar UDF stage is being resolved by lane 4; the page carries no preview label of its own (only the reference to user data
+    functions, preview).
+- id: excl-wh-ingest-security-ops
+  title: Warehouse ingestion articles (COPY, pipelines, T-SQL, Delta Lake, OPENROWSET, troubleshooting, dbt tutorial), Entra authentication, service principals, workspace roles, encryption, SQL audit logs,
+    caching, V-Order, performance guidelines, query acceleration FAQ, billing and utilization, burstable capacity, pause and resume, smoothing and throttling, workload management, custom SQL pools detail,
+    change ownership, limitations, troubleshooting, system file version history
+  reason: Ingestion belongs to the dm lane; security and capacity behaviour is owned by ops rows (ops-sql-audit-logs-warehouse, ops capacity rows); the rest is performance guidance or limitation text. Custom
+    SQL pools and workload classification are in analytics-warehouse-sql-pool-classifier.
+- id: excl-wh-dev-migration-detail
+  title: Warehouse CI/CD detail (Git, deployment pipelines, VS Code project, cross-warehouse, scripts, configurations, upgrade file version, troubleshoot), semantic model articles, Visual Query editor,
+    SQL query editor, data preview, migration planning and methods for Synapse, SQL Server and Teradata, operations skill
+  reason: Grouped under analytics-warehouse-source-control-cicd, ops-deployment-pipelines-warehouse-scripts, analytics-warehouse-mcp-and-skills and the migration assistant rows; planning pages are guidance.
+conflicts:
+- topic: 'Database Hub stage: overview says GA, monitoring and telemetry articles say preview'
+  sources:
+  - url: https://learn.microsoft.com/fabric/database/hub/overview
+    says: Database Hub is currently generally available, while Database Agents is in preview.
+  - url: https://learn.microsoft.com/fabric/database/hub/faq
+    says: 'Title: Frequently asked questions about Database Hub in Fabric (preview); the database TOC node is titled Database Hub (Preview).'
+  - url: https://learn.microsoft.com/fabric/database/hub/monitor
+    says: Title (preview) and "This feature is in preview." (also monitor-sql, monitor-cosmos-db, monitor-postgresql, add-sql, sql-activator-alerts).
+  recommendation: Keep dm-database-hub as ga on the overview wording but flag in its gap_detail; apply the dm-database-hub-telemetry-adx correction. Ask the doc owners which label is current before any
+    demo is labelled.
+- topic: 'Mirroring extended capabilities: are views GA or preview'
+  sources:
+  - url: https://learn.microsoft.com/fabric/mirroring/extended-capabilities
+    says: 'Note: Extended capabilities (Delta change data feed and views) for mirroring is now generally available. A second Note: Currently, views are only supported in preview in mirroring for Snowflake.'
+  - url: https://learn.microsoft.com/fabric/mirroring/extended-capabilities-views
+    says: Currently, views are supported only for mirroring for Snowflake. This is now generally available.
+  recommendation: dm-mirror-views-snowflake stays ga (two of three statements); record the inconsistent note in the row. No change made.
+- topic: 'Mirrored catalog and Azure Monitor items: tracker says preview, articles carry no label'
+  sources:
+  - url: https://learn.microsoft.com/fabric/mirroring/catalog-mirroring/dremio
+    says: No preview or GA statement in the article, tutorial or limitations; get-started-with-mirroring lists Dremio catalog without (preview) and states Sources marked (preview) are in public preview;
+      all other sources are generally available.
+  - url: https://learn.microsoft.com/fabric/mirroring/catalog-mirroring/aws-glue
+    says: No stage label (also google-lakehouse-runtime and azure-monitor). Not listed in the get-started-with-mirroring table.
+  - url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+    says: Rows dm-mirror-dremio-catalog, dm-mirror-aws-glue, dm-mirror-google-lakehouse-catalog and dm-mirror-azure-monitor take public-preview from the tracker (per the existing rows).
+  recommendation: Keep public-preview (the tracker names the stage; the articles are silent) and treat Dremio as the one with a contrary signal (get-started table implies GA). Do not flip without a dated
+    GA announcement.
+- topic: Mirrored SharePoint List stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/mirroring/sharepoint-list
+    says: No preview label in the article.
+  - url: https://learn.microsoft.com/fabric/mirroring/get-started-with-mirroring
+    says: 'Table lists "SharePoint List (preview)" and "Tutorial: SharePoint List (preview)".'
+  recommendation: dm-mirror-sharepoint-list already records ga with this lag noted; leave as is and re-check when the get-started table changes.
+- topic: 'Copy job CDC for Azure SQL Database: sibling articles disagree'
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job
+    says: 'General CDC article: only SCD Type 2 is labelled (Preview).'
+  - url: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database
+    says: 'Title: Change data capture from Azure SQL Database using copy job (Preview).'
+  recommendation: dm-copyjob-cdc-azure-sql-sqlserver is ga against cdc-copy-job; split the row by source (Azure SQL DB preview per its own article) or confirm the stage with the doc owner.
+- topic: Apache Airflow workspace identity stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-workspace-identity
+    says: Select the Allow Code-First Artifacts like Notebooks to access this connection (Preview) checkbox; limitations "during public preview".
+  - url: https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-concepts
+    says: No stage label; dm-airflow-job and dm-airflow-fabric-item-operators are ga (the latter also names workspace identity).
+  recommendation: Split workspace-identity authentication out of dm-airflow-fabric-item-operators as preview, or keep ga and add the limitation text.
+- topic: Rows marked public-preview whose specific article has no preview wording
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-factory/approval-activity
+    says: No preview mention (row dm-pipelines-approval-activity is public-preview).
+  - url: https://learn.microsoft.com/fabric/data-factory/refresh-materialized-lake-view-activity
+    says: No preview mention (rows dm-pipelines-activity-refresh-mlv and analytics-spark-mlv-refresh-activity-event-driven are public-preview; the MLV schedule article labels Event-triggered (Preview)).
+  - url: https://learn.microsoft.com/fabric/data-engineering/user-data-functions/schedule-functions
+    says: No preview mention (row dm-udf-scheduled is public-preview).
+  - url: https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-ai-functions
+    says: No preview mention; migrate-from-dataflow-gen1 footnote says Fabric AI prompt in Dataflow Gen2 (Preview) (row dm-dataflow-ai-prompt-transform).
+  - url: https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-monitor
+    says: No preview mention (row dm-dataflow-monitoring-hub-details is public-preview).
+  recommendation: These rows take their stage from the release tracker. Leave unchanged; per the rule that Learn labels win, flag for a tracker recheck rather than editing now.
+- topic: 'Job concurrency and queue monitoring: TOC label versus article'
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-engineering/toc.json
+    says: 'TOC entry: Job concurrency and queue monitoring (preview).'
+  - url: https://learn.microsoft.com/fabric/data-engineering/job-concurrency-queue-monitoring
+    says: Article H1 has no (preview) and the body has no preview wording; row analytics-spark-job-monitoring-concurrency is ga.
+  recommendation: Keep ga (the article wins over the TOC) and re-check at the next pass.
+- topic: Lakehouse maintenance activity (carried over)
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-factory/lakehouse-maintenance-activity
+    says: Article has no preview wording on re-read (rows dm-pipelines-activity-lakehouse-utility-suite ga and analytics-lakehouse-maintenance-activity unconfirmed).
+  recommendation: The unconfirmed row can likely move to ga on the article alone, but the earlier lane found tracker wording that said preview; leave blocked until that is re-read.

@@ -1,0 +1,254 @@
+- lane: 1
+  topic: 'Database Hub stage: overview says GA, monitoring and telemetry articles say preview'
+  sources:
+  - url: https://learn.microsoft.com/fabric/database/hub/overview
+    says: Database Hub is currently generally available, while Database Agents is in preview.
+  - url: https://learn.microsoft.com/fabric/database/hub/faq
+    says: 'Title: Frequently asked questions about Database Hub in Fabric (preview); the database TOC node is titled Database Hub (Preview).'
+  - url: https://learn.microsoft.com/fabric/database/hub/monitor
+    says: Title (preview) and "This feature is in preview." (also monitor-sql, monitor-cosmos-db, monitor-postgresql, add-sql, sql-activator-alerts).
+  recommendation: Keep dm-database-hub as ga on the overview wording but flag in its gap_detail; apply the dm-database-hub-telemetry-adx correction. Ask the doc owners which label is current before any demo is labelled.
+- lane: 1
+  topic: 'Mirroring extended capabilities: are views GA or preview'
+  sources:
+  - url: https://learn.microsoft.com/fabric/mirroring/extended-capabilities
+    says: 'Note: Extended capabilities (Delta change data feed and views) for mirroring is now generally available. A second Note: Currently, views are only supported in preview in mirroring for Snowflake.'
+  - url: https://learn.microsoft.com/fabric/mirroring/extended-capabilities-views
+    says: Currently, views are supported only for mirroring for Snowflake. This is now generally available.
+  recommendation: dm-mirror-views-snowflake stays ga (two of three statements); record the inconsistent note in the row. No change made.
+- lane: 1
+  topic: 'Mirrored catalog and Azure Monitor items: tracker says preview, articles carry no label'
+  sources:
+  - url: https://learn.microsoft.com/fabric/mirroring/catalog-mirroring/dremio
+    says: No preview or GA statement in the article, tutorial or limitations; get-started-with-mirroring lists Dremio catalog without (preview) and states Sources marked (preview) are in public preview; all other sources are generally available.
+  - url: https://learn.microsoft.com/fabric/mirroring/catalog-mirroring/aws-glue
+    says: No stage label (also google-lakehouse-runtime and azure-monitor). Not listed in the get-started-with-mirroring table.
+  - url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+    says: Rows dm-mirror-dremio-catalog, dm-mirror-aws-glue, dm-mirror-google-lakehouse-catalog and dm-mirror-azure-monitor take public-preview from the tracker (per the existing rows).
+  recommendation: Keep public-preview (the tracker names the stage; the articles are silent) and treat Dremio as the one with a contrary signal (get-started table implies GA). Do not flip without a dated GA announcement.
+- lane: 1
+  topic: Mirrored SharePoint List stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/mirroring/sharepoint-list
+    says: No preview label in the article.
+  - url: https://learn.microsoft.com/fabric/mirroring/get-started-with-mirroring
+    says: 'Table lists "SharePoint List (preview)" and "Tutorial: SharePoint List (preview)".'
+  recommendation: dm-mirror-sharepoint-list already records ga with this lag noted; leave as is and re-check when the get-started table changes.
+- lane: 1
+  topic: 'Copy job CDC for Azure SQL Database: sibling articles disagree'
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job
+    says: 'General CDC article: only SCD Type 2 is labelled (Preview).'
+  - url: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database
+    says: 'Title: Change data capture from Azure SQL Database using copy job (Preview).'
+  recommendation: dm-copyjob-cdc-azure-sql-sqlserver is ga against cdc-copy-job; split the row by source (Azure SQL DB preview per its own article) or confirm the stage with the doc owner.
+- lane: 1
+  topic: Apache Airflow workspace identity stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-workspace-identity
+    says: Select the Allow Code-First Artifacts like Notebooks to access this connection (Preview) checkbox; limitations "during public preview".
+  - url: https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-concepts
+    says: No stage label; dm-airflow-job and dm-airflow-fabric-item-operators are ga (the latter also names workspace identity).
+  recommendation: Split workspace-identity authentication out of dm-airflow-fabric-item-operators as preview, or keep ga and add the limitation text.
+- lane: 1
+  topic: Rows marked public-preview whose specific article has no preview wording
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-factory/approval-activity
+    says: No preview mention (row dm-pipelines-approval-activity is public-preview).
+  - url: https://learn.microsoft.com/fabric/data-factory/refresh-materialized-lake-view-activity
+    says: No preview mention (rows dm-pipelines-activity-refresh-mlv and analytics-spark-mlv-refresh-activity-event-driven are public-preview; the MLV schedule article labels Event-triggered (Preview)).
+  - url: https://learn.microsoft.com/fabric/data-engineering/user-data-functions/schedule-functions
+    says: No preview mention (row dm-udf-scheduled is public-preview).
+  - url: https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-ai-functions
+    says: No preview mention; migrate-from-dataflow-gen1 footnote says Fabric AI prompt in Dataflow Gen2 (Preview) (row dm-dataflow-ai-prompt-transform).
+  - url: https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-monitor
+    says: No preview mention (row dm-dataflow-monitoring-hub-details is public-preview).
+  recommendation: These rows take their stage from the release tracker. Leave unchanged; per the rule that Learn labels win, flag for a tracker recheck rather than editing now.
+- lane: 1
+  topic: 'Job concurrency and queue monitoring: TOC label versus article'
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-engineering/toc.json
+    says: 'TOC entry: Job concurrency and queue monitoring (preview).'
+  - url: https://learn.microsoft.com/fabric/data-engineering/job-concurrency-queue-monitoring
+    says: Article H1 has no (preview) and the body has no preview wording; row analytics-spark-job-monitoring-concurrency is ga.
+  recommendation: Keep ga (the article wins over the TOC) and re-check at the next pass.
+- lane: 1
+  topic: Lakehouse maintenance activity (carried over)
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-factory/lakehouse-maintenance-activity
+    says: Article has no preview wording on re-read (rows dm-pipelines-activity-lakehouse-utility-suite ga and analytics-lakehouse-maintenance-activity unconfirmed).
+  recommendation: The unconfirmed row can likely move to ga on the article alone, but the earlier lane found tracker wording that said preview; leave blocked until that is re-read.
+- lane: 2
+  topic: Fabric Maps tile sets stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-tile-sets
+    says: Title 'What is a tileset in Fabric Maps? (preview)'; section 'Data refresh and scheduling (Preview)'.
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/create-tile-sets
+    says: 'Title ''Create tilesets'' has no label; ''Step 4: Tileset schedule (preview)'' with ''Important This feature is in preview.'''
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-fabric-maps
+    says: No stage label; matrix core row cites whats-new GA Jul/Aug 2026 for tilesets and data-driven styling.
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps
+    says: No stage label (resolves; the old official_url on the core row is valid).
+  recommendation: Do not choose. Keep core row GA and add a restrictions note that tile sets and scheduled refresh are labelled preview on their own article.
+- lane: 2
+  topic: Fabric Apps stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/apps/overview
+    says: No stage label on overview, connectors, anonymous-data-access, functions, storage, licensing, hosting body, share-app, authentication, deploy, CLI, FAQ or any of the ~40 other Apps articles.
+  - url: https://learn.microsoft.com/fabric/apps/hosting
+    says: '''Tenant controls (preview)''; ''Important These preview controls aren''t available in every Fabric Apps environment.'' Settings: ''Allow public-facing Fabric apps (preview)'', ''Require authorized embedding for Fabric apps (preview)'', ''Enforce a strict content security policy for static-hosted Fabric Apps (preview)''.'
+  - url: https://learn.microsoft.com/fabric/apps/create-app-power-bi-desktop
+    says: Title 'Create Fabric apps with Power BI Desktop for Apps (preview)'.
+  - url: https://learn.microsoft.com/fabric/apps/data-models
+    says: '''For PostgreSQL, a Fabric administrator must opt your tenant into Fabric HorizonDB Public Preview.'''
+  - url: https://learn.microsoft.com/fabric/apps/deploy-app
+    says: '''PostgreSQL database (preview) tenant setting''.'
+  - url: https://learn.microsoft.com/fabric/apps/fabric-apps-lifecycle-management
+    says: '''Note Status: November 2026. Fabric Apps features evolve quickly; confirm against the linked Microsoft Learn articles''.'
+  - url: https://learn.microsoft.com/fabric/apps/ai-agent-development-for-apps
+    says: '''Validate preview limitations before approving a use case.'''
+  - url: https://roadmap.fabric.microsoft.com/
+    says: Matrix rows dm-apps-* are public-preview based on the release tracker (per row official_section).
+  recommendation: Do not choose. Keep dm-apps-* public-preview and the four new dm-apps rows unconfirmed/blocked until the tracker is re-checked; the Learn-label rule alone would say GA for the unlabelled articles but sub-features are individually labelled preview.
+- lane: 2
+  topic: Data agent Purview and semantic model features inside a GA article
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-science/concept-data-agent
+    says: Data agent is generally available; Purview controls and semantic-model example queries are preview.
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-semantic-model-sources
+    says: Configuration and example queries/templates in preview.
+  recommendation: Keep core GA; the preview sub-features are covered by intel-data-agent-semantic-model-config-templates.
+- lane: 2
+  topic: Fabric Maps ontology layers inside a GA core row
+  sources:
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-ontology-layers
+    says: '''Important This feature is in preview.'''
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/add-ontology-layer
+    says: '''Important This feature is in preview.'''
+  - url: docs/validation/fabric-capability-coverage.yaml#intel-maps-core-eventhouse-lakehouse-layers
+    says: Title lists ontology layers under availability ga.
+  recommendation: Keep the new preview row intel-maps-ontology-layers and remove ontology from the GA row title when the patch is applied.
+- lane: 2
+  topic: Data agent topics and NL2SQL stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-runtime
+    says: '''NL2SQL, schema object descriptions, and topics are generally available on the standard runtime.'' Templates and improved datetime awareness are ''available only on the preview runtime''.'
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-sql-sources
+    says: '''These capabilities are generally available on the standard runtime.'' ''Templates remain in preview''.'
+  - url: docs/validation/fabric-capability-coverage.yaml#intel-data-agent-topics-nl2sql-rows
+    says: Grouped row is public-preview from whats-new preview rows.
+  recommendation: Do not choose. The grouped row mixes GA (topics, NL2SQL on standard runtime) and preview (templates, datetime awareness, graph source); consider splitting.
+- lane: 2
+  topic: Data agent Copilot Studio pages
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio
+    says: Title 'Consume a Fabric Data Agent in Microsoft Copilot Studio (preview)'.
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio-tool
+    says: Title 'Add a Fabric data agent as a tool in Microsoft Copilot Studio' with no label.
+  recommendation: Keep the GA row (newer article); the old page is still in the TOC with a preview title.
+- lane: 2
+  topic: Fabric Foundry integration pages
+  sources:
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-foundry
+    says: '''Important This integration is retiring and replaced by the Fabric IQ (OneLake Catalog) tool. Starting November 6, 2026, it won''t be supported.'''
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-foundry-fabric-iq
+    says: Title '(preview)'.
+  - url: https://learn.microsoft.com/fabric/data-science/fabric-data-agent-foundry-observability
+    says: '''Important This feature is in preview.'''
+  recommendation: Already handled by the foundry-service correction and the Fabric IQ row; the observability article is mapped to intel-data-agent-foundry-service.
+- lane: 3
+  topic: Foundry knowledge source stage for OneLake files
+  sources:
+  - url: https://learn.microsoft.com/fabric/onelake/onelake-foundry-knowledge
+    says: No stage label in title or body; only an Important note on data leaving the compliance boundary.
+  - url: https://learn.microsoft.com/fabric/onelake/security/read-secured-data
+    says: 'Engine table row: Foundry IQ (Azure AI Search OneLake indexer) - N/A, indexes files only, not tables - Public preview.'
+  recommendation: Keep analytics-onelake-foundry-knowledge-source unconfirmed/blocked until the Azure AI Search OneLake indexer article (search-how-to-index-onelake-files) is read for its own label.
+- lane: 3
+  topic: Protection policies stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/governance/protection-policies-overview
+    says: Title and body carry no preview or GA label.
+  - url: https://learn.microsoft.com/fabric/governance/protection-policies-create
+    says: Procedure names the Microsoft Purview portal page "Protection policies (preview)" (steps 1, 2 and Manage).
+  - url: https://learn.microsoft.com/purview/data-gov-protection-policy
+    says: 'Article title: "Get started with protection policies (preview)"; lists Microsoft Fabric as a supported source.'
+  recommendation: 'Existing availability public-preview is supported by two preview-labelled sources; no correction. Residual: no Fabric-article banner, so a GA entry in What''s New would supersede it.'
+- lane: 3
+  topic: Workspace IP firewall rules stage (resolved in round 2, see corrections)
+  sources:
+  - url: https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up
+    says: No preview or GA label in title or body; tenant setting described as enabled by default.
+  - url: https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-overview
+    says: No preview or GA label in title or body.
+  - url: https://learn.microsoft.com/fabric/admin/tenant-settings-index
+    says: 'Row "Configure workspace-level IP firewall rules and trusted resource instances": no preview mark. Article and index agree, so no conflict remains.'
+  recommendation: Apply the ga correction (see corrections).
+- lane: 3
+  topic: Outbound access protection data connection rules stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-allow-list-connector
+    says: 'Title has no label, but a step says: "Make sure the Block outbound public access toggle is enabled so that the Data connection rules (preview) section appears."'
+  - url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview
+    says: No preview label on data connection rules; only dbt Job (preview) and Real-Time Events (preview) are marked in the supported-items table.
+  recommendation: Keep ops-oap-data-connection-rules ga (title and overview unlabelled) but flag the portal UI label for a Learn or What's New check.
+- lane: 3
+  topic: Fabric Maps workspace OAP stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-fabric-maps
+    says: No preview or GA label in the article.
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-activator-alerts
+    says: Row intel-maps-external-feature-services-oap cites What's New for Workspace OAP for Maps (preview); not re-read here.
+  recommendation: No change; the grouped Maps row stays public-preview. The per-feature split is for the RTI lane.
+- lane: 3
+  topic: External data sharing stage (recorded only; verdict is lane 4)
+  sources:
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-overview
+    says: No stage banner or title label.
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-enable
+    says: No stage banner or title label.
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-manage
+    says: No stage banner or title label.
+  recommendation: No change to ops-external-data-sharing from this lane; lane 4 owns the verdict against the tenant-setting text.
+- lane: 4
+  topic: Terraform provider for Microsoft Fabric stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/cicd/cicd-overview
+    says: 'Terraform and fabric-cicd: For infrastructure as code, use the Terraform provider for Fabric to provision Fabric environments such as workspaces and capacities. No stage label.'
+  - url: https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd
+    says: Microsoft released the Fabric provider for Terraform in 2025, making it possible to set up the infrastructure for a Fabric CI/CD project. No stage label; pins provider microsoft/fabric version 1.8.0 in the sample.
+  - url: https://learn.microsoft.com/rest/api/fabric/articles/
+    says: Has a section headed Terraform provider for Fabric (Getting started, Documentation, Quickstarts, Source code, Samples). No stage label.
+  - url: https://learn.microsoft.com/fabric/release-plan/shared-experiences
+    says: 'Prior pass search excerpt: Fabric Terraform Provider Shipped (Q3 2024), Release Type Public preview. Not re-verified: today the page returns only a JavaScript shell with no feature rows.'
+  recommendation: 'record as an unresolved conflict: the three current Learn articles have no label, the only explicit stage statement is a stale 2024 release-plan entry that could not be re-read, so keep ops-terraform-provider unconfirmed and blocked. If the matrix owner accepts no label means GA, the row could move to ga, but the release-plan entry then needs to be shown as superseded.'
+- lane: 4
+  topic: Warehouse scalar UDF stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+    says: 'Preview table: Scalar user-defined functions (UDFs) ... Scalar user-defined functions (UDFs) are now supported as a preview feature.'
+  - url: https://learn.microsoft.com/fabric/data-warehouse/develop-scalar-functions
+    says: 'Full fetch: no preview banner or stage word for native scalar UDFs; the only preview mention is Use user data functions in Fabric Data Warehouse (preview).'
+  - url: https://learn.microsoft.com/fabric/data-warehouse/how-to-inline-udf
+    says: 'Full fetch: no preview banner or stage word.'
+  - url: https://learn.microsoft.com/sql/t-sql/statements/create-function-sql-data-warehouse?view=fabric
+    says: 'Full fetch: Note: External UDFs are a preview feature in Fabric Data Warehouse. Native scalar and inline TVF syntax carries no stage label.'
+  recommendation: 'record as an unresolved conflict: the release tracker says preview while all three specific articles are unlabeled and the T-SQL reference labels only external UDFs as preview. Keep analytics-warehouse-scalar-udfs unconfirmed and blocked. Separate finding for the analytics lane: External UDFs (CREATE FUNCTION AS EXTERNAL FUNCTION referencing a user data function) are a stated preview feature, and a row for them was not checked.'
+- lane: 4
+  topic: External data sharing stage
+  sources:
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-overview
+    says: 'Full fetch: describes the feature as available with no preview banner or stage word.'
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-enable
+    says: 'Full fetch: enable steps for the External data sharing and Users can accept external data shares tenant settings; no stage label.'
+  - url: https://learn.microsoft.com/fabric/admin/tenant-settings-index
+    says: 'Users can accept external data shares: ... For more information about the security limitations of this preview feature, view the feature documentation. The sibling setting External data sharing has no preview wording.'
+  recommendation: 'record as an unresolved conflict: two feature articles say nothing about a stage while the consumer-side tenant setting text says preview. Keep ops-external-data-sharing unconfirmed and blocked.'
+- lane: 4
+  topic: Power BI Premium feature list stage labels versus matrix rows
+  sources:
+  - url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-features
+    says: 'Full fetch: lists Direct Lake (preview), Insights (preview) and Virtual network data gateway (preview) in the Premium feature table.'
+  - url: https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview
+    says: Rows analytics-pbi-direct-lake-on-onelake, analytics-pbi-direct-lake-on-sql-fallback (official_url direct-lake-overview, direct-lake-how-it-works) and dm-vnet-gateway (official_url data-integration/vnet/overview) are recorded ga from earlier rounds; the specific articles carry no preview label.
+  recommendation: 'Do not correct the rows: the feature list is a summary table whose preview marks look stale against the specific articles. Record as a conflict between two official sources; the matrix owner can ask for the Direct Lake and VNet gateway stage to be re-checked against the release tracker.'

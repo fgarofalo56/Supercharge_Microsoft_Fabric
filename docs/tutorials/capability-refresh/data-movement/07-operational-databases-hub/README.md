@@ -6,7 +6,7 @@
 > **🏠 [Home](../../../../index.md)** › **📖 Capability refresh** › **Data movement** › **Operational Databases**
 
 !!! warning "Not executed in Fabric (as of 2026-12-04)"
-    Nothing in this walkthrough has been run against a Fabric tenant. Part A is a **local simulation** (plain Python, no cloud). Part B lists **portal steps** with expected observations taken from the official articles. 7 of 13 capabilities here are **public preview**; each carries its own label below. A page badge or a passing local check is not evidence that a capability works in your tenant.
+    Nothing in this walkthrough has been run against a Fabric tenant. Part A is a **local simulation** (plain Python, no cloud). Part B lists **portal steps** with expected observations taken from the official articles. 8 of 13 capabilities here are **public preview**; each carries its own label below. A page badge or a passing local check is not evidence that a capability works in your tenant.
 
 ---
 
@@ -31,7 +31,7 @@ Use-case page: [Manufacturing predictive maintenance](../../../../use-cases/manu
 | `dm-horizondb-mirroring-federation-copyjob` | HorizonDB federated analytics: mirroring to OneLake, pg_fabric_fdw federation, Copy job loading | **Public preview** | [Learn](https://learn.microsoft.com/fabric/database/horizondb/federated-analytics-overview) |
 | `dm-database-hub` | Database Hub | **GA** | [Learn](https://learn.microsoft.com/fabric/database/hub/overview) |
 | `dm-database-hub-agents` | Database Agents (Database Hub) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/database/hub/database-agents) |
-| `dm-database-hub-telemetry-adx` | Database Hub query performance telemetry (ADX-compatible endpoint, Microsoft SQL only) | **GA** | [Learn](https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry) |
+| `dm-database-hub-telemetry-adx` | Database Hub query performance telemetry (ADX-compatible endpoint, Microsoft SQL only) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry) |
 | `dm-horizondb-ai-extensions` | HorizonDB AI extensions (vector, pg_diskann, pg_textsearch, azure_ai) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/database/horizondb/use-case-ai-application) |
 
 Preview rows are labelled preview everywhere on this page. None is presented as generally available, and none is advertised as runnable until you confirm it in your own tenant.
@@ -212,7 +212,7 @@ Each section states the mode, what to do, what you should observe and how to ver
 
 #### `dm-database-hub-telemetry-adx`: Database Hub query performance telemetry (ADX-compatible endpoint, Microsoft SQL only)
 
-- **Availability**: GA ([official article](https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry))
+- **Availability**: Public preview ([official article](https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry)); the article is titled "Query performance monitoring telemetry (preview)" (read 2026-12-15)
 - **Mode**: Local simulation
 - **Restrictions**: Azure SQL DB needs Enable Performance Monitoring; Elastic Pools, MI, Fabric SQL DB lack Performance page
 - **Do**: Run the local p95 aggregation. In the portal, open the query performance telemetry (ADX-compatible endpoint, Microsoft SQL only).

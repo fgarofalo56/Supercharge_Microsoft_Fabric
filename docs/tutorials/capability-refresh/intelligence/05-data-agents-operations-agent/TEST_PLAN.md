@@ -8,7 +8,7 @@
 !!! warning "Not executed in Fabric (as of 2026-12-04)"
     Section 1 runs locally and is deterministic. Section 2 is a manual portal checklist. Section 3 describes a cloud smoke test that has **not** been executed.
 
-Row ids covered (12): `intel-operations-agent-core`, `intel-operations-agent-investigator-performance`, `intel-operations-agent-pipelines`, `intel-data-agent-core`, `intel-data-agent-sdk-evaluation`, `intel-data-agent-service-principal`, `intel-data-agent-copilot-studio-m365`, `intel-data-agent-foundry-service`, `intel-data-agent-mcp-and-visuals`, `intel-data-agent-topics-nl2sql-rows`, `intel-data-agent-alm-git-deployment`, `intel-operations-agent-observability-investigation`.
+Row ids covered (11): `intel-operations-agent-core`, `intel-operations-agent-investigator-performance`, `intel-operations-agent-pipelines`, `intel-data-agent-core`, `intel-data-agent-sdk-evaluation`, `intel-data-agent-service-principal`, `intel-data-agent-copilot-studio-m365`, `intel-data-agent-mcp-and-visuals`, `intel-data-agent-topics-nl2sql-rows`, `intel-data-agent-alm-git-deployment`, `intel-operations-agent-observability-investigation`.
 
 ## 1. Local deterministic validation
 
@@ -61,7 +61,7 @@ PASS  every failed run gets a mapped cause
 PASS  advice carries no write action
 PASS  dev and test manifests have all required keys
 PASS  dev/test differ only in sources and published flag
-PASS  coverage map has all 12 row ids of the group
+PASS  coverage map has all 11 row ids of the group
 PASS  README mentions every row id (missing: [])
 PASS  README carries an availability label for every row
 PASS  no row in this group is advertised as runnable while deprecated
@@ -79,7 +79,7 @@ Tick each item only after you observed it. Record the date, tenant (not the tena
 - [ ] `intel-data-agent-sdk-evaluation` (Public preview): Locally: routing accuracy is a bounded metric (at least 0.8 on the evaluation set) and every answer has the expected schema. In the notebook: score the same checks (cited tables, row count, schema); do not assert exact answer strings.
 - [ ] `intel-data-agent-service-principal` (Public preview): Locally: the validator accepts a lakehouse-backed agent with a service principal, and rejects a KQL-backed agent or a managed identity. In the portal: the call succeeds for the lakehouse agent and is refused otherwise.
 - [ ] `intel-data-agent-copilot-studio-m365` (GA): The Copilot Studio agent calls the data agent and the answer cites the same tables. A user without a license or without read access gets a refusal. Where Learn pages still say preview, trust the matrix label (GA) but record what you see.
-- [ ] `intel-data-agent-foundry-service` (Public preview): Locally: a Foundry agent bound to two data agents is flagged (one data agent per Foundry agent). In the portal: the tool is added once and queries run under the signed-in user's identity.
+- Not tested: `intel-data-agent-foundry-service` (Deprecated). The Foundry Agent Service integration is retiring and unsupported from 2026-11-06 per its Learn article; migrate to the Fabric IQ tool.
 - [ ] `intel-data-agent-mcp-and-visuals` (GA): Locally: only published agents are exposed over MCP. In the portal: an unpublished agent has no endpoint; the published one returns an answer and, for aggregate questions, a visualization.
 - [ ] `intel-data-agent-topics-nl2sql-rows` (Public preview): Locally: results above 1,000 rows are truncated and flagged; every topic maps only to configured sources. In the portal: the answer states the truncation; the graph source (NL2GQL) is preview and optional.
 - [ ] `intel-data-agent-alm-git-deployment` (GA): Locally: dev and test manifests have the same required keys and differ only in workspace-bound source ids. In the portal: the deployed agent keeps instructions and example queries; re-point its sources before first use.

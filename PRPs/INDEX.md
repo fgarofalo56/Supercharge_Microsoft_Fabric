@@ -10,7 +10,6 @@ _none_
 
 | PRP | Priority | Order | Depends on | Blockers | Models | Review |
 |---|---|---|---|---|---|---|
-| [capability-matrix-enumeration](backlog/capability-matrix-enumeration.md) | P2 | 10 | - | - | opus / sonnet | none |
 | [use-case-report-upgrade](backlog/use-case-report-upgrade.md) | P2 | 20 | - | - | opus / sonnet | none |
 
 ## Blocked
@@ -21,6 +20,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [capability-matrix-enumeration](shipped/capability-matrix-enumeration.md) | 2026-12-15 | #234 |
 | [fabric-governance-safe-sharing](shipped/fabric-governance-safe-sharing.md) | 2026-12-15 | #231 |
 | [demo-hub-followups](shipped/demo-hub-followups.md) | 2026-12-10 | #208 |
 | [demo-hub-publication](shipped/demo-hub-publication.md) | 2026-12-08 | #189 |

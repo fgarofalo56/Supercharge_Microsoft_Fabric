@@ -1,0 +1,4 @@
+- id: intel-data-agent-alm-git-deployment
+  field: availability
+  proposed: ga -> public-preview
+  reason: 'Lane 2 proposed ga -> public-preview, quoting ''Source control for Fabric data agents is currently in preview''. The live article (data-science/data-agent-source-control, read 2026-12-15) has no such sentence: its only preview wording is ''Bulk synchronization via batch APIs (preview)''. Row stays ga; the batch-API preview is noted in restrictions.'
