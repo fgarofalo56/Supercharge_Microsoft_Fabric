@@ -21,6 +21,11 @@ measures:
   - {name: Total Sessions, table: gold_content_performance, expression: "SUM(gold_content_performance[total_sessions])", format: "#,0"}
   - {name: Avg Completion, table: gold_content_performance, expression: "AVERAGE(gold_content_performance[avg_completion_pct])", format: "0.0%"}
   - {name: Active Users, table: gold_user_segments, expression: "DISTINCTCOUNT(gold_user_segments[user_id])", format: "#,0"}
+  - {name: Avg Churn Probability, table: gold_user_segments, expression: "AVERAGE(gold_user_segments[churn_probability])", format: "0.0%"}
+  - {name: Avg Watch Hours 30d, table: gold_user_segments, expression: "AVERAGE(gold_user_segments[watch_hours_30d])", format: "0.0"}
+  - {name: Avg Trending Score, table: gold_content_performance, expression: "AVERAGE(gold_content_performance[trending_score])", format: "#,0.0"}
+  - {name: Avg Affinity Score, table: gold_content_affinity, expression: "AVERAGE(gold_content_affinity[affinity_score])", format: "#,0.0"}
+  - {name: Affinity Pairs, table: gold_content_affinity, expression: "COUNTROWS(gold_content_affinity)", format: "#,0"}
 relationships:
   - {from_table: gold_content_affinity, from_column: content_id, to_table: gold_content_performance, to_column: content_id}
   - {from_table: gold_content_affinity, from_column: user_id, to_table: gold_user_segments, to_column: user_id}
@@ -61,3 +66,39 @@ agent:
       query: >-
         SELECT TOP 20 user_id, content_id, affinity_score
         FROM gold_content_affinity ORDER BY affinity_score DESC
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Viewing, completion and audience mix across the catalog"
+      subtitle: "Watch hours, sessions and adult viewer segments for the streaming catalog (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Watch Hours", "Total Sessions", "Active Users", "Avg Completion"], grid: [0, 0, 12, 2]}
+        - {type: bar, title: "Watch hours by content", x: gold_content_performance.content_id, y: ["Total Watch Hours"], top_n: 10, grid: [0, 2, 6, 5]}
+        - {type: donut, title: "Viewers by segment", x: gold_user_segments.segment, y: ["Active Users"], grid: [6, 2, 3, 5]}
+        - {type: donut, title: "Viewers by plan tier", x: gold_user_segments.plan_tier, y: ["Active Users"], grid: [9, 2, 3, 5]}
+        - {type: scatter, title: "Watch hours against completion by content", details: gold_content_performance.content_id, x: "Total Watch Hours", y: "Avg Completion", size: "Total Sessions", grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Trending score by content", x: gold_content_performance.content_id, y: ["Avg Trending Score"], top_n: 10, grid: [6, 7, 6, 5]}
+    - name: why
+      title: "What shapes viewer segments and churn risk"
+      subtitle: "Plan tier and viewing behavior against segment, with churn probability and watch time by group"
+      visuals:
+        - {type: key_influencers, title: "What influences the segment", target: gold_user_segments.segment, explain_by: [gold_user_segments.plan_tier, gold_user_segments.content_diversity, gold_user_segments.sessions_30d], grid: [0, 0, 6, 6]}
+        - {type: matrix, title: "Viewers by segment and plan tier", rows: [gold_user_segments.segment], columns: [gold_user_segments.plan_tier], values: ["Active Users"], color_scale: ["Active Users"], grid: [6, 0, 6, 6]}
+        - {type: bar, title: "Average churn probability by plan tier", x: gold_user_segments.plan_tier, y: ["Avg Churn Probability"], grid: [0, 6, 6, 6]}
+        - {type: column, title: "Average watch hours by segment", x: gold_user_segments.segment, y: ["Avg Watch Hours 30d"], grid: [6, 6, 6, 6]}
+    - name: recommendations
+      title: "Content affinity by segment and title"
+      subtitle: "Average affinity score and viewer-content pairs available for recommendations"
+      visuals:
+        - {type: bar, title: "Average affinity score by content", x: gold_content_performance.content_id, y: ["Avg Affinity Score"], top_n: 10, grid: [0, 0, 6, 6]}
+        - {type: bar, title: "Viewer-content pairs by segment", x: gold_user_segments.segment, y: ["Affinity Pairs"], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Average affinity by segment and plan tier", rows: [gold_user_segments.segment], columns: [gold_user_segments.plan_tier], values: ["Avg Affinity Score"], color_scale: ["Avg Affinity Score"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Viewer retention worklist"
+      subtitle: "Filter by segment or plan tier; color shows each viewer's churn probability"
+      visuals:
+        - {type: slicer, field: gold_user_segments.segment, style: dropdown, grid: [0, 0, 6, 1]}
+        - {type: slicer, field: gold_user_segments.plan_tier, style: dropdown, grid: [6, 0, 6, 1]}
+        - {type: table, title: "Viewers", columns: [gold_user_segments.user_id, gold_user_segments.segment, gold_user_segments.plan_tier, gold_user_segments.watch_hours_30d, gold_user_segments.sessions_30d, gold_user_segments.days_since_last, "Avg Churn Probability"], color_scale: ["Avg Churn Probability"], grid: [0, 1, 12, 11]}
