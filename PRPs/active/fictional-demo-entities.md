@@ -296,6 +296,7 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 - `python -m pytest tests/test_demo_deploy_*.py --noconftest -q`
 - `uv run pytest validation/unit_tests -q` (set `FABRIC_POC_HASH_SALT` to any local value)
 - `uv run ruff check data_generation/ validation/ --config pyproject.toml`
+- `uv run ruff format --check data_generation/ validation/ scripts/demo_deploy/` (CI runs it; added during execution)
 - `uv run mypy --python-version 3.11 data_generation/generators/ --ignore-missing-imports --namespace-packages --explicit-package-bases`
 - `uv run mkdocs build`
 - `FABRIC_POC_HASH_SALT=local python -m scripts.demo_deploy local-run <id>` for each of the five ids. It needs Docker; the engine was running on this machine on 2026-12-16.
@@ -324,11 +325,11 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 0 | merged | feat/fictional-demo-entities | opus | All counts and uniqueness checks OK; 6 airline codes and 1 area office replaced | 2026-12-16 |
-| 1 | in-progress | worktree | sonnet | | 2026-12-16 |
+| 1 | merged | worktree-agent-a6f967e1 | sonnet | 385 tests pass; 1:1 relabel vs main; 20 lenders, 5 manufacturers; local-run PASSED (casino needs --count 3000, Docker memory); merge 9f2aa1d, format fix after | 2026-12-16 |
 | 2 | merged | worktree-agent-a9a6c877 | sonnet | 45 tests pass; 1:1 relabel vs main plus one new column; silver quality identical; local-run and --rerun PASSED; merge c0f04a6 | 2026-12-16 |
 | 3 | merged | worktree-agent-a17aa563 | sonnet | 157 tests pass; 1:1 relabel vs main; 5000 distinct patients unchanged; 10 area offices, 8 park codes, 0 null state or region; merge 3252747 | 2026-12-16 |
 | 4 | merged | worktree-agent-af6c8280 | sonnet | 214 contract tests pass, mkdocs build OK, CSV diff is one column; merge 064fc39, fix 762fa6b | 2026-12-16 |
-| 5 | todo | | | | |
+| 5 | in-progress | worktree | sonnet | AC2 comparison run by the orchestrator on the merged branch: 1:1 relabels and timestamps only | 2026-12-16 |
 | 6 | todo | | | | |
 
 ## Completion note (filled at ship)
