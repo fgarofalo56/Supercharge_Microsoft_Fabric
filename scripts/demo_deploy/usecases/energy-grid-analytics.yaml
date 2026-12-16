@@ -25,7 +25,6 @@ measures:
   - {name: Estimated Revenue Loss, table: gold_revenue_protection, expression: "SUM(gold_revenue_protection[estimated_loss_usd])", format: "$#,0"}
   - {name: Customer Minutes Interrupted, table: gold_grid_reliability, expression: "CALCULATE(SUM(gold_grid_reliability[total_cmi]), ISBLANK(gold_grid_reliability[feeder_id]))", format: "#,0"}
   - {name: Avg Daily SAIDI, table: gold_grid_reliability, expression: "CALCULATE(AVERAGE(gold_grid_reliability[saidi]), ISBLANK(gold_grid_reliability[feeder_id]))", format: "0.000"}
-  - {name: High Priority Cases, table: gold_revenue_protection, expression: "CALCULATE(COUNTROWS(gold_revenue_protection), gold_revenue_protection[priority] = \"HIGH\")", format: "#,0"}
   - {name: Avg Theft Score, table: gold_revenue_protection, expression: "AVERAGE(gold_revenue_protection[theft_score])", format: "0.000"}
   - {name: Estimated Loss USD, table: gold_revenue_protection, expression: "SUM(gold_revenue_protection[estimated_loss_usd])", format: "$#,0.00"}
   - {name: Flagged Meter Days, table: gold_revenue_protection, expression: "COUNTROWS(gold_revenue_protection)", format: "#,0"}

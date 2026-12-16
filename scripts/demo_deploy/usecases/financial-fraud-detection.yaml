@@ -23,7 +23,6 @@ measures:
   - {name: Confirmed Fraud Loss, table: gold_daily_fraud_summary, expression: "SUM(gold_daily_fraud_summary[fraud_loss_amount])", format: "$#,0"}
   - {name: AML Alerts, table: gold_aml_alerts, expression: "COUNTROWS(gold_aml_alerts)", format: "#,0"}
   - {name: Avg Fraud Score, table: gold_fraud_scores, expression: "AVERAGE(gold_fraud_scores[fraud_score])", format: "0.00"}
-  - {name: Declined Transactions, table: gold_fraud_scores, expression: "CALCULATE(COUNTROWS(gold_fraud_scores), gold_fraud_scores[fraud_decision] = \"DECLINE\")", format: "#,0"}
   - {name: Fraud Rate, table: gold_daily_fraud_summary, expression: "DIVIDE(SUM(gold_daily_fraud_summary[fraud_count]), SUM(gold_daily_fraud_summary[total_txns]))", format: "0.00%"}
 relationships:
   - {from_table: gold_aml_alerts, from_column: txn_id, to_table: gold_fraud_scores, to_column: txn_id}

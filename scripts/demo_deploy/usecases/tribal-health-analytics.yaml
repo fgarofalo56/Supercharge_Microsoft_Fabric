@@ -23,7 +23,6 @@ measures:
   - {name: Diabetes Prevalence Pct, table: gold_tribal_community_kpis, expression: "DIVIDE(SUMX(gold_tribal_community_kpis, gold_tribal_community_kpis[diabetes_prevalence_pct] * gold_tribal_community_kpis[total_patients]), SUM(gold_tribal_community_kpis[total_patients]))", format: "0.0"}
   - {name: Telehealth Encounters, table: gold_tribal_population_health, expression: "SUM(gold_tribal_population_health[telehealth_encounters])", format: "#,0"}
   - {name: Telehealth Rate Pct, table: gold_tribal_community_kpis, expression: "DIVIDE(SUMX(gold_tribal_community_kpis, gold_tribal_community_kpis[telehealth_rate_pct] * gold_tribal_community_kpis[total_encounters]), SUM(gold_tribal_community_kpis[total_encounters]))", format: "0.0"}
-  - {name: Uninsured Rate Pct, table: gold_tribal_community_kpis, expression: "DIVIDE(SUMX(gold_tribal_community_kpis, gold_tribal_community_kpis[uninsured_rate_pct] * gold_tribal_community_kpis[total_encounters]), SUM(gold_tribal_community_kpis[total_encounters]))", format: "0.0"}
   - {name: Patients, table: gold_tribal_patient_360, expression: "COUNTROWS(gold_tribal_patient_360)", format: "#,0"}
   - {name: Service Unit Patients, table: gold_tribal_population_health, expression: "SUM(gold_tribal_population_health[total_patients])", format: "#,0"}
   - {name: ED Patient Rate Pct, table: gold_tribal_population_health, expression: "DIVIDE(SUM(gold_tribal_population_health[ed_patients]), SUM(gold_tribal_population_health[total_patients])) * 100", format: "0.0"}

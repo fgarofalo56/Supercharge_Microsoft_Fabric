@@ -26,7 +26,6 @@ measures:
   - {name: AQI Exceedance Days, table: gold_epa_air_quality_index, expression: "SUM(gold_epa_air_quality_index[exceedance_day])", format: "#,0"}
   - {name: Total Toxic Releases Lbs, table: gold_epa_facility_risk, expression: "SUM(gold_epa_facility_risk[total_releases_lbs])", format: "#,0"}
   - {name: Water Violations, table: gold_epa_water_compliance, expression: "SUM(gold_epa_water_compliance[violation_count])", format: "#,0"}
-  - {name: High Risk Facilities, table: gold_epa_facility_risk, expression: "CALCULATE(COUNTROWS(gold_epa_facility_risk), gold_epa_facility_risk[risk_tier] = \"HIGH\")", format: "#,0"}
   - {name: Water Systems, table: gold_epa_water_compliance, expression: "COUNTROWS(gold_epa_water_compliance)", format: "#,0"}
   - {name: Critical Water Violations, table: gold_epa_water_compliance, expression: "SUM(gold_epa_water_compliance[critical_violations])", format: "#,0"}
   - {name: Avg Compliance Score, table: gold_epa_water_compliance, expression: "AVERAGE(gold_epa_water_compliance[compliance_score])", format: "0.0"}

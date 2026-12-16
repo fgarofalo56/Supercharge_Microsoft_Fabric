@@ -20,11 +20,11 @@ measures:
   - {name: Average OEE, table: gold_manufacturing_oee, expression: "AVERAGE(gold_manufacturing_oee[oee])", format: "0.0%"}
   - {name: Average Availability, table: gold_manufacturing_oee, expression: "AVERAGE(gold_manufacturing_oee[availability])", format: "0.0%"}
   - {name: Anomaly Minutes, table: gold_manufacturing_oee, expression: "SUM(gold_manufacturing_oee[anomaly_minutes])", format: "#,0"}
-  - {name: Machines At Risk, table: gold_maintenance_predictions, expression: "CALCULATE(COUNTROWS(gold_maintenance_predictions), gold_maintenance_predictions[maintenance_risk_score] >= 40)", format: "#,0"}
+  - {name: Machines At Risk, table: gold_maintenance_predictions, expression: "CALCULATE(COUNTROWS(gold_maintenance_predictions), gold_maintenance_predictions[maintenance_risk_score] > 60)", format: "#,0"}
+  - {name: Machines To Monitor, table: gold_maintenance_predictions, expression: "CALCULATE(COUNTROWS(gold_maintenance_predictions), gold_maintenance_predictions[maintenance_risk_score] > 40)", format: "#,0"}
   - {name: Machines Scored, table: gold_maintenance_predictions, expression: "COUNTROWS(gold_maintenance_predictions)", format: "#,0"}
   - {name: Avg Risk Score, table: gold_maintenance_predictions, expression: "AVERAGE(gold_maintenance_predictions[maintenance_risk_score])", format: "0.0"}
   - {name: Avg Days Since Maintenance, table: gold_maintenance_predictions, expression: "AVERAGE(gold_maintenance_predictions[days_since_maint])", format: "0.0"}
-  - {name: Average Quality, table: gold_manufacturing_oee, expression: "AVERAGE(gold_manufacturing_oee[quality])", format: "0.0%"}
 relationships:
   - {from_table: gold_manufacturing_oee, from_column: machine_id, to_table: gold_maintenance_predictions, to_column: machine_id}
 visual:
@@ -70,10 +70,10 @@ report:
       title: "CNC logs the most anomaly minutes; only CNC and press need monitoring"
       subtitle: "OEE, availability, anomaly minutes and machines to monitor across the plant floor (synthetic)"
       visuals:
-        - {type: kpi_row, measures: ["Average OEE", "Average Availability", "Anomaly Minutes", "Machines At Risk"], grid: [0, 0, 12, 2]}
+        - {type: kpi_row, measures: ["Average OEE", "Average Availability", "Anomaly Minutes", "Machines To Monitor"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Average OEE by shift date", x: gold_manufacturing_oee.shift_date, y: ["Average OEE"], grid: [0, 2, 8, 5]}
         - {type: column, title: "Anomaly minutes by shift", x: gold_manufacturing_oee.shift, y: ["Anomaly Minutes"], grid: [8, 2, 4, 5]}
-        - {type: bar, title: "Only CNC and press need monitoring", x: gold_maintenance_predictions.machine_type, y: ["Machines At Risk"], grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Only CNC and press need monitoring", x: gold_maintenance_predictions.machine_type, y: ["Machines To Monitor"], grid: [0, 7, 6, 5]}
         - {type: bar, title: "CNC logs the most anomaly minutes", x: gold_manufacturing_oee.machine_type, y: ["Anomaly Minutes"], grid: [6, 7, 6, 5]}
     - name: why
       title: "Anomalies concentrate in CNC machines, maintenance risk in presses"

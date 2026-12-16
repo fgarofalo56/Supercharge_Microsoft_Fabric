@@ -24,7 +24,6 @@ measures:
   - {name: High Risk Subscribers, table: gold_telecom_churn, expression: "CALCULATE(COUNTROWS(gold_telecom_churn), gold_telecom_churn[risk_tier] = \"high\")", format: "#,0"}
   - {name: Dropped Call Rate, table: gold_network_kpis, expression: "DIVIDE(SUM(gold_network_kpis[dropped_calls]), SUM(gold_network_kpis[voice_attempts]))", format: "0.0%"}
   - {name: High Risk Share, table: gold_telecom_churn, expression: "DIVIDE([High Risk Subscribers], [Subscribers])", format: "0.0%"}
-  - {name: Avg ARPU, table: gold_telecom_churn, expression: "AVERAGE(gold_telecom_churn[arpu])", format: "$#,0.00"}
   - {name: Monthly Charges at Risk, table: gold_telecom_churn, expression: "CALCULATE(SUM(gold_telecom_churn[monthly_charge]), gold_telecom_churn[risk_tier] = \"high\")", format: "$#,0"}
   - {name: Network Events, table: gold_network_kpis, expression: "SUM(gold_network_kpis[total_events])", format: "#,0"}
   - {name: Data Volume GB, table: gold_network_kpis, expression: "DIVIDE(SUM(gold_network_kpis[total_data_mb]), 1024)", format: "#,0"}

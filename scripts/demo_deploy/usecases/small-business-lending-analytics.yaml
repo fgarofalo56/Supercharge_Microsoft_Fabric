@@ -24,7 +24,6 @@ measures:
   - {name: Jobs Retained, table: gold_sba_loan_portfolio, expression: "SUM(gold_sba_loan_portfolio[total_jobs_retained])", format: "#,0"}
   - {name: Charged Off Loans, table: gold_sba_loan_portfolio, expression: "SUM(gold_sba_loan_portfolio[charged_off_loans])", format: "#,0"}
   - {name: Default Rate, table: gold_sba_loan_portfolio, expression: "DIVIDE(SUM(gold_sba_loan_portfolio[defaulted_loans]) + SUM(gold_sba_loan_portfolio[charged_off_loans]), SUM(gold_sba_loan_portfolio[total_loans]))", format: "0.0%"}
-  - {name: Avg Loan Size, table: gold_sba_loan_portfolio, expression: "DIVIDE(SUM(gold_sba_loan_portfolio[total_amount]), SUM(gold_sba_loan_portfolio[total_loans]))", format: "$#,0"}
   - {name: Loans Originated, table: gold_sba_lender_scorecard, expression: "SUM(gold_sba_lender_scorecard[total_loans_originated])", format: "#,0"}
   - {name: Lender Default Rate, table: gold_sba_lender_scorecard, expression: "DIVIDE(SUM(gold_sba_lender_scorecard[defaulted_loans]), SUM(gold_sba_lender_scorecard[total_loans_originated]))", format: "0.0%"}
   - {name: Lenders, table: gold_sba_lender_scorecard, expression: "COUNTROWS(gold_sba_lender_scorecard)", format: "#,0"}
