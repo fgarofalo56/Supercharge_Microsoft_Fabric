@@ -327,7 +327,7 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 | 1 | in-progress | worktree | sonnet | | 2026-12-16 |
 | 2 | in-progress | worktree | sonnet | | 2026-12-16 |
 | 3 | in-progress | worktree | sonnet | | 2026-12-16 |
-| 4 | in-progress | worktree | sonnet | | 2026-12-16 |
+| 4 | merged | worktree-agent-af6c8280 | sonnet | 214 contract tests pass, mkdocs build OK, CSV diff is one column; merge 064fc39, fix 762fa6b | 2026-12-16 |
 | 5 | todo | | | | |
 | 6 | todo | | | | |
 
