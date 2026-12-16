@@ -397,6 +397,20 @@ def test_export_pdf(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-d
     assert (out / "casino.pdf").read_bytes() == b"%PDF-1.7"
 
 
+def test_export_cleans_only_its_default_folder(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    rx, _ = _export_env(monkeypatch)
+    monkeypatch.setattr(rx, "download", lambda *_: _zip_bytes(["p1.png"]))
+    monkeypatch.setattr(rx, "default_out", lambda uc_id: tmp_path / "default" / uc_id)
+    chosen, default = tmp_path / "chosen", tmp_path / "default" / "casino"
+    for folder in (chosen, default):
+        folder.mkdir(parents=True)
+        (folder / "old.png").write_bytes(b"old")
+    assert rx.main(["casino", "--apply", "--out", str(chosen)]) == 0
+    assert rx.main(["casino", "--apply"]) == 0
+    assert sorted(p.name for p in chosen.iterdir()) == ["old.png", "p1.png"]
+    assert [p.name for p in default.iterdir()] == ["p1.png"]
+
+
 def test_export_failed_status(monkeypatch, tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
     rx, _ = _export_env(monkeypatch, status="Failed")
     monkeypatch.setattr(rx, "download", _boom)

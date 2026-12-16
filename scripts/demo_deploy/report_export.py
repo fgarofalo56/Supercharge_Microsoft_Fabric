@@ -141,7 +141,8 @@ def run_export(
     except urllib.error.HTTPError as err:
         print(f"error: download failed: HTTP {err.code}", file=sys.stderr)
         return 1
-    _clear_stale(out)
+    if out.resolve() == default_out(uc.id).resolve():  # never a caller-chosen folder
+        _clear_stale(out)
     for p in write_export(data, fmt, uc.id, out):
         print(f"wrote {p}")
     return 0

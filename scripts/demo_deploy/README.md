@@ -57,8 +57,9 @@ python -m scripts.demo_deploy.report_export casino --apply --format pdf --out te
 
 Uses the Power BI ExportTo API and writes to `temp/report-review/<id>/` by
 default (`--prefix` matches the one used at deploy). Earlier `.png`/`.pdf` files
-in that directory are removed first. PNG export needs the tenant setting
-"Export reports as image files" (off by default); if it is refused, use
+in that default directory are removed first; a folder given with `--out` is never
+cleaned. PNG export needs the tenant setting "Export reports as image files" (off
+by default); if it is refused, use
 `--format pdf`.
 
 ## Demo Hub (push-button)
