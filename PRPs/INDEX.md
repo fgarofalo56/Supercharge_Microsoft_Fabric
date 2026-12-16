@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [use-case-report-upgrade](active/use-case-report-upgrade.md) | P2 | 5/6 (83%) | todo 1, merged 5 | opus / sonnet | none |
+| [use-case-report-upgrade](active/use-case-report-upgrade.md) | P2 | 6/6 (100%) | merged 6 | opus / sonnet | none |
 
 ## Backlog
 

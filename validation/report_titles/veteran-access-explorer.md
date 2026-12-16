@@ -1,6 +1,6 @@
 # Report titles: Veteran Access Explorer
 
-Checked on 2026-12-15 against the deployed semantic model (`veteran-access-explorer_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-16 against the deployed semantic model (`veteran-access-explorer_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Clinics deliver most appointments (synthetic)
 

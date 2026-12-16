@@ -146,6 +146,50 @@ Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 | 2 | merged | worktree-agent-a74883ded4c66eeca | sonnet | merge 50ce8ce, 452 tests; same checks | 2026-12-15 |
 | 3 | merged | worktree-agent-a46835df8b03dd9e0 | sonnet | merge 4763255, 458 tests; same checks; visit-compliance weighting fixed after merge | 2026-12-15 |
 | 4 | merged | worktree-agent-a7366d9d5946bec58 | sonnet | merge b64daab, 462 tests; same checks; tip c7b8f47 | 2026-12-15 |
-| 5 | in-progress | feat/use-case-report-upgrade | opus | live window opened, F8 | 2026-12-15 |
+| 5 | merged | feat/use-case-report-upgrade | opus | 22/22 deployed, exported, reviewed and `validate` green; evidence in `validation/report_titles/`; capacity paused | 2026-12-16 |
 
 ## Completion note (filled at ship)
+Live check on 2026-12-15 and 2026-12-16 in the demo tenant, on an F8 capacity that was resumed for the window and paused afterwards (state `Paused` confirmed). `validate` was green for all 22 use cases. Every page was exported to PNG and reviewed: no error tiles, no empty charts, no clipped titles.
+
+| Use case | Pages | Deploy, export, validate | Page review |
+|---|---|---|---|
+| agricultural-analytics | 4 | pass | pass |
+| antitrust-analytics | 4 | pass | pass |
+| casino | 4 | pass | pass |
+| commercial-healthcare-operations | 4 | pass | pass |
+| energy-grid-analytics | 4 | pass | pass |
+| environmental-compliance-analytics | 4 | pass | pass |
+| federal-justice-analytics | 4 | pass | pass |
+| financial-fraud-detection | 4 | pass | pass |
+| insurance-claims-analytics | 4 | pass | pass |
+| manufacturing-predictive-maintenance | 4 | pass | pass |
+| media-audience-analytics | 4 | pass | pass |
+| natural-resources-analytics | 4 | pass | pass |
+| pbi-usage-adoption | 3 | pass | pass |
+| pharma-clinical-trials | 4 | pass | pass |
+| program-command-center | 3 | pass | pass |
+| retail-demand-forecasting | 4 | pass | pass |
+| small-business-lending-analytics | 4 | pass | pass |
+| telecom-churn-network | 4 | pass | pass |
+| transportation-safety-analytics | 4 | pass | pass |
+| tribal-health-analytics | 3 | pass | pass |
+| veteran-access-explorer | 3 | pass | pass |
+| weather-climate-analytics | 4 | pass | pass |
+
+**What the live data changed**
+- About 60 visuals were flagged because they plotted a single value, an empty column or a category holding almost every row. Most were replaced with fields that vary; the rest were false alarms or an honest split.
+- Worklist slicers needed two grid rows; at one row the dropdown was clipped.
+- Titles that ranked a real state, payer, lending program, vendor or manufacturer on synthetic data were made neutral, even where the data supported them.
+- `Machines At Risk` (score above 60) is blank in the current data. It was left as defined, and `Machines To Monitor` (above 40) was added for the report.
+
+**Deviations from the acceptance criteria**
+- AC1, maps: casino, small business lending and veteran access have a state column but no map, because their data includes territory codes that plot around the world. Federal justice, transportation and agricultural have no map because `_is_state_column` does not recognise `state_code` or `state_name`.
+- AC1, trends: some overviews have a ranked chart instead of a trend, because the data covers one period.
+- AC6: `pbi-usage-adoption`, `program-command-center` and `veteran-access-explorer` have no page under `docs/use-cases/`, so there was no "Deploy this demo" block to update.
+- Decomposition trees export collapsed to their first bar. They expand on click in the service; that interaction was not tested.
+
+**Follow-ups (not done here)**
+- Recognise `state_code` and `state_name` in `model.py`, and decide how maps should handle territories.
+- Several generators produce data with almost no variation (for example one accident quarter in insurance, an empty industry sector in environmental, and an estimated loss of about $6 in total in energy).
+- The small business lending and transportation data puts invented default rates, risk tiers, on-time rates and incident counts against real bank, airline and airport names. The titles are neutral, but the tables and charts still show them.
+- `test_real_deploy_requires_salt` uses the real deploy lock file, so it fails while a live deploy is running.

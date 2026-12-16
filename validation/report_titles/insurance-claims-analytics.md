@@ -79,17 +79,6 @@ auto | 4.928e+04
 
 ## Page: Commercial claims carry the highest average fraud score
 
-### What influences the fraud flag
-
-```dax
-EVALUATE ADDCOLUMNS(VALUES('gold_insurance_fraud_scores'[fraud_flag]), "n", CALCULATE(COUNTROWS('gold_insurance_fraud_scores'))) ORDER BY [n] DESC
-```
-
-```text
-False | 4896
-True | 104
-```
-
 ### Losses by state and line
 
 ```dax

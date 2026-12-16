@@ -1,6 +1,6 @@
 # Report titles: Weather and Climate Analytics
 
-Checked on 2026-12-15 against the deployed semantic model (`weather-climate-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-16 against the deployed semantic model (`weather-climate-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Thunderstorm wind is most frequent; hail does the most damage
 
@@ -133,7 +133,7 @@ THUNDERSTORM_WIND | 625 | 1.441e+07 | 129
 TORNADO | 181 | 3.194e+06 | 34
 ```
 
-## Page: Climate trends by station and state
+## Page: Climate measures by station state
 
 ### Average temperature by station state
 

@@ -1,6 +1,6 @@
 # Report titles: Tribal Health Analytics
 
-Checked on 2026-12-15 against the deployed semantic model (`tribal-health-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-16 against the deployed semantic model (`tribal-health-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Most patients fall in the routine care complexity tier
 
@@ -88,18 +88,21 @@ Low | 1180
 Medium | 240
 ```
 
-## Page: What lies behind care complexity and telehealth use
+## Page: Coverage, telehealth use and care complexity
 
-### What influences care complexity
+### Patients by insurance type
 
 ```dax
-EVALUATE ADDCOLUMNS(VALUES('gold_tribal_patient_360'[care_complexity]), "n", CALCULATE(COUNTROWS('gold_tribal_patient_360'))) ORDER BY [n] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_tribal_patient_360'[current_insurance_type], "Patients", [Patients]) ORDER BY [Patients] DESC
 ```
 
 ```text
-Routine | 3580
-Low | 1180
-Medium | 240
+MEDICAID | 1651
+IHS_CONTRACT | 1205
+MEDICARE | 1055
+UNINSURED | 456
+PRIVATE | 421
+VA | 212
 ```
 
 ### Patients by area office and care complexity

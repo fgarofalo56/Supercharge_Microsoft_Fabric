@@ -1,6 +1,6 @@
 # Report titles: Federal Justice Analytics
 
-Checked on 2026-12-15 against the deployed semantic model (`federal-justice-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-16 against the deployed semantic model (`federal-justice-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Property offenses account for the most reported incidents
 
@@ -64,16 +64,16 @@ Persons | 0.4413
 
 ## Page: Low-risk tier incidents are cleared most often
 
-### What influences the risk tier
+### Incidents by risk tier
 
 ```dax
-EVALUATE ADDCOLUMNS(VALUES('gold_doj_crime_trends'[risk_tier]), "n", CALCULATE(COUNTROWS('gold_doj_crime_trends'))) ORDER BY [n] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[risk_tier], "Total Incidents", [Total Incidents]) ORDER BY [Total Incidents] DESC
 ```
 
 ```text
-LOW | 75
-MODERATE | 50
-HIGH | 24
+MODERATE | 922
+LOW | 899
+HIGH | 179
 ```
 
 ### Clearance rate by offense category and risk tier

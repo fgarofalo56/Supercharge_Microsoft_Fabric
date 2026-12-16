@@ -1,6 +1,6 @@
 # Report titles: Telecom Churn and Network
 
-Checked on 2026-12-15 against the deployed semantic model (`telecom-churn-network_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-16 against the deployed semantic model (`telecom-churn-network_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Nearly all subscribers sit in the low churn risk tier
 
@@ -76,15 +76,16 @@ mvno | 282
 
 ## Page: What relates to subscriber churn risk
 
-### What influences the churn label
+### Average churn propensity by plan type
 
 ```dax
-EVALUATE ADDCOLUMNS(VALUES('gold_telecom_churn'[label]), "n", CALCULATE(COUNTROWS('gold_telecom_churn'))) ORDER BY [n] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_telecom_churn'[plan_type], "Avg Churn Propensity", [Avg Churn Propensity]) ORDER BY [Avg Churn Propensity] DESC
 ```
 
 ```text
-0 | 1938
-1 | 62
+postpaid | 0.05045
+mvno | 0.05015
+prepaid | 0.04891
 ```
 
 ### Subscribers by plan type and risk tier
