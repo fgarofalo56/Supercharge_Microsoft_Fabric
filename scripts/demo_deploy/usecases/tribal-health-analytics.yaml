@@ -22,6 +22,12 @@ measures:
   - {name: Total Encounters, table: gold_tribal_community_kpis, expression: "SUM(gold_tribal_community_kpis[total_encounters])", format: "#,0"}
   - {name: Diabetes Prevalence Pct, table: gold_tribal_community_kpis, expression: "DIVIDE(SUMX(gold_tribal_community_kpis, gold_tribal_community_kpis[diabetes_prevalence_pct] * gold_tribal_community_kpis[total_patients]), SUM(gold_tribal_community_kpis[total_patients]))", format: "0.0"}
   - {name: Telehealth Encounters, table: gold_tribal_population_health, expression: "SUM(gold_tribal_population_health[telehealth_encounters])", format: "#,0"}
+  - {name: Telehealth Rate Pct, table: gold_tribal_community_kpis, expression: "DIVIDE(SUMX(gold_tribal_community_kpis, gold_tribal_community_kpis[telehealth_rate_pct] * gold_tribal_community_kpis[total_encounters]), SUM(gold_tribal_community_kpis[total_encounters]))", format: "0.0"}
+  - {name: Uninsured Rate Pct, table: gold_tribal_community_kpis, expression: "DIVIDE(SUMX(gold_tribal_community_kpis, gold_tribal_community_kpis[uninsured_rate_pct] * gold_tribal_community_kpis[total_encounters]), SUM(gold_tribal_community_kpis[total_encounters]))", format: "0.0"}
+  - {name: Patients, table: gold_tribal_patient_360, expression: "COUNTROWS(gold_tribal_patient_360)", format: "#,0"}
+  - {name: Service Unit Patients, table: gold_tribal_population_health, expression: "SUM(gold_tribal_population_health[total_patients])", format: "#,0"}
+  - {name: ED Patient Rate Pct, table: gold_tribal_population_health, expression: "DIVIDE(SUM(gold_tribal_population_health[ed_patients]), SUM(gold_tribal_population_health[total_patients])) * 100", format: "0.0"}
+  - {name: Diabetes Patient Rate Pct, table: gold_tribal_population_health, expression: "DIVIDE(SUM(gold_tribal_population_health[diabetes_patients]), SUM(gold_tribal_population_health[total_patients])) * 100", format: "0.0"}
 relationships:
   - {from_table: gold_tribal_population_health, from_column: area_office_std, to_table: gold_tribal_community_kpis, to_column: area_office_std}
   - {from_table: gold_tribal_patient_360, from_column: primary_area_office, to_table: gold_tribal_community_kpis, to_column: area_office_std}
@@ -60,3 +66,30 @@ agent:
       query: >-
         SELECT area_office_std, telehealth_rate_pct, uninsured_rate_pct
         FROM gold_tribal_community_kpis ORDER BY telehealth_rate_pct DESC
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Community health across IHS area offices"
+      subtitle: "Patients, encounters, diabetes prevalence and telehealth use by area office and care complexity (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Patients", "Total Encounters", "Diabetes Prevalence Pct", "Telehealth Rate Pct"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Patients by date of last encounter", x: gold_tribal_patient_360.last_encounter_date, y: ["Patients"], grid: [0, 2, 6, 5]}
+        - {type: bar, title: "Encounters by area office", x: gold_tribal_community_kpis.area_office_std, y: ["Total Encounters"], top_n: 10, grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Diabetes prevalence by area office", x: gold_tribal_community_kpis.area_office_std, y: ["Diabetes Prevalence Pct"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: donut, title: "Patients by care complexity", x: gold_tribal_patient_360.care_complexity, y: ["Patients"], grid: [6, 7, 6, 5]}
+    - name: why
+      title: "What lies behind care complexity and telehealth use"
+      subtitle: "Care complexity drivers across patients, telehealth by service unit, and complexity mix by area office"
+      visuals:
+        - {type: key_influencers, title: "What influences care complexity", target: gold_tribal_patient_360.care_complexity, explain_by: [gold_tribal_patient_360.current_insurance_type, gold_tribal_patient_360.primary_area_office, gold_tribal_patient_360.emergency_visits, gold_tribal_patient_360.telehealth_visits], grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "Where telehealth encounters occur", analyze: "Telehealth Encounters", explain_by: [gold_tribal_population_health.area_office_std, gold_tribal_population_health.service_unit_std], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Patients by area office and care complexity", rows: [gold_tribal_patient_360.primary_area_office], columns: [gold_tribal_patient_360.care_complexity], values: ["Patients"], color_scale: ["Patients"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Service unit worklist: access and utilization"
+      subtitle: "Filter by area office or service unit; color shows the emergency department patient rate"
+      visuals:
+        - {type: slicer, field: gold_tribal_community_kpis.area_office_std, style: dropdown, grid: [0, 0, 6, 1]}
+        - {type: slicer, field: gold_tribal_population_health.service_unit_std, style: dropdown, grid: [6, 0, 6, 1]}
+        - {type: table, title: "Service units", columns: [gold_tribal_population_health.service_unit_std, gold_tribal_population_health.area_office_std, "Service Unit Patients", "ED Patient Rate Pct", "Diabetes Patient Rate Pct", "Telehealth Encounters"], color_scale: ["ED Patient Rate Pct"], grid: [0, 1, 12, 11]}
