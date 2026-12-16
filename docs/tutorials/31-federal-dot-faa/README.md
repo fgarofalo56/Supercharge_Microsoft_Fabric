@@ -487,12 +487,12 @@ display(
 ```python
 # Major US carrier code to name standardization
 CARRIER_MAPPING = {
-    "AA": "American Airlines", "DL": "Delta Air Lines",
-    "UA": "United Airlines", "WN": "Southwest Airlines",
-    "B6": "JetBlue Airways", "AS": "Alaska Airlines",
-    "NK": "Spirit Airlines", "F9": "Frontier Airlines",
-    "G4": "Allegiant Air", "HA": "Hawaiian Airlines",
-    "SY": "Sun Country Airlines", "MX": "Breeze Airways",
+    "0F": "Halcyra Airlines", "0L": "Norvane Air Lines",
+    "0U": "Corvantis Airlines", "H0": "Altamere Airlines",
+    "I0": "Zephyrine Airways", "0W": "Borealind Airlines",
+    "K0": "Solvanta Airlines", "L0": "Pinevault Airlines",
+    "O0": "Tidecrest Airlines", "0Z": "Larkwing Air",
+    "U0": "Brightvane Airlines", "W0": "Cirravelle Airways",
 }
 
 # FAA regions
@@ -775,12 +775,12 @@ Connect Power BI Desktop to your Fabric Lakehouse via Direct Lake and build a pe
 │  ┌────────────────────────────┬────────┬──────────┬─────────────────┐  │
 │  │ Carrier                    │  Rank  │  OTP %   │  Avg Delay      │  │
 │  ├────────────────────────────┼────────┼──────────┼─────────────────┤  │
-│  │ Delta Air Lines            │   1    │  85.2%   │   8.4 min       │  │
-│  │ Alaska Airlines            │   2    │  83.7%   │   9.1 min       │  │
-│  │ Southwest Airlines         │   3    │  81.5%   │  10.8 min       │  │
-│  │ United Airlines            │   4    │  79.3%   │  12.4 min       │  │
-│  │ American Airlines          │   5    │  78.1%   │  13.2 min       │  │
-│  │ JetBlue Airways            │   6    │  74.6%   │  16.7 min       │  │
+│  │ Norvane Air Lines          │   1    │  85.2%   │   8.4 min       │  │
+│  │ Borealind Airlines         │   2    │  83.7%   │   9.1 min       │  │
+│  │ Altamere Airlines          │   3    │  81.5%   │  10.8 min       │  │
+│  │ Corvantis Airlines         │   4    │  79.3%   │  12.4 min       │  │
+│  │ Halcyra Airlines           │   5    │  78.1%   │  13.2 min       │  │
+│  │ Zephyrine Airways          │   6    │  74.6%   │  16.7 min       │  │
 │  └────────────────────────────┴────────┴──────────┴─────────────────┘  │
 ├──────────────────────────────────┬──────────────────────────────────────┤
 │  📊 DELAY CAUSE BREAKDOWN        │  📈 MONTHLY ON-TIME TREND            │
@@ -824,7 +824,7 @@ Build a decomposition tree visual that lets analysts drill from total delay down
 **Visual Configuration:**
 - **Analyze**: `avg_delay_minutes`
 - **Explain By**: `carrier_name_std`, `origin_airport`, `delay_cause_standardized`, `report_month`
-- This enables self-service exploration: "Why is average delay increasing?" -> "American Airlines" -> "JFK" -> "Weather" -> "February"
+- This enables self-service exploration: "Why is average delay increasing?" -> "Halcyra Airlines" -> "FEL" -> "Weather" -> "February"
 
 ### 6.4 Route Performance Comparison
 
