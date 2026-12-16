@@ -1,6 +1,6 @@
 # Report titles: Natural Resources Analytics
 
-Checked on 2026-12-15 against the deployed semantic model (`natural-resources-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-16 against the deployed semantic model (`natural-resources-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Seismic activity, streamflow and park visitation
 
@@ -51,14 +51,14 @@ EVALUATE SUMMARIZECOLUMNS('gold_doi_park_performance'[park_name], "Park Visitors
 ```
 
 ```text
-Olympic | 34826273
-Acadia | 34772053
-Arches | 33199178
-Zion | 33142324
-Yellowstone | 33022304
-Glacier | 32508166
-Grand Canyon | 31270706
-Everglades | 30851725
+Mistwood Peaks | 34826273
+Gullhaven | 34772053
+Stonebow | 33199178
+Redmantle | 33142324
+Emberfall | 33022304
+Frostmere | 32508166
+Ochre Gorge | 31270706
+Heronmarsh | 30851725
 ```
 
 ### Average streamflow by state
@@ -137,21 +137,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_doi_park_performance'[park_name], 'gold_doi_park
 ```
 
 ```text
-Everglades | 2023 | 3029947
-Arches | 2023 | 4424312
-Yellowstone | 2023 | 3891283
-Acadia | 2023 | 3941172
-Olympic | 2023 | 6720948
-Glacier | 2023 | 3846770
-Grand Canyon | 2023 | 2979381
-Zion | 2023 | 3484981
-Everglades | 2018 | 2124406
-Arches | 2018 | 4547892
-Yellowstone | 2018 | 3557946
-Acadia | 2018 | 3909333
-Olympic | 2018 | 3127184
-Glacier | 2018 | 5262718
-... 64 rows, last: Zion | 2020 | 2469954
+Gullhaven | 2023 | 3941172
+Heronmarsh | 2023 | 3029947
+Stonebow | 2023 | 4424312
+Emberfall | 2023 | 3891283
+Mistwood Peaks | 2023 | 6720948
+Redmantle | 2023 | 3484981
+Ochre Gorge | 2023 | 2979381
+Frostmere | 2023 | 3846770
+Gullhaven | 2018 | 3909333
+Heronmarsh | 2018 | 2124406
+Stonebow | 2018 | 4547892
+Emberfall | 2018 | 3557946
+Mistwood Peaks | 2018 | 3127184
+Redmantle | 2018 | 3584150
+... 64 rows, last: Frostmere | 2020 | 4517890
 ```
 
 ## Page: Park visitation worklist
