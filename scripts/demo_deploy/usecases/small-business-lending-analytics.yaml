@@ -65,12 +65,12 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "7A loans carry the largest amount, California the largest state total"
+      title: "Small business lending by program, state and sector"
       subtitle: "Loan volume, amounts, jobs and defaults by program, state, sector and lender (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Total Loans", "Total Loan Amount", "Jobs Retained", "Default Rate"], grid: [0, 0, 12, 2]}
-        - {type: column, title: "7A leads loan amount by program", x: gold_sba_loan_portfolio.program_type, y: ["Total Loan Amount"], grid: [0, 2, 6, 5]}
-        - {type: bar, title: "CA leads loan amount by state", x: gold_sba_loan_portfolio.state, y: ["Total Loan Amount"], top_n: 10, grid: [6, 2, 6, 5]}
+        - {type: column, title: "Loan amount by program", x: gold_sba_loan_portfolio.program_type, y: ["Total Loan Amount"], grid: [0, 2, 6, 5]}
+        - {type: bar, title: "Loan amount by state", x: gold_sba_loan_portfolio.state, y: ["Total Loan Amount"], top_n: 10, grid: [6, 2, 6, 5]}
         - {type: bar, title: "Loan amount by NAICS sector", x: gold_sba_loan_portfolio.naics_sector, y: ["Total Loan Amount"], top_n: 10, grid: [0, 7, 6, 5]}
         - {type: bar, title: "Loans originated by lender", x: gold_sba_lender_scorecard.lender_name, y: ["Loans Originated"], top_n: 10, grid: [6, 7, 6, 5]}
     - name: why
@@ -79,7 +79,7 @@ report:
       visuals:
         - {type: key_influencers, title: "What influences the risk tier", target: gold_sba_loan_portfolio.risk_tier, explain_by: [gold_sba_loan_portfolio.naics_sector, gold_sba_loan_portfolio.program_type, gold_sba_loan_portfolio.state], grid: [0, 0, 6, 6]}
         - {type: scatter, title: "Loan amount vs default rate by sector", details: gold_sba_loan_portfolio.naics_sector, x: "Total Loan Amount", y: "Default Rate", size: "Jobs Retained", grid: [6, 0, 6, 6]}
-        - {type: matrix, title: "504 loans carry the highest default rate", rows: [gold_sba_loan_portfolio.naics_sector], columns: [gold_sba_loan_portfolio.program_type], values: ["Default Rate"], color_scale: ["Default Rate"], grid: [0, 6, 12, 6]}
+        - {type: matrix, title: "Default rates differ by loan program", rows: [gold_sba_loan_portfolio.naics_sector], columns: [gold_sba_loan_portfolio.program_type], values: ["Default Rate"], color_scale: ["Default Rate"], grid: [0, 6, 12, 6]}
     - name: lenders
       title: "Lender portfolio quality"
       subtitle: "Lender volume, default rate and tier from the lender scorecard"
