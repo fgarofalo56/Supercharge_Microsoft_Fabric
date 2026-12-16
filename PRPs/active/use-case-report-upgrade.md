@@ -114,6 +114,15 @@ Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 - Owned files: `validation/report_titles/*.md`, title strings in the 22 manifests, `docs/use-cases/*.md` (one sentence each), `CHANGELOG.md`.
 - Depends on: Items 0-4.
 - Acceptance criteria: AC2, AC5, AC6. The capacity is paused at the end.
+- Run order: the operator resumes the F16 capacity; `validate --all` shows which workspaces and gold tables exist; `deploy <id> --report-only` per use case; `report_export <id> --apply`; review the pages; check and reword titles; redeploy the reworded ones; the operator pauses the capacity. Use bare `python`, because `uv run` has no pyodbc.
+
+**Questions from Items 1-4 that only live data answers**
+- Key influencers need at least two target values: SBA and weather `risk_tier`, retail `clv_tier`, transportation `performance_tier`, tribal `care_complexity`, agricultural `performance_flag` (many nulls).
+- Maps assume US state names or codes: casino `gold_player_360.state`, `gold_epa_facility_risk.state`, `gold_insurance_loss_ratios.state`, `gold_sba_loan_portfolio.state`, `gold_doi_park_performance.state`, `gold_va_facility_dim.state`, `gold_noaa_storm_impact.state`. Casino may include territories.
+- Possible thin visuals: the transportation on-time matrix may have one year column; the telecom and other row-level worklists show only the first rows until a slicer is set.
+- Readability: manufacturing `recommended_action` values are long; `dim_date.month_name` sorts alphabetically in the casino slicer; weather `county_name` holds FIPS codes.
+- Wording: tribal ED and diabetes rates count a patient once per service unit, so don't state them as population rates. Agricultural production value and the energy `predicted_mw` peak need care in any finding title.
+- Follow-up, not in this PRP: `_is_state_column` in `model.py` doesn't accept `state_code` or `state_name`, so federal justice, transportation and agricultural have bars instead of maps.
 
 ## Validation gates
 - `python -m pytest tests/test_demo_deploy_*.py --noconftest -q`
