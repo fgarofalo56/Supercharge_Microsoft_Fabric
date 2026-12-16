@@ -27,6 +27,8 @@ measures:
   - {name: Avg Daily SAIDI, table: gold_grid_reliability, expression: "CALCULATE(AVERAGE(gold_grid_reliability[saidi]), ISBLANK(gold_grid_reliability[feeder_id]))", format: "0.000"}
   - {name: High Priority Cases, table: gold_revenue_protection, expression: "CALCULATE(COUNTROWS(gold_revenue_protection), gold_revenue_protection[priority] = \"HIGH\")", format: "#,0"}
   - {name: Avg Theft Score, table: gold_revenue_protection, expression: "AVERAGE(gold_revenue_protection[theft_score])", format: "0.000"}
+  - {name: Estimated Loss USD, table: gold_revenue_protection, expression: "SUM(gold_revenue_protection[estimated_loss_usd])", format: "$#,0.00"}
+  - {name: Flagged Meter Days, table: gold_revenue_protection, expression: "COUNTROWS(gold_revenue_protection)", format: "#,0"}
 visual:
   category_table: gold_energy_forecasts
   category_column: district
@@ -68,33 +70,32 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Grid load, reliability and revenue protection overview"
+      title: "East delivers the most energy; South has the most outages"
       subtitle: "Energy delivered, peak demand, district outages and estimated revenue loss (synthetic)"
       visuals:
-        - {type: kpi_row, measures: ["Total kWh", "Peak Demand MW", "District Outages", "Estimated Revenue Loss"], grid: [0, 0, 12, 2]}
+        - {type: kpi_row, measures: ["Total kWh", "Peak Demand MW", "District Outages", "Estimated Loss USD"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Energy delivered by forecast date", x: gold_energy_forecasts.forecast_date, y: ["Total kWh"], grid: [0, 2, 6, 5]}
-        - {type: bar, title: "Energy delivered by district", x: gold_energy_forecasts.district, y: ["Total kWh"], top_n: 10, grid: [6, 2, 6, 5]}
-        - {type: bar, title: "Outages by district", x: gold_grid_reliability.district, y: ["District Outages"], top_n: 10, grid: [0, 7, 6, 5]}
-        - {type: bar, title: "Estimated revenue loss by district", x: gold_revenue_protection.district, y: ["Estimated Revenue Loss"], top_n: 10, grid: [6, 7, 6, 5]}
+        - {type: bar, title: "East delivers the most energy", x: gold_energy_forecasts.district, y: ["Total kWh"], top_n: 10, grid: [6, 2, 6, 5]}
+        - {type: bar, title: "South has the most outages", x: gold_grid_reliability.district, y: ["District Outages"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Central has the largest loss", x: gold_revenue_protection.district, y: ["Estimated Loss USD"], top_n: 10, grid: [6, 7, 6, 5]}
     - name: reliability
-      title: "Reliability by district (IEEE 1366)"
-      subtitle: "Daily SAIDI over time, and customer minutes interrupted and outages by district"
+      title: "South leads SAIDI and customer minutes interrupted"
+      subtitle: "Daily SAIDI over time, and SAIDI and customer minutes interrupted by district"
       visuals:
         - {type: line, title: "Average daily SAIDI by period start", x: gold_grid_reliability.period_start, y: ["Avg Daily SAIDI"], grid: [0, 0, 12, 6]}
-        - {type: bar, title: "Average daily SAIDI by district", x: gold_grid_reliability.district, y: ["Avg Daily SAIDI"], grid: [0, 6, 6, 6]}
-        - {type: column, title: "Customer minutes interrupted by district", x: gold_grid_reliability.district, y: ["Customer Minutes Interrupted"], grid: [6, 6, 6, 6]}
+        - {type: bar, title: "South has the highest SAIDI", x: gold_grid_reliability.district, y: ["Avg Daily SAIDI"], grid: [0, 6, 6, 6]}
+        - {type: column, title: "South leads minutes interrupted", x: gold_grid_reliability.district, y: ["Customer Minutes Interrupted"], grid: [6, 6, 6, 6]}
     - name: why
-      title: "What sits behind revenue protection cases"
-      subtitle: "Key influencers on case priority, and a breakdown of estimated loss by district and anomaly type"
+      title: "Residential and small commercial meters carry all the estimated loss"
+      subtitle: "Estimated loss and flagged meter-days broken down by district and rate class"
       visuals:
-        - {type: key_influencers, title: "What influences case priority", target: gold_revenue_protection.priority, explain_by: [gold_revenue_protection.district, gold_revenue_protection.rate_class, gold_revenue_protection.anomaly_type], grid: [0, 0, 6, 6]}
-        - {type: decomposition_tree, title: "Breaking down estimated revenue loss", analyze: "Estimated Revenue Loss", explain_by: [gold_revenue_protection.district, gold_revenue_protection.rate_class, gold_revenue_protection.anomaly_type, gold_revenue_protection.priority], grid: [6, 0, 6, 6]}
-        - {type: matrix, title: "Estimated loss by district and anomaly type", rows: [gold_revenue_protection.district], columns: [gold_revenue_protection.anomaly_type], values: ["Estimated Revenue Loss"], color_scale: ["Estimated Revenue Loss"], grid: [0, 6, 12, 6]}
+        - {type: decomposition_tree, title: "Breaking down estimated loss", analyze: "Estimated Loss USD", explain_by: [gold_revenue_protection.rate_class, gold_revenue_protection.district], grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "Breaking down flagged meter-days", analyze: "Flagged Meter Days", explain_by: [gold_revenue_protection.district, gold_revenue_protection.rate_class], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Estimated loss by district and rate class", rows: [gold_revenue_protection.district], columns: [gold_revenue_protection.rate_class], values: ["Estimated Loss USD"], color_scale: ["Estimated Loss USD"], grid: [0, 6, 12, 6]}
     - name: worklist
       title: "Revenue protection investigation worklist"
-      subtitle: "Filter by district, priority or anomaly type; color shades the estimated loss"
+      subtitle: "Filter by district or rate class; color shades the estimated loss"
       visuals:
-        - {type: slicer, field: gold_revenue_protection.district, style: dropdown, grid: [0, 0, 4, 2]}
-        - {type: slicer, field: gold_revenue_protection.priority, style: dropdown, grid: [4, 0, 4, 2]}
-        - {type: slicer, field: gold_revenue_protection.anomaly_type, style: dropdown, grid: [8, 0, 4, 2]}
-        - {type: table, title: "Meter-days flagged for review", columns: [gold_revenue_protection.meter_id, gold_revenue_protection.analysis_date, gold_revenue_protection.district, gold_revenue_protection.rate_class, gold_revenue_protection.anomaly_type, gold_revenue_protection.priority, "Avg Theft Score", "Estimated Revenue Loss"], color_scale: ["Estimated Revenue Loss"], grid: [0, 2, 12, 10]}
+        - {type: slicer, field: gold_revenue_protection.district, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_revenue_protection.rate_class, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Meter-days flagged for review", columns: [gold_revenue_protection.meter_id, gold_revenue_protection.analysis_date, gold_revenue_protection.district, gold_revenue_protection.rate_class, "Avg Theft Score", "Estimated Loss USD"], color_scale: ["Estimated Loss USD"], grid: [0, 2, 12, 10]}
