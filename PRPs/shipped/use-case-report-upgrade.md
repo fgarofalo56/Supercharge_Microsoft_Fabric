@@ -1,6 +1,6 @@
 ---
 name: use-case-report-upgrade
-status: active
+status: shipped
 priority: P2
 order: 20
 depends_on: []
@@ -9,6 +9,9 @@ orchestrator_model: opus
 implementer_model: sonnet
 created: 2026-12-13
 started: 2026-12-15
+shipped: 2026-12-16
+pr: 236
+ac_not_met: [AC1]
 branch: feat/use-case-report-upgrade
 issues: [181]
 execution: session
@@ -22,11 +25,11 @@ Every non-VA use case gets a hand-written, multi-page report whose titles state 
 
 ## Acceptance criteria
 - [ ] **AC1. Every in-scope manifest has a `report:` block** with 3-4 pages: an overview (KPI row, trend, a map where the data has a state or region column, a ranked bar), a "why" page (key influencers or a decomposition tree on a categorical target, plus a matrix), and a worklist (slicers plus a heat-formatted table). Scope is the 22 manifests without a `report:` key whose id does not start with `va-` (listed in Item 1).
-- [ ] **AC2. Titles are true.** Each title that states a finding ("X has the highest Y") is checked against the gold tables, by a DAX or SQL query recorded in `validation/report_titles/<id>.md` with the query and the value it returned. A title that the synthetic data can't support is rewritten as a neutral description.
-- [ ] **AC3. Measures exist and are tested.** Any measure the new pages need is added to the manifest's `measures:`, and `tests/test_demo_deploy_report.py::test_visuals_use_model_fields` (or an extension of it) passes for every manifest.
-- [ ] **AC4. Local gates pass.** `python -m pytest tests/test_demo_deploy_*.py --noconftest -q`, ruff and mypy over `scripts/demo_deploy/` are green.
-- [ ] **AC5. Live render.** Each use case's model and report are redeployed (`python -m scripts.demo_deploy deploy <id>`, which re-runs the pipeline; or a report-only path if Item 0 adds one). Every page is exported to PNG and reviewed, with no empty visual, no error tile and no clipped title. The PNGs go in `temp/report-review/<id>/`, which is not committed, and a per-use-case pass/fail table goes in the completion note.
-- [ ] **AC6. Docs.** `docs/use-cases/<id>.md` "Deploy this demo" blocks still describe the report correctly. Add one sentence naming the pages, and add a CHANGELOG line.
+- [x] **AC2. Titles are true.** Each title that states a finding ("X has the highest Y") is checked against the gold tables, by a DAX or SQL query recorded in `validation/report_titles/<id>.md` with the query and the value it returned. A title that the synthetic data can't support is rewritten as a neutral description.
+- [x] **AC3. Measures exist and are tested.** Any measure the new pages need is added to the manifest's `measures:`, and `tests/test_demo_deploy_report.py::test_visuals_use_model_fields` (or an extension of it) passes for every manifest.
+- [x] **AC4. Local gates pass.** `python -m pytest tests/test_demo_deploy_*.py --noconftest -q`, ruff and mypy over `scripts/demo_deploy/` are green.
+- [x] **AC5. Live render.** Each use case's model and report are redeployed (`python -m scripts.demo_deploy deploy <id>`, which re-runs the pipeline; or a report-only path if Item 0 adds one). Every page is exported to PNG and reviewed, with no empty visual, no error tile and no clipped title. The PNGs go in `temp/report-review/<id>/`, which is not committed, and a per-use-case pass/fail table goes in the completion note.
+- [x] **AC6. Docs.** `docs/use-cases/<id>.md` "Deploy this demo" blocks still describe the report correctly. Add one sentence naming the pages, and add a CHANGELOG line.
 
 ## Clarifications (decided)
 | # | Question | Options offered | Decision |
@@ -182,14 +185,32 @@ Live check on 2026-12-15 and 2026-12-16 in the demo tenant, on an F8 capacity th
 - Titles that ranked a real state, payer, lending program, vendor or manufacturer on synthetic data were made neutral, even where the data supported them.
 - `Machines At Risk` (score above 60) is blank in the current data. It was left as defined, and `Machines To Monitor` (above 40) was added for the report.
 
-**Deviations from the acceptance criteria**
-- AC1, maps: casino, small business lending and veteran access have a state column but no map, because their data includes territory codes that plot around the world. Federal justice, transportation and agricultural have no map because `_is_state_column` does not recognise `state_code` or `state_name`.
-- AC1, trends: some overviews have a ranked chart instead of a trend, because the data covers one period.
-- AC6: `pbi-usage-adoption`, `program-command-center` and `veteran-access-explorer` have no page under `docs/use-cases/`, so there was no "Deploy this demo" block to update.
+### Acceptance criteria not met
+
+- **AC1** (a `report:` block with 3-4 pages, including an overview with a trend and a map where the data has a state or region column)
+  - Measured: 22 of 22 manifests have 3-4 pages, a KPI row, a ranked chart, a "why" page and a worklist. 12 of 22 overviews have a trend line. 4 reports have a map (environmental, insurance, natural resources, weather), and 6 with a state column do not.
+  - Target: a trend on every overview, and a map wherever the data has a state or region column.
+  - Why: casino, small business lending and veteran access include territory codes that plot around the world. Federal justice, transportation and agricultural use `state_code` or `state_name`, which the model does not tag as states. The overviews without a trend have too few dated periods, or no date on the headline table. Region-only data uses bars, as the authoring rules say.
+  - Operator decision: close-out approved on 2026-12-16, after the missing maps and the thin data were reported.
+  - Follow-up: #238 (maps) and #239 (data variation).
+
+### Evidence for the criteria that are met
+
+- **AC2:** `validation/report_titles/<id>.md` for all 22. A check found all 271 page and chart titles that carry a query in those files.
+- **AC3 and AC4:** 462 demo-deploy tests and 1,525 unit tests pass, with ruff and mypy clean; CI is green on the PR.
+- **AC5:** the table above. The pages were exported to `temp/report-review/`, which is not committed.
+- **AC6:** 19 docs pages name the report pages, and the changelog has an entry. `pbi-usage-adoption`, `program-command-center` and `veteran-access-explorer` have no page under `docs/use-cases/`, so there was nothing to update.
+
+### Deviations from the blueprint
+
+- `tests/test_demo_deploy_report.py` and one helper in `validation/unit_tests/va/test_workspace_collisions.py` had no owner in the plan. Both were changed with the operator's approval.
+- The capacity had become an F8, so the live check ran on F8 instead of F16, with approval.
+- Item 5 also changed visuals and measures, not just title strings, because the live data could not support some of them.
 - Decomposition trees export collapsed to their first bar. They expand on click in the service; that interaction was not tested.
+- Nothing was descoped.
 
 **Follow-ups (not done here)**
-- Recognise `state_code` and `state_name` in `model.py`, and decide how maps should handle territories.
-- Several generators produce data with almost no variation (for example one accident quarter in insurance, an empty industry sector in environmental, and an estimated loss of about $6 in total in energy).
-- The small business lending and transportation data puts invented default rates, risk tiers, on-time rates and incident counts against real bank, airline and airport names. The titles are neutral, but the tables and charts still show them.
-- `test_real_deploy_requires_salt` uses the real deploy lock file, so it fails while a live deploy is running.
+- #238: recognise `state_code` and `state_name` in `model.py`, and decide how maps should handle territories.
+- #239: several demo datasets have almost no variation (for example one accident quarter in insurance, an empty industry sector in environmental, and an estimated loss of about $6 in total in energy).
+- #237: the small business lending and transportation data puts invented default rates, risk tiers, on-time rates and incident counts against real bank, airline and airport names. The titles are neutral, but the tables and charts still show them.
+- No issue yet: `test_real_deploy_requires_salt` uses the real deploy lock file, so it fails while a live deploy is running.

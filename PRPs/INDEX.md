@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [use-case-report-upgrade](active/use-case-report-upgrade.md) | P2 | 6/6 (100%) | merged 6 | opus / sonnet | none |
+_none_
 
 ## Backlog
 
@@ -20,6 +18,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [use-case-report-upgrade](shipped/use-case-report-upgrade.md) | 2026-12-16 | #236 |
 | [capability-matrix-enumeration](shipped/capability-matrix-enumeration.md) | 2026-12-15 | #234 |
 | [fabric-governance-safe-sharing](shipped/fabric-governance-safe-sharing.md) | 2026-12-15 | #231 |
 | [demo-hub-followups](shipped/demo-hub-followups.md) | 2026-12-10 | #208 |
