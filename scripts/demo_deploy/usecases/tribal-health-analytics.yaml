@@ -71,14 +71,14 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Community health across IHS area offices"
+      title: "Most patients fall in the routine care complexity tier"
       subtitle: "Patients, encounters, diabetes prevalence and telehealth use by area office and care complexity (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Total Patients", "Total Encounters", "Diabetes Prevalence Pct", "Telehealth Rate Pct"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Patients by date of last encounter", x: gold_tribal_patient_360.last_encounter_date, y: ["Patients"], grid: [0, 2, 6, 5]}
         - {type: bar, title: "Encounters by area office", x: gold_tribal_community_kpis.area_office_std, y: ["Total Encounters"], top_n: 10, grid: [6, 2, 6, 5]}
         - {type: bar, title: "Diabetes prevalence by area office", x: gold_tribal_community_kpis.area_office_std, y: ["Diabetes Prevalence Pct"], top_n: 10, grid: [0, 7, 6, 5]}
-        - {type: donut, title: "Patients by care complexity", x: gold_tribal_patient_360.care_complexity, y: ["Patients"], grid: [6, 7, 6, 5]}
+        - {type: donut, title: "Most patients are routine complexity", x: gold_tribal_patient_360.care_complexity, y: ["Patients"], grid: [6, 7, 6, 5]}
     - name: why
       title: "What lies behind care complexity and telehealth use"
       subtitle: "Care complexity drivers across patients, telehealth by service unit, and complexity mix by area office"

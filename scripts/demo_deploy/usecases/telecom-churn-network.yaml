@@ -77,29 +77,29 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Churn risk and network quality at a glance"
+      title: "Nearly all subscribers sit in the low churn risk tier"
       subtitle: "Subscribers, churn propensity, charges at risk and dropped calls (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Subscribers", "Avg Churn Propensity", "High Risk Share", "Dropped Call Rate"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Dropped call rate by hour of day", x: gold_network_kpis.event_hour, y: ["Dropped Call Rate"], grid: [0, 2, 6, 5]}
         - {type: bar, title: "High-risk share by plan type", x: gold_telecom_churn.plan_type, y: ["High Risk Share"], grid: [6, 2, 6, 5]}
         - {type: bar, title: "Dropped call rate by technology", x: gold_network_kpis.technology, y: ["Dropped Call Rate"], grid: [0, 7, 6, 5]}
-        - {type: bar, title: "Subscribers by churn risk tier", x: gold_telecom_churn.risk_tier, y: ["Subscribers"], grid: [6, 7, 6, 5]}
+        - {type: bar, title: "Postpaid is the largest plan", x: gold_telecom_churn.plan_type, y: ["Subscribers"], grid: [6, 7, 6, 5]}
     - name: why
       title: "What relates to subscriber churn risk"
-      subtitle: "Plan, tenure, charges and usage against churn risk tier, plus risk by plan"
+      subtitle: "Plan, tenure, charges and usage against the churn label, plus risk tier by plan"
       visuals:
-        - {type: key_influencers, title: "What influences the churn risk tier", target: gold_telecom_churn.risk_tier, explain_by: [gold_telecom_churn.plan_type, gold_telecom_churn.tenure_months, gold_telecom_churn.monthly_charge, gold_telecom_churn.data_usage_gb, gold_telecom_churn.mean_throughput_mbps], grid: [0, 0, 6, 6]}
+        - {type: key_influencers, title: "What influences the churn label", target: gold_telecom_churn.label, explain_by: [gold_telecom_churn.plan_type, gold_telecom_churn.tenure_months, gold_telecom_churn.monthly_charge, gold_telecom_churn.data_usage_gb, gold_telecom_churn.mean_throughput_mbps], grid: [0, 0, 6, 6]}
         - {type: decomposition_tree, title: "What drives monthly charges at risk", analyze: "Monthly Charges at Risk", explain_by: [gold_telecom_churn.plan_type, gold_telecom_churn.risk_tier], grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Subscribers by plan type and risk tier", rows: [gold_telecom_churn.plan_type], columns: [gold_telecom_churn.risk_tier], values: ["Subscribers"], color_scale: ["Subscribers"], grid: [0, 6, 12, 6]}
     - name: network
-      title: "Network quality by cell, technology and hour"
+      title: "Data volume peaks in the evening hours"
       subtitle: "Dropped calls, throughput and traffic from the network KPI table"
       visuals:
         - {type: scatter, title: "Traffic vs dropped call rate by cell", details: gold_network_kpis.cell_id, x: "Network Events", y: "Dropped Call Rate", size: "Data Volume GB", grid: [0, 0, 6, 6]}
-        - {type: column, title: "Data volume by hour of day", x: gold_network_kpis.event_hour, y: ["Data Volume GB"], grid: [6, 0, 6, 6]}
+        - {type: column, title: "Data volume peaks 18:00 to 23:00", x: gold_network_kpis.event_hour, y: ["Data Volume GB"], grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Dropped call rate by technology and sector", rows: [gold_network_kpis.technology], columns: [gold_network_kpis.sector], values: ["Dropped Call Rate"], color_scale: ["Dropped Call Rate"], grid: [0, 6, 6, 6]}
-        - {type: bar, title: "Average throughput by technology", x: gold_network_kpis.technology, y: ["Avg Throughput Mbps"], grid: [6, 6, 6, 6]}
+        - {type: bar, title: "LTE-A has the highest throughput", x: gold_network_kpis.technology, y: ["Avg Throughput Mbps"], grid: [6, 6, 6, 6]}
     - name: worklist
       title: "Subscriber retention worklist"
       subtitle: "Filter by plan type or risk tier; color shows each subscriber's churn propensity"
