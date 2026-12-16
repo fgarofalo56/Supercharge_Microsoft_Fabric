@@ -23,6 +23,11 @@ measures:
   - {name: Total Loan Amount, table: gold_sba_loan_portfolio, expression: "SUM(gold_sba_loan_portfolio[total_amount])", format: "$#,0"}
   - {name: Jobs Retained, table: gold_sba_loan_portfolio, expression: "SUM(gold_sba_loan_portfolio[total_jobs_retained])", format: "#,0"}
   - {name: Charged Off Loans, table: gold_sba_loan_portfolio, expression: "SUM(gold_sba_loan_portfolio[charged_off_loans])", format: "#,0"}
+  - {name: Default Rate, table: gold_sba_loan_portfolio, expression: "DIVIDE(SUM(gold_sba_loan_portfolio[defaulted_loans]) + SUM(gold_sba_loan_portfolio[charged_off_loans]), SUM(gold_sba_loan_portfolio[total_loans]))", format: "0.0%"}
+  - {name: Avg Loan Size, table: gold_sba_loan_portfolio, expression: "DIVIDE(SUM(gold_sba_loan_portfolio[total_amount]), SUM(gold_sba_loan_portfolio[total_loans]))", format: "$#,0"}
+  - {name: Loans Originated, table: gold_sba_lender_scorecard, expression: "SUM(gold_sba_lender_scorecard[total_loans_originated])", format: "#,0"}
+  - {name: Lender Default Rate, table: gold_sba_lender_scorecard, expression: "DIVIDE(SUM(gold_sba_lender_scorecard[defaulted_loans]), SUM(gold_sba_lender_scorecard[total_loans_originated]))", format: "0.0%"}
+  - {name: Lenders, table: gold_sba_lender_scorecard, expression: "COUNTROWS(gold_sba_lender_scorecard)", format: "#,0"}
 visual:
   category_table: gold_sba_loan_portfolio
   category_column: state
@@ -55,3 +60,37 @@ agent:
       query: >-
         SELECT TOP 10 naics_sector, AVG(default_rate) AS avg_default_rate, SUM(total_loans) AS loans
         FROM gold_sba_loan_portfolio GROUP BY naics_sector ORDER BY avg_default_rate DESC
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Small business lending at a glance"
+      subtitle: "Loan volume, amounts, jobs and defaults by state, sector and lender (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Loans", "Total Loan Amount", "Jobs Retained", "Default Rate"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Loan amount by approval year and program", x: gold_sba_loan_portfolio.approval_year, y: ["Total Loan Amount"], legend: gold_sba_loan_portfolio.program_type, grid: [0, 2, 6, 5]}
+        - {type: filled_map, title: "Loan amount by state", location: gold_sba_loan_portfolio.state, value: "Total Loan Amount", grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Loan amount by industry sector", x: gold_sba_loan_portfolio.naics_sector, y: ["Total Loan Amount"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Loans originated by lender", x: gold_sba_lender_scorecard.lender_name, y: ["Loans Originated"], top_n: 10, grid: [6, 7, 6, 5]}
+    - name: why
+      title: "What separates lower-risk from higher-risk lending"
+      subtitle: "Risk tier by sector, program and state, and default rate against loan volume by sector"
+      visuals:
+        - {type: key_influencers, title: "What influences the risk tier", target: gold_sba_loan_portfolio.risk_tier, explain_by: [gold_sba_loan_portfolio.naics_sector, gold_sba_loan_portfolio.program_type, gold_sba_loan_portfolio.state], grid: [0, 0, 6, 6]}
+        - {type: scatter, title: "Loan amount vs default rate by sector", details: gold_sba_loan_portfolio.naics_sector, x: "Total Loan Amount", y: "Default Rate", size: "Jobs Retained", grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Default rate by sector and program", rows: [gold_sba_loan_portfolio.naics_sector], columns: [gold_sba_loan_portfolio.program_type], values: ["Default Rate"], color_scale: ["Default Rate"], grid: [0, 6, 12, 6]}
+    - name: lenders
+      title: "Lender portfolio quality"
+      subtitle: "Lender volume, default rate and tier from the lender scorecard"
+      visuals:
+        - {type: scatter, title: "Loans originated vs default rate by lender", details: gold_sba_lender_scorecard.lender_name, x: "Loans Originated", y: "Lender Default Rate", grid: [0, 0, 8, 6]}
+        - {type: column, title: "Lenders by tier", x: gold_sba_lender_scorecard.lender_tier, y: ["Lenders"], grid: [8, 0, 4, 6]}
+        - {type: matrix, title: "Lenders by tier and portfolio size", rows: [gold_sba_lender_scorecard.lender_tier], columns: [gold_sba_lender_scorecard.portfolio_concentration], values: ["Lenders"], color_scale: ["Lenders"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Lender review worklist"
+      subtitle: "Filter by tier or portfolio size; color shows each lender's default rate"
+      visuals:
+        - {type: slicer, field: gold_sba_lender_scorecard.lender_tier, style: dropdown, grid: [0, 0, 6, 1]}
+        - {type: slicer, field: gold_sba_lender_scorecard.portfolio_concentration, style: dropdown, grid: [6, 0, 6, 1]}
+        - {type: table, title: "Lenders", columns: [gold_sba_lender_scorecard.lender_name, gold_sba_lender_scorecard.lender_tier, gold_sba_lender_scorecard.portfolio_concentration, gold_sba_lender_scorecard.states_served, "Loans Originated", "Lender Default Rate"], color_scale: ["Lender Default Rate"], grid: [0, 1, 12, 11]}

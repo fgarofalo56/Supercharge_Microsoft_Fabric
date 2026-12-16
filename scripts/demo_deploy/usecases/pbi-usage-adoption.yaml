@@ -25,6 +25,8 @@ measures:
   - {name: Peak Daily Active Users, table: gold_pbi_daily_active_users, expression: "MAX(gold_pbi_daily_active_users[active_users])", format: "#,0"}
   - {name: Avg Weekly Active Users, table: gold_pbi_weekly_adoption, expression: "AVERAGE(gold_pbi_weekly_adoption[weekly_active_users])", format: "#,0.0"}
   - {name: Total CU Seconds, table: gold_pbi_capacity_by_workspace, expression: "SUM(gold_pbi_capacity_by_workspace[total_cu_seconds])", format: "#,0"}
+  - {name: Throttling Seconds, table: gold_pbi_capacity_by_workspace, expression: "SUM(gold_pbi_capacity_by_workspace[throttling_seconds])", format: "#,0"}
+  - {name: Capacity Operations, table: gold_pbi_capacity_by_workspace, expression: "SUM(gold_pbi_capacity_by_workspace[operations])", format: "#,0"}
 relationships:
   - {from_table: gold_pbi_report_views, from_column: workspace_name, to_table: gold_pbi_capacity_by_workspace, to_column: workspace_name}
 visual:
@@ -61,3 +63,31 @@ agent:
       query: >-
         SELECT week_start, weekly_active_users, report_views, wau_change_pct
         FROM gold_pbi_weekly_adoption ORDER BY week_start
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Power BI usage and adoption at a glance"
+      subtitle: "Views, active users and capacity use across the synthetic tenant (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Report Views", "Peak Daily Active Users", "Avg Weekly Active Users", "Total CU Seconds"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Daily active users", x: gold_pbi_daily_active_users.activity_date, y: ["Peak Daily Active Users"], grid: [0, 2, 7, 5]}
+        - {type: line, title: "Weekly active users", x: gold_pbi_weekly_adoption.week_start, y: ["Avg Weekly Active Users"], grid: [7, 2, 5, 5]}
+        - {type: bar, title: "Report views by report", x: gold_pbi_report_views.report_name, y: ["Report Views"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Capacity use by workspace", x: gold_pbi_capacity_by_workspace.workspace_name, y: ["Total CU Seconds"], top_n: 10, grid: [6, 7, 6, 5]}
+    - name: why
+      title: "Where views and capacity use come from"
+      subtitle: "Report views set against capacity units and throttling for each workspace"
+      visuals:
+        - {type: scatter, title: "Views vs capacity use by workspace", details: gold_pbi_capacity_by_workspace.workspace_name, x: "Report Views", y: "Total CU Seconds", size: "Throttling Seconds", grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "What drives report views", analyze: "Report Views", explain_by: [gold_pbi_capacity_by_workspace.workspace_name, gold_pbi_report_views.report_name], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Views and capacity by workspace", rows: [gold_pbi_capacity_by_workspace.workspace_name], values: ["Report Views", "Total CU Seconds", "Throttling Seconds", "Capacity Operations"], color_scale: ["Throttling Seconds"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Report and workspace worklist"
+      subtitle: "Filter by workspace or report; color shows views and throttling time"
+      visuals:
+        - {type: slicer, field: gold_pbi_capacity_by_workspace.workspace_name, style: dropdown, grid: [0, 0, 6, 1]}
+        - {type: slicer, field: gold_pbi_report_views.report_name, style: dropdown, grid: [6, 0, 6, 1]}
+        - {type: table, title: "Reports", columns: [gold_pbi_report_views.report_name, gold_pbi_report_views.workspace_name, gold_pbi_report_views.unique_viewers, gold_pbi_report_views.last_viewed_date, "Report Views"], color_scale: ["Report Views"], grid: [0, 1, 12, 6]}
+        - {type: table, title: "Workspaces", columns: [gold_pbi_capacity_by_workspace.workspace_name, "Total CU Seconds", "Throttling Seconds", "Capacity Operations"], color_scale: ["Throttling Seconds"], grid: [0, 7, 12, 5]}

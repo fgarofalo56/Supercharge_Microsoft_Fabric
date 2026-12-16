@@ -27,6 +27,10 @@ measures:
   - {name: Total Budget, table: gold_program_spend_vs_budget, expression: "SUM(gold_program_spend_vs_budget[total_budget_usd])", format: "$#,0"}
   - {name: Programs Over Budget, table: gold_program_summary, expression: "CALCULATE(COUNTROWS(gold_program_summary), gold_program_summary[is_over_budget] = 1)", format: "#,0"}
   - {name: Fabric CU Hours, table: gold_program_fabric_cu, expression: "SUM(gold_program_fabric_cu[cu_hours])", format: "#,0"}
+  - {name: Cloud Spend, table: gold_program_daily_spend, expression: "SUM(gold_program_daily_spend[cost_usd])", format: "$#,0"}
+  - {name: Budget Used %, table: gold_program_spend_vs_budget, expression: "DIVIDE([Total Spend], [Total Budget])", format: "0.0%"}
+  - {name: Budget Remaining, table: gold_program_spend_vs_budget, expression: "[Total Budget] - [Total Spend]", format: "$#,0"}
+  - {name: Programs, table: gold_program_summary, expression: "COUNTROWS(gold_program_summary)", format: "#,0"}
 relationships:
   - {from_table: gold_program_spend_vs_budget, from_column: program_id, to_table: gold_program_summary, to_column: program_id}
   - {from_table: gold_program_daily_spend, from_column: program_id, to_table: gold_program_summary, to_column: program_id}
@@ -70,3 +74,33 @@ agent:
       query: >-
         SELECT program_name, stage, primary_cloud, total_spend_usd, total_budget_usd, fabric_cu_seconds, status
         FROM gold_program_summary ORDER BY program_name
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Program portfolio spend and budget at a glance"
+      subtitle: "Spend against budget, daily cloud cost and Fabric capacity by program (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Spend", "Total Budget", "Budget Used %", "Programs Over Budget"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Daily cloud spend by provider", x: gold_program_daily_spend.usage_date, y: ["Cloud Spend"], legend: gold_program_daily_spend.provider, grid: [0, 2, 6, 5]}
+        - {type: bar, title: "Spend and budget by program", x: gold_program_spend_vs_budget.program_name, y: ["Total Spend", "Total Budget"], grid: [6, 2, 6, 5]}
+        - {type: donut, title: "Spend by cloud provider", x: gold_program_daily_spend.provider, y: ["Cloud Spend"], grid: [0, 7, 4, 5]}
+        - {type: bar, title: "Fabric capacity hours by workspace", x: gold_program_fabric_cu.workspace_name, y: ["Fabric CU Hours"], top_n: 10, grid: [4, 7, 4, 5]}
+        - {type: column, title: "Programs by stage", x: gold_program_summary.stage, y: ["Programs"], grid: [8, 7, 4, 5]}
+    - name: why
+      title: "Where portfolio spend and budget pressure sit"
+      subtitle: "Spend broken down by stage, cloud and program, with budget use by stage and cloud"
+      visuals:
+        - {type: decomposition_tree, title: "What drives total spend", analyze: "Total Spend", explain_by: [gold_program_summary.stage, gold_program_summary.primary_cloud, gold_program_summary.program_name], grid: [0, 0, 6, 6]}
+        - {type: scatter, title: "Budget vs spend by program", details: gold_program_summary.program_name, x: "Total Budget", y: "Total Spend", size: "Fabric CU Hours", grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Budget used by stage and primary cloud", rows: [gold_program_summary.stage], columns: [gold_program_summary.primary_cloud], values: ["Budget Used %"], color_scale: ["Budget Used %"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Program budget worklist"
+      subtitle: "Filter by status, stage or cloud; color shows how much of each budget is used"
+      visuals:
+        - {type: slicer, field: gold_program_summary.status, style: dropdown, grid: [0, 0, 4, 1]}
+        - {type: slicer, field: gold_program_summary.stage, style: dropdown, grid: [4, 0, 4, 1]}
+        - {type: slicer, field: gold_program_summary.primary_cloud, style: dropdown, grid: [8, 0, 4, 1]}
+        - {type: table, title: "Programs", columns: [gold_program_summary.program_name, gold_program_summary.stage, gold_program_summary.primary_cloud, gold_program_summary.status, "Total Spend", "Total Budget", "Budget Used %", "Budget Remaining", "Fabric CU Hours"], color_scale: ["Budget Used %"], grid: [0, 1, 12, 7]}
+        - {type: column, title: "Budget remaining by program", x: gold_program_summary.program_name, y: ["Budget Remaining"], grid: [0, 8, 12, 4]}
