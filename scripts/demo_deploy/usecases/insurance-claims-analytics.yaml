@@ -68,28 +68,29 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Incurred and paid losses by line of business and state"
-      subtitle: "Property and casualty claim reserves, payments and counts by accident year (synthetic)"
+      title: "Commercial lines carry the largest incurred losses"
+      subtitle: "Incurred and paid losses and severity by line of business and state, one accident quarter (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Incurred Losses", "Paid Losses", "Claim Count", "Paid Ratio"], grid: [0, 0, 12, 2]}
-        - {type: line, title: "Incurred and paid losses by accident year", x: gold_insurance_loss_ratios.accident_year, y: ["Incurred Losses", "Paid Losses"], grid: [0, 2, 8, 5]}
+        - {type: column, title: "Losses by line of business", x: gold_insurance_loss_ratios.line_of_business, y: ["Incurred Losses", "Paid Losses"], grid: [0, 2, 8, 5]}
         - {type: filled_map, title: "Incurred losses by state", location: gold_insurance_loss_ratios.state, value: "Incurred Losses", grid: [8, 2, 4, 5]}
-        - {type: bar, title: "Incurred losses by line of business", x: gold_insurance_loss_ratios.line_of_business, y: ["Incurred Losses"], grid: [0, 7, 6, 5]}
-        - {type: bar, title: "Average claim severity by line of business", x: gold_insurance_loss_ratios.line_of_business, y: ["Avg Claim Severity"], grid: [6, 7, 6, 5]}
+        - {type: bar, title: "Paid ratio by line of business", x: gold_insurance_loss_ratios.line_of_business, y: ["Paid Ratio"], grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Commercial has the highest severity", x: gold_insurance_loss_ratios.line_of_business, y: ["Avg Claim Severity"], grid: [6, 7, 6, 5]}
     - name: why
-      title: "What is associated with flagged claims"
-      subtitle: "Line of business, state and loss type against the fraud flag, and losses by accident year"
+      title: "Commercial claims carry the highest average fraud score"
+      subtitle: "Fraud flag influencers and fraud score by line of business and loss type, plus incurred losses by state"
       visuals:
         - {type: key_influencers, title: "What influences the fraud flag", target: gold_insurance_fraud_scores.fraud_flag, explain_by: [gold_insurance_fraud_scores.line_of_business, gold_insurance_fraud_scores.state, gold_insurance_fraud_scores.loss_type], grid: [0, 0, 6, 6]}
-        - {type: matrix, title: "Incurred losses by line of business and year", rows: [gold_insurance_loss_ratios.line_of_business], columns: [gold_insurance_loss_ratios.accident_year], values: ["Incurred Losses"], color_scale: ["Incurred Losses"], grid: [6, 0, 6, 6]}
-        - {type: bar, title: "High-risk claims by loss type", x: gold_insurance_fraud_scores.loss_type, y: ["High Risk Claims"], top_n: 10, grid: [0, 6, 12, 6]}
+        - {type: matrix, title: "Losses by state and line", rows: [gold_insurance_loss_ratios.state], columns: [gold_insurance_loss_ratios.line_of_business], values: ["Incurred Losses"], color_scale: ["Incurred Losses"], grid: [6, 0, 6, 6]}
+        - {type: bar, title: "Commercial has the top fraud score", x: gold_insurance_fraud_scores.line_of_business, y: ["Avg Fraud Score"], grid: [0, 6, 6, 6]}
+        - {type: bar, title: "Fraud score by loss type", x: gold_insurance_fraud_scores.loss_type, y: ["Avg Fraud Score"], top_n: 10, grid: [6, 6, 6, 6]}
     - name: closure
-      title: "Claim closure and reporting lag"
-      subtitle: "Closure rate and average report lag by line of business and accident period"
+      title: "Closure rate and report lag are similar across lines of business"
+      subtitle: "Closure rate and average report lag by line of business for the single accident quarter loaded"
       visuals:
-        - {type: line, title: "Closure rate by accident year", x: gold_insurance_kpis.accident_year, y: ["Closure Rate"], grid: [0, 0, 6, 6]}
+        - {type: column, title: "Closure rate by line of business", x: gold_insurance_kpis.line_of_business, y: ["Closure Rate"], grid: [0, 0, 6, 6]}
         - {type: bar, title: "Average report lag by line of business", x: gold_insurance_kpis.line_of_business, y: ["Avg Report Lag Days"], grid: [6, 0, 6, 6]}
-        - {type: matrix, title: "Closure rate by line of business and quarter", rows: [gold_insurance_kpis.line_of_business], columns: [gold_insurance_kpis.accident_qtr], values: ["Closure Rate"], color_scale: ["Closure Rate"], grid: [0, 6, 12, 6]}
+        - {type: matrix, title: "Closure rate and report lag by line of business", rows: [gold_insurance_kpis.line_of_business], values: ["Closure Rate", "Avg Report Lag Days"], color_scale: ["Closure Rate"], grid: [0, 6, 12, 6]}
     - name: worklist
       title: "Claim review worklist"
       subtitle: "Filter by line of business or state; color shows the fraud score for each claim"
