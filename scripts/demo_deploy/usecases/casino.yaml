@@ -142,7 +142,7 @@ report:
       visuals:
         - {type: kpi_row, measures: ["Total Coin In", "Net Win", "Hold %", "Jackpot Payouts"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Net win by business date", x: gold_slot_performance.business_date, y: ["Net Win"], grid: [0, 2, 6, 5]}
-        - {type: bar, title: "IGT machines hold the most", x: gold_slot_performance.manufacturer, y: ["Hold %"], grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Hold by machine manufacturer", x: gold_slot_performance.manufacturer, y: ["Hold %"], grid: [6, 2, 6, 5]}
         - {type: bar, title: "High Limit has the highest net win", x: gold_slot_performance.zone, y: ["Net Win"], grid: [0, 7, 6, 5]}
         - {type: column, title: "Baccarat and craps lost money", x: gold_table_analytics.game_type, y: ["Table Win"], grid: [6, 7, 6, 5]}
     - name: players
