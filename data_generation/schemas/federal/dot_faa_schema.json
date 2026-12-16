@@ -45,6 +45,10 @@
       "description": "Three-letter IATA airport code for the origin",
       "pattern": "^[A-Z]{3}$"
     },
+    "origin_airport_name": {
+      "type": "string",
+      "description": "Name of the origin airport (invented, for example Alderwyck Intl)"
+    },
     "destination_airport": {
       "type": "string",
       "description": "Three-letter IATA airport code for the destination",
