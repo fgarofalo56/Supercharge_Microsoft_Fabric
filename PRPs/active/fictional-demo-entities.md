@@ -57,21 +57,28 @@ Set while writing the PRP, not asked:
 ## Name table (the contract for every item)
 Item 0 confirms or changes these, then Items 1-4 copy them exactly. **List order is the contract**: entry N replaces entry N of the existing list, so weights and seeded draws still line up.
 
-Status on 2026-12-16: the airport codes were checked against the OurAirports file (IATA, local, GPS and ident codes) plus a hand-typed list of city codes, and the airline codes against the OpenFlights file. None is in use there. Airport and airline names had no match in those files. Nothing has had a web search yet.
+Status on 2026-12-16 (Item 0 done): all names and codes checked. These are final.
+- Airports: no code or name match in 86,551 OurAirports rows.
+- Airline codes: checked against OpenFlights, Wikipedia's list of airline codes and Wikidata (IATA designator). Six codes in the first draft had real owners, two of them current (D0 DHL Air UK, A0 BA EuroFlyer), and were replaced: A0→0F, D0→0L, F0→0U, J0→0W, Q0→0Z, 0K→1V. The official IATA code search was not used.
+- Lenders: no match among 27,839 FDIC institutions (active and closed), and no web match.
+- Tribal names: no match in the 2026 Federal Register list, and no web match for a tribe, band or tribal facility. Area office "Lake Country" was replaced with "Inland Lakes", because a CDC page spells the Lake County Tribal Health Consortium that way.
+- Parks: none on the list of National Park System areas.
+- Web searches covered every lender, airline, slot maker, park and tribal name, with a known real name as a control each time. Larkspur, Eastvale and Stonebow are also ordinary towns with no tribal or park link, and were kept.
 
 **Lenders** (`LENDERS`, 20): Halvorne National Bank; Brightmere Bank, National Association; Castlewick Bank, National Association; Orrinvale National Bank; Pellbrook Bank, National Association; Tarrowgate Bank; Wexmoor Bank, National Association; Larkhollow Bank; Quillstone Bank, National Association; Ferrowick National Bank; Ardenholt National Bank; Ashcombe Vale Bank, National Association; Thornquay Savings Bank, FSB; Merrowfield Bank; First National Bank of Varrowton; Bramblegate Banking Company; Kestrelmoor Small Business Finance, LLC; Fennimarsh Small Business Finance, LLC; Osterlyn Bank; Rivenmoor Lending, LLC
 
-**Airlines** (`CARRIERS`, 20, code and name): A0 Halcyra Airlines; D0 Norvane Air Lines; F0 Corvantis Airlines; H0 Altamere Airlines; I0 Zephyrine Airways; J0 Borealind Airlines; K0 Solvanta Airlines; L0 Pinevault Airlines; O0 Tidecrest Airlines; Q0 Larkwing Air; U0 Brightvane Airlines; W0 Cirravelle Airways; X0 Fernhollow Air; 0H Quillwing Airlines; 0K Stratovale Airlines; 0N Kestrelane Airways; 0Q Wrenfield Air; 0R Dovermere Air; 0S Mesquora Airlines; 0T Tallowick Airlines
+**Airlines** (`CARRIERS`, 20, code and name): 0F Halcyra Airlines; 0L Norvane Air Lines; 0U Corvantis Airlines; H0 Altamere Airlines; I0 Zephyrine Airways; 0W Borealind Airlines; K0 Solvanta Airlines; L0 Pinevault Airlines; O0 Tidecrest Airlines; 0Z Larkwing Air; U0 Brightvane Airlines; W0 Cirravelle Airways; X0 Fernhollow Air; 0H Quillwing Airlines; 1V Stratovale Airlines; 0N Kestrelane Airways; 0Q Wrenfield Air; 0R Dovermere Air; 0S Mesquora Airlines; 0T Tallowick Airlines
 
 **Airports** (`AIRPORTS`, 30, code and name; keep each entry's existing `region` and `category`): ALY Alderwyck Intl; BFB Brackfenby Intl; CDF Cedarfleet Intl; DUN Dunmarrow Intl; EKE Eskerdale Intl; FEL Fenwold Intl; GOW Garrowmoor Intl; HXB Hexbridge Intl; IVS Ivorstone Intl; JOV Jorvale Intl; KLT Kelsington Intl; LDF Lundfallow Intl; MCH Machurst Intl; NOF Norwick Falls Intl; OTE Ostermere Intl; PLI Pellinore Intl; QUA Quarrybrook Metropolitan; RVM Ravensmoor Intl; SEI Selwick Intl; TFC Tarnfield Cove; UML Umberfield Intl; VEF Vexford Intl; WRX Wraxmoor National; YRW Yarrowgate Intl; ZEP Zephyr Point Intl; OXE Oxenvale Intl; QUL Quillhaven Intl; JUP Juniper Reach Intl; WEX Wexcombe Intl; KST Kestrel Bay Intl
 
 **Slot manufacturers** (order of `MANUFACTURERS` in `slot_machine_generator.py:26`, with a three-letter prefix for game ids): Spindleworth Gaming (SPW); Novareel Gaming (NVR); Tumblewick Games (TMW); Redquill Gaming (RDQ); Brassfern Gaming (BRF)
 - Replaces, in order: IGT, Aristocrat, Konami, Scientific Games, Everi. The YAML config lists Scientific Games before Konami, so map by name there.
+- Game ids: IGT→SPW, ARN→NVR, KNM→TMW, SGS→RDQ, EVR→BRF. `WMS` is a Scientific Games brand, so it also becomes RDQ. The four-letter part after the prefix points at real titles too. `_SLOT_GAME_IDS`, in order: RDQ-EMBR-01, SPW-MOON-02, NVR-PINE-03, TMW-KOIS-04, RDQ-STRM-05, BRF-GLOW-06, SPW-DUNE-07, NVR-VALE-08. `GAME_IDS`, in order: MOONLIT_PINES, COPPER_COMET, LANTERN_PARADE, EMBER_TRAIL, TUMBLING_TEACUPS, HARVEST_LEDGER, FIVE_KINGFISHERS, ORCHARD_QUEEN, TIDEWATER_TALE.
 
 **Parks** (order of `parks` in `dataset_builders.py:347`; state and region unchanged): Emberfall; Redmantle; Gullhaven; Ochre Gorge; Mistwood Peaks; Frostmere; Stonebow; Heronmarsh
 - Replaces: Yellowstone, Zion, Acadia, Grand Canyon, Olympic, Glacier, Arches, Everglades. The first four letters must stay unique. They are today: EMBE, REDM, GULL, OCHR, MIST, FROS, STON, HERO.
 
-**Tribal area offices** (10): Navajo → Alder Basin (ALB); Phoenix → Copper Mesa (COM); Tucson → Southern Flats (SOF); Albuquerque → High Desert (HID); Oklahoma City → Central Prairie (CEP); Great Plains → Northern Prairie (NOP); Billings → Summit Range (SUR); Bemidji → Lake Country (LAC); Nashville → Eastern Valleys (EAV); Portland → Coastal Range (COR)
+**Tribal area offices** (10): Navajo → Alder Basin (ALB); Phoenix → Copper Mesa (COM); Tucson → Southern Flats (SOF); Albuquerque → High Desert (HID); Oklahoma City → Central Prairie (CEP); Great Plains → Northern Prairie (NOP); Billings → Summit Range (SUR); Bemidji → Inland Lakes (INL); Nashville → Eastern Valleys (EAV); Portland → Coastal Range (COR)
 
 **Tribal facilities** (`FACILITIES`, 20, town name in list order): Alderbrook; Stonewater; Highmeadow; Larkspur Flats; Windhollow; Copperfield Wash; Juniper Wells; Saltbrush; Dry Fork Crossing; Mesaview; Amberstone; Prairie Gate; Longgrass; Cottonfield; Northwind Plains; Rosehaven Plains; Summit Pass; Lakemere; Eastvale Hollow; Coastridge
 - `name` is the town plus the generic part of the old name ("Medical Center", "Health Center", "Hospital", "Health Care Facility"), without "Indian".
@@ -316,11 +323,11 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 0 | in-progress | feat/fictional-demo-entities | opus | | 2026-12-16 |
-| 1 | todo | | | | |
-| 2 | todo | | | | |
-| 3 | todo | | | | |
-| 4 | todo | | | | |
+| 0 | merged | feat/fictional-demo-entities | opus | All counts and uniqueness checks OK; 6 airline codes and 1 area office replaced | 2026-12-16 |
+| 1 | in-progress | worktree | sonnet | | 2026-12-16 |
+| 2 | in-progress | worktree | sonnet | | 2026-12-16 |
+| 3 | in-progress | worktree | sonnet | | 2026-12-16 |
+| 4 | in-progress | worktree | sonnet | | 2026-12-16 |
 | 5 | todo | | | | |
 | 6 | todo | | | | |
 
