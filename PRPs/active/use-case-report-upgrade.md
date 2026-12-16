@@ -132,10 +132,10 @@ Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 0 | merged | worktree-agent-acda9d4b3b305be9b | sonnet | 440 tests, ruff, mypy green; merge 29d8de2, cleanup fix 5355087; Snyk: 4 findings in the new file reviewed, no fix needed | 2026-12-15 |
-| 1 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
-| 2 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
-| 3 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
-| 4 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-15 |
+| 1 | merged | worktree-agent-a9b61459a2b78db67 | sonnet | merge b827dab, 446 tests; columns, DAX literals and slicers checked against the notebooks | 2026-12-15 |
+| 2 | merged | worktree-agent-a74883ded4c66eeca | sonnet | merge 50ce8ce, 452 tests; same checks | 2026-12-15 |
+| 3 | merged | worktree-agent-a46835df8b03dd9e0 | sonnet | merge 4763255, 458 tests; same checks; visit-compliance weighting fixed after merge | 2026-12-15 |
+| 4 | merged | worktree-agent-a7366d9d5946bec58 | sonnet | merge b64daab, 462 tests; same checks; tip c7b8f47 | 2026-12-15 |
 | 5 | todo | | | | |
 
 ## Completion note (filled at ship)
