@@ -330,6 +330,6 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 | 3 | merged | worktree-agent-a17aa563 | sonnet | 157 tests pass; 1:1 relabel vs main; 5000 distinct patients unchanged; 10 area offices, 8 park codes, 0 null state or region; merge 3252747 | 2026-12-16 |
 | 4 | merged | worktree-agent-af6c8280 | sonnet | 214 contract tests pass, mkdocs build OK, CSV diff is one column; merge 064fc39, fix 762fa6b | 2026-12-16 |
 | 5 | merged | worktree-agent-acd9f8bb | sonnet | Guard catches all 251 old entries, 0 false hits; 475 deploy tests and 1528 unit tests pass; AC2 compare on merged branch: 1:1 relabels, timestamps, one new column; merge 4e67b16 | 2026-12-16 |
-| 6 | in-progress | feat/fictional-demo-entities | opus | waiting for CI | 2026-12-16 |
+| 6 | in-progress | feat/fictional-demo-entities | opus | CI green on 125f23b; open_data absent in both workspaces; first deploy (transportation) stopped by low memory on the build machine before any pipeline ran, live data unchanged; capacity Paused again | 2026-12-16 |
 
 ## Completion note (filled at ship)
