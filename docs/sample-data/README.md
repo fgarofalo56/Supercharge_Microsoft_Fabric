@@ -54,7 +54,7 @@ sample-data/
 | player_id | string | Player ID (if carded play) |
 | session_id | string | Session identifier |
 | machine_type | string | Video Slots, Mechanical Reels, etc. |
-| manufacturer | string | IGT, Aristocrat, Konami, etc. |
+| manufacturer | string | Spindleworth Gaming, Novareel Gaming, Tumblewick Games, etc. |
 
 **Key Features for Demo:**
 - Includes 5+ jackpot events for payout analysis

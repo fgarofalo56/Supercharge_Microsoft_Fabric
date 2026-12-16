@@ -174,7 +174,7 @@ SlotMachineGenerator(
 
 - **MACHINE_TYPES:** `Video Slots`, `Mechanical Reels`, `Video Poker`, `Progressive`
 - **DENOMINATIONS:** `0.01` through `100.00` (10 values)
-- **MANUFACTURERS:** `IGT`, `Aristocrat`, `Konami`, `Scientific Games`, `Everi`
+- **MANUFACTURERS:** `Spindleworth Gaming`, `Novareel Gaming`, `Tumblewick Games`, `Redquill Gaming`, `Brassfern Gaming`
 - **ZONES:** `North`, `South`, `East`, `West`, `VIP`, `High Limit`, `Penny`
 
 #### Domain-Specific Methods

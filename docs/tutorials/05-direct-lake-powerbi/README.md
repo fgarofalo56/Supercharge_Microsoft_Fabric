@@ -796,9 +796,9 @@ Apply **Top N filter**: Top 10 by Net Win
 │   🏭 MANUFACTURER PERFORMANCE           │   🎰 JACKPOT SUMMARY                  │
 │   ┌─────────────────────────────┐       │   ┌─────────────────────────────────┐ │
 │   │ [Clustered bar chart]       │       │   │ Total Jackpots: 234             │ │
-│   │   - IGT                     │       │   │ Total Amount: $1.2M             │ │
-│   │   - Aristocrat              │       │   │ Largest: $45,230 (SM-0234)      │ │
-│   │   - Scientific Games        │       │   │ [Table of recent jackpots]      │ │
+│   │   - Spindleworth Gaming     │       │   │ Total Amount: $1.2M             │ │
+│   │   - Novareel Gaming         │       │   │ Largest: $45,230 (SM-0234)      │ │
+│   │   - Redquill Gaming         │       │   │ [Table of recent jackpots]      │ │
 │   └─────────────────────────────┘       │   └─────────────────────────────────┘ │
 └─────────────────────────────────────────┴───────────────────────────────────────┘
 ```
