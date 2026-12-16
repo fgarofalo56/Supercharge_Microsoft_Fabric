@@ -21,6 +21,11 @@ measures:
   - {name: Avg Length of Stay, table: gold_healthcare_kpis, expression: "DIVIDE(SUMX(gold_healthcare_kpis, gold_healthcare_kpis[avg_los] * gold_healthcare_kpis[encounters]), SUM(gold_healthcare_kpis[encounters]))", format: "0.00"}
   - {name: Readmission Rate, table: gold_healthcare_readmission_risk, expression: "DIVIDE(SUM(gold_healthcare_readmission_risk[readmit_30d]), COUNTROWS(gold_healthcare_readmission_risk))", format: "0.0%"}
   - {name: High Risk Encounters, table: gold_healthcare_readmission_risk, expression: "CALCULATE(COUNTROWS(gold_healthcare_readmission_risk), gold_healthcare_readmission_risk[risk_tier] = \"HIGH\")", format: "#,0"}
+  - {name: Encounters Scored, table: gold_healthcare_readmission_risk, expression: "COUNTROWS(gold_healthcare_readmission_risk)", format: "#,0"}
+  - {name: Readmissions, table: gold_healthcare_readmission_risk, expression: "SUM(gold_healthcare_readmission_risk[readmit_30d])", format: "#,0"}
+  - {name: Avg Risk Score, table: gold_healthcare_readmission_risk, expression: "AVERAGE(gold_healthcare_readmission_risk[risk_score])", format: "0.0"}
+  - {name: Avg Encounter LOS, table: gold_healthcare_readmission_risk, expression: "AVERAGE(gold_healthcare_readmission_risk[los_calc])", format: "0.00"}
+  - {name: Avg ED to Admit Minutes, table: gold_healthcare_readmission_risk, expression: "AVERAGE(gold_healthcare_readmission_risk[ed_to_admit_minutes])", format: "#,0"}
 relationships:
   - {from_table: gold_healthcare_readmission_risk, from_column: drg_code, to_table: gold_healthcare_kpis, to_column: drg_code}
 visual:
@@ -57,3 +62,39 @@ agent:
     - question: What is the case mix index and bed count?
       query: >-
         SELECT TOP 1 case_mix_index, total_beds FROM gold_healthcare_kpis
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Hospital operations overview"
+      subtitle: "Encounters, length of stay, readmissions and risk by payer and DRG (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Encounters", "Avg Length of Stay", "Readmission Rate", "High Risk Encounters"], grid: [0, 0, 12, 2]}
+        - {type: bar, title: "Encounters by payer", x: gold_healthcare_readmission_risk.payer, y: ["Encounters Scored"], top_n: 10, grid: [0, 2, 6, 5]}
+        - {type: column, title: "Readmission rate by payer", x: gold_healthcare_readmission_risk.payer, y: ["Readmission Rate"], grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Encounters by DRG", x: gold_healthcare_kpis.drg_code, y: ["Total Encounters"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Average length of stay by DRG", x: gold_healthcare_kpis.drg_code, y: ["Avg Length of Stay"], top_n: 10, grid: [6, 7, 6, 5]}
+    - name: throughput
+      title: "Length of stay, readmissions and ED flow"
+      subtitle: "DRG-level stay against readmission, and ED-to-admit time and stay by discharge disposition"
+      visuals:
+        - {type: scatter, title: "Length of stay vs readmission rate by DRG", details: gold_healthcare_kpis.drg_code, x: "Avg Length of Stay", y: "Readmission Rate", size: "Total Encounters", grid: [0, 0, 6, 6]}
+        - {type: bar, title: "ED to admit minutes by disposition", x: gold_healthcare_readmission_risk.disposition, y: ["Avg ED to Admit Minutes"], grid: [6, 0, 6, 6]}
+        - {type: column, title: "Length of stay by disposition", x: gold_healthcare_readmission_risk.disposition, y: ["Avg Encounter LOS"], grid: [0, 6, 6, 6]}
+        - {type: column, title: "Readmissions by disposition", x: gold_healthcare_readmission_risk.disposition, y: ["Readmissions"], grid: [6, 6, 6, 6]}
+    - name: why
+      title: "What sits behind readmission risk"
+      subtitle: "Key influencers on the risk tier, and a breakdown of high-risk encounters by payer and disposition"
+      visuals:
+        - {type: key_influencers, title: "What influences the risk tier", target: gold_healthcare_readmission_risk.risk_tier, explain_by: [gold_healthcare_readmission_risk.payer, gold_healthcare_readmission_risk.disposition, gold_healthcare_readmission_risk.drg_code], grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "Breaking down high-risk encounters", analyze: "High Risk Encounters", explain_by: [gold_healthcare_readmission_risk.payer, gold_healthcare_readmission_risk.disposition, gold_healthcare_readmission_risk.drg_code], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Encounters by payer and risk tier", rows: [gold_healthcare_readmission_risk.payer], columns: [gold_healthcare_readmission_risk.risk_tier], values: ["Encounters Scored"], color_scale: ["Encounters Scored"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Encounter worklist for care management"
+      subtitle: "Filter by payer, risk tier or disposition; color shades the risk score"
+      visuals:
+        - {type: slicer, field: gold_healthcare_readmission_risk.payer, style: dropdown, grid: [0, 0, 4, 1]}
+        - {type: slicer, field: gold_healthcare_readmission_risk.risk_tier, style: dropdown, grid: [4, 0, 4, 1]}
+        - {type: slicer, field: gold_healthcare_readmission_risk.disposition, style: dropdown, grid: [8, 0, 4, 1]}
+        - {type: table, title: "Encounters", columns: [gold_healthcare_readmission_risk.encounter_id, gold_healthcare_readmission_risk.payer, gold_healthcare_readmission_risk.drg_code, gold_healthcare_readmission_risk.disposition, gold_healthcare_readmission_risk.risk_tier, "Avg Risk Score", "Avg Encounter LOS"], color_scale: ["Avg Risk Score"], grid: [0, 1, 12, 10]}

@@ -25,6 +25,12 @@ measures:
   - {name: Merger Reviews, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[merger_reviews])", format: "#,0"}
   - {name: Challenged or Blocked Mergers, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[challenged_blocked_count])", format: "#,0"}
   - {name: Total Penalties, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[total_penalties])", format: "$#,0"}
+  - {name: Criminal Cases, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[criminal_cases])", format: "#,0"}
+  - {name: Civil Cases, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[civil_cases])", format: "#,0"}
+  - {name: Challenge Rate, table: gold_doj_antitrust_metrics, expression: "DIVIDE(SUM(gold_doj_antitrust_metrics[challenged_blocked_count]), SUM(gold_doj_antitrust_metrics[merger_reviews]))", format: "0.0%"}
+  - {name: Second Requests, table: gold_doj_antitrust_metrics, expression: "SUM(gold_doj_antitrust_metrics[second_request_count])", format: "#,0"}
+  - {name: Avg Post-Merger HHI, table: gold_doj_antitrust_metrics, expression: "DIVIDE(SUMX(gold_doj_antitrust_metrics, gold_doj_antitrust_metrics[avg_hhi_post] * gold_doj_antitrust_metrics[merger_reviews]), SUM(gold_doj_antitrust_metrics[merger_reviews]))", format: "#,0"}
+  - {name: Highly Concentrated Share, table: gold_doj_antitrust_metrics, expression: "DIVIDE(SUM(gold_doj_antitrust_metrics[highly_concentrated_count]), SUM(gold_doj_antitrust_metrics[merger_reviews]))", format: "0.0%"}
 visual:
   category_table: gold_doj_antitrust_metrics
   category_column: industry_name
@@ -57,3 +63,38 @@ agent:
       query: >-
         SELECT SUM(price_fixing_cases) AS price_fixing, SUM(bid_rigging_cases) AS bid_rigging
         FROM gold_doj_antitrust_metrics
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Antitrust enforcement overview"
+      subtitle: "Cases, merger reviews, challenged mergers and penalties by fiscal year and industry (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Total Antitrust Cases", "Merger Reviews", "Challenged or Blocked Mergers", "Total Penalties"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Cases and merger reviews by fiscal year", x: gold_doj_antitrust_metrics.fiscal_year, y: ["Total Antitrust Cases", "Merger Reviews"], grid: [0, 2, 6, 5]}
+        - {type: stacked_column, title: "Case mix by fiscal year", x: gold_doj_antitrust_metrics.fiscal_year, y: ["Merger Reviews", "Criminal Cases", "Civil Cases"], grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Cases by industry", x: gold_doj_antitrust_metrics.industry_name, y: ["Total Antitrust Cases"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Penalties by industry", x: gold_doj_antitrust_metrics.industry_name, y: ["Total Penalties"], top_n: 10, grid: [6, 7, 6, 5]}
+    - name: concentration
+      title: "Market concentration and merger scrutiny"
+      subtitle: "Post-merger HHI against challenge rate by industry, and second requests by sector"
+      visuals:
+        - {type: scatter, title: "Post-merger HHI vs challenge rate by industry", details: gold_doj_antitrust_metrics.industry_name, x: "Avg Post-Merger HHI", y: "Challenge Rate", size: "Merger Reviews", grid: [0, 0, 7, 7]}
+        - {type: column, title: "Highly concentrated share by sector", x: gold_doj_antitrust_metrics.industry_sector, y: ["Highly Concentrated Share"], grid: [7, 0, 5, 7]}
+        - {type: column, title: "Second requests by fiscal year", x: gold_doj_antitrust_metrics.fiscal_year, y: ["Second Requests"], grid: [0, 7, 12, 5]}
+    - name: why
+      title: "What sits behind market risk and penalties"
+      subtitle: "Key influencers on the market risk tier, and a breakdown of penalties by sector and industry"
+      visuals:
+        - {type: key_influencers, title: "What influences the market risk tier", target: gold_doj_antitrust_metrics.market_risk_tier, explain_by: [gold_doj_antitrust_metrics.industry_sector, gold_doj_antitrust_metrics.industry_name, gold_doj_antitrust_metrics.fiscal_year], grid: [0, 0, 6, 6]}
+        - {type: decomposition_tree, title: "Breaking down penalties", analyze: "Total Penalties", explain_by: [gold_doj_antitrust_metrics.industry_sector, gold_doj_antitrust_metrics.industry_name, gold_doj_antitrust_metrics.fiscal_year], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Challenge rate by sector and fiscal year", rows: [gold_doj_antitrust_metrics.industry_sector], columns: [gold_doj_antitrust_metrics.fiscal_year], values: ["Challenge Rate"], color_scale: ["Challenge Rate"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Industry worklist for merger review"
+      subtitle: "Filter by sector, year or risk tier; color shades post-merger concentration"
+      visuals:
+        - {type: slicer, field: gold_doj_antitrust_metrics.industry_sector, style: dropdown, grid: [0, 0, 4, 1]}
+        - {type: slicer, field: gold_doj_antitrust_metrics.fiscal_year, style: dropdown, grid: [4, 0, 4, 1]}
+        - {type: slicer, field: gold_doj_antitrust_metrics.market_risk_tier, style: dropdown, grid: [8, 0, 4, 1]}
+        - {type: table, title: "Industries by fiscal year", columns: [gold_doj_antitrust_metrics.industry_name, gold_doj_antitrust_metrics.industry_sector, gold_doj_antitrust_metrics.fiscal_year, gold_doj_antitrust_metrics.market_risk_tier, "Merger Reviews", "Challenge Rate", "Avg Post-Merger HHI", "Total Penalties"], color_scale: ["Avg Post-Merger HHI"], grid: [0, 1, 12, 10]}
