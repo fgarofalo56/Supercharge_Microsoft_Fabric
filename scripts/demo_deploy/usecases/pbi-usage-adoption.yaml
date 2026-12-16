@@ -69,7 +69,7 @@ report:
   pages:
     - name: overview
       title: "Power BI usage and adoption at a glance"
-      subtitle: "Views, active users and capacity use across the synthetic tenant (synthetic)"
+      subtitle: "Views, active users and capacity use across one demo tenant (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Report Views", "Peak Daily Active Users", "Avg Weekly Active Users", "Total CU Seconds"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Daily active users", x: gold_pbi_daily_active_users.activity_date, y: ["Peak Daily Active Users"], grid: [0, 2, 7, 5]}
