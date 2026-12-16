@@ -35,7 +35,7 @@
     },
     "facility_id": {
       "type": "string",
-      "description": "IHS facility code (e.g., IHS-NAV-001)"
+      "description": "IHS facility code (e.g., IHS-ALB-001)"
     },
     "facility_name": {
       "type": "string",
@@ -100,7 +100,7 @@
     },
     "tribal_affiliation": {
       "type": "string",
-      "description": "Name of the federally recognized tribe the patient is affiliated with"
+      "description": "Name of the tribal community (invented) the patient is affiliated with"
     },
     "service_unit": {
       "type": "string",
@@ -109,18 +109,16 @@
     "area_office": {
       "type": "string",
       "enum": [
-        "Aberdeen",
-        "Albuquerque",
-        "Bemidji",
-        "Billings",
-        "Great Plains",
-        "Nashville",
-        "Navajo",
-        "Oklahoma City",
-        "Phoenix",
-        "Portland",
-        "Tucson",
-        "California"
+        "Alder Basin",
+        "Copper Mesa",
+        "Southern Flats",
+        "High Desert",
+        "Central Prairie",
+        "Northern Prairie",
+        "Summit Range",
+        "Inland Lakes",
+        "Eastern Valleys",
+        "Coastal Range"
       ],
       "description": "IHS Area Office that administers the service unit"
     },
