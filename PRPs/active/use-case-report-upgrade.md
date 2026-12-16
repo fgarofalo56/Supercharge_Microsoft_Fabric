@@ -72,7 +72,7 @@ Every non-VA use case gets a hand-written, multi-page report whose titles state 
   - A multi-page PNG export comes back as a `.zip` with one file per page. PNG also needs the tenant setting "Export reports as image files", which is off by default; check it before Item 5 and fall back to PDF if it's off.
 
 ## Implementation blueprint
-Prep (orchestrator, approved 2026-12-15): `tests/test_demo_deploy_report.py` had no owner. The default-layout test now runs on a copy with `report=None`, the model-field check covers every manifest, and `test_visual_columns_filter_their_measures` rejects a visual whose column cannot filter its measure (it would repeat the grand total). No item edits this file.
+Prep (orchestrator, approved 2026-12-15): `tests/test_demo_deploy_report.py` had no owner. The default-layout test now runs on a copy with `report=None`, the model-field check covers every manifest, and `test_visual_columns_filter_their_measures` rejects a visual whose column cannot filter its measure (it would repeat the grand total). No item edits this file. CI later showed the same casino dependency in `validation/unit_tests/va/test_workspace_collisions.py`; its helper now drops the `report` block (approved 2026-12-15).
 Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 
 ### Item 0: `--report-only` redeploy and a page-export helper
@@ -126,6 +126,7 @@ Items 1-4 are parallel candidates [P]. Each owns a disjoint set of manifests.
 
 ## Validation gates
 - `python -m pytest tests/test_demo_deploy_*.py --noconftest -q`
+- `python -m pytest validation/unit_tests -q` (about 2 minutes; holds the measure and column name-collision check that Power BI enforces, and the workspace-collision tests that build on `casino.yaml`)
 - `uv run ruff check scripts/demo_deploy && uv run ruff format --check scripts/demo_deploy`
 - `uv run python -m mypy --python-version 3.11 scripts/demo_deploy/ --ignore-missing-imports --namespace-packages --explicit-package-bases`
 - Live (Item 5): `python -m scripts.demo_deploy validate <id>` is green for each id, plus the PNG review table.

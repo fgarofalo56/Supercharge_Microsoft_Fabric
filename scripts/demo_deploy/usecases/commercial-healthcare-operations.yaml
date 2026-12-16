@@ -22,7 +22,7 @@ measures:
   - {name: Readmission Rate, table: gold_healthcare_readmission_risk, expression: "DIVIDE(SUM(gold_healthcare_readmission_risk[readmit_30d]), COUNTROWS(gold_healthcare_readmission_risk))", format: "0.0%"}
   - {name: High Risk Encounters, table: gold_healthcare_readmission_risk, expression: "CALCULATE(COUNTROWS(gold_healthcare_readmission_risk), gold_healthcare_readmission_risk[risk_tier] = \"HIGH\")", format: "#,0"}
   - {name: Encounters Scored, table: gold_healthcare_readmission_risk, expression: "COUNTROWS(gold_healthcare_readmission_risk)", format: "#,0"}
-  - {name: Readmissions, table: gold_healthcare_readmission_risk, expression: "SUM(gold_healthcare_readmission_risk[readmit_30d])", format: "#,0"}
+  - {name: Readmission Count, table: gold_healthcare_readmission_risk, expression: "SUM(gold_healthcare_readmission_risk[readmit_30d])", format: "#,0"}
   - {name: Avg Risk Score, table: gold_healthcare_readmission_risk, expression: "AVERAGE(gold_healthcare_readmission_risk[risk_score])", format: "0.0"}
   - {name: Avg Encounter LOS, table: gold_healthcare_readmission_risk, expression: "AVERAGE(gold_healthcare_readmission_risk[los_calc])", format: "0.00"}
   - {name: Avg ED to Admit Minutes, table: gold_healthcare_readmission_risk, expression: "AVERAGE(gold_healthcare_readmission_risk[ed_to_admit_minutes])", format: "#,0"}
@@ -82,7 +82,7 @@ report:
         - {type: scatter, title: "Length of stay vs readmission rate by DRG", details: gold_healthcare_kpis.drg_code, x: "Avg Length of Stay", y: "Readmission Rate", size: "Total Encounters", grid: [0, 0, 6, 6]}
         - {type: bar, title: "ED to admit minutes by disposition", x: gold_healthcare_readmission_risk.disposition, y: ["Avg ED to Admit Minutes"], grid: [6, 0, 6, 6]}
         - {type: column, title: "Length of stay by disposition", x: gold_healthcare_readmission_risk.disposition, y: ["Avg Encounter LOS"], grid: [0, 6, 6, 6]}
-        - {type: column, title: "Readmissions by disposition", x: gold_healthcare_readmission_risk.disposition, y: ["Readmissions"], grid: [6, 6, 6, 6]}
+        - {type: column, title: "Readmissions by disposition", x: gold_healthcare_readmission_risk.disposition, y: ["Readmission Count"], grid: [6, 6, 6, 6]}
     - name: why
       title: "What sits behind readmission risk"
       subtitle: "Key influencers on the risk tier, and a breakdown of high-risk encounters by payer and disposition"

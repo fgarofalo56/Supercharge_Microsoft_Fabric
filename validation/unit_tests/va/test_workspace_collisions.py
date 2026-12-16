@@ -39,6 +39,7 @@ def _make(
     data["measures"] = [{**m, "table": gold} for m in data["measures"][:1]]
     data["relationships"] = []
     data.pop("visual", None)
+    data.pop("report", None)
     data["uploads"] = [
         {"source": "a.parquet", "target": target or f"Files/output/{uc_id}.parquet"}
     ]
