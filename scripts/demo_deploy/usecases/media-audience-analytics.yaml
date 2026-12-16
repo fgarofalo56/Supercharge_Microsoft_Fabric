@@ -71,34 +71,33 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Viewing, completion and audience mix across the catalog"
-      subtitle: "Watch hours, sessions and adult viewer segments for the streaming catalog (synthetic)"
+      title: "Most viewers have a content diversity of two to four"
+      subtitle: "Watch hours, completion, churn probability and content diversity for the streaming catalog (synthetic)"
       visuals:
-        - {type: kpi_row, measures: ["Total Watch Hours", "Total Sessions", "Active Users", "Avg Completion"], grid: [0, 0, 12, 2]}
-        - {type: bar, title: "Watch hours by content", x: gold_content_performance.content_id, y: ["Total Watch Hours"], top_n: 10, grid: [0, 2, 6, 5]}
-        - {type: donut, title: "Viewers by segment", x: gold_user_segments.segment, y: ["Active Users"], grid: [6, 2, 3, 5]}
-        - {type: donut, title: "Viewers by plan tier", x: gold_user_segments.plan_tier, y: ["Active Users"], grid: [9, 2, 3, 5]}
-        - {type: scatter, title: "Watch hours against completion by content", details: gold_content_performance.content_id, x: "Total Watch Hours", y: "Avg Completion", size: "Total Sessions", grid: [0, 7, 6, 5]}
-        - {type: bar, title: "Trending score by content", x: gold_content_performance.content_id, y: ["Avg Trending Score"], top_n: 10, grid: [6, 7, 6, 5]}
+        - {type: kpi_row, measures: ["Total Watch Hours", "Active Users", "Avg Completion", "Avg Churn Probability"], grid: [0, 0, 12, 2]}
+        - {type: bar, title: "CTN-01091 has the most watch hours", x: gold_content_performance.content_id, y: ["Total Watch Hours"], top_n: 10, grid: [0, 2, 6, 5]}
+        - {type: column, title: "Viewers by content diversity", x: gold_user_segments.content_diversity, y: ["Active Users"], grid: [6, 2, 6, 5]}
+        - {type: scatter, title: "Watch hours against completion by content", details: gold_content_performance.content_id, x: "Total Watch Hours", y: "Avg Completion", grid: [0, 7, 6, 5]}
+        - {type: bar, title: "CTN-01692 has the top trending score", x: gold_content_performance.content_id, y: ["Avg Trending Score"], top_n: 10, grid: [6, 7, 6, 5]}
     - name: why
-      title: "What shapes viewer segments and churn risk"
-      subtitle: "Plan tier and viewing behavior against segment, with churn probability and watch time by group"
+      title: "Viewers with higher content diversity watch more hours"
+      subtitle: "Watch hours and churn probability broken down by content diversity, plan tier and segment"
       visuals:
-        - {type: key_influencers, title: "What influences the segment", target: gold_user_segments.segment, explain_by: [gold_user_segments.plan_tier, gold_user_segments.content_diversity, gold_user_segments.sessions_30d], grid: [0, 0, 6, 6]}
-        - {type: matrix, title: "Viewers by segment and plan tier", rows: [gold_user_segments.segment], columns: [gold_user_segments.plan_tier], values: ["Active Users"], color_scale: ["Active Users"], grid: [6, 0, 6, 6]}
-        - {type: bar, title: "Average churn probability by plan tier", x: gold_user_segments.plan_tier, y: ["Avg Churn Probability"], grid: [0, 6, 6, 6]}
-        - {type: column, title: "Average watch hours by segment", x: gold_user_segments.segment, y: ["Avg Watch Hours 30d"], grid: [6, 6, 6, 6]}
+        - {type: decomposition_tree, title: "Breaking down watch hours per viewer", analyze: "Avg Watch Hours 30d", explain_by: [gold_user_segments.content_diversity, gold_user_segments.plan_tier, gold_user_segments.segment], grid: [0, 0, 6, 6]}
+        - {type: matrix, title: "Watch hours by diversity and plan tier", rows: [gold_user_segments.content_diversity], columns: [gold_user_segments.plan_tier], values: ["Avg Watch Hours 30d"], color_scale: ["Avg Watch Hours 30d"], grid: [6, 0, 6, 6]}
+        - {type: column, title: "Watch hours by content diversity", x: gold_user_segments.content_diversity, y: ["Avg Watch Hours 30d"], grid: [0, 6, 6, 6]}
+        - {type: column, title: "Churn by content diversity", x: gold_user_segments.content_diversity, y: ["Avg Churn Probability"], grid: [6, 6, 6, 6]}
     - name: recommendations
-      title: "Content affinity by segment and title"
-      subtitle: "Average affinity score and viewer-content pairs available for recommendations"
+      title: "CTN-01891 has the highest average affinity score"
+      subtitle: "Average affinity score by content, plan tier and content diversity, and viewer-content pairs by plan tier"
       visuals:
-        - {type: bar, title: "Average affinity score by content", x: gold_content_performance.content_id, y: ["Avg Affinity Score"], top_n: 10, grid: [0, 0, 6, 6]}
-        - {type: bar, title: "Viewer-content pairs by segment", x: gold_user_segments.segment, y: ["Affinity Pairs"], grid: [6, 0, 6, 6]}
-        - {type: matrix, title: "Average affinity by segment and plan tier", rows: [gold_user_segments.segment], columns: [gold_user_segments.plan_tier], values: ["Avg Affinity Score"], color_scale: ["Avg Affinity Score"], grid: [0, 6, 12, 6]}
+        - {type: bar, title: "CTN-01891 has the top affinity score", x: gold_content_performance.content_id, y: ["Avg Affinity Score"], top_n: 10, grid: [0, 0, 6, 6]}
+        - {type: bar, title: "Viewer-content pairs by plan tier", x: gold_user_segments.plan_tier, y: ["Affinity Pairs"], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Affinity score by diversity and plan tier", rows: [gold_user_segments.content_diversity], columns: [gold_user_segments.plan_tier], values: ["Avg Affinity Score"], color_scale: ["Avg Affinity Score"], grid: [0, 6, 12, 6]}
     - name: worklist
       title: "Viewer retention worklist"
-      subtitle: "Filter by segment or plan tier; color shows each viewer's churn probability"
+      subtitle: "Filter by content diversity or plan tier; color shows each viewer's churn probability"
       visuals:
-        - {type: slicer, field: gold_user_segments.segment, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_user_segments.content_diversity, style: dropdown, grid: [0, 0, 6, 2]}
         - {type: slicer, field: gold_user_segments.plan_tier, style: dropdown, grid: [6, 0, 6, 2]}
-        - {type: table, title: "Viewers", columns: [gold_user_segments.user_id, gold_user_segments.segment, gold_user_segments.plan_tier, gold_user_segments.watch_hours_30d, gold_user_segments.sessions_30d, gold_user_segments.days_since_last, "Avg Churn Probability"], color_scale: ["Avg Churn Probability"], grid: [0, 2, 12, 10]}
+        - {type: table, title: "Viewers", columns: [gold_user_segments.user_id, gold_user_segments.segment, gold_user_segments.plan_tier, gold_user_segments.watch_hours_30d, gold_user_segments.content_diversity, gold_user_segments.days_since_last, "Avg Churn Probability"], color_scale: ["Avg Churn Probability"], grid: [0, 2, 12, 10]}

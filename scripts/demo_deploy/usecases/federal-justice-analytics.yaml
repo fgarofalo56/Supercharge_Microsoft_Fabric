@@ -68,27 +68,27 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Reported crime, arrests and clearance by state and offense"
+      title: "Property offenses account for the most reported incidents"
       subtitle: "Incident volume and enforcement outcomes across states and offense categories (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Total Incidents", "Total Arrests", "Clearance Rate", "Arrest Rate"], grid: [0, 0, 12, 2]}
-        - {type: line, title: "Incidents and arrests by reporting year", x: gold_doj_crime_trends.reporting_year, y: ["Total Incidents", "Total Arrests"], grid: [0, 2, 12, 5]}
+        - {type: column, title: "Incidents and arrests by offense category", x: gold_doj_crime_trends.offense_category, y: ["Total Incidents", "Total Arrests"], grid: [0, 2, 12, 5]}
         - {type: bar, title: "Incidents by state", x: gold_doj_crime_trends.state_code, y: ["Total Incidents"], top_n: 10, grid: [0, 7, 6, 5]}
         - {type: bar, title: "Clearance rate by offense category", x: gold_doj_crime_trends.offense_category, y: ["Clearance Rate"], grid: [6, 7, 6, 5]}
     - name: why
-      title: "What shapes incident volume and risk tier"
-      subtitle: "Offense, state and year breakdowns of incidents, and clearance by offense over time"
+      title: "Low-risk tier incidents are cleared most often"
+      subtitle: "Offense, state and risk tier breakdowns of incidents, and clearance by offense category and risk tier"
       visuals:
         - {type: decomposition_tree, title: "Incident volume by offense, state and risk tier", analyze: "Total Incidents", explain_by: [gold_doj_crime_trends.offense_category, gold_doj_crime_trends.state_code, gold_doj_crime_trends.risk_tier], grid: [0, 0, 6, 6]}
-        - {type: key_influencers, title: "What influences the risk tier", target: gold_doj_crime_trends.risk_tier, explain_by: [gold_doj_crime_trends.offense_category, gold_doj_crime_trends.state_code, gold_doj_crime_trends.reporting_year], grid: [6, 0, 6, 6]}
-        - {type: matrix, title: "Clearance rate by offense category and year", rows: [gold_doj_crime_trends.offense_category], columns: [gold_doj_crime_trends.reporting_year], values: ["Clearance Rate"], color_scale: ["Clearance Rate"], grid: [0, 6, 12, 6]}
+        - {type: key_influencers, title: "What influences the risk tier", target: gold_doj_crime_trends.risk_tier, explain_by: [gold_doj_crime_trends.offense_category, gold_doj_crime_trends.state_code, gold_doj_crime_trends.arrest_rate], grid: [6, 0, 6, 6]}
+        - {type: matrix, title: "Clearance rate by offense category and risk tier", rows: [gold_doj_crime_trends.offense_category], columns: [gold_doj_crime_trends.risk_tier], values: ["Clearance Rate"], color_scale: ["Clearance Rate"], grid: [0, 6, 12, 6]}
     - name: courts_and_drugs
-      title: "Federal sentencing and drug enforcement"
-      subtitle: "Sentence length and plea rates by district court; seizure value by drug type and DEA region"
+      title: "Cocaine leads seized street value; sex offenses draw the longest sentences"
+      subtitle: "Sentence length by offense category and district court; seizure value by drug type and DEA region"
       visuals:
-        - {type: line, title: "Average sentence length by fiscal year", x: gold_doj_sentencing_analytics.fiscal_year, y: ["Avg Sentence Months"], grid: [0, 0, 6, 5]}
+        - {type: bar, title: "Longest sentences by offense category", x: gold_doj_sentencing_analytics.offense_category, y: ["Avg Sentence Months"], top_n: 10, grid: [0, 0, 6, 5]}
         - {type: bar, title: "Average sentence length by district court", x: gold_doj_sentencing_analytics.district_court, y: ["Avg Sentence Months"], top_n: 10, grid: [6, 0, 6, 5]}
-        - {type: bar, title: "Street value seized by drug type", x: gold_doj_drug_enforcement.drug_type, y: ["Drug Street Value"], grid: [0, 5, 6, 7]}
+        - {type: bar, title: "Cocaine tops street value seized", x: gold_doj_drug_enforcement.drug_type, y: ["Drug Street Value"], grid: [0, 5, 6, 7]}
         - {type: bar, title: "Street value seized by DEA region", x: gold_doj_drug_enforcement.dea_region, y: ["Drug Street Value"], grid: [6, 5, 6, 7]}
     - name: worklist
       title: "State and offense worklist: clearance and arrest rates"
