@@ -11,19 +11,19 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-AI_Agents-purple?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-17` | **Version:** 1.0.0
 
 ---
 
-## ✅ Availability and Verification (2026-12-04)
+## ✅ Availability and Verification (2026-12-17)
 
-> The **Status** badge describes authoring progress only. Stage labels below were verified **2026-12-04** on Microsoft Learn. **Conflict note:** the "Release status of AI and Copilot experiences in Fabric" page still lists data agent, AI functions and AI services as Preview, while the [data agent concepts](https://learn.microsoft.com/fabric/data-science/concept-data-agent) article states the data agent is generally available. This page follows the specific article. Commercial documentation does not establish GCC or FedRAMP availability.
+> The **Status** badge describes authoring progress only. Stage labels below were verified **2026-12-17** on Microsoft Learn, where each linked article was read on that date. **Conflict note:** the "Release status of AI and Copilot experiences in Fabric" page still lists data agent, AI functions and AI services as Preview, while the [data agent concepts](https://learn.microsoft.com/fabric/data-science/concept-data-agent) article states the data agent is generally available. This page follows the specific article. Commercial documentation does not establish GCC or FedRAMP availability.
 
 | Capability | Stage | Official source | Restrictions |
 |---|---|---|---|
@@ -33,19 +33,55 @@ type: feature
 | Data agent visualizations | **GA** (September 2026) | [Visual responses](https://learn.microsoft.com/fabric/data-science/data-agent-visuals) | Fabric experience only; 200 rows charted |
 | Copilot Studio integration | **GA** (August 2026) | [Add as a tool](https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio-tool) | The older "Consume ... Copilot Studio (preview)" page is stale; Microsoft 365 Copilot licence |
 | Microsoft 365 Copilot consumption | See Learn page | [Consume in Microsoft 365 Copilot](https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-365-copilot) | Feedback in M365 Copilot is preview |
-| Microsoft Foundry Agent Service | Public preview | [Foundry](https://learn.microsoft.com/fabric/data-science/data-agent-foundry) | One data agent per Foundry agent; same tenant; Foundry User RBAC role |
+| Microsoft Foundry Agent Service integration (earlier Fabric tool) | **Deprecated**; not supported from 2026-11-06 | [Foundry](https://learn.microsoft.com/fabric/data-science/data-agent-foundry) | Replaced by the Fabric IQ (OneLake Catalog) tool; migrate as described in [Microsoft Foundry integration](#microsoft-foundry-integration) |
 | Python SDK and evaluation | Public preview | [SDK](https://learn.microsoft.com/fabric/data-science/fabric-data-agent-sdk) | Management plane only |
 | Service principal authentication | Public preview | [Service principal](https://learn.microsoft.com/fabric/data-science/data-agent-service-principal) | Not supported for KQL-backed agents |
-| Topics, advanced NL2SQL, schema object descriptions, preview runtime (1,000 rows) | Public preview | [Runtime](https://learn.microsoft.com/fabric/data-science/data-agent-runtime) | Preview runtime only; topics for SQL sources only |
+| Standard runtime (default): NL2SQL, schema object descriptions, topics for SQL sources, advanced DAX generation | **GA** per the runtime article; see the topics conflict below | [Runtime](https://learn.microsoft.com/fabric/data-science/data-agent-runtime) | Topics for SQL sources only |
+| Preview runtime: SQL templates, datetime awareness, improved ontology joins, 1,000 rows | Public preview | [Runtime](https://learn.microsoft.com/fabric/data-science/data-agent-runtime) | Opt in per agent; published agents keep the runtime they were published with |
 | Graph (NL2GQL) and Eventhouse functions, materialized views, shortcuts as sources | Public preview | [Graph overview](https://learn.microsoft.com/fabric/graph/overview) | See [Graph in Fabric](graph-in-fabric.md) |
 | Purview protections for agents (risk discovery, DSPM, Insider Risk) | Public preview | [Purview and Fabric](https://learn.microsoft.com/fabric/governance/microsoft-purview-fabric) | Preview terms |
 | Fabric CLI (`fab`) used for scripted ALM | **GA** | [Fabric CLI](https://learn.microsoft.com/rest/api/fabric/articles/fabric-command-line-interface) | Python 3.10+; user, service principal or managed identity login |
 
 Hands-on walkthrough: [Data agents and operations agent](../tutorials/capability-refresh/intelligence/05-data-agents-operations-agent/README.md) (created by the tutorial lanes). Related: [Data agent API](data-agent-api.md), [Operations agent](operations-agent.md), [Fabric MCP](fabric-mcp.md).
 
-### Topics, source routing and Eventhouse sources (preview)
+### Capabilities read on 2026-12-17
 
-On the preview runtime, **topics** let you organise up to 1 million characters of guidance by subject for SQL sources, and **advanced NL2SQL** plans multiple reasoning steps, asks clarifying questions and follows example queries more closely. Eventhouse KQL sources accept tables, materialized views, functions and shortcuts. Enable the preview runtime in the agent settings or with the SDK (`update_configuration(enable_preview_features=True)`); published agents stay on the runtime they were published with until republished.
+Each row below was read on Microsoft Learn on 2026-12-17. The matrix column shows whether `docs/validation/fabric-capability-coverage.yaml` carries the same stage.
+
+| Matrix row | Stage on Learn | Date read | Learn article | Matrix agrees |
+|---|---|---|---|---|
+| `intel-data-agent-foundry-service` | Deprecated; "Starting November 6, 2026, it won't be supported" (title still says preview) | 2026-12-17 | [data-agent-foundry](https://learn.microsoft.com/fabric/data-science/data-agent-foundry) | Yes (deprecated) |
+| `intel-data-agent-foundry-fabric-iq-tool` | Preview (title and article carry preview) | 2026-12-17 | [data-agent-foundry-fabric-iq](https://learn.microsoft.com/fabric/data-science/data-agent-foundry-fabric-iq) | Yes (public-preview) |
+| `intel-data-agent-azure-ai-search-source` | Preview ("This feature is in preview") | 2026-12-17 | [data-agent-ai-search-index](https://learn.microsoft.com/fabric/data-science/data-agent-ai-search-index) | Yes (public-preview) |
+| `intel-data-agent-semantic-model-config-templates` | Source configuration, example queries and query templates are preview; advanced DAX generation is GA on the standard runtime | 2026-12-17 | [data-agent-semantic-model-sources](https://learn.microsoft.com/fabric/data-science/data-agent-semantic-model-sources) | Yes (public-preview for the configuration and templates) |
+| `intel-data-agent-agent-365-observability` | No stage stated; the article says the tenant setting applies to supported agents that are "generally available or in preview" | 2026-12-17 | [fabric-data-agent-agent-365-observability](https://learn.microsoft.com/fabric/data-science/fabric-data-agent-agent-365-observability) | Row says ga, which rests on the missing label only |
+| `intel-data-agent-build-with-ai-and-authoring-skill` | Build agent with AI is preview; the context authoring skill article states no stage | 2026-12-17 | [data-agent-creator-agent-overview](https://learn.microsoft.com/fabric/data-science/data-agent-creator-agent-overview), [data-agent-context-authoring-skill](https://learn.microsoft.com/fabric/data-science/data-agent-context-authoring-skill) | Yes (public-preview) |
+| `intel-data-agent-copilot-user-feedback` | Preview | 2026-12-17 | [data-agent-microsoft-copilot-feedback](https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-feedback) | Yes (public-preview) |
+| `intel-data-agent-runtime-standard-and-preview` | Standard runtime GA; preview runtime holds the preview features | 2026-12-17 | [data-agent-runtime](https://learn.microsoft.com/fabric/data-science/data-agent-runtime) | The row is one public-preview row for both runtimes, so only the preview half matches |
+| `intel-data-agent-code-interpreter` | Preview | 2026-12-17 | [data-agent-code-interpreter](https://learn.microsoft.com/fabric/data-science/data-agent-code-interpreter) | Yes (public-preview) |
+
+### Runtime stages: Learn and the Fabric blog differ on topics
+
+The runtime article says NL2SQL, schema object descriptions and topics are generally available on the standard runtime, and that advanced DAX generation for semantic models is GA there. The Fabric blog monthly summaries (read for the 2026-12-17 matrix walk) say "Advanced NL2SQL in Data Agents" went GA in November and "Advanced DAX in data agents" went GA in November, which agrees with Learn. The same blog headings list topics as preview: "Scale Business Context with Topics in Fabric Data Agents (Preview)" in September and "Add multiple topics for SQL sources in Data Agents (Preview)" in November. This page cannot settle that difference. Treat topics as GA on the standard runtime per Learn, and check the Learn runtime article before relying on multiple topics for SQL sources. For semantic model sources Learn says topics are not yet available.
+
+### Foundry, AI Search and semantic model sources
+
+The Foundry route is covered in [Microsoft Foundry integration](#microsoft-foundry-integration). Two source-side items are preview:
+
+- Azure AI Search index as an unstructured source: add it from the Data tab with the search service resource URL. Turn on role-based access on the search service and index, and give the user the Search Index Data Contributor and Search Index Data Reader roles. The agent passes the asking user's identity to the index. Citations show only when the index has one of the fields `url`, `sourceUrl`, `filePath`, `path` or `folderPath`. Retrieval is set to 3 to 20 documents per query. Ontology, graph and unstructured sources are outside Build agent with AI.
+- Semantic model source configuration: tables and columns, a source description, data source instructions (up to 15,000 characters), example queries and query templates. Write permission on the semantic model is required at first, and hidden columns cannot be selected. Importing from Prep data for AI overwrites the agent's configuration for that model, does not carry over verified answers and switches the agent off the model's Prep for AI settings. Instance value indexing needs the model's Q&A setting, and Learn notes Q&A retires in December 2026 with a replacement setting to follow.
+
+### Observability, feedback and authoring tools
+
+- Agent 365 observability: a Fabric administrator turns on "Enable sending observability data from Fabric agents to Agent 365". At least one user in the tenant needs a Microsoft 365 E7 or Agent 365 license assigned, and viewing records needs access to Purview Audit and Defender advanced hunting. Only newly created data agents are supported at first, and graph and ontology tool executions are not covered. Records are `InvokeAgent` and `ExecuteToolBySDK`, retained 30 days in Agent 365. Data can be processed outside the capacity's region.
+- User feedback in Microsoft Copilot: a Microsoft 365 administrator turns on Agent feedback sharing for the agent, and the creator publishes the agent to Microsoft Copilot again. Creators with write permission read ratings and comments in a notebook with `FabricDataAgentManagement(...).list_feedback()` from the `fabric-data-agent-sdk` package. Downloading attachments needs `allow_download_without_sensitivity_label=True`.
+- Build agent with AI: a creator assistant for SQL, Eventhouse and semantic model sources that explores schema and query history and drafts agent instructions, data source instructions, descriptions and example queries. Accepting a suggestion replaces the existing configuration block during the preview.
+- Context authoring skill: part of Skills for Fabric, used from an AI coding assistant to draft schema object descriptions, topics and query templates for SQL sources and semantic models. It does not cover graph, ontology, Eventhouse or AI Search sources.
+- Code interpreter: add it from the Tools tab (Add code interpreter) or with the SDK setting `codeInterpreterEnabled`. The agent writes and runs sandboxed Python over retrieved data, and the run steps show the code. It needs F2 or higher, or P1 or higher with Fabric enabled. You cannot add instructions to the tool itself, only agent-level instructions that shape when it is called. In an existing chat you may need to clear the thread first.
+
+### Standard and preview runtimes
+
+The standard runtime is the default for new agents and changes infrequently. The preview runtime receives updates first: SQL templates, improved datetime awareness, improved cross-source joins for ontology sources and up to 1,000 rows per query result. Enable the preview runtime in the agent settings or with the SDK (`update_configuration(enable_preview_features=True)`). A published agent stays on the runtime it was published with until it is republished. Model upgrades apply to both runtimes alike.
 
 ---
 
@@ -63,7 +99,7 @@ Unlike the built-in Fabric Copilot features that come preconfigured and assist w
 | **Customizable Instructions** | Add up to 15,000 characters of agent-level and data-source-level instructions to guide response behavior |
 | **Example Queries (Few-Shot)** | Provide sample question-query pairs that teach the agent domain-specific patterns and business logic |
 | **Multi-Source Querying** | Query across up to five data sources: Lakehouses, Warehouses, Semantic Models, KQL Databases, and Ontologies |
-| **Cross-Platform Deployment** | Publish to Microsoft Copilot Studio, Microsoft 365 Copilot, Teams, and Azure AI Foundry |
+| **Cross-Platform Deployment** | Publish to Microsoft Copilot Studio, Microsoft 365 Copilot, Teams, and Microsoft Foundry (through the Fabric IQ tool) |
 | **Read-Only Security** | Strictly enforces read-only data connections with full RLS, CLS, and Purview governance |
 | **Programmatic SDK** | Create, manage, evaluate, and consume agents programmatically via the Python SDK |
 
@@ -95,7 +131,7 @@ flowchart TB
         TEAMS["Microsoft Teams"]
         CS["Copilot Studio"]
         M365["M365 Copilot"]
-        FOUNDRY["Azure AI Foundry"]
+        FOUNDRY["Microsoft Foundry"]
     end
 
     subgraph Agent["🤖 Fabric Data Agent"]
@@ -195,20 +231,20 @@ When configuring a data agent, multiple layers of intent influence behavior, lis
 
 > 📝 **Note**: Higher-precedence layers always override lower ones. Organizational policies and workspace governance settings override developer instructions and user prompts, ensuring the agent operates within approved boundaries regardless of configuration or prompting.
 
-### Azure AI Foundry Integration
+### Microsoft Foundry integration
 
-Fabric Data Agents integrate with Azure AI Foundry (formerly Azure AI Studio) as a "Fabric tool" that external orchestrators and multi-agent runtimes can invoke. This enables end-to-end agentic workflows where the data agent handles read-only, governed data access while other agents manage different parts of the workflow.
+Fabric data agents can be called from agents built in Microsoft Foundry, so that an external orchestrator handles the workflow while the data agent handles read-only, governed data access. Two methods exist, and only one of them is current. The Learn article read on 2026-12-17 for the earlier method says: "This integration is retiring and replaced by the Fabric IQ (OneLake Catalog) tool. Starting November 6, 2026, it won't be supported." That date has passed, so Foundry agents that still use the Microsoft Fabric tool against a data agent are on an unsupported path ([Learn](https://learn.microsoft.com/fabric/data-science/data-agent-foundry)). The article title still ends in "(preview)", which is a leftover label and does not describe the stage.
 
 ```mermaid
 flowchart TB
-    subgraph Foundry["🔷 Azure AI Foundry"]
+    subgraph Foundry["🔷 Microsoft Foundry"]
         ORCH["Orchestrator Agent"]
         FA1["Analysis Agent"]
         FA2["Report Agent"]
     end
 
     subgraph Fabric["🟣 Fabric Data Agent"]
-        DA["Data Agent<br/>(Fabric Tool)"]
+        DA["Data Agent<br/>(Fabric IQ tool, MCP endpoint)"]
         DS["Data Sources<br/>OneLake"]
     end
 
@@ -223,39 +259,19 @@ flowchart TB
     style Fabric fill:#6C3483,stroke:#4A235A,color:#fff
 ```
 
-```python
-# Azure AI Foundry: Adding Fabric Data Agent as a tool
-import os
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import FabricTool, ListSortOrder
+#### Migrating to the Fabric IQ tool
 
-# Create a project client
-project_client = AIProjectClient(
-    credential=DefaultAzureCredential(),
-    endpoint=os.environ["PROJECT_ENDPOINT"]
-)
+Learn tells owners of existing Foundry agents to migrate before the retirement date, using the steps in [Consume Fabric data agent from Microsoft Foundry via Fabric IQ](https://learn.microsoft.com/fabric/data-science/data-agent-foundry-fabric-iq), which Learn labels preview. The changes it describes:
 
-# Configure the Fabric Data Agent tool
-fabric_tool = FabricTool(
-    connection_id="/subscriptions/{sub}/resourceGroups/{rg}"
-                  "/providers/Microsoft.CognitiveServices/accounts/{account}"
-                  "/projects/{project}/connections/{connection_name}"
-)
+1. Publish the data agent. Only published agents that you can access show up in the OneLake Catalog.
+2. In the Foundry agent, open Tools, choose Browse all tools, select Fabric IQ (OneLake Catalog), filter the catalog by type Data agent and add the agent. No workspace ID or artifact ID lookup is needed in the portal.
+3. Repeat for each further data agent. One Foundry agent can call several, where the earlier method allowed one.
+4. Write instructions that name each data agent and say which questions it should handle, then save the Foundry agent. Unsaved changes are not kept.
+5. In code (Python, C#, JavaScript or REST; the Java SDK does not support Fabric IQ), pass the data agent's MCP endpoint as `server_url`, in the form `https://{host}/v1/mcp/workspaces/{workspaceId}/dataagents/{dataAgentId}/agent`, plus the resource ID of a Fabric IQ project connection as `project_connection_id`. Create that connection in the Foundry portal first.
 
-# Create an agent with the Fabric tool enabled
-agent = project_client.agents.create_agent(
-    model=os.environ["MODEL_DEPLOYMENT_NAME"],
-    name="casino-analytics-agent",
-    instructions="Use the Fabric data agent tool to answer questions about "
-                 "casino gaming operations, slot performance, and compliance data.",
-    tools=fabric_tool.definitions,
-    tool_resources=fabric_tool.resources,
-)
-print(f"Agent created: {agent.id}")
-```
+Requests run as the signed-in user through delegated authentication, so Fabric applies that user's permissions. Roles in Foundry: Foundry User to build and test an agent, Foundry Project Manager to create the Fabric IQ connection. The data agent and the Foundry agent must be in the same tenant, and responses can leave the Fabric compliance boundary or region. For long-running questions, Learn suggests a model that supports background mode. The retired `FabricTool` code sample that this page used to show has been removed.
 
-> ⚠️ **Warning**: When accessed through Microsoft Foundry Agent Service the data agent runs with the end user's identity (On-Behalf-Of). Service principal authentication for calling a published data agent directly is **public preview** (see [Service principal authentication](https://learn.microsoft.com/fabric/data-science/data-agent-service-principal)); it needs the "Service principals can use Fabric APIs" tenant setting, workspace Member or Contributor access plus read access on every data source, and is not yet supported for agents connected to a KQL database. Managed identities are not supported.
+> ⚠️ **Warning**: Through Foundry the data agent runs with the end user's identity. Service principal authentication for calling a published data agent directly is **public preview** (see [Service principal authentication](https://learn.microsoft.com/fabric/data-science/data-agent-service-principal)); it needs the "Service principals can use Fabric APIs" tenant setting, workspace Member or Contributor access plus read access on every data source, and is not yet supported for agents connected to a KQL database. Managed identities are not supported.
 
 ---
 
@@ -499,7 +515,7 @@ flowchart TB
     end
 
     subgraph Router["🧭 Router Agent"]
-        RA["Azure AI Foundry<br/>Orchestrator"]
+        RA["Microsoft Foundry<br/>Orchestrator"]
     end
 
     subgraph Agents["🤖 Specialized Agents"]
@@ -545,48 +561,19 @@ In a casino operations scenario, the orchestrator routes different aspects of a 
 | 3 | Analytics Agent | Queries Lakehouse for Floor 2 revenue and flagged player metrics | $420K revenue, 12 high-value player sessions |
 | 4 | Router Agent | Combines results into unified response | Compliance summary with revenue context |
 
-### Implementing Multi-Agent with Azure AI Foundry
+### Implementing multi-agent with Microsoft Foundry
 
-```python
-from azure.ai.projects import AIProjectClient
-from azure.identity import DefaultAzureCredential
-from azure.ai.agents.models import FabricTool
+Register each published data agent as a Fabric IQ (OneLake Catalog) tool on the orchestrator agent, as described in [Microsoft Foundry integration](#microsoft-foundry-integration). The orchestrator instructions carry the routing rules, for example:
 
-# Create the project client
-project_client = AIProjectClient(
-    credential=DefaultAzureCredential(),
-    endpoint=os.environ["PROJECT_ENDPOINT"]
-)
-
-# Configure Fabric tools for different data agents
-compliance_tool = FabricTool(
-    connection_id=os.environ["COMPLIANCE_AGENT_CONNECTION"]
-)
-
-analytics_tool = FabricTool(
-    connection_id=os.environ["ANALYTICS_AGENT_CONNECTION"]
-)
-
-# Create the orchestrator agent with multiple Fabric tools
-orchestrator = project_client.agents.create_agent(
-    model=os.environ["MODEL_DEPLOYMENT_NAME"],
-    name="casino-orchestrator",
-    instructions="""
-    You are a casino operations orchestrator. Route questions as follows:
-    - Compliance questions (CTR, SAR, W-2G, structuring): Use the compliance
-      Fabric tool
-    - Performance questions (revenue, hold %, utilization): Use the analytics
-      Fabric tool
-    - Combined questions: Query both tools and synthesize the response
-    Always include relevant compliance context when discussing player data.
-    """,
-    tools=compliance_tool.definitions + analytics_tool.definitions,
-    tool_resources={
-        **compliance_tool.resources,
-        **analytics_tool.resources
-    },
-)
+```text
+You are a casino operations orchestrator. Route questions as follows:
+- Compliance questions (CTR, SAR, W-2G, structuring): use the Compliance data agent.
+- Performance questions (revenue, hold %, utilization): use the Analytics data agent.
+- Combined questions: call both and synthesize the response.
+Always include relevant compliance context when discussing player data.
 ```
+
+The earlier Fabric tool with one connection per data agent is retired (see the deprecation note above), so this page no longer shows its `FabricTool` code.
 
 > 📝 **Note**: External orchestrators and multi-agent runtimes can invoke Fabric data agents while the data agents remain focused on read-only, governed data access. The agent enforces data permissions regardless of which external system invokes it.
 
@@ -1182,7 +1169,7 @@ FabricAuditLogs
 |-----------|---------|-----------|
 | **Data Source Limit** | Maximum 5 data sources per agent | Create separate agents for distinct domains; use orchestration to combine |
 | **Authentication** | User identity by default; service principal authentication is public preview and not supported for KQL-backed agents; managed identities not supported | See the service principal article; grant the principal access to every data source |
-| **Example Queries** | Few-shot examples not supported for Power BI semantic model sources | Use detailed data source instructions to guide DAX generation |
+| **Example Queries** | Example queries and query templates for Power BI semantic model sources are public preview (see Availability) | Use detailed data source instructions to guide DAX generation where a template does not match |
 | **SDK stage** | The Python SDK is public preview; it runs in Fabric notebooks or after authenticating from your own environment | Query published agents through the MCP endpoint |
 | **Lakehouse Files** | Agent queries tables only, not individual files | Ingest files into lakehouse tables before adding to agent |
 | **Language Support** | Best performance in English; reduced accuracy for other languages | Use English for queries; localize agent output separately |
@@ -1227,7 +1214,16 @@ When the agent returns incorrect or incomplete results:
 | Fabric Data Agent Python SDK | https://learn.microsoft.com/fabric/data-science/fabric-data-agent-sdk |
 | Evaluate Your Data Agent | https://learn.microsoft.com/fabric/data-science/evaluate-data-agent |
 | Consume Data Agent with Python | https://learn.microsoft.com/fabric/data-science/consume-data-agent-python |
-| Data Agent in Azure AI Foundry | https://learn.microsoft.com/fabric/data-science/data-agent-foundry |
+| Data agent in Foundry, earlier method (deprecated, unsupported from 2026-11-06) | https://learn.microsoft.com/fabric/data-science/data-agent-foundry |
+| Data agent in Foundry through Fabric IQ (preview) | https://learn.microsoft.com/fabric/data-science/data-agent-foundry-fabric-iq |
+| Azure AI Search index source (preview) | https://learn.microsoft.com/fabric/data-science/data-agent-ai-search-index |
+| Configure semantic model sources | https://learn.microsoft.com/fabric/data-science/data-agent-semantic-model-sources |
+| Agent 365 observability | https://learn.microsoft.com/fabric/data-science/fabric-data-agent-agent-365-observability |
+| Build agent with AI (preview) | https://learn.microsoft.com/fabric/data-science/data-agent-creator-agent-overview |
+| Context authoring skill | https://learn.microsoft.com/fabric/data-science/data-agent-context-authoring-skill |
+| User feedback in Microsoft Copilot (preview) | https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-feedback |
+| Data agent runtime | https://learn.microsoft.com/fabric/data-science/data-agent-runtime |
+| Code interpreter tool (preview) | https://learn.microsoft.com/fabric/data-science/data-agent-code-interpreter |
 | Data Agent in Copilot Studio | https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio |
 | Data Agent in M365 Copilot | https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-365-copilot |
 | Data Agent Tenant Settings | https://learn.microsoft.com/fabric/data-science/data-agent-tenant-settings |
