@@ -60,10 +60,12 @@ def generate_commands(uc: UseCase) -> list[list[str]]:
     cmds = []
     for g in uc.generators:
         base = [sys.executable, "data_generation/generate.py", "--output", out]
+        days = g.history_days or uc.history_days
+        tail = ["--days", str(days)] if days else []
         if g.flag:
-            cmds.append([*base, g.flag, str(g.records)])
+            cmds.append([*base, g.flag, str(g.records), *tail])
         else:
-            cmds.append([*base, "--dataset", g.key, "--records", str(g.records)])
+            cmds.append([*base, "--dataset", g.key, "--records", str(g.records), *tail])
     return cmds
 
 

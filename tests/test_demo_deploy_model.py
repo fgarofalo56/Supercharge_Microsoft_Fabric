@@ -172,7 +172,12 @@ def _with_governance(block: dict | None) -> manifest.UseCase:
 
 def test_no_governance_lists_means_unchanged_output() -> None:
     plain = model.build_tmdl(_manifest(), SQL, COLUMNS)
-    for block in (None, {}, {"tags": ["a"], "label": "General"}, {"restricted_tables": ["lakehouse_only"]}):
+    for block in (
+        None,
+        {},
+        {"tags": ["a"], "label": "General"},
+        {"restricted_tables": ["lakehouse_only"]},
+    ):
         assert model.build_tmdl(_with_governance(block), SQL, COLUMNS) == plain
     assert not any("roles/" in p for p in plain)
     assert "ref role" not in plain["definition/model.tmdl"]
@@ -221,3 +226,18 @@ def test_allow_missing_columns_is_opt_in() -> None:
         model.build_tmdl(_manifest(), SQL, {})
     files = model.build_tmdl(_manifest(), SQL, {}, allow_missing_columns=True)
     assert "definition/tables/gold_slot_performance.tmdl" in files
+
+
+def test_state_code_and_name_get_geography_category() -> None:
+    uc = _manifest()
+    cols = [
+        ("state_code", "varchar"),
+        ("state_name", "varchar"),
+        ("statement_code", "varchar"),
+        ("state_count", "bigint"),
+    ]
+    text = model._table_tmdl(uc, uc.gold_tables[0], cols)
+    assert text.count("dataCategory: StateOrProvince") == 2
+    assert model._is_state_column("State_Code")
+    assert not model._is_state_column("statement_code")
+    assert not model._is_state_column("state_count")
