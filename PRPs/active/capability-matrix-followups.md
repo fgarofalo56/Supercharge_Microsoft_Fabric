@@ -226,7 +226,7 @@ None. This PRP changes documentation and the matrix only. The browser reading in
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 0 | in-progress | item-0 | sonnet | part b merged as c95fc37 (230 sub-articles, 26 conflicts, 18 keyword rows); part a (blogs) open | 2026-12-17 |
+| 0 | in-progress | item-0 | sonnet | part b merged as c95fc37; part a: 20 posts located, 9 Fabric posts read at heading level (2805da3); row matching and 11 Power BI posts open | 2026-12-17 |
 | 1 | todo | | | | |
 | 2 | todo | | | | |
 | 3 | todo | | | | |
