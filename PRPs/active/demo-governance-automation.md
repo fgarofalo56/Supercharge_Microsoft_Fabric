@@ -176,9 +176,9 @@ Required, for Item 4. The operator approved Purview writes and capacity resume a
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | review | item-1 | sonnet | 502 deployer tests, ruff, mypy green; dd9abbb | 2026-12-17 |
-| 2 | todo | | | | |
-| 3 | review | item-3 | sonnet | 475 deployer, 69 hub pytest, 336 vitest, lint, build, mypy green; f24410a | 2026-12-17 |
+| 1 | in-progress | item-1 | sonnet | dd9abbb: gates green, review CHANGES REQUIRED (rule overwrite without preview; partial changes lost on error); rework round 1 | 2026-12-17 |
+| 2 | in-progress | item-2 | sonnet | read 2026-12-17: Update Item takes only displayName and description, endorsement pages are portal only; text change in the Item 1 rework lane | 2026-12-17 |
+| 3 | merged | item-3 | sonnet | 475 deployer, 69 hub pytest, 336 vitest, lint, build, mypy green; review APPROVE; merged as e77fca0; two non-blocking wording fixes go into the Item 1 rework | 2026-12-17 |
 | 4 | todo | | | | |
 
 ## Completion note (filled at ship)
