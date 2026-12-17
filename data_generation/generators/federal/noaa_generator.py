@@ -27,112 +27,115 @@ from ..base_generator import BaseGenerator
 # Reference data
 # ---------------------------------------------------------------------------
 
-# Real US ASOS/AWOS weather stations: ICAO → (name, lat, lon, elevation_m)
+# Invented weather stations (not real airports or stations).
+# Codes start with X, an ICAO prefix no country uses, so none can match a real
+# airport. The silver notebook repeats the codes in STATION_STATE.
+# Code -> name, lat, lon, elevation_m.
 STATIONS: dict[str, dict[str, Any]] = {
-    "KJFK": {
-        "name": "John F. Kennedy International Airport",
+    "XHRB": {
+        "name": "Harrowmere Bay Weather Station",
         "lat": 40.6413,
         "lon": -73.7781,
         "elevation_m": 4,
     },
-    "KLAX": {
-        "name": "Los Angeles International Airport",
+    "XSLV": {
+        "name": "Solvedra Coast Weather Station",
         "lat": 33.9425,
         "lon": -118.4081,
         "elevation_m": 38,
     },
-    "KORD": {
-        "name": "Chicago O'Hare International Airport",
+    "XMLC": {
+        "name": "Millcrest Prairie Weather Station",
         "lat": 41.9742,
         "lon": -87.9073,
         "elevation_m": 202,
     },
-    "KATL": {
-        "name": "Hartsfield-Jackson Atlanta International Airport",
+    "XPDR": {
+        "name": "Pedrowick Pines Weather Station",
         "lat": 33.6407,
         "lon": -84.4277,
         "elevation_m": 313,
     },
-    "KDFW": {
-        "name": "Dallas/Fort Worth International Airport",
+    "XCLB": {
+        "name": "Calbrook Plains Weather Station",
         "lat": 32.8998,
         "lon": -97.0403,
         "elevation_m": 182,
     },
-    "KDEN": {
-        "name": "Denver International Airport",
+    "XHGT": {
+        "name": "Hightarn Summit Weather Station",
         "lat": 39.8561,
         "lon": -104.6737,
         "elevation_m": 1655,
     },
-    "KPHX": {
-        "name": "Phoenix Sky Harbor International Airport",
+    "XSDW": {
+        "name": "Sandwell Basin Weather Station",
         "lat": 33.4373,
         "lon": -112.0078,
         "elevation_m": 338,
     },
-    "KSEA": {
-        "name": "Seattle-Tacoma International Airport",
+    "XTVN": {
+        "name": "Tavernmoor Sound Weather Station",
         "lat": 47.4502,
         "lon": -122.3088,
         "elevation_m": 131,
     },
-    "KMIA": {
-        "name": "Miami International Airport",
+    "XPLM": {
+        "name": "Palmerrow Key Weather Station",
         "lat": 25.7959,
         "lon": -80.2870,
         "elevation_m": 8,
     },
-    "KBOS": {
-        "name": "Boston Logan International Airport",
+    "XGRL": {
+        "name": "Gravelhaven Harbor Weather Station",
         "lat": 42.3656,
         "lon": -71.0096,
         "elevation_m": 9,
     },
-    "KLAS": {
-        "name": "Harry Reid International Airport",
+    "XDSR": {
+        "name": "Dustmere Flats Weather Station",
         "lat": 36.0840,
         "lon": -115.1537,
         "elevation_m": 664,
     },
-    "KMSP": {
-        "name": "Minneapolis-Saint Paul International Airport",
+    "XLKD": {
+        "name": "Lakedene Weather Station",
         "lat": 44.8848,
         "lon": -93.2223,
         "elevation_m": 255,
     },
-    "KIAH": {
-        "name": "George Bush Intercontinental Airport",
+    "XBYT": {
+        "name": "Bayturn Weather Station",
         "lat": 29.9902,
         "lon": -95.3368,
         "elevation_m": 30,
     },
-    "KSLC": {
-        "name": "Salt Lake City International Airport",
+    "XSLT": {
+        "name": "Saltmarch Basin Weather Station",
         "lat": 40.7884,
         "lon": -111.9778,
         "elevation_m": 1288,
     },
-    "KPIT": {
-        "name": "Pittsburgh International Airport",
+    "XRVF": {
+        "name": "Rivenford Weather Station",
         "lat": 40.4915,
         "lon": -80.2329,
         "elevation_m": 367,
     },
-    "KDTW": {
-        "name": "Detroit Metropolitan Wayne County Airport",
+    "XWRN": {
+        "name": "Warrenmoor Weather Station",
         "lat": 42.2124,
         "lon": -83.3534,
         "elevation_m": 195,
     },
-    "KSTL": {
-        "name": "St. Louis Lambert International Airport",
+    "XCRS": {
+        "name": "Crossmere Weather Station",
         "lat": 38.7487,
         "lon": -90.3700,
         "elevation_m": 172,
     },
-    "KMCO": {
-        "name": "Orlando International Airport",
+    "XOKH": {
+        "name": "Oakhollow Weather Station",
         "lat": 28.4294,
         "lon": -81.3089,
         "elevation_m": 29,

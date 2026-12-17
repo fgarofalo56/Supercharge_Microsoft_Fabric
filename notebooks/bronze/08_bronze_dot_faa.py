@@ -266,6 +266,10 @@ def map_traffic(df):
         airport_name = F.col("origin_airport_name")
     else:
         airport_name = F.concat(F.col("origin_airport"), F.lit(" Airport"))
+    if "origin_state" in df.columns:
+        state_code = F.col("origin_state")
+    else:
+        state_code = _null()
     return (
         df.withColumn("airport_code", F.col("origin_airport"))
         .withColumn("airport_name", airport_name)
@@ -277,7 +281,7 @@ def map_traffic(df):
         .withColumn("international_arrivals", (F.col("passengers") / 1100).cast("int"))
         .withColumn("total_cargo_tons", F.col("passengers") * F.lit(0.02))
         .withColumn("total_mail_tons", F.col("passengers") * F.lit(0.002))
-        .withColumn("state_code", _null())
+        .withColumn("state_code", state_code)
         .withColumn("city", _null())
     )
 
