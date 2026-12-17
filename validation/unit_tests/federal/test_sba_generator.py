@@ -141,3 +141,29 @@ class TestSBAMultiYearWindow:
         assert [r["approval_date"] for r in first] == [
             r["approval_date"] for r in second
         ]
+
+
+class TestSBALenderQuality:
+    """Lenders differ in default rate, so the gold lender tiers are not all STANDARD."""
+
+    def test_lender_default_rates_separate(self):
+        from collections import Counter
+        from datetime import datetime
+
+        from generators.federal.sba_generator import SBAGenerator
+
+        gen = SBAGenerator(
+            seed=11, start_date=datetime(2024, 1, 1), end_date=datetime(2026, 12, 17)
+        )
+        rows = gen.generate_batch(count=20000, domain="7a")
+        loans: Counter[str] = Counter()
+        bad: Counter[str] = Counter()
+        for r in rows:
+            loans[r["lender_name"]] += 1
+            bad[r["lender_name"]] += r["loan_status"] == "CHARGED_OFF"
+        rate = {k: bad[k] / loans[k] for k in loans}
+        # gold: PREFERRED below 5 % with at least 100 loans, WATCH from 10 %
+        assert rate["Castlewick Bank, National Association"] < 0.05
+        assert rate["Larkhollow Bank"] >= 0.10
+        assert 0.06 < rate["Halvorne National Bank"] < 0.10
+        assert 0.06 < sum(bad.values()) / len(rows) < 0.09
