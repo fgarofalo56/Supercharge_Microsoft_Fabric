@@ -176,9 +176,9 @@ Required, for Item 4. The operator approved Purview writes and capacity resume a
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | in-progress | item-1 | sonnet |  | 2026-12-17 |
+| 1 | review | item-1 | sonnet | 502 deployer tests, ruff, mypy green; dd9abbb | 2026-12-17 |
 | 2 | todo | | | | |
-| 3 | in-progress | item-3 | sonnet |  | 2026-12-17 |
+| 3 | review | item-3 | sonnet | 475 deployer, 69 hub pytest, 336 vitest, lint, build, mypy green; f24410a | 2026-12-17 |
 | 4 | todo | | | | |
 
 ## Completion note (filled at ship)
