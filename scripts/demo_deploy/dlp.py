@@ -370,9 +370,10 @@ function Test-AllLocation($value) {
     return ($text -match '(?i)"all"')
 }
 function Test-UnknownScope($value) {
-    # True when the read-back has an entry that carries no workspace GUID (for
-    # example display names): the scope cannot be compared, so nothing is changed.
-    if ($null -eq $value) { return $false }
+    # True when the read-back is empty or has an entry that carries no workspace
+    # GUID (for example display names): the scope cannot be compared, so nothing
+    # is changed. Only called for a policy that exists.
+    if (@(@($value) | Where-Object { $_ }).Count -eq 0) { return $true }
     $guid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
     foreach ($item in @($value)) {
         if ($null -eq $item) { continue }
@@ -543,12 +544,15 @@ _APPLY_BODY = r"""
                     $policySet.RemovePowerBIDlpLocation = $extra
                     [void]$diffs.Add([ordered]@{ field = 'policy scope (other workspaces removed)'; live = ($extra -join ', '); wanted = '(removed)' })
                 }
+                if ($rules.Count -eq 0) {
+                    [void]$diffs.Add([ordered]@{ field = 'rule (missing)'; live = '(none)'; wanted = $DefaultRuleName })
+                }
                 if ($rules.Count -eq 1) {
                     $rs = $ruleStates[0]
                     $ruleSet = @{ Identity = $rs.name }
                     if (($rs.sits -join '|') -cne (($WantSits | Sort-Object) -join '|')) {
                         $ruleSet.ContentContainsSensitiveInformation = $SitSpec
-                        [void]$diffs.Add([ordered]@{ field = 'rule sensitive info types (names only)'; live = ($rs.sits -join ', '); wanted = ($WantSits -join ', ') })
+                        [void]$diffs.Add([ordered]@{ field = 'rule sensitive info types (an overwrite also replaces confidence and minimum count)'; live = (ConvertTo-Json -InputObject @($rules[0].ContentContainsSensitiveInformation) -Compress -Depth 8); wanted = (ConvertTo-Json -InputObject @($SitSpec) -Compress -Depth 8) })
                     }
                     if ($CompareTip -and ($rs.tip -cne $Tip)) {
                         $ruleSet.NotifyPolicyTipCustomText = $Tip
@@ -903,7 +907,7 @@ def report_apply(res: dict[str, Any], d: DlpDefinition) -> int:
     diffs = diff_state(before, d)
     if status == "no-change":
         print(
-            f"no change: the live policy and rule already match the definition. {_COMPARED}"
+            f"no change: the compared fields already match the definition. {_COMPARED}"
         )
         if diffs:
             print("warning: the Python comparison still differs:")
@@ -920,7 +924,7 @@ def report_apply(res: dict[str, Any], d: DlpDefinition) -> int:
         for line in left:
             print(f"  - {line}")
         return EXIT_FAILED
-    print("Read-back matches the definition.")
+    print(f"Read-back matches on the compared fields. {_COMPARED}")
     return EXIT_OK
 
 

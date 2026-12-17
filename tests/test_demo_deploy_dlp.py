@@ -485,6 +485,25 @@ def test_unknown_scope_stops_and_never_readds(
     assert any("scope is unknown" in x for x in dlp.diff_state(state, _definition()))
 
 
+def test_empty_scope_counts_as_unknown() -> None:
+    script = dlp.build_apply_script(_definition(), Path("r"), Path("s"))
+    body = script[script.index("function Test-UnknownScope") :].split("\n}\n")[0]
+    assert "Count -eq 0) { return $true }" in body
+    assert "return $false }" not in body
+
+
+def test_missing_rule_on_an_existing_policy_is_gated() -> None:
+    script = dlp.build_apply_script(_definition(), Path("r"), Path("s"))
+    assert script.index("'rule (missing)'") < script.index("-not $Overwrite")
+
+
+def test_sensitive_type_difference_shows_the_live_settings() -> None:
+    script = dlp.build_apply_script(_definition(), Path("r"), Path("s"))
+    line = next(x for x in script.splitlines() if "rule sensitive info types" in x)
+    assert "$rules[0].ContentContainsSensitiveInformation" in line
+    assert "confidence and minimum count" in line
+
+
 def test_fill_is_single_pass() -> None:
     out = dlp._fill("a=@@A@@ b=@@B@@ c=@@C@@", {"A": "@@B@@", "B": "x"})
     assert out == "a=@@B@@ b=x c=@@C@@"
