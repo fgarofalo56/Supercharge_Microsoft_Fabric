@@ -4,14 +4,15 @@
 
 ## Active
 
-_none_
+| PRP | Priority | Progress | Items | Models | Review |
+|---|---|---|---|---|---|
+| [capability-matrix-followups](active/capability-matrix-followups.md) | P2 | 0/8 (0%) | todo 7, in-progress 1 | opus / sonnet | none |
 
 ## Backlog
 
 | PRP | Priority | Order | Depends on | Blockers | Models | Review |
 |---|---|---|---|---|---|---|
 | [demo-data-depth-and-maps](backlog/demo-data-depth-and-maps.md) | P1 | 1 | - | - | opus / sonnet | none |
-| [capability-matrix-followups](backlog/capability-matrix-followups.md) | P2 | 1 | - | - | opus / sonnet | none |
 | [demo-governance-automation](backlog/demo-governance-automation.md) | P2 | 2 | - | - | opus / sonnet | required |
 
 ## Blocked

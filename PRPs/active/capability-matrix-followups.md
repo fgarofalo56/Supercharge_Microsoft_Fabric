@@ -1,6 +1,6 @@
 ---
 name: capability-matrix-followups
-status: backlog
+status: active
 priority: P2
 order: 1
 depends_on: []
@@ -10,6 +10,8 @@ implementer_model: sonnet
 created: 2026-12-17
 issues: [235]
 execution: session
+started: 2026-12-17
+branch: feat/capability-matrix-followups
 max_lanes: 4
 allow_parallel: true
 ---
@@ -224,7 +226,7 @@ None. This PRP changes documentation and the matrix only. The browser reading in
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 0 | todo | | | | |
+| 0 | in-progress | item-0 | sonnet |  | 2026-12-17 |
 | 1 | todo | | | | |
 | 2 | todo | | | | |
 | 3 | todo | | | | |
