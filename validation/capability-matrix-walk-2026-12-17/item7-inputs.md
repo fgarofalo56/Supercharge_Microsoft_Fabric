@@ -20,3 +20,13 @@
 - `analytics-graphql-api` is `ga` because there is no preview label. The page says so.
 - `ops-workspace-cmk-eventhouse-and-byok`: the preview case on Learn is a workspace on a BYOK capacity. The row title names Eventhouse: reword it.
 - Not opened: the article behind `dm-database-hub-sql-activator-alerts`.
+
+## From Items 5 and 6, read on Learn 2026-12-17
+
+- New pages for nav and the features index: `docs/features/semantic-model-premium-features.md`, `docs/features/notebook-and-spark-features.md`.
+- All seven Premium semantic-model rows are `ga` with no stage stated on Learn. The backup and restore, AAS migration and automatic aggregations articles do not name F SKUs.
+- `analytics-spark-autotune`: the article says Runtime 1.2 only. Put that in the row's restriction text.
+- `analytics-spark-vscode-extension`: the Docker and web articles were read as search excerpts only.
+- `analytics-spark-monitoring-diagnostics`: the overview states no stage, the diagnostic emitter is GA. The advisor, run series, history server and monitoring API articles were not read.
+- Blog headings with no row: "Spark Operations Skill (Preview)" and "Fabric Spark Workspace Monitoring (Preview)".
+- `docs/features/notebook-resources-environments.md` may still carry an older note that the 100-file limit is unconfirmed. Learn now states 500 MB per folder, 100 MB per file and 100 items.
