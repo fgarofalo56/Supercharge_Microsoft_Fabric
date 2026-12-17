@@ -44,6 +44,7 @@ function Connect-IPPSSession { }
 function Connect-ExchangeOnline { }
 function Disconnect-ExchangeOnline { }
 function Get-DlpCompliancePolicy { $stubPolicies }
+function Search-UnifiedAuditLog { param($StartDate, $EndDate, $FreeText, $RecordType, $ResultSize) if ($RecordType) { $live.audit | Where-Object { $_.RecordType -eq $RecordType } } else { $live.audit | Where-Object { $_.AuditData.Contains($FreeText) } } }
 function Get-DlpComplianceRule { param($Policy) $stubRules | Where-Object { $_.ParentPolicyName -ceq $Policy } }
 function New-DlpCompliancePolicy { param($Name, $Comment, $PowerBIDlpLocation, $Mode) Write-Call 'New-DlpCompliancePolicy' $PSBoundParameters }
 function Set-DlpCompliancePolicy { param($Identity, $Mode, $Comment, $AddPowerBIDlpLocation, $RemovePowerBIDlpLocation) Write-Call 'Set-DlpCompliancePolicy' $PSBoundParameters }
@@ -278,3 +279,36 @@ def test_partial_failure_keeps_the_record(
     assert run.result["changes"] == ["created policy"]
     assert run.result["partial"] is True
     assert "PARTIAL RUN" in capsys.readouterr().out
+
+
+def test_status_finds_rule_matches_that_do_not_name_the_policy(tmp_path: Path) -> None:
+    script, result, state = (tmp_path / n for n in ("s.ps1", "r.json", "state.json"))
+    calls, stubs = tmp_path / "calls.jsonl", tmp_path / "stubs.ps1"
+    script.write_text(
+        dlp.build_status_script(dlp.DlpDefinition(workspace_id=WS), result),
+        encoding="utf-8",
+    )
+    match = {"RecordType": "PowerBIDlp", "Operations": "DlpRuleMatch"}
+    live = _live(_rule()) | {
+        "audit": [
+            {
+                "RecordType": "SecurityComplianceCenterEOPCmdlet",
+                "Operations": "Get-DlpComplianceRule",
+                "AuditData": dlp.DEMO_POLICY_NAME,
+            },
+            match | {"AuditData": f"workspace {WS}"},
+            match | {"AuditData": f"workspace {OTHER_WS}"},
+        ]
+    }
+    stubs.write_text(STUBS, encoding="utf-8")
+    state.write_text(json.dumps(live), encoding="utf-8")
+    assert PWSH is not None
+    argv = [PWSH, "-NoProfile", "-File", *map(str, (stubs, script, state, calls))]
+    done = subprocess.run(argv, capture_output=True, timeout=120, check=False)
+    assert done.returncode == 0
+    audit = json.loads(result.read_text(encoding="utf-8-sig"))["audit"]
+    assert audit["count"] == 1
+    found = audit["dlp_matches"]
+    assert (found["count"], found["tenant_count"]) == (1, 2)
+    assert found["records"][0]["operation"] == "DlpRuleMatch"
+    assert not calls.exists()

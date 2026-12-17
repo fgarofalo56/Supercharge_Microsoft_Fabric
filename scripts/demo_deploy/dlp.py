@@ -647,6 +647,7 @@ _STATUS_BODY = r"""
         $PolicyName = @@POLICY_NAME@@
         $DemoName = @@DEMO_NAME@@
         $Marker = @@MARKER@@
+        $WorkspaceId = @@WORKSPACE@@
         $AuditDays = @@AUDIT_DAYS@@
         $ConnectAudit = @@CONNECT_AUDIT@@
 
@@ -690,6 +691,20 @@ _STATUS_BODY = r"""
                 count = $records.Count
                 records = @($records | Select-Object -First 20 | ForEach-Object {
                     [ordered]@{ created = [string]$_.CreationDate; operation = [string]$_.Operations; record_type = [string]$_.RecordType }
+                })
+            }
+            # Rule matches have their own record type and need not carry the policy
+            # name in a searchable field, so the text search above can miss them.
+            $dlpRecords = @(Search-UnifiedAuditLog -StartDate $start -EndDate $end -RecordType PowerBIDlp -ResultSize 1000)
+            $ours = @($dlpRecords | Where-Object {
+                $data = [string]$_.AuditData
+                $data.Contains($PolicyName) -or $data.Contains($WorkspaceId)
+            })
+            $result.audit.dlp_matches = [ordered]@{
+                count = $ours.Count
+                tenant_count = $dlpRecords.Count
+                records = @($ours | Select-Object -First 20 | ForEach-Object {
+                    [ordered]@{ created = [string]$_.CreationDate; operation = [string]$_.Operations }
                 })
             }
         } catch {
@@ -754,6 +769,7 @@ def build_status_script(
         "POLICY_NAME": ps_quote(d.policy_name),
         "DEMO_NAME": ps_quote(DEMO_POLICY_NAME),
         "MARKER": ps_quote(MARKER),
+        "WORKSPACE": ps_quote(d.workspace_id),
         "AUDIT_DAYS": str(int(audit_days)),
         "CONNECT_AUDIT": _ps_bool(connect_audit),
     }
@@ -1014,6 +1030,11 @@ def cmd_status(args: argparse.Namespace, runner: Runner | None = None) -> int:
     print(
         f"Audit records (last {audit.get('days')} days): {audit.get('count', audit.get('error'))}"
     )
+    if "dlp_matches" in audit:
+        found = audit["dlp_matches"]
+        print(
+            f"DLP rule matches: {found.get('count')} for this policy or workspace, {found.get('tenant_count')} in the tenant"
+        )
     return EXIT_OK
 
 
