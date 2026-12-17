@@ -93,155 +93,210 @@ AIRPORTS: list[dict[str, str]] = [
         "code": "ALY",
         "name": "Alderwyck Intl",
         "region": "ASO",
+        "state": "GA",
         "category": "large_hub",
     },
     {
         "code": "BFB",
         "name": "Brackfenby Intl",
         "region": "AGL",
+        "state": "IL",
         "category": "large_hub",
     },
     {
         "code": "CDF",
         "name": "Cedarfleet Intl",
         "region": "ASW",
+        "state": "TX",
         "category": "large_hub",
     },
-    {"code": "DUN", "name": "Dunmarrow Intl", "region": "ANM", "category": "large_hub"},
+    {
+        "code": "DUN",
+        "name": "Dunmarrow Intl",
+        "region": "ANM",
+        "state": "CO",
+        "category": "large_hub",
+    },
     {
         "code": "EKE",
         "name": "Eskerdale Intl",
         "region": "AWP",
+        "state": "CA",
         "category": "large_hub",
     },
     {
         "code": "FEL",
         "name": "Fenwold Intl",
         "region": "AEA",
+        "state": "NY",
         "category": "large_hub",
     },
     {
         "code": "GOW",
         "name": "Garrowmoor Intl",
         "region": "AWP",
+        "state": "AZ",
         "category": "large_hub",
     },
     {
         "code": "HXB",
         "name": "Hexbridge Intl",
         "region": "ANM",
+        "state": "WA",
         "category": "large_hub",
     },
-    {"code": "IVS", "name": "Ivorstone Intl", "region": "ASO", "category": "large_hub"},
-    {"code": "JOV", "name": "Jorvale Intl", "region": "ASO", "category": "large_hub"},
+    {
+        "code": "IVS",
+        "name": "Ivorstone Intl",
+        "region": "ASO",
+        "state": "FL",
+        "category": "large_hub",
+    },
+    {
+        "code": "JOV",
+        "name": "Jorvale Intl",
+        "region": "ASO",
+        "state": "NC",
+        "category": "large_hub",
+    },
     {
         "code": "KLT",
         "name": "Kelsington Intl",
         "region": "AWP",
+        "state": "NV",
         "category": "large_hub",
     },
     {
         "code": "LDF",
         "name": "Lundfallow Intl",
         "region": "AWP",
+        "state": "CA",
         "category": "large_hub",
     },
     {
         "code": "MCH",
         "name": "Machurst Intl",
         "region": "ASW",
+        "state": "TX",
         "category": "large_hub",
     },
     {
         "code": "NOF",
         "name": "Norwick Falls Intl",
         "region": "ASO",
+        "state": "TN",
         "category": "large_hub",
     },
     {
         "code": "OTE",
         "name": "Ostermere Intl",
         "region": "AEA",
+        "state": "PA",
         "category": "large_hub",
     },
     {
         "code": "PLI",
         "name": "Pellinore Intl",
         "region": "AGL",
+        "state": "MI",
         "category": "large_hub",
     },
     {
         "code": "QUA",
         "name": "Quarrybrook Metropolitan",
         "region": "AGL",
+        "state": "MN",
         "category": "large_hub",
     },
     {
         "code": "RVM",
         "name": "Ravensmoor Intl",
         "region": "ANE",
+        "state": "MA",
         "category": "large_hub",
     },
     {
         "code": "SEI",
         "name": "Selwick Intl",
         "region": "AEA",
+        "state": "MD",
         "category": "large_hub",
     },
-    {"code": "TFC", "name": "Tarnfield Cove", "region": "AEA", "category": "large_hub"},
+    {
+        "code": "TFC",
+        "name": "Tarnfield Cove",
+        "region": "AEA",
+        "state": "VA",
+        "category": "large_hub",
+    },
     {
         "code": "UML",
         "name": "Umberfield Intl",
         "region": "ASO",
+        "state": "FL",
         "category": "large_hub",
     },
     {
         "code": "VEF",
         "name": "Vexford Intl",
         "region": "AEA",
+        "state": "NJ",
         "category": "medium_hub",
     },
     {
         "code": "WRX",
         "name": "Wraxmoor National",
         "region": "AEA",
+        "state": "DC",
         "category": "medium_hub",
     },
     {
         "code": "YRW",
         "name": "Yarrowgate Intl",
         "region": "AWP",
+        "state": "GU",
         "category": "medium_hub",
     },
     {
         "code": "ZEP",
         "name": "Zephyr Point Intl",
         "region": "ASO",
+        "state": "PR",
         "category": "medium_hub",
     },
-    {"code": "OXE", "name": "Oxenvale Intl", "region": "ANM", "category": "medium_hub"},
+    {
+        "code": "OXE",
+        "name": "Oxenvale Intl",
+        "region": "ANM",
+        "state": "MT",
+        "category": "medium_hub",
+    },
     {
         "code": "QUL",
         "name": "Quillhaven Intl",
         "region": "ANM",
+        "state": "UT",
         "category": "medium_hub",
     },
     {
         "code": "JUP",
         "name": "Juniper Reach Intl",
         "region": "ACE",
+        "state": "MO",
         "category": "medium_hub",
     },
     {
         "code": "WEX",
         "name": "Wexcombe Intl",
         "region": "ASO",
+        "state": "AL",
         "category": "medium_hub",
     },
     {
         "code": "KST",
         "name": "Kestrel Bay Intl",
         "region": "ASW",
+        "state": "LA",
         "category": "medium_hub",
     },
 ]
@@ -401,6 +456,7 @@ class DOTFAAGenerator(BaseGenerator):
             "flight_number": "string",
             "origin_airport": "string",
             "origin_airport_name": "string",
+            "origin_state": "string",
             "destination_airport": "string",
             "departure_date": "string",
             "faa_region": "string",
@@ -519,9 +575,29 @@ class DOTFAAGenerator(BaseGenerator):
         total_minutes = total_minutes % (24 * 60)
         return f"{total_minutes // 60:02d}:{total_minutes % 60:02d}"
 
+    def _whole_month_range(self) -> tuple[datetime, datetime]:
+        """Date range trimmed to whole calendar months for windows of 90+ days.
+
+        A window that starts or ends mid-month leaves two part-months, and a
+        month-grain trend then reads as a collapse at the end. Short windows
+        (the 30-day default) keep the configured range.
+        """
+        start, end = self.start_date, self.end_date
+        if (end - start).days < 90:
+            return start, end
+        if start != datetime(start.year, start.month, 1):
+            start = datetime(start.year + (start.month == 12), start.month % 12 + 1, 1)
+        month_start = datetime(end.year, end.month, 1)
+        if end > month_start:
+            end = month_start  # the end of the last full month
+        if end <= start:
+            return self.start_date, self.end_date
+        return start, end
+
     def _generate_departure_date(self) -> datetime:
         """Generate a random departure date within the configured range."""
-        return self.random_datetime()
+        start, end = self._whole_month_range()
+        return self.random_datetime(start, end)
 
     def _build_common_fields(
         self,
@@ -539,6 +615,7 @@ class DOTFAAGenerator(BaseGenerator):
             "carrier_name": carrier["name"],
             "origin_airport": origin["code"],
             "origin_airport_name": origin["name"],
+            "origin_state": origin.get("state", ""),
             "destination_airport": destination["code"],
             "departure_date": dep_dt.strftime("%Y-%m-%d"),
             "faa_region": origin.get(

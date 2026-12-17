@@ -15,7 +15,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Natural Resources Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doi_seismic_risk`, `gold_doi_water_resources`, `gold_doi_park_performance`, `gold_doi_natural_resources_dashboard`, a report, and a published Data Agent. The report has four pages: Overview, Why, Years and Worklist.
+    **Creates:** workspace `UC - Natural Resources Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_doi_seismic_risk`, `gold_doi_seismic_monthly`, `gold_doi_water_resources`, `gold_doi_park_performance`, `gold_doi_natural_resources_dashboard`, a report, and a published Data Agent. The report has four pages: Overview, Why, Years and Worklist.
 
 > **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline for USGS earthquakes, NWIS streamflow and NPS park visitation (`notebooks/bronze/16_bronze_doi.py`, `notebooks/silver/16_silver_doi.py`, `notebooks/gold/16_gold_doi_analytics.py`). Seismic cluster detection, Mann-Kendall streamflow trends, species habitat risk and the cross-agency joins on this page are **proposed methodology**. Their PySpark and SQL samples read and write illustrative `example_` tables that no notebook creates. See [Table Inventory](#table-inventory) for what exists.
 
@@ -366,7 +366,7 @@ The Bronze notebook reads the generator parquet output from `Files/output/` and 
 
 - **Bronze** (`notebooks/bronze/16_bronze_doi.py`): four raw tables, `bronze_doi_earthquakes`, `bronze_doi_water_sites`, `bronze_doi_streamflow` and `bronze_doi_park_visitation`. This is the durable record of what each bureau published, as long as you retain the source files.
 - **Silver** (`notebooks/silver/16_silver_doi.py`): `silver_doi_earthquakes`, `silver_doi_water_sites`, `silver_doi_streamflow` and `silver_doi_park_visitation`. Earthquakes are validated (magnitude 0 to 10, depth above zero, valid coordinates), deduplicated on `event_id`, and given a derived `is_significant` flag (magnitude 4.5 and above) and a region. Streamflow is validated against known parameter ranges with units standardised. Park visitation is checked for non-negative counts and valid months, with `avg_daily_visitors` derived. Every record carries a data quality score.
-- **Gold** (`notebooks/gold/16_gold_doi_analytics.py`): `gold_doi_seismic_risk`, `gold_doi_water_resources`, `gold_doi_park_performance` and `gold_doi_natural_resources_dashboard`. These are the tables the dashboards and the cross-domain joins consume.
+- **Gold** (`notebooks/gold/16_gold_doi_analytics.py`): `gold_doi_seismic_risk`, `gold_doi_seismic_monthly`, `gold_doi_water_resources`, `gold_doi_park_performance` and `gold_doi_natural_resources_dashboard`. These are the tables the dashboards and the cross-domain joins consume.
 
 ### Why the Join Across Bureaus Is the Point
 
@@ -468,6 +468,7 @@ A species-habitat risk score, if you add the suggested species extension, is a c
 | Silver | `silver_doi_water_sites` | `bronze_doi_water_sites` | Validated monitoring sites |
 | Silver | `silver_doi_streamflow` | `bronze_doi_streamflow` | Range-validated streamflow with standardised units |
 | Silver | `silver_doi_park_visitation` | `bronze_doi_park_visitation` | Validated visitation with `avg_daily_visitors` |
+| Gold | `gold_doi_seismic_monthly` | `silver_doi_earthquakes` | Earthquakes by region and calendar month (`event_month`, yyyy-MM): totals, significant events and magnitudes. The demo generates about 13 whole months, and the overview line chart reads this table |
 | Gold | `gold_doi_seismic_risk` | `silver_doi_earthquakes` | Earthquakes by region and year: totals, significant events, maximum magnitude, tsunami events and `seismic_risk_tier` |
 | Gold | `gold_doi_water_resources` | `silver_doi_streamflow`, `silver_doi_water_sites` | Streamflow by state and measurement year with monitoring coverage and `drought_indicator` |
 | Gold | `gold_doi_park_performance` | `silver_doi_park_visitation` | Park visitation by park and year with peak month, year-over-year change and `growth_category` |

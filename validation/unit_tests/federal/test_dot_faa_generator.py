@@ -228,3 +228,55 @@ class TestDOTFAAGenerator:
         """generate_record with an unrecognised domain must raise ValueError."""
         with pytest.raises(ValueError, match="Unknown domain"):
             dot_faa_generator.generate_record(domain="invalid_domain")
+
+
+class TestDOTFAAHistoryAndStates:
+    """Long windows, whole-month trimming, and the airport state column."""
+
+    @staticmethod
+    def _generator(days, seed=7):
+        from datetime import datetime, timedelta
+
+        from generators.federal.dot_faa_generator import DOTFAAGenerator
+
+        end = datetime(2026, 12, 17, 9, 30)
+        return DOTFAAGenerator(
+            seed=seed, start_date=end - timedelta(days=days), end_date=end
+        )
+
+    def test_every_airport_has_a_state(self):
+        for airport in AIRPORTS:
+            assert len(airport["state"]) == 2 and airport["state"].isupper()
+        states = {a["state"] for a in AIRPORTS}
+        assert {"PR", "GU"} <= states, "territory rows are needed for the territory bar"
+        assert len(states) >= 20
+
+    def test_record_carries_origin_state(self):
+        gen = self._generator(30)
+        record = gen.generate_record(domain="traffic_statistics")
+        by_code = {a["code"]: a["state"] for a in AIRPORTS}
+        assert record["origin_state"] == by_code[record["origin_airport"]]
+
+    def test_long_window_covers_whole_months_only(self):
+        gen = self._generator(425)
+        months = set()
+        days = set()
+        for _ in range(3000):
+            rec = gen.generate_record(domain="flight_operations")
+            months.add(rec["departure_date"][:7])
+            days.add(rec["departure_date"])
+        assert len(months) >= 12
+        # whole months: first month starts on day 01, last month is not the current one
+        assert "2026-12" not in months
+        assert min(months) == "2025-11"
+        assert max(months) == "2026-11"
+
+    def test_short_window_is_unchanged(self):
+        gen = self._generator(30)
+        start, end = gen._whole_month_range()
+        assert (start, end) == (gen.start_date, gen.end_date)
+
+    def test_same_seed_same_records(self):
+        first = self._generator(425, seed=3).generate(50, show_progress=False)
+        second = self._generator(425, seed=3).generate(50, show_progress=False)
+        assert first["departure_date"].tolist() == second["departure_date"].tolist()

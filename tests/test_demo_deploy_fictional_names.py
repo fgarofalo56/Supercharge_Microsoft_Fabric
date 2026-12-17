@@ -37,21 +37,13 @@ ALLOWED: dict[str, str] = {
     "validation/unit_tests/federal/test_open_data_schemas.py": (
         "tests the real open-data schemas"
     ),
-    "data_generation/generators/federal/noaa_generator.py": (
-        "synthetic weather at real airport stations; follow-up issue #242"
-    ),
     "docs/features/data-agents.md": (
         "line 882 asks about seismic events near a real place; no metric is attached"
     ),
 }
 
 # (path, term) -> reason. One name in one file, where the file as a whole is scanned.
-ALLOWED_TERMS: dict[tuple[str, str], str] = {
-    ("demo-hub/src/data/demos.ts", "Seattle-Tacoma"): (
-        "weather demo answer names a real airport weather station; the NOAA stations"
-        " are out of scope, follow-up issue #242"
-    ),
-}
+ALLOWED_TERMS: dict[tuple[str, str], str] = {}
 
 # Files waiting for a re-measure or a fix. Empty since the 2026-12-16 redeploy.
 PENDING: tuple[str, ...] = ()
@@ -260,7 +252,11 @@ OLD_FACILITY_ID_PREFIXES = (
     "IHS-POR",
     "IHS-TUC",
 )
-OLD_CODES = OLD_CARRIER_CODES | OLD_AIRPORT_CODES
+OLD_STATION_CODES = frozenset(
+    {"KJFK", "KLAX", "KORD", "KATL", "KDFW", "KDEN", "KPHX", "KSEA", "KMIA"}
+    | {"KBOS", "KLAS", "KMSP", "KIAH", "KSLC", "KPIT", "KDTW", "KSTL", "KMCO"}
+)
+OLD_CODES = OLD_CARRIER_CODES | OLD_AIRPORT_CODES | OLD_STATION_CODES
 
 GEN = "data_generation/generators/"
 FILES = {
@@ -273,6 +269,8 @@ FILES = {
     "carrier_map": "notebooks/silver/08_silver_dot_faa.py",
     "area_map": "notebooks/silver/07_silver_tribal_health.py",
     "park_info": "notebooks/silver/16_silver_doi.py",
+    "noaa": GEN + "federal/noaa_generator.py",
+    "station_map": "notebooks/silver/14_silver_noaa.py",
 }
 
 
@@ -414,6 +412,14 @@ def area_office_map() -> dict[str, str]:
     return dict(_assignment_value(FILES["area_map"], "AREA_OFFICE_MAP"))
 
 
+def stations() -> dict[str, dict[str, Any]]:
+    return dict(_assignment_value(FILES["noaa"], "STATIONS"))
+
+
+def station_state() -> dict[str, str]:
+    return dict(_assignment_value(FILES["station_map"], "STATION_STATE"))
+
+
 def park_info() -> dict[str, tuple[str, str]]:
     return dict(_assignment_value(FILES["park_info"], "PARK_INFO"))
 
@@ -435,6 +441,8 @@ def _constant_groups() -> dict[str, list[str]]:
         "_SLOT_GAME_IDS": _strings(slot_game_ids()),
         "CARRIER_MAPPING": _strings(carrier_mapping()),
         "AREA_OFFICE_MAP": _strings(area_office_map()),
+        "STATIONS": _strings(stations()),
+        "STATION_STATE": _strings(station_state()),
         # Keys only: the values are states and NPS regions, which are geography.
         "PARK_INFO": _strings(list(park_info())),
     }
@@ -593,3 +601,15 @@ def test_schema_area_enum_matches_facility_areas() -> None:
     )
     enum = schema["properties"]["area_office"]["enum"]
     assert set(enum) == set(distinct_areas())
+
+
+def test_station_codes_are_invented_and_not_real_icao_form() -> None:
+    for code, info in stations().items():
+        # K plus three letters is the real US ICAO form, so it could match an airport.
+        assert not re.fullmatch(r"K[A-Z]{3}", code), code
+        assert re.fullmatch(r"X[A-Z]{3}", code), code
+        assert info["name"].endswith("Weather Station"), info["name"]
+
+
+def test_station_state_map_matches_generator_stations() -> None:
+    assert set(station_state()) == set(stations())

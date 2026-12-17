@@ -87,6 +87,7 @@ from pyspark.sql.functions import (
     count,
     countDistinct,
     current_timestamp,
+    date_format,
     desc,
     greatest,
     lag,
@@ -116,6 +117,7 @@ SOURCE_PARK_VISITS = "lh_silver.silver_doi_park_visitation"
 
 # Target tables (Gold)
 TARGET_SEISMIC_RISK = "lh_gold.gold_doi_seismic_risk"
+TARGET_SEISMIC_MONTHLY = "lh_gold.gold_doi_seismic_monthly"
 TARGET_WATER_RESOURCES = "lh_gold.gold_doi_water_resources"
 TARGET_PARK_PERFORMANCE = "lh_gold.gold_doi_park_performance"
 TARGET_NR_DASHBOARD = "lh_gold.gold_doi_natural_resources_dashboard"
@@ -128,6 +130,7 @@ print(f"  - {SOURCE_STREAMFLOW}")
 print(f"  - {SOURCE_PARK_VISITS}")
 print(f"Targets:")
 print(f"  - {TARGET_SEISMIC_RISK}")
+print(f"  - {TARGET_SEISMIC_MONTHLY}")
 print(f"  - {TARGET_WATER_RESOURCES}")
 print(f"  - {TARGET_PARK_PERFORMANCE}")
 print(f"  - {TARGET_NR_DASHBOARD}")
@@ -285,6 +288,35 @@ try:
 except Exception as e:
     print(f"ERROR writing seismic risk (batch_id={batch_id}): {e}")
     raise
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ### Seismic Activity by Month
+# MAGIC
+# MAGIC The yearly table above has one row per region and year. This one has one row per
+# MAGIC region and calendar month, for trend visuals.
+
+# COMMAND ----------
+
+df_seismic_monthly = df_earthquakes \
+    .withColumn("event_month", date_format("event_time", "yyyy-MM")) \
+    .groupBy("event_month", "region") \
+    .agg(
+        count("*").alias("total_earthquakes"),
+        sum(when(col("magnitude") >= 4.5, 1).otherwise(0)).alias("significant_events"),
+        round(max("magnitude"), 1).alias("max_magnitude"),
+        round(avg("magnitude"), 2).alias("avg_magnitude"),
+    ) \
+    .withColumn("_gold_timestamp", current_timestamp()) \
+    .withColumn("_batch_id", lit(batch_id))
+
+df_seismic_monthly.write.format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(TARGET_SEISMIC_MONTHLY)
+
+print(f"Wrote {spark.table(TARGET_SEISMIC_MONTHLY).count():,} records into {TARGET_SEISMIC_MONTHLY}")
 
 # COMMAND ----------
 
@@ -725,6 +757,9 @@ except Exception as e:
 
 optimize_table(TARGET_SEISMIC_RISK, ["region"])
 print(f"Optimized {TARGET_SEISMIC_RISK}")
+
+optimize_table(TARGET_SEISMIC_MONTHLY, ["region"])
+print(f"Optimized {TARGET_SEISMIC_MONTHLY}")
 
 optimize_table(TARGET_WATER_RESOURCES, ["site_state"])
 print(f"Optimized {TARGET_WATER_RESOURCES}")
