@@ -13,7 +13,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Financial Fraud Detection`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_fraud_scores`, `gold_aml_alerts`, `gold_daily_fraud_summary`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Financial Fraud Detection`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_fraud_scores`, `gold_aml_alerts`, `gold_daily_fraud_summary`, a report, and a published Data Agent. The report has four pages: Overview, Why, Alerts and Worklist.
 
 !!! info "Third-party references — publicly sourced, good-faith comparison"
     This page references non-Microsoft products and services. That information is drawn from each vendor's **publicly available documentation** and is offered for honest, good-faith comparison only. This is a personal project written from a Microsoft Fabric and Azure perspective; it does **not** claim expertise in, or authority over, any third-party product, and nothing here is an official statement by, or endorsed by, those vendors. Capabilities, pricing, and features change often — always verify against the vendor's current official documentation. Where a third-party offering is the stronger choice, we say so plainly.
@@ -158,9 +158,9 @@ The retention column is not arbitrary — each period is set by the regulation t
 |-------|---------|---------|
 | `gold_fraud_scores` | Per-transaction fraud probability (0-1) | Real-time (Eventstream) + hourly batch |
 | `gold_aml_alerts` | CTR filings (>$10K), SAR candidates (structuring) | Hourly |
-| `gold_portfolio_risk` | Basel III RWA, PD/LGD/EAD by segment | Daily |
-| `gold_stress_scenarios` | CCAR/DFAST scenario outputs | Quarterly |
 | `gold_daily_fraud_summary` | Fraud rate, loss amount, top merchants | Hourly |
+
+Basel III risk-weighted assets, PD/LGD/EAD by segment and CCAR/DFAST stress scenario outputs are **suggested extensions**: no notebook builds portfolio-risk or stress-scenario tables, so the Executive Risk Dashboard below is a design for those tables rather than something the shipped Gold layer feeds.
 
 ### Real-Time Fraud Detection Flow
 
@@ -410,7 +410,7 @@ The ROI table is worth reading carefully because it is wildly asymmetric: the fr
 - Stress test scenario comparison (baseline/adverse/severely adverse)
 - Trend analysis of key risk indicators
 
-**Connectivity:** Direct Lake to `gold_portfolio_risk` and `gold_stress_scenarios`
+**Connectivity:** Direct Lake to the suggested portfolio-risk and stress-scenario tables (not built by the shipped notebooks)
 
 ---
 
@@ -491,7 +491,7 @@ Transactions stream through the Eventstream into the Eventhouse, where the Tier-
 
 ### Batch Path (ML Scoring, AML, Case Management)
 
-The same transactions land in the Bronze lakehouse as the durable record. Silver enriches each transaction with account, merchant, and cardholder reference data and computes the rolling aggregates (30-day average amount, velocity counts, geo-history) that the Tier-2 model consumes. Gold produces `gold_fraud_scores` (the ML propensity per transaction), `gold_aml_alerts` (CTR/structuring/rapid-movement alerts), and `gold_case_queue` (the prioritized investigation queue). The Direct Lake semantic model over the Gold layer serves the fraud-operations and compliance dashboards.
+The same transactions land in the Bronze lakehouse as the durable record. Silver enriches each transaction with account, merchant, and cardholder reference data and computes the rolling aggregates (30-day average amount, velocity counts, geo-history) that the Tier-2 model consumes. Gold produces `gold_fraud_scores` (the ML propensity per transaction), `gold_aml_alerts` (CTR/structuring/rapid-movement alerts), and `gold_daily_fraud_summary` (daily fraud rate and loss). A prioritized investigation queue is a **suggested extension** built on top of these. The Direct Lake semantic model over the Gold layer serves the fraud-operations and compliance dashboards.
 
 ### Why Two Tiers
 

@@ -16,7 +16,7 @@ Real-world analytics scenarios demonstrating Microsoft Fabric capabilities acros
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Casino Floor Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 18 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `dim_date`, `dim_machine`, `gold_slot_performance`, `gold_player_360`, `gold_compliance_reporting`, `gold_table_analytics`, `gold_financial_summary`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Casino Floor Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 18 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `dim_date`, `dim_machine`, `gold_slot_performance`, `gold_player_360`, `gold_compliance_reporting`, `gold_table_analytics`, `gold_financial_summary`, a report, and a published Data Agent. The report has four pages: Overview, Players, Why and Worklist.
 
     Every use case below deploys the same way (`python -m scripts.demo_deploy list`).
 
@@ -181,6 +181,20 @@ Real-world analytics scenarios demonstrating Microsoft Fabric capabilities acros
     Customer churn prediction, network performance, and service analytics.
 
     [:octicons-arrow-right-24: Telecom analytics](telecom-churn-network.md)
+
+</div>
+
+## Governance
+
+<div class="grid cards" markdown>
+
+-   :material-shield-lock:{ .lg .middle } __Public Health Safe Sharing__
+
+    ---
+
+    A fictional health reporting program built twice from synthetic data: a governed, aggregate-only model, and a deliberately over-wide anti-pattern model that exists to be found by the local exposure scanner. Simulated locally, then partly run live in a demo tenant; see [Live evidence](governance/public-health-safe-sharing.md#live-evidence-2026-12-14).
+
+    [:octicons-arrow-right-24: Safe sharing](governance/public-health-safe-sharing.md)
 
 </div>
 

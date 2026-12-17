@@ -8,9 +8,7 @@ _none_
 
 ## Backlog
 
-| PRP | Priority | Order | Depends on | Blockers | Models | Review |
-|---|---|---|---|---|---|---|
-| [example-feature](backlog/example-feature.md) | P3 | 99 | - | - | opus / sonnet | none |
+_none_
 
 ## Blocked
 
@@ -20,6 +18,10 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [fictional-demo-entities](shipped/fictional-demo-entities.md) | 2026-12-16 | #240 |
+| [use-case-report-upgrade](shipped/use-case-report-upgrade.md) | 2026-12-16 | #236 |
+| [capability-matrix-enumeration](shipped/capability-matrix-enumeration.md) | 2026-12-15 | #234 |
+| [fabric-governance-safe-sharing](shipped/fabric-governance-safe-sharing.md) | 2026-12-15 | #231 |
 | [demo-hub-followups](shipped/demo-hub-followups.md) | 2026-12-10 | #208 |
 | [demo-hub-publication](shipped/demo-hub-publication.md) | 2026-12-08 | #189 |
 | [fabric-capability-refresh](shipped/fabric-capability-refresh.md) | 2026-12-06 | #184 |

@@ -159,3 +159,4 @@ flowchart LR
 | RBAC Patterns | [Identity & RBAC](../best-practices/identity-rbac-patterns.md) |
 | Testing Strategies | [Testing Guide](../best-practices/testing-strategies.md) |
 | BCDR | [Disaster Recovery](../best-practices/disaster-recovery-bcdr.md) |
+| Deployable demo on real CMS Part D data (300M+ rows, Direct Lake, Data Agents) | [Demos, Samples & Accelerators](../demo-resources.md#cms-medicare-part-d-direct-lake-star-schema) |

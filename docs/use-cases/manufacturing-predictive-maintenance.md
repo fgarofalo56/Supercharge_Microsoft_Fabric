@@ -13,7 +13,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Manufacturing Predictive Maintenance`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_manufacturing_oee`, `gold_maintenance_predictions`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Manufacturing Predictive Maintenance`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_manufacturing_oee`, `gold_maintenance_predictions`, a report, and a published Data Agent. The report has four pages: Overview, Why, Maintenance and Worklist.
 
 ## Use Case Overview
 
@@ -639,7 +639,7 @@ This section ties the plant scenario above to the Fabric capabilities that were 
 
 **Verify.** The planted most-similar note ranks first; the callout policy lists only the approved endpoint; an update policy produces the expected derived rows from a backfilled source.
 
-**Coverage rows:** `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-kql-database-core`, `intel-eventhouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-continuous-ingestion-azure-storage`, `intel-eventhouse-azure-monitor-ingestion`, `intel-eventhouse-entity-diagram`, `intel-eventhouse-security-opp-cmk-private-link`, `intel-eventhouse-endpoint-lakehouse-warehouse`, `intel-eventhouse-vector-search`, `intel-eventhouse-openai-plugins`.
+**Coverage rows:** `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-kql-database-core`, `intel-eventhouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-continuous-ingestion-azure-storage`, `intel-eventhouse-entity-diagram`, `intel-eventhouse-security-opp-cmk-private-link`, `intel-eventhouse-endpoint-lakehouse-warehouse`, `intel-eventhouse-vector-search`, `intel-eventhouse-openai-plugins`.
 
 ### Outcome 5: Make historian analytics cheaper and faster
 

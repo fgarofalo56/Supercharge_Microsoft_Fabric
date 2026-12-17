@@ -48,7 +48,6 @@ COVERAGE = {
     "intel-eventhouse-kql-database-core": "simulated: arg_max + windowed aggregate",
     "intel-eventhouse-update-policies-accelerated-shortcuts": "simulated: update policy semantics",
     "intel-eventhouse-continuous-ingestion-azure-storage": "simulated: blob manifest",
-    "intel-eventhouse-azure-monitor-ingestion": "simulated: record mapping",
     "intel-eventhouse-entity-diagram": "simulated: relationship integrity",
     "intel-eventhouse-security-opp-cmk-private-link": "simulated: allow-list + config presence",
     "intel-eventhouse-endpoint-lakehouse-warehouse": "simulated: read-only endpoint rule",
@@ -269,7 +268,7 @@ def run(inputs: Path) -> list[str]:
         )
     else:
         print("SKIP  coverage matrix not found")
-    check("coverage map has all 10 row ids", len(COVERAGE) == 10, str(len(COVERAGE)))
+    check("coverage map has all 9 row ids", len(COVERAGE) == 9, str(len(COVERAGE)))
     if README.is_file():
         text = README.read_text(encoding="utf-8")
         missing = [rid for rid in COVERAGE if rid not in text]

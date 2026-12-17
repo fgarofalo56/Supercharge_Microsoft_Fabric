@@ -1040,9 +1040,9 @@ DIVIDE(
 │  │  Top 20 Parks by Visitors      │  │  Endangered Species by Group    │ │
 │  │  [Horizontal Bar Chart]        │  │  [Donut Chart]                  │ │
 │  │                                 │  │                                  │ │
-│  │  Great Smoky: ████████ 12.1M   │  │  Plants: 42%                    │ │
-│  │  Grand Canyon: ██████ 6.4M     │  │  Fish: 18%                      │ │
-│  │  Zion: █████ 4.7M              │  │  Birds: 12%                     │ │
+│  │  Frostmere: ████████ 12.1M     │  │  Plants: 42%                    │ │
+│  │  Ochre Gorge: ██████ 6.4M      │  │  Fish: 18%                      │ │
+│  │  Redmantle: █████ 4.7M         │  │  Birds: 12%                     │ │
 │  └─────────────────────────────────┘  └──────────────────────────────────┘ │
 │                                                                             │
 │  ┌──────────────────────────────────────────────────────────────────────┐  │

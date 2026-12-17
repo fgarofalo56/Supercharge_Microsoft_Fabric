@@ -4,6 +4,8 @@
 
 Exact paths for Items 2 to 8 and 10 so they can be dispatched without overlapping writes. Row ids refer to the matrix. Paths marked *coordinate with use-case-depth* overlap the unmerged `docs/use-case-depth` baseline (HEAD `251389d` plus uncommitted changes in the main checkout); inspect their current content before editing and never reset or stash that checkout.
 
+> **Safe-sharing addition (2026-12-14).** Operations group `09-safe-public-sharing` and two rows (`ops-publish-to-web-embed-code-governance`, `ops-pre-publish-model-review`) were added by PRP `fabric-governance-safe-sharing`; the matrix cutoff moved to 2026-12-14 (see the audit page). Existing rows keep their own `verified_on`.
+
 > **Item 10 reconciliation (2026-12-05).** Per-bundle row counts below now follow the final matrix (rows whose stage was rechecked moved between preview and GA, and three rows became blocked and left their demo group: `analytics-lakehouse-maintenance-activity`, `intel-ds-ai-functions-notebooks`, `ops-workspace-ip-firewall`; their ids may still appear in the file lists below as historical ownership, but they have no runnable demo until the conflict is resolved, see the audit). Two rows were added without a demo group: `ops-capacity-overage` (guidance in `docs/features/capacity-surge-and-billing.md`) and `analytics-pbi-scorecard-hierarchies-heatmap-retired` (notice in `docs/features/scorecards-metrics.md`). No owned path changed.
 
 
@@ -380,7 +382,7 @@ Row ids: `intel-eventstream-schema-registry`, `intel-business-events-publish-eve
 
 ### 03 `eventhouse-operations-security`: Eventhouse operations, vector search and security
 
-10 rows (4 public preview). Files:
+9 rows (3 public preview) since 2026-12-15; one retired row left the group. Files:
 
 - `docs/tutorials/capability-refresh/intelligence/03-eventhouse-operations-security/README.md`: walkthrough: prerequisites, region/SKU/license/tenant settings, permissions, ordered steps, expected observations, cleanup of created resource ids only
 - `docs/tutorials/capability-refresh/intelligence/03-eventhouse-operations-security/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
@@ -390,7 +392,7 @@ Row ids: `intel-eventstream-schema-registry`, `intel-business-events-publish-eve
 - `scripts/demos/fabric-capability-refresh/intelligence/eventhouse-operations-security/cloud_smoke.py`: dry-run by default; executes only with explicit approved scope arguments
 - `scripts/demos/fabric-capability-refresh/intelligence/eventhouse-operations-security/sample_inputs/README.md`: sample-input recipe
 
-Row ids: `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-kql-database-core`, `intel-eventhouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-continuous-ingestion-azure-storage`, `intel-eventhouse-azure-monitor-ingestion`, `intel-eventhouse-entity-diagram`, `intel-eventhouse-security-opp-cmk-private-link`, `intel-eventhouse-endpoint-lakehouse-warehouse`, `intel-eventhouse-vector-search`, `intel-eventhouse-openai-plugins`
+Row ids: `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-kql-database-core`, `intel-eventhouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-continuous-ingestion-azure-storage`, `intel-eventhouse-entity-diagram`, `intel-eventhouse-security-opp-cmk-private-link`, `intel-eventhouse-endpoint-lakehouse-warehouse`, `intel-eventhouse-vector-search`, `intel-eventhouse-openai-plugins`
 
 ### 04 `activator-dashboards-maps`: Activator, Real-Time dashboards, Maps and anomaly detection
 
@@ -408,7 +410,7 @@ Row ids: `intel-activator-core-rules-objects`, `intel-activator-stateful-conditi
 
 ### 05 `data-agents-operations-agent`: Data agents and operations agents
 
-12 rows (7 public preview). Files:
+11 rows (6 public preview) since 2026-12-15; one deprecated row left the group. Files:
 
 - `docs/tutorials/capability-refresh/intelligence/05-data-agents-operations-agent/README.md`: walkthrough: prerequisites, region/SKU/license/tenant settings, permissions, ordered steps, expected observations, cleanup of created resource ids only
 - `docs/tutorials/capability-refresh/intelligence/05-data-agents-operations-agent/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
@@ -418,7 +420,7 @@ Row ids: `intel-activator-core-rules-objects`, `intel-activator-stateful-conditi
 - `scripts/demos/fabric-capability-refresh/intelligence/data-agents-operations-agent/cloud_smoke.py`: dry-run by default; executes only with explicit approved scope arguments
 - `scripts/demos/fabric-capability-refresh/intelligence/data-agents-operations-agent/sample_inputs/README.md`: sample-input recipe
 
-Row ids: `intel-operations-agent-core`, `intel-operations-agent-investigator-performance`, `intel-operations-agent-pipelines`, `intel-data-agent-core`, `intel-data-agent-sdk-evaluation`, `intel-data-agent-service-principal`, `intel-data-agent-copilot-studio-m365`, `intel-data-agent-foundry-service`, `intel-data-agent-mcp-and-visuals`, `intel-data-agent-topics-nl2sql-rows`, `intel-data-agent-alm-git-deployment`, `intel-operations-agent-observability-investigation`
+Row ids: `intel-operations-agent-core`, `intel-operations-agent-investigator-performance`, `intel-operations-agent-pipelines`, `intel-data-agent-core`, `intel-data-agent-sdk-evaluation`, `intel-data-agent-service-principal`, `intel-data-agent-copilot-studio-m365`, `intel-data-agent-mcp-and-visuals`, `intel-data-agent-topics-nl2sql-rows`, `intel-data-agent-alm-git-deployment`, `intel-operations-agent-observability-investigation`
 
 ### 06 `iq-ontology-graph-plan-twin`: Fabric IQ: ontology, graph, planning and digital twin builder
 
@@ -578,6 +580,24 @@ Row ids: `ops-workload-hub`, `ops-user-data-functions-core`, `ops-workload-hub-w
 - `scripts/demos/fabric-capability-refresh/operations/resilience-and-government-clouds/sample_inputs/README.md`: sample-input recipe
 
 Row ids: `ops-onelake-dr-geo-replication`, `ops-fabric-gcc-high-restrictions`, `ops-fabric-gcc-commercial`
+
+### 09 `safe-public-sharing`: Safe public sharing (Publish to web and model exposure)
+
+Added 2026-12-14 by PRP `fabric-governance-safe-sharing` (Item 1). 2 rows (0 public preview). Files:
+
+- `docs/tutorials/capability-refresh/operations/09-safe-public-sharing/README.md`: walkthrough: prerequisites, permissions, ordered steps, expected observations, controls classified as blocks, alerts or describes (not executed in Fabric)
+- `docs/tutorials/capability-refresh/operations/09-safe-public-sharing/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/preflight.py`: fails on missing configuration; zero cloud calls
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/generate_sample_inputs.py`: deterministic synthetic inputs (seeded; no PII; hashed identifiers use `FABRIC_POC_HASH_SALT`)
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/local_validation.py`: local assertions against the generated inputs and the fixtures
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/cloud_smoke.py`: dry-run by default; `--assess` is read-only; no mutating operation exists
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/exposure_scanner.py`: TMDL exposure scanner (standard library, no network)
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/exposure_sweep.py`: estate sweep joining embed codes to metadata-scan schemas; offline by default, read-only live mode behind `--assess --admin`
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/fixtures/`: `over_wide/` and `governed/` TMDL models and `sweep/` JSON
+- `scripts/demos/fabric-capability-refresh/operations/safe-public-sharing/sample_inputs/README.md`: sample-input recipe
+- `tests/test_demo_deploy_exposure_scanner.py`: scanner, sweep and repo-wide model scan tests
+
+Row ids: `ops-publish-to-web-embed-code-governance`, `ops-pre-publish-model-review`
 
 ## Item 7: existing tutorials, notebooks and tutorial-local scripts
 
@@ -744,3 +764,58 @@ Generated by the assembler: every exact path above was collected per item; a pat
 Total distinct owned paths: 439. Each path appears under exactly one item.
 
 Dispatch notes: Item 2 pages and Items 3-6 bundles are disjoint, so they can run in parallel after Item 1. Items 7, 8, 9, 10 serialize in that order. Cross-lane merged rows keep the keeper's bundle; a merged row's demo is built once.
+
+## Rows without an owning page (2026-12-15 walk)
+
+The 2026-12-15 source-universe walk (PRP `capability-matrix-enumeration`, issue #185) added 102 rows. None has a demo group, a walkthrough or an owning work item (`owner_item` is empty), because the PRP that assigned owners has shipped. They are recorded here as gaps and are not assigned to an existing item. Writing pages or demos for them is separate work.
+
+### No repo page (79 rows)
+
+| Workload | Rows | Row ids |
+|---|---|---|
+| Admin | 7 | `ops-multi-geo`, `ops-fabric-copilot-capacity`, `ops-capacity-quotas`, `ops-workspace-retention-recovery`, `ops-capacity-throttling-notifications`, `ops-item-recovery-recycle-bin`, `ops-capacity-workload-settings` |
+| Apps | 3 | `dm-apps-fabric-iq-connector`, `dm-apps-ai-agent-authoring-and-templates`, `dm-apps-monitoring-app-metrics` |
+| Data Engineering | 13 | `analytics-spark-tsql-notebooks`, `analytics-spark-tsql-magic-python-notebooks`, `analytics-spark-notebook-in-org-app`, `analytics-spark-notebookutils-power-query`, `analytics-spark-notebook-data-export-controls`, `analytics-spark-notebook-version-history`, `analytics-spark-sjd-git-integration`, `analytics-spark-vscode-extension`, `analytics-spark-autotune`, `analytics-spark-automated-table-statistics`, `analytics-spark-structured-streaming-real-time-mode`, `analytics-spark-synapse-migration-assistant`, `analytics-spark-monitoring-diagnostics` |
+| Data Factory | 13 | `dm-dataflow-modern-evaluator`, `dm-dataflow-cicd-portability`, `dm-dataflow-workspace-monitoring`, `dm-dataflow-document-builders-html-email`, `dm-connections-azure-key-vault-references`, `dm-copilot-dataflow-gen2-new-experience`, `dm-copilot-pipelines`, `dm-pipelines-event-triggers`, `dm-pipelines-new-monitoring-hub`, `dm-dbt-starter-project`, `dm-synapse-pipelines-upgrade`, `dm-adf-powershell-upgrade`, `dm-airflow-cicd` |
+| Data Science | 6 | `intel-data-agent-foundry-fabric-iq-tool`, `intel-data-agent-azure-ai-search-source`, `intel-data-agent-semantic-model-config-templates`, `intel-data-agent-agent-365-observability`, `intel-data-agent-build-with-ai-and-authoring-skill`, `intel-data-agent-copilot-user-feedback` |
+| Data Warehouse | 4 | `analytics-warehouse-copilot`, `analytics-warehouse-openrowset-onelake`, `analytics-warehouse-workspace-monitoring`, `analytics-warehouse-migration-assistant-synapse-sqlserver` |
+| Databases | 3 | `dm-sqldb-performance-dashboard`, `dm-sqldb-copilot`, `dm-database-hub-sql-activator-alerts` |
+| IQ | 1 | `intel-iq-ontology-business-rules` |
+| Mirroring | 2 | `dm-mirror-operation-logs`, `dm-mirror-network-security-perimeter` |
+| OneLake | 2 | `analytics-onelake-foundry-knowledge-source`, `ops-onelake-user-delegated-sas` |
+| Power BI | 9 | `analytics-pbi-mobile-fabric-apps`, `ops-organizational-visuals-store`, `analytics-pbi-semantic-model-onelake-integration`, `analytics-pbi-semantic-model-query-scale-out`, `analytics-pbi-large-semantic-model-storage-format`, `analytics-pbi-xmla-endpoint`, `analytics-pbi-automatic-aggregations`, `analytics-pbi-semantic-model-backup-restore`, `analytics-pbi-aas-migration` |
+| RTI | 12 | `intel-eventhouse-capacity-planner-scheduler`, `intel-maps-wms-wmts-planetary-computer-imagery`, `intel-eventhouse-onelake-availability`, `intel-eventhouse-database-and-onelake-shortcuts`, `intel-eventhouse-query-acceleration-onelake-shortcuts`, `intel-eventhouse-hot-windows-cold-data`, `intel-eventhouse-migrate-synapse-data-explorer`, `intel-eventhouse-large-message-support`, `intel-eventhouse-skills-for-fabric-kql`, `intel-activator-trigger-driven-local-agents`, `intel-activator-onelake-item-rules`, `intel-rti-copilot-dashboard-explore-data` |
+| Security | 4 | `ops-azure-service-tags`, `ops-customer-lockbox`, `ops-fabric-managed-identity`, `ops-power-bi-byok` |
+
+### A repo page exists, coverage not verified or incomplete (23 rows)
+
+For these the walk found a repo page that mentions the capability. Rows with action `update` were matched by a keyword search only; nobody has checked that the page covers the capability correctly. Rows with action `retain` cite the covering line in `action_reason`.
+
+| Row | Action | Repo page |
+|---|---|---|
+| `dm-dataflow-fast-copy` | update | `docs/features/dataflow-gen2.md` |
+| `dm-mirror-automatic-reseed` | update | `docs/features/mirroring.md` |
+| `dm-mirror-databricks-private-endpoint` | update | `docs/features/mirroring.md` |
+| `dm-sqldb-backup-restore` | update | `docs/features/fabric-sql-database.md` |
+| `dm-cosmosdb-search-vector-fulltext-hybrid` | update | `docs/features/cosmos-db-in-fabric.md` |
+| `analytics-graphql-api` | update | `docs/features/api-for-graphql.md` |
+| `analytics-graphql-monitoring-logging` | update | `docs/features/api-for-graphql.md` |
+| `analytics-graphql-custom-authorization-udf` | update | `docs/features/api-for-graphql.md` |
+| `analytics-warehouse-granular-security` | update | `docs/best-practices/identity-rbac-patterns.md` |
+| `intel-mcp-fabric-local-server` | update | `docs/features/fabric-mcp.md` |
+| `intel-activator-power-automate-custom-actions` | update | `docs/features/data-activator.md` |
+| `intel-maps-ontology-layers` | update | `docs/features/maps-in-fabric.md` |
+| `intel-data-agent-runtime-standard-and-preview` | update | `docs/features/data-agents.md` |
+| `intel-data-agent-code-interpreter` | update | `docs/features/data-agents.md` |
+| `dm-apps-deploy-git-github-actions-lifecycle` | blocked | `docs/features/fabric-apps.md` |
+| `analytics-onelake-additional-table-metadata-api` | retain | `docs/features/onelake-iceberg-interop.md` |
+| `ops-onelake-file-level-soft-delete` | update | `docs/best-practices/fabric-dr-authoritative-answers.md` |
+| `ops-dlp-policy-tips-and-alerts` | retain | `docs/features/sensitivity-labels-information-protection.md` |
+| `ops-sensitivity-label-inheritance-programmatic` | retain | `docs/features/sensitivity-labels-information-protection.md` |
+| `ops-managed-virtual-networks` | retain | `docs/best-practices/network-security.md` |
+| `ops-deployment-pipelines-new-ui` | update | `docs/features/deployment-pipelines.md` |
+| `ops-workspace-cmk-eventhouse` | update | `docs/best-practices/customer-managed-keys.md` |
+| `ops-power-bi-sensitivity-labels` | update | `docs/features/sensitivity-labels-information-protection.md` |
+
+Two rows left their demo groups on the same date because the capability is retired or retiring: `intel-data-agent-foundry-service` (group `data-agents-operations-agent`, now 11 rows) and `intel-eventhouse-azure-monitor-ingestion` (group `eventhouse-operations-security`, now 9 rows). The row-id lists for those two groups earlier on this page were updated to match.
+

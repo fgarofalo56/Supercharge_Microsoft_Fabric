@@ -5,7 +5,7 @@
 !!! warning "Not executed in Fabric (as of 2026-12-04)"
     Section 1 runs locally and is deterministic. Section 2 is a manual portal checklist. Section 3 describes a cloud smoke test that has **not** been executed.
 
-Row ids covered (10): `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-kql-database-core`, `intel-eventhouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-continuous-ingestion-azure-storage`, `intel-eventhouse-azure-monitor-ingestion`, `intel-eventhouse-entity-diagram`, `intel-eventhouse-security-opp-cmk-private-link`, `intel-eventhouse-endpoint-lakehouse-warehouse`, `intel-eventhouse-vector-search`, `intel-eventhouse-openai-plugins`.
+Row ids covered (9): `analytics-lakehouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-kql-database-core`, `intel-eventhouse-update-policies-accelerated-shortcuts`, `intel-eventhouse-continuous-ingestion-azure-storage`, `intel-eventhouse-entity-diagram`, `intel-eventhouse-security-opp-cmk-private-link`, `intel-eventhouse-endpoint-lakehouse-warehouse`, `intel-eventhouse-vector-search`, `intel-eventhouse-openai-plugins`.
 
 ## 1. Local deterministic validation
 
@@ -43,7 +43,7 @@ PASS  vector search: top-1 is the note the query was derived from
 PASS  vector search: scores sorted descending
 PASS  openai plugin callout: only allow-listed endpoint is callable
 PASS  coverage map equals the matrix row ids for the group
-PASS  coverage map has all 10 row ids
+PASS  coverage map has all 9 row ids
 PASS  README mentions every row id
 OK: 0 failing check(s)
 ```
@@ -56,7 +56,7 @@ Tick each item only after you observed it. Record the date, tenant (not the tena
 - [ ] `intel-eventhouse-kql-database-core` (GA): Local: pandas arg_max equals pure Python, 4 hourly bins. Portal: the materialized view returns one latest row per equipment. Verify: Local `PASS  arg_max latest-per-equipment`; portal view row count is 6.
 - [ ] `intel-eventhouse-update-policies-accelerated-shortcuts` (GA): Local: transactional failure stores nothing, non-transactional stores the source rows only. Portal: same behaviour from ingestion results. Verify: Local `PASS  update policy ...` (three checks).
 - [ ] `intel-eventhouse-continuous-ingestion-azure-storage` (Public preview): Local: each blob is ingested once and a re-scan is a no-op. Portal: new blobs appear in the table, old ones are not duplicated. Verify: Local `PASS  continuous ingestion` (two checks); portal row count equals total rows in the blobs.
-- [ ] `intel-eventhouse-azure-monitor-ingestion` (Public preview): Local: the mapping keeps four columns and drops the extra one. Portal: only if you own Azure Monitor resources. Verify: Local `PASS  monitor mapping keeps 4 columns`.
+- Not tested: `intel-eventhouse-azure-monitor-ingestion` (Retired). The Azure Monitor data collection rule destination for Fabric eventhouses retired on 2026-09-01 per its Learn article.
 - [ ] `intel-eventhouse-entity-diagram` (GA): Local: every relationship column exists and the diagram text has three edges. Portal: the diagram shows the same relationships. Verify: Local `PASS  entity diagram` (two checks).
 - [ ] `intel-eventhouse-security-opp-cmk-private-link` (GA): Local: allow-list verdicts match; CMK and Private Link config carry placeholders only. Portal: a blocked egress is reported as blocked. Verify: Local `PASS  outbound access: allow-list verdicts match expectations`.
 - [ ] `intel-eventhouse-endpoint-lakehouse-warehouse` (GA): Local: selects are allowed, writes are denied. Portal: an insert is rejected. Verify: Local `PASS  read-only endpoint`.

@@ -15,7 +15,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Agricultural Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_usda_crop_summary`, `gold_usda_state_agriculture`, `gold_usda_food_safety_dashboard`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Agricultural Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_usda_crop_summary`, `gold_usda_state_agriculture`, `gold_usda_food_safety_dashboard`, a report, and a published Data Agent. The report has four pages: Overview, Crops, Why and Worklist.
 
 ---
 
@@ -31,6 +31,8 @@ Despite this wealth of data, cross-cutting analysis remains difficult because ea
 - **Census of Agriculture structural analysis** tracking the long-term evolution of U.S. farm size, operator demographics, and production concentration across census years
 
 This use case demonstrates how the Supercharge Microsoft Fabric POC's PySpark notebooks, Delta Lake storage, and Power BI visualizations apply to agricultural analytics using real, publicly available data sources.
+
+> **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline for two USDA domains, crop production and food safety recalls (`notebooks/bronze/12_bronze_usda.py`, `notebooks/silver/12_silver_usda.py`, `notebooks/gold/12_gold_usda_analytics.py`). The SNAP, Census of Agriculture and cross-agency (EPA, NOAA) analyses on this page are **proposed methodology**. Their PySpark and DAX samples read and write illustrative table names, usually prefixed `example_`, that no notebook creates. Treat them as sketches of how the shipped pattern extends, and check column names against the real tables listed under [Table Inventory](#table-inventory) before running anything.
 
 ---
 
@@ -138,7 +140,7 @@ display(df_declining_yields)
 
 # Write to silver layer
 df_yield_analysis.write.format("delta").mode("overwrite").saveAsTable(
-    "lh_silver.silver_usda_crop_yield_trends"
+    "lh_silver.example_usda_crop_yield_trends"
 )
 ```
 
@@ -170,7 +172,7 @@ from pyspark.sql import functions as F
 
 # Load FSIS recall data
 df_recalls = spark.read.format("delta").load(
-    "Tables/bronze_usda_fsis_recalls"
+    "Tables/bronze_usda_food_safety"
 )
 
 # Parse and enrich recall records
@@ -230,10 +232,10 @@ display(df_allergen_vs_pathogen)
 
 # Write to silver layer
 df_recall_trends.write.format("delta").mode("overwrite").saveAsTable(
-    "lh_silver.silver_usda_fsis_recall_trends"
+    "lh_silver.example_usda_fsis_recall_trends"
 )
 df_repeat_establishments.write.format("delta").mode("overwrite").saveAsTable(
-    "lh_silver.silver_usda_fsis_repeat_establishments"
+    "lh_silver.example_usda_fsis_repeat_establishments"
 )
 ```
 
@@ -266,12 +268,12 @@ from pyspark.sql.window import Window
 
 # Load SNAP participation data
 df_snap = spark.read.format("delta").load(
-    "Tables/bronze_usda_snap_participation"
+    "Tables/example_usda_snap_participation"
 )
 
 # Load state population estimates for per-capita analysis
 df_population = spark.read.format("delta").load(
-    "Tables/bronze_census_state_population"
+    "Tables/example_census_state_population"
 )
 
 # Monthly SNAP analysis by state
@@ -328,7 +330,7 @@ display(df_food_insecurity)
 
 # Write to gold layer
 df_state_snap.write.format("delta").mode("overwrite").saveAsTable(
-    "lh_gold.gold_usda_snap_state_analysis"
+    "lh_gold.example_usda_snap_state_analysis"
 )
 ```
 
@@ -347,45 +349,36 @@ The trend is measured against a pre-pandemic baseline because SNAP is counter-cy
 
 ### Table Inventory
 
+The repository ships one Bronze, one Silver and one Gold notebook for USDA. Together they write the tables below. These are the tables the demo deployment (`scripts/demo_deploy/usecases/agricultural-analytics.yaml`) loads into `lh_bronze`, `lh_silver` and `lh_gold`.
+
 | Layer | Table | Source | Description |
 |-------|-------|--------|-------------|
-| Bronze | `bronze_usda_crop_production` | NASS QuickStats | Raw crop production, yield, acreage, and price data by commodity/state/county |
-| Bronze | `bronze_usda_fsis_recalls` | FSIS | Raw food safety recall records with classification, reason, pounds recalled |
-| Bronze | `bronze_usda_snap_participation` | FNS | Monthly state-level SNAP participation and benefit data |
-| Bronze | `bronze_usda_census_of_agriculture` | NASS | Census of Agriculture farm counts, acreage, operator demographics |
-| Bronze | `bronze_usda_cropland_data_layer` | NASS | Geospatial crop-specific land cover classifications |
-| Bronze | `bronze_census_state_population` | Census Bureau | State population estimates for per-capita calculations |
-| Silver | `silver_usda_crop_yield_trends` | NASS | Aggregated yield trends with moving averages and YoY change by state/crop |
-| Silver | `silver_usda_fsis_recall_trends` | FSIS | Recall counts and pounds recalled by year, classification, and reason |
-| Silver | `silver_usda_fsis_repeat_establishments` | FSIS | Establishments with 3+ recalls — repeat offender tracking |
-| Silver | `silver_usda_snap_state_monthly` | FNS | Cleansed monthly SNAP data with derived per-person benefit metrics |
-| Silver | `silver_usda_census_farm_structure` | NASS | Census data normalized for cross-year comparison of farm structure |
-| Gold | `gold_usda_snap_state_analysis` | FNS | Annual state-level SNAP analysis with participation rates and trends |
-| Gold | `gold_usda_crop_production_dashboard` | NASS | Executive crop production KPIs by commodity, state, and year |
-| Gold | `gold_usda_food_safety_scorecard` | FSIS | Establishment-level food safety risk scoring and trend metrics |
-| Gold | `gold_usda_farm_structure_evolution` | NASS | Census-to-census farm size, operator, and production concentration trends |
-| Gold | `gold_usda_weather_crop_correlation` | Multi | Cross-domain weather impact on crop yields |
+| Bronze | `bronze_usda_crop_production` | NASS QuickStats | Raw crop production, yield, acreage and price records by commodity, state and county, appended with `_bronze_*` load metadata |
+| Bronze | `bronze_usda_food_safety` | FSIS | Raw food safety recall records with recall class, product type, reason and pounds recalled |
+| Silver | `silver_usda_crop_production` | `bronze_usda_crop_production` | Schema-enforced crop rows with state and county FIPS validation, commodity and statistic-category validation, standardised names, deduplication on a composite key and a 0-100 data quality score |
+| Silver | `silver_usda_food_safety` | `bronze_usda_food_safety` | Recall rows with validated recall class and product type, standardised status values, deduplication on `recall_number` and a data quality score |
+| Gold | `gold_usda_crop_summary` | `silver_usda_crop_production` | One row per commodity, year, state and aggregation level: production, yield, area planted and harvested, price received, year-over-year change, commodity rank and a performance flag |
+| Gold | `gold_usda_state_agriculture` | `silver_usda_crop_production` | State-level profile per year: commodities grown, production volume and value, dominant commodity and a crop diversity index |
+| Gold | `gold_usda_food_safety_dashboard` | `silver_usda_food_safety` | Recalls by year and quarter, recall class and product type: counts, pounds, risk-level counts, a severity-weighted score, rolling 12-month trends and a trend direction |
+| Gold | `gold_usda_executive_summary` | both Silver tables | Annual cross-domain view combining crop records with recall activity, including a food safety index and the top commodities and recall reasons |
+
+The SNAP, Census of Agriculture, Cropland Data Layer and weather-correlation analyses described later on this page are not implemented by any notebook in this repository. The bronze, silver and gold names those sections would need are not in the table above on purpose: see the scope note under [Data Sources](#data-sources).
 
 ### Notebook Sequence
 
-1. `01_bronze_usda_crop_production.py` — Ingest NASS QuickStats crop production data via API
-2. `02_bronze_usda_fsis_recalls.py` — Ingest FSIS recall case archive data
-3. `03_bronze_usda_snap_participation.py` — Ingest FNS SNAP monthly state-level data
-4. `04_bronze_usda_census_agriculture.py` — Ingest Census of Agriculture summary data
-5. `05_silver_usda_crop_yield_trends.py` — Calculate yield trends, moving averages, anomaly detection
-6. `06_silver_usda_fsis_recall_patterns.py` — Aggregate recall patterns, identify repeat establishments
-7. `07_silver_usda_snap_enrichment.py` — Join SNAP with population, calculate per-capita rates
-8. `08_silver_usda_census_normalization.py` — Normalize census data across years for trend analysis
-9. `09_gold_usda_crop_dashboard.py` — Executive crop production KPIs and state rankings
-10. `10_gold_usda_food_safety_scorecard.py` — Establishment risk scores and recall severity trends
-11. `11_gold_usda_snap_analysis.py` — State-level food insecurity analysis with participation trends
-12. `12_gold_usda_weather_crop_correlation.py` — Cross-domain weather impact on crop yields
+The pipeline is three notebooks, run in order. Each one handles both USDA domains (crop production and food safety) in separate sections.
 
-### Why the Cross-Domain Table Is Gold, and Why It Joins Silver
+1. `notebooks/bronze/12_bronze_usda.py` reads the generator parquet output (`Files/output/bronze_usda_crop_production.parquet` and `bronze_usda_food_safety.parquet`), falls back to CSV open-data downloads under `Files/open_data/usda/`, applies the declared schemas, runs bronze quality checks, adds load metadata and appends to `bronze_usda_crop_production` and `bronze_usda_food_safety`, partitioned by `_bronze_load_date`.
+2. `notebooks/silver/12_silver_usda.py` builds `silver_usda_crop_production` (type casting, null handling and field coalescing, FIPS and commodity validation, standardisation, deduplication, quality score) and `silver_usda_food_safety` (recall class and product-type validation, status standardisation, deduplication, quality score), then prints a quality summary for each.
+3. `notebooks/gold/12_gold_usda_analytics.py` writes the four Gold tables above and optimises them for Direct Lake. The crop summary pivots NASS statistic categories into columns before computing year-over-year change and ranking; the food safety dashboard adds the severity-weighted score `(high_risk * 3 + medium_risk * 2 + low_risk * 1) / total_recalls` and a rolling 12-month window.
 
-The `gold_usda_weather_crop_correlation` table is the only Gold artifact built by joining across federal domains, and both its layer placement and its choice of inputs are deliberate. It lives in Gold because a cross-domain correlation is a *business answer*, not a cleaned dataset — it exists to feed a specific analytical question (does drought predict yield shortfall?) rather than to serve as a general-purpose source for other tables. Putting it in Gold signals that it is an endpoint, consumed by dashboards and reports, not an intermediate that other pipelines should build on.
+### Why the Executive Summary Is the Only Cross-Domain Gold Table
 
-It joins the *Silver* crop-yield trends rather than the Bronze raw NASS records for a reason that goes to the heart of the medallion discipline. The Silver yield table has already been filtered to major field crops, cast to numeric, and smoothed with the moving averages that separate trend from weather noise — exactly the preparation a correlation against a climate index requires. Joining Bronze instead would force the correlation notebook to re-implement all of that cleaning, and any discrepancy between its version and the canonical Silver version would produce two different answers to the same question. By consuming Silver, the cross-domain analysis inherits the validated, deduplicated, unit-standardized data that everything else uses, so the correlation it reports is computed on the same numbers the crop dashboard reports. That consistency is the entire point: when the weather-yield correlation and the yield trend line are built from the same Silver table, they cannot disagree about the underlying data, and the analyst never has to reconcile them.
+`gold_usda_executive_summary` is the only Gold table in this pipeline that joins the two Silver domains, and both its layer placement and its inputs are deliberate. It lives in Gold because an annual view that sets crop output beside recall activity is a *business answer*, not a cleaned dataset. Putting it in Gold signals that it is an endpoint, consumed by dashboards and reports, not an intermediate that other pipelines should build on.
+
+It reads the *Silver* tables rather than the Bronze raw records for a reason that goes to the heart of the medallion discipline. The Silver crop table has already been validated against FIPS codes and known commodities, cast to numeric types and deduplicated. Reading Bronze instead would force the Gold notebook to re-implement all of that cleaning, and any discrepancy between its version and the canonical Silver version would produce two different answers to the same question. By consuming Silver, the executive summary inherits the validated data that everything else uses, so the crop totals it reports are computed on the same numbers as `gold_usda_crop_summary`. That consistency is the entire point: when two Gold tables are built from the same Silver table, they cannot disagree about the underlying data, and the analyst never has to reconcile them.
+
+A true weather-versus-yield correlation table, joining NOAA observations to crop yields, would follow the same rule. It would be a **suggested extension**: no notebook in the repository builds it today, and the NOAA Silver tables it would read are described on the [Weather and Climate](weather-climate-analytics.md) page.
 
 ---
 
@@ -413,21 +406,24 @@ The repeat-offender table uses conditional formatting rather than a chart becaus
 
 ### DAX Measures
 
+The yield and severity measures use real Gold tables. The SNAP and allergen measures read illustrative `example_` tables that no notebook builds.
+
 ```dax
-// Average Yield Trend — 3-year moving average for smoothed crop productivity
+// Average Yield Trend — 3-year moving average over gold_usda_crop_summary
 Avg Yield 3yr Moving =
-VAR _current_year = SELECTEDVALUE('silver_usda_crop_yield_trends'[year])
-VAR _commodity = SELECTEDVALUE('silver_usda_crop_yield_trends'[commodity_desc])
-VAR _state = SELECTEDVALUE('silver_usda_crop_yield_trends'[state_name])
+VAR _current_year = SELECTEDVALUE('gold_usda_crop_summary'[year])
+VAR _commodity = SELECTEDVALUE('gold_usda_crop_summary'[commodity])
+VAR _state = SELECTEDVALUE('gold_usda_crop_summary'[state_name])
 RETURN
     CALCULATE(
-        AVERAGE('silver_usda_crop_yield_trends'[avg_yield_bu_acre]),
+        AVERAGE('gold_usda_crop_summary'[avg_yield]),
         FILTER(
-            ALL('silver_usda_crop_yield_trends'),
-            'silver_usda_crop_yield_trends'[commodity_desc] = _commodity
-            && 'silver_usda_crop_yield_trends'[state_name] = _state
-            && 'silver_usda_crop_yield_trends'[year] >= _current_year - 2
-            && 'silver_usda_crop_yield_trends'[year] <= _current_year
+            ALL('gold_usda_crop_summary'),
+            'gold_usda_crop_summary'[commodity] = _commodity
+            && 'gold_usda_crop_summary'[state_name] = _state
+            && 'gold_usda_crop_summary'[agg_level_desc] = "STATE"
+            && 'gold_usda_crop_summary'[year] >= _current_year - 2
+            && 'gold_usda_crop_summary'[year] <= _current_year
         )
     )
 ```
@@ -436,23 +432,19 @@ RETURN
 // SNAP Participation Rate — percentage of state population receiving SNAP benefits
 SNAP Participation Rate =
 DIVIDE(
-    SUM('gold_usda_snap_state_analysis'[avg_monthly_participants]),
-    SUM('gold_usda_snap_state_analysis'[population]),
+    SUM('example_usda_snap_state_analysis'[avg_monthly_participants]),
+    SUM('example_usda_snap_state_analysis'[population]),
     0
 )
 ```
 
 ```dax
-// Recall Severity Index — weighted score emphasizing Class I recalls
+// Recall Severity Index — weighted score emphasising HIGH-risk recalls.
+// Mirrors the weighting the Gold notebook applies in severity_weighted_score.
 Recall Severity Index =
-VAR _class_i = CALCULATE(COUNTROWS('silver_usda_fsis_recall_trends'),
-    'silver_usda_fsis_recall_trends'[recall_classification] = "Class I")
-VAR _class_ii = CALCULATE(COUNTROWS('silver_usda_fsis_recall_trends'),
-    'silver_usda_fsis_recall_trends'[recall_classification] = "Class II")
-VAR _class_iii = CALCULATE(COUNTROWS('silver_usda_fsis_recall_trends'),
-    'silver_usda_fsis_recall_trends'[recall_classification] = "Class III")
-RETURN
-    _class_i * 3 + _class_ii * 2 + _class_iii * 1
+SUM('gold_usda_food_safety_dashboard'[high_risk_count]) * 3
+    + SUM('gold_usda_food_safety_dashboard'[medium_risk_count]) * 2
+    + SUM('gold_usda_food_safety_dashboard'[low_risk_count]) * 1
 ```
 
 ```dax
@@ -460,10 +452,10 @@ RETURN
 Allergen Recall Proportion =
 DIVIDE(
     CALCULATE(
-        COUNTROWS('silver_usda_fsis_recall_trends'),
-        CONTAINSSTRING('silver_usda_fsis_recall_trends'[reason_for_recall], "allergen")
+        COUNTROWS('example_usda_fsis_recall_trends'),
+        CONTAINSSTRING('example_usda_fsis_recall_trends'[reason_for_recall], "allergen")
     ),
-    COUNTROWS('silver_usda_fsis_recall_trends'),
+    COUNTROWS('example_usda_fsis_recall_trends'),
     0
 )
 ```
@@ -519,8 +511,8 @@ Drought conditions (measured by NOAA's Palmer Drought Severity Index) and excess
 
 ```python
 # Cross-domain: USDA × NOAA weather-crop yield correlation
-df_yields = spark.read.format("delta").load("Tables/silver_usda_crop_yield_trends")
-df_drought = spark.read.format("delta").load("Tables/bronze_noaa_drought_index")
+df_yields = spark.read.format("delta").load("Tables/example_usda_crop_yield_trends")
+df_drought = spark.read.format("delta").load("Tables/example_noaa_drought_index")
 
 # Join crop yields with growing season (Apr-Sep) drought severity
 df_weather_yield = (

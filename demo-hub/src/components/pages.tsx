@@ -79,6 +79,8 @@ function LiveKpisInner() {
     };
     const failed = !!error || (!!data && data.status !== "success");
     const state = failed ? "error" : isLoading || !data ? "loading" : "ready";
+    // The model is deployed before cms_pipeline has built its tables, so the query names a table that isn't there yet.
+    const dataPending = /invalid object name/i.test(error?.message ?? "");
 
     return (
         <section aria-label="Live CMS Part D metrics" data-state={state} className="mb-8 rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -88,7 +90,7 @@ function LiveKpisInner() {
                         {state === "ready" && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok-fg opacity-60" />}
                         <span className={`relative inline-flex h-2 w-2 rounded-full ${state === "error" ? "bg-bad-fg" : state === "ready" ? "bg-ok-fg" : "bg-muted-foreground"}`} />
                     </span>
-                    {state === "ready" ? "live" : state === "error" ? "unavailable" : "connecting"}
+                    {state === "ready" ? "live" : dataPending ? "data loading" : state === "error" ? "unavailable" : "connecting"}
                 </span>
                 <span>
                     cms_semantic_model via Rayfin connector, as you (Fabric SSO)
@@ -97,7 +99,9 @@ function LiveKpisInner() {
             {state === "error" ? (
                 <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-bad-border bg-bad-bg p-4 text-300 text-bad-fg">
                     <span className="min-w-0 flex-1">
-                        Live metrics are unavailable{error ? `: ${error.message}` : ". The query did not return a result."} Check your access to the model, then retry.
+                        {dataPending
+                            ? "CMS data is still loading. The cms_pipeline run takes about 30 minutes after a deploy, then this strip fills in. If it stays empty, check that run in the CMS workspace."
+                            : `Live metrics are unavailable${error ? `: ${error.message}` : ". The query did not return a result."} Check your access to the model, then retry.`}
                     </span>
                     <button
                         type="button"

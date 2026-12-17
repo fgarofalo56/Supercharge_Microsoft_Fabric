@@ -15,7 +15,9 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Tribal Health Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_tribal_community_kpis`, `gold_tribal_population_health`, `gold_tribal_patient_360`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Tribal Health Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_tribal_community_kpis`, `gold_tribal_population_health`, `gold_tribal_patient_360`, a report, and a published Data Agent. The report has three pages: Overview, Why and Worklist.
+
+> **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline over **synthetic** tribal health encounter records (`notebooks/bronze/07_bronze_tribal_health.py`, `notebooks/silver/07_silver_tribal_health.py`, `notebooks/gold/07_gold_tribal_health_360.py`). It writes `gold_tribal_community_kpis`, `gold_tribal_population_health` and `gold_tribal_patient_360`. The public-aggregate analyses on this page (health disparity index, chronic disease trends, facility utilization benchmarking, SDOH composite and the cross-agency joins) are **proposed methodology**. Their PySpark and SQL samples read and write illustrative `example_` tables that no notebook creates. The aggregate-only principle below governs that methodology and any real-data use; the demo notebooks never touch real tribal records. See [Table Inventory](#table-inventory) for what exists.
 
 ---
 
@@ -45,7 +47,7 @@ Microsoft Fabric enables a unified analytics platform for tribal health intellig
 - Respects all data use agreements and terms of service for federal data sources
 
 **What this use case DOES NOT do:**
-- Access, store, or process tribally controlled health records or patient-level data
+- Access, store, or process real tribally controlled health records or real patient-level data. The shipped demo notebooks process synthetic encounter records only, with hashed patient identifiers
 - Use IHS Electronic Health Record (EHR) data, which is subject to tribal consent
 - Make claims about specific tribes, communities, or individuals
 - Override tribal authority over health data governance
@@ -122,12 +124,12 @@ from pyspark.sql import functions as F
 
 # Read Silver CDC WONDER mortality data (age-adjusted rates)
 df_mortality = spark.read.format("delta").load(
-    "Tables/silver_tribal_cdc_mortality_rates"
+    "Tables/example_tribal_cdc_mortality_rates"
 )
 
 # Read Silver BRFSS prevalence data
 df_brfss = spark.read.format("delta").load(
-    "Tables/silver_tribal_brfss_prevalence"
+    "Tables/example_tribal_brfss_prevalence"
 )
 
 # Define health disparity domains and national benchmarks
@@ -185,7 +187,7 @@ df_hdi = (
 
 df_hdi.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).saveAsTable("lh_gold.gold_tribal_health_disparity_index")
+).saveAsTable("lh_gold.example_tribal_health_disparity_index")
 
 severe = df_hdi.filter(F.col("disparity_level") == "SEVERE").count()
 print(f"IHS Area-years with SEVERE health disparities: {severe}")
@@ -226,7 +228,7 @@ from pyspark.sql.window import Window
 
 # Read Silver BRFSS prevalence data (AI/AN filtered, multi-year pooled)
 df_brfss = spark.read.format("delta").load(
-    "Tables/silver_tribal_brfss_prevalence"
+    "Tables/example_tribal_brfss_prevalence"
 )
 
 # Focus on key chronic conditions
@@ -278,7 +280,7 @@ df_trends = (
 
 df_trends.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).saveAsTable("lh_gold.gold_tribal_chronic_disease_trends")
+).saveAsTable("lh_gold.example_tribal_chronic_disease_trends")
 
 accelerating = df_trends.filter(F.col("acceleration_flag") == "ACCELERATING").count()
 print(f"Condition-area-years with accelerating prevalence: {accelerating}")
@@ -314,12 +316,12 @@ from pyspark.sql import functions as F
 
 # Read Silver IHS workload data (from published IHS fact sheets)
 df_ihs = spark.read.format("delta").load(
-    "Tables/silver_tribal_ihs_workload"
+    "Tables/example_tribal_ihs_workload"
 )
 
 # Read HRSA health workforce data for provider supply context
 df_hrsa = spark.read.format("delta").load(
-    "Tables/silver_tribal_hrsa_workforce"
+    "Tables/example_tribal_hrsa_workforce"
 )
 
 # Calculate utilization metrics per IHS Area
@@ -376,7 +378,7 @@ df_benchmarked = (
 
 df_benchmarked.write.format("delta").mode("overwrite").option(
     "overwriteSchema", "true"
-).saveAsTable("lh_gold.gold_tribal_facility_utilization")
+).saveAsTable("lh_gold.example_tribal_facility_utilization")
 
 gaps = df_benchmarked.filter(F.col("capacity_assessment") == "CAPACITY_GAP").count()
 print(f"IHS Area-years with capacity gaps: {gaps}")
@@ -397,48 +399,31 @@ The thresholds (outpatient below 0.7× national, ER above 1.3× national) are se
 
 ### Table Inventory
 
+The repository ships one Bronze, one Silver and one Gold notebook for tribal health. They process **synthetic encounter-level records** produced by the data generator (`generate.py --dataset tribal_health`), with patient identifiers hashed and a HIPAA consent flag verified at ingestion. This is different from the public aggregate sources used in the methodology sections above, which describe how real CDC, BRFSS and IHS aggregates would be analysed. Nothing in the shipped pipeline reads real tribal records.
+
 | Layer | Table | Source | Description |
 |-------|-------|--------|-------------|
-| Bronze | `bronze_tribal_cdc_mortality` | CDC WONDER | Raw age-adjusted mortality rates by race/ethnicity |
-| Bronze | `bronze_tribal_brfss_raw` | CDC BRFSS | Raw behavioral risk factor survey results |
-| Bronze | `bronze_tribal_ihs_workload` | IHS Fact Sheets | Raw IHS service area workload statistics |
-| Bronze | `bronze_tribal_cms_providers` | CMS Data | Raw provider enrollment and quality measures |
-| Bronze | `bronze_tribal_hrsa_workforce` | HRSA AHRF | Raw health workforce availability by county |
-| Bronze | `bronze_tribal_ejscreen` | EPA EJSCREEN | Raw environmental justice indicators |
-| Bronze | `bronze_tribal_food_access` | USDA ERS | Raw food access research atlas data |
-| Silver | `silver_tribal_cdc_mortality_rates` | CDC Bronze | Validated, race/ethnicity-filtered mortality rates |
-| Silver | `silver_tribal_brfss_prevalence` | BRFSS Bronze | Multi-year pooled prevalence estimates for AI/AN |
-| Silver | `silver_tribal_ihs_workload` | IHS Bronze | Standardized facility workload metrics |
-| Silver | `silver_tribal_hrsa_workforce` | HRSA Bronze | Validated workforce supply by IHS Area |
-| Silver | `silver_tribal_environmental_health` | EJSCREEN Bronze | Environmental burden indicators for AI/AN areas |
-| Gold | `gold_tribal_health_disparity_index` | Mortality Silver | Composite health disparity index by IHS Area |
-| Gold | `gold_tribal_chronic_disease_trends` | BRFSS Silver | Multi-year chronic disease prevalence trends |
-| Gold | `gold_tribal_facility_utilization` | IHS Workload Silver | Facility utilization benchmarks and capacity gaps |
-| Gold | `gold_tribal_sdoh_composite` | All Silver | Social determinants of health composite scores |
+| Bronze | `bronze_tribal_health_encounters` | Synthetic IHS-style encounters | Raw encounter records, written after PHI-masking and consent checks (`hipaa_consent` must be true), overwritten on each run |
+| Silver | `silver_tribal_health_encounters` | `bronze_tribal_health_encounters` | Encounters with verified PHI masking, FHIR Encounter resource mapping, ICD-10 validation and enrichment, deduplication on patient, date and ICD-10 code, and standardised facility, service unit and area office names |
+| Gold | `gold_tribal_patient_360` | `silver_tribal_health_encounters` | One row per hashed patient: encounter counts by type, diagnoses and medications, chronic condition flags and a `care_complexity` level |
+| Gold | `gold_tribal_population_health` | `silver_tribal_health_encounters` | Per service unit: diabetes, behavioral health, emergency department, immunization, substance use and telehealth rates |
+| Gold | `gold_tribal_community_kpis` | `silver_tribal_health_encounters` | Per IHS area office: patients, encounters, facilities, providers, chronic disease prevalence, telehealth, referral, follow-up and uninsured rates |
+
+The public aggregate sources described on this page (CDC WONDER mortality, BRFSS prevalence, IHS workload fact sheets, CMS providers, HRSA workforce, EPA EJSCREEN and USDA food access) are not ingested by any notebook. The disparity index, chronic disease trend, facility utilization benchmarking and SDOH composite are **suggested extensions**, and their samples read and write illustrative `example_` tables.
 
 ### Notebook Sequence
 
-1. `01_bronze_tribal_cdc_mortality_ingest.py` — Ingest CDC WONDER mortality data
-2. `02_bronze_tribal_brfss_ingest.py` — Ingest BRFSS survey prevalence data
-3. `03_bronze_tribal_ihs_workload_ingest.py` — Ingest IHS published workload statistics
-4. `04_bronze_tribal_cms_providers_ingest.py` — Ingest CMS provider enrollment data
-5. `05_bronze_tribal_hrsa_workforce_ingest.py` — Ingest HRSA workforce data
-6. `06_bronze_tribal_ejscreen_ingest.py` — Ingest EPA EJSCREEN for AI/AN areas
-7. `07_bronze_tribal_food_access_ingest.py` — Ingest USDA food access atlas
-8. `08_silver_tribal_mortality_validate.py` — Validate and filter mortality rates
-9. `09_silver_tribal_brfss_pool.py` — Multi-year pooling for AI/AN sample adequacy
-10. `10_silver_tribal_ihs_standardize.py` — Standardize IHS workload across areas
-11. `11_silver_tribal_environmental.py` — Calculate environmental burden indicators
-12. `12_gold_tribal_disparity_index.py` — Composite health disparity index
-13. `13_gold_tribal_chronic_disease.py` — Chronic disease prevalence trend analysis
-14. `14_gold_tribal_utilization.py` — Facility utilization benchmarking
-15. `15_gold_tribal_sdoh_composite.py` — Social determinants composite scoring
+1. `notebooks/bronze/07_bronze_tribal_health.py`: ingest synthetic encounter records from `Files/output/bronze_tribal_health_encounters.parquet`, verify PHI masking and consent before ingestion, and write an audit trail.
+2. `notebooks/silver/07_silver_tribal_health.py`: verify masking (hashed `patient_id`, no raw SSN or date of birth), map to FHIR Encounter, validate ICD-10 codes, deduplicate and standardise facility and area office names.
+3. `notebooks/gold/07_gold_tribal_health_360.py`: write the three Gold tables above.
 
-### Why Multi-Year Pooling Lives in Silver, Not Gold
+### Why Multi-Year Pooling Would Live in Silver, Not Gold
 
-The BRFSS pooling step is placed in the Silver layer deliberately, and the placement encodes a data-quality principle worth naming. Pooling multiple survey years to reach an adequate AI/AN sample is a *cleaning and validity* operation — it changes the statistical reliability of the estimate, not its business meaning. Silver is where raw data becomes trustworthy data, so that is where pooling belongs. If it were deferred to Gold, every downstream consumer would have to know that the single-year prevalence figures were unreliable and re-implement the pooling themselves; some would, some would not, and the same question would get different answers depending on which analyst asked it. By pooling once, in Silver, the use case guarantees that every Gold table and every Power BI visual built on `silver_tribal_brfss_prevalence` inherits the same adequate sample, and the small-numbers problem is solved in one place rather than rediscovered in every report.
+This section describes the design for the suggested BRFSS extension. No notebook pools survey years today, and `example_tribal_brfss_prevalence` below is an illustrative name.
 
-This is the general medallion discipline applied to a domain-specific hazard. Bronze preserves the raw single-year records exactly as published — nothing is lost, and the unpooled data remains available for any analysis that genuinely needs annual resolution. Silver applies the transformation that makes the data safe to use. Gold consumes only the safe version. The layering is what makes it possible to say, of any number in a dashboard, "this estimate is based on an adequate sample" without re-deriving that fact each time — which, for a population whose small subsamples are the central data-quality challenge, is the difference between an analysis people can act on and one they have to caveat every time they present it — and in a domain where trust in the data is as important as the data itself, that difference is decisive, not incidental, and it compounds over time.
+The BRFSS pooling step belongs in the Silver layer, and the placement encodes a data-quality principle worth naming. Pooling multiple survey years to reach an adequate AI/AN sample is a *cleaning and validity* operation: it changes the statistical reliability of the estimate, not its business meaning. Silver is where raw data becomes trustworthy data, so that is where pooling belongs. If it were deferred to Gold, every downstream consumer would have to know that the single-year prevalence figures were unreliable and re-implement the pooling themselves; some would, some would not, and the same question would get different answers depending on which analyst asked it. By pooling once, in Silver, every Gold table and every Power BI visual built on `example_tribal_brfss_prevalence` would inherit the same adequate sample, and the small-numbers problem is solved in one place.
+
+This is the general medallion discipline applied to a domain-specific hazard. Bronze preserves the raw single-year records exactly as published, so nothing is lost and the unpooled data remains available for any analysis that genuinely needs annual resolution. Silver applies the transformation that makes the data safe to use. Gold consumes only the safe version. The layering is what makes it possible to say, of any number in a dashboard, "this estimate is based on an adequate sample" without re-deriving that fact each time. For a population whose small subsamples are the central data-quality challenge, that is the difference between an analysis people can act on and one they have to caveat every time they present it.
 
 ---
 
@@ -446,55 +431,68 @@ This is the general medallion discipline applied to a domain-specific hazard. Br
 
 ### Recommended Visuals
 
-| Page | Visual Type | Data | Purpose |
-|------|-------------|------|---------|
-| Disparity Overview | KPI cards + radar chart | `gold_tribal_health_disparity_index` | Composite HDI with domain-level breakdown |
-| Disparity Map | Filled map (IHS Areas) | `gold_tribal_health_disparity_index` | Geographic distribution of health disparities |
-| Chronic Disease Trends | Multi-line chart + slicer | `gold_tribal_chronic_disease_trends` | Prevalence trends by condition and IHS Area |
-| Disease Comparison | Grouped bar chart | `gold_tribal_chronic_disease_trends` | AI/AN vs. national prevalence side-by-side |
-| Facility Utilization | Bullet chart | `gold_tribal_facility_utilization` | Actual vs. benchmark utilization rates |
-| Capacity Gaps | Table with conditional formatting | `gold_tribal_facility_utilization` | Areas with capacity gaps highlighted |
-| Social Determinants | Decomposition tree | `gold_tribal_sdoh_composite` | SDOH factor contribution to health outcomes |
-| Environmental Health | Scatter plot | `gold_tribal_sdoh_composite` | Environmental burden vs. health disparity correlation |
+| Page | Visual Type | Table and columns | Purpose |
+|------|-------------|-------------------|---------|
+| Community Overview | KPI cards + bar chart | `gold_tribal_community_kpis`: `area_office_std`, `total_patients`, `total_encounters` | Patients and encounters by IHS area office |
+| Chronic Disease | Clustered bar | `gold_tribal_community_kpis`: `diabetes_prevalence_pct`, `behavioral_health_pct`, `substance_use_pct` | Chronic disease burden by area office |
+| Access and Coverage | Table with conditional formatting | `gold_tribal_community_kpis`: `uninsured_rate_pct`, `referral_rate_pct`, `follow_up_rate_pct` | Areas with coverage or follow-up gaps highlighted |
+| Service Unit Profile | Bar chart | `gold_tribal_population_health`: `service_unit_std`, `ed_visit_rate`, `diabetes_prevalence_rate` | Service unit comparison |
+| Telehealth | Line or column chart | `gold_tribal_population_health`: `telehealth_adoption_rate`, `telehealth_encounters` | Telehealth adoption by service unit |
+| Care Complexity | Donut chart | `gold_tribal_patient_360`: `care_complexity`, patient count | Distribution of patients by care complexity (aggregate only) |
+
+A disparity-index radar, a benchmark bullet chart and a social determinants decomposition tree would need the suggested-extension tables.
 
 ### DAX Measures
 
+The first four measures are defined in the demo manifest. The rest use real columns of the Gold tables.
+
 ```dax
-// Composite Health Disparity Index (weighted average)
-Health Disparity Index =
-AVERAGE(gold_tribal_health_disparity_index[composite_hdi])
+Total Patients = SUM(gold_tribal_community_kpis[total_patients])
+
+Total Encounters = SUM(gold_tribal_community_kpis[total_encounters])
+
+// Patient-weighted diabetes prevalence across area offices
+Diabetes Prevalence Pct =
+DIVIDE(
+    SUMX(
+        gold_tribal_community_kpis,
+        gold_tribal_community_kpis[diabetes_prevalence_pct] * gold_tribal_community_kpis[total_patients]
+    ),
+    SUM(gold_tribal_community_kpis[total_patients])
+)
+
+Telehealth Encounters = SUM(gold_tribal_population_health[telehealth_encounters])
 ```
 
 ```dax
-// Disparity Gap (AI/AN rate minus national rate, per 100K)
-Mortality Disparity Gap =
-VAR _AIAN_Rate =
-    CALCULATE(
-        AVERAGE(gold_tribal_health_disparity_index[all_cause_mortality_disparity_ratio]),
-        ALLSELECTED()
-    )
-RETURN
-    (_AIAN_Rate - 1) * 835.4  // National benchmark per 100K
-```
+// Patient-weighted uninsured rate across area offices
+Uninsured Rate Pct =
+DIVIDE(
+    SUMX(
+        gold_tribal_community_kpis,
+        gold_tribal_community_kpis[uninsured_rate_pct] * gold_tribal_community_kpis[total_patients]
+    ),
+    SUM(gold_tribal_community_kpis[total_patients]),
+    BLANK()
+)
 
-```dax
-// ER Overreliance Indicator
-ER Overreliance Score =
-VAR _ERRatio = AVERAGE(gold_tribal_facility_utilization[er_benchmark_ratio])
-VAR _OPRatio = AVERAGE(gold_tribal_facility_utilization[op_benchmark_ratio])
-RETURN
-    DIVIDE(_ERRatio, _OPRatio, BLANK())
-    // Values > 1.5 indicate ER substituting for primary care
-```
+// ED Reliance: emergency encounters as a share of all encounters, by service unit
+ED Encounter Share =
+DIVIDE(
+    SUM(gold_tribal_population_health[ed_encounters]),
+    SUM(gold_tribal_population_health[total_encounters]),
+    BLANK()
+)
 
-```dax
-// Chronic Disease Acceleration Flag Count
-Accelerating Conditions =
+// Patients with high care complexity (aggregate count only; never expose patient rows)
+High Complexity Patients =
 CALCULATE(
-    DISTINCTCOUNT(gold_tribal_chronic_disease_trends[condition]),
-    gold_tribal_chronic_disease_trends[acceleration_flag] = "ACCELERATING"
+    COUNTROWS(gold_tribal_patient_360),
+    gold_tribal_patient_360[care_complexity] = "High"
 )
 ```
+
+The Gold notebook assigns `care_complexity` from the chronic condition count: High for three or more, Medium for two, Low for one and Routine for none.
 
 ---
 
@@ -574,12 +572,12 @@ SELECT
     u.er_rate_per_1000,
     u.capacity_assessment,
     h.composite_hdi
-FROM gold_tribal_facility_utilization u
-JOIN gold_tribal_health_disparity_index h
+FROM example_tribal_facility_utilization u
+JOIN example_tribal_health_disparity_index h
     ON u.ihs_area = h.ihs_area AND u.fiscal_year = h.reporting_year
-JOIN silver_doi_trust_lands l
+JOIN example_doi_trust_lands l
     ON u.ihs_area = l.ihs_area
-JOIN silver_tribal_hrsa_workforce w
+JOIN example_tribal_hrsa_workforce w
     ON u.ihs_area = w.ihs_area
 WHERE u.capacity_assessment IN ('CAPACITY_GAP', 'UNDERSERVED')
 ORDER BY h.composite_hdi DESC

@@ -62,19 +62,33 @@ def fetch_columns_sql(server: str, database: str, tables: list[str]) -> Columns:
         timeout=60,
     )
     try:
-        cur = cn.cursor()
-        cur.execute(
-            "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS "
-            "WHERE TABLE_SCHEMA = 'dbo' ORDER BY TABLE_NAME, ORDINAL_POSITION"
-        )
         wanted = set(tables)
         out: Columns = {}
-        for table, column, dtype in cur.fetchall():
+        for table, column, dtype in _query_schema(cn):
             if table in wanted:
                 out.setdefault(table, []).append((column, dtype))
         return out
     finally:
         cn.close()
+
+
+def _query_schema(cn: Any, attempts: int = 4) -> list[Any]:
+    """Read the dbo column list, retrying when the endpoint's own sync deadlocks us."""
+    for attempt in range(1, attempts + 1):
+        try:
+            cur = cn.cursor()
+            cur.execute(
+                "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE "
+                "FROM INFORMATION_SCHEMA.COLUMNS "
+                "WHERE TABLE_SCHEMA = 'dbo' ORDER BY TABLE_NAME, ORDINAL_POSITION"
+            )
+            return list(cur.fetchall())
+        except Exception as exc:
+            # 40001: this session was the deadlock victim; SQL Server says to rerun it.
+            if attempt == attempts or exc.args[:1] != ("40001",):
+                raise
+            time.sleep(10 * attempt)
+    raise AssertionError("unreachable")
 
 
 def count_rows_sql(server: str, database: str, tables: list[str]) -> dict[str, int]:
@@ -137,12 +151,62 @@ def _table_tmdl(uc: UseCase, table: str, columns: list[tuple[str, str]]) -> str:
     return "\n".join(lines)
 
 
+SECURITY_ROLE = "GovernedViewers"
+
+
+def security_role_tmdl(uc: UseCase) -> str | None:
+    """Object-level security role for the restricted model tables and columns.
+
+    Driven by the manifest ``governance:`` block (``restricted_tables``,
+    ``restricted_columns`` and role ``hidden_columns``), limited to tables the
+    model contains. ``None`` when nothing is restricted, so the model is unchanged.
+    OLS applies to workspace Viewers only; Admin, Member and Contributor bypass it.
+    """
+    # va_platform passes a duck-typed use case without a governance attribute.
+    gov = getattr(uc, "governance", None)
+    if gov is None:
+        return None
+    hidden_tables = {t for t in gov.restricted_tables if t in uc.gold_tables}
+    hidden_cols: dict[str, set[str]] = {}
+    maps = [gov.restricted_columns, *[r.hidden_columns for r in gov.roles]]
+    for cmap in maps:
+        for table, cols in cmap.items():
+            if table in uc.gold_tables:
+                hidden_cols.setdefault(table, set()).update(cols)
+    if not hidden_tables and not hidden_cols:
+        return None
+    lines = [f"role {SECURITY_ROLE}", "\tmodelPermission: read", ""]
+    for table in uc.gold_tables:
+        if table in hidden_tables:
+            lines += [
+                f"\ttablePermission {quote(table)}",
+                "\t\tmetadataPermission: none",
+                "",
+            ]
+        elif table in hidden_cols:
+            lines.append(f"\ttablePermission {quote(table)}")
+            for col in sorted(hidden_cols[table]):
+                lines += [
+                    f"\t\tcolumnPermission {quote(col)}",
+                    "\t\t\tmetadataPermission: none",
+                ]
+            lines.append("")
+    return "\n".join(lines)
+
+
 def build_tmdl(
-    uc: UseCase, sql_endpoint: dict[str, str], columns: Columns
+    uc: UseCase,
+    sql_endpoint: dict[str, str],
+    columns: Columns,
+    allow_missing_columns: bool = False,
 ) -> dict[str, str]:
-    """Return ``{definition path: text}`` for the whole model."""
+    """Return ``{definition path: text}`` for the whole model.
+
+    ``allow_missing_columns`` is for offline previews only: a table with no known
+    columns is emitted without any, instead of raising.
+    """
     missing = [t for t in uc.gold_tables if not columns.get(t)]
-    if missing:
+    if missing and not allow_missing_columns:
         raise ValueError(f"no columns for gold tables (not built yet?): {missing}")
     conn, sid = sql_endpoint["connectionString"], sql_endpoint["id"]
     refs = "\n".join(f"ref table {quote(t)}" for t in uc.gold_tables)
@@ -164,8 +228,12 @@ def build_tmdl(
     }
     for table in uc.gold_tables:
         files[f"definition/tables/{table}.tmdl"] = _table_tmdl(
-            uc, table, columns[table]
+            uc, table, columns.get(table, [])
         )
+    role = security_role_tmdl(uc)
+    if role is not None:
+        files[f"definition/roles/{SECURITY_ROLE}.tmdl"] = role
+        files["definition/model.tmdl"] += f"ref role {SECURITY_ROLE}\n"
     if uc.relationships:
         rel_lines = []
         for r in uc.relationships:

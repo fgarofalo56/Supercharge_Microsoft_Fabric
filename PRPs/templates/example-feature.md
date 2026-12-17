@@ -10,11 +10,11 @@ implementer_model: sonnet
 created: 2026-01-23
 ---
 
-[Home](../../README.md) > [PRPs](../README.md) > [Backlog](./) > Example Feature Plan
+[Home](../../README.md) > [PRPs](../README.md) > [Templates](./) > Example Feature Plan
 
 # 🔧 Implementation Plan: JWT & Refresh Tokens (Phase 1)
 
-> **PRD**: [User Authentication System](../prds/example-feature.prd.md)  
+> **PRD**: User Authentication System (sample, no PRD file)  
 > **Phase**: 1 of 4 | **Status**: 🟡 Ready  
 > **Estimated Duration**: 2 weeks | **Complexity**: Medium
 
@@ -607,4 +607,4 @@ Key decisions made:
 
 ---
 
-> **Execute this plan**: `#prp-implement PRPs/backlog/example-feature.md`
+> **Execute this plan**: `#prp-implement PRPs/templates/example-feature.md`

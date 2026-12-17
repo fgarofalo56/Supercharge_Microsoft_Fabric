@@ -1,0 +1,26 @@
+table 'Reporting Period'
+    lineageTag: gv-reporting-period
+
+    column period_key
+        dataType: int64
+        summarizeBy: none
+        sourceColumn: period_key
+        isKey
+        isHidden: true
+
+    column 'Reporting Month'
+        dataType: string
+        summarizeBy: none
+        sourceColumn: reporting_month
+
+    column 'Program Year'
+        dataType: int64
+        summarizeBy: none
+        sourceColumn: program_year
+
+    partition 'Reporting Period' = entity
+        mode: directLake
+        source
+            entityName: reporting_period
+            schemaName: dbo
+            expressionSource: DatabaseQuery

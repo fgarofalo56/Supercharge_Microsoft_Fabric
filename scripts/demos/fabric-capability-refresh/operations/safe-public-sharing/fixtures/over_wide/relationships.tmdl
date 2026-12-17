@@ -1,0 +1,3 @@
+relationship claim_line_to_person_detail
+    fromColumn: claim_line.patientId
+    toColumn: person_detail.person_id

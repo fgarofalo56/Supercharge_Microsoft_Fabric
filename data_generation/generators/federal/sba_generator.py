@@ -162,29 +162,29 @@ STATE_WEIGHTS: list[float] = [
 ]
 
 # ---------------------------------------------------------------------------
-# Real lender names
+# Invented lender names (no real institutions)
 # ---------------------------------------------------------------------------
 LENDERS = [
-    "JPMorgan Chase Bank, National Association",
-    "Bank of America, National Association",
-    "Wells Fargo Bank, National Association",
-    "U.S. Bank National Association",
-    "PNC Bank, National Association",
-    "Truist Bank",
-    "Citizens Bank, National Association",
-    "Regions Bank",
-    "Fifth Third Bank, National Association",
-    "KeyBank National Association",
-    "Huntington National Bank",
-    "TD Bank, National Association",
-    "Flagstar Bank, FSB",
-    "Comerica Bank",
-    "First National Bank of Omaha",
-    "Live Oak Banking Company",
-    "Newtek Small Business Finance, LLC",
-    "Harvest Small Business Finance, LLC",
-    "Byline Bank",
-    "ReadyCap Lending, LLC",
+    "Halvorne National Bank",
+    "Brightmere Bank, National Association",
+    "Castlewick Bank, National Association",
+    "Orrinvale National Bank",
+    "Pellbrook Bank, National Association",
+    "Tarrowgate Bank",
+    "Wexmoor Bank, National Association",
+    "Larkhollow Bank",
+    "Quillstone Bank, National Association",
+    "Ferrowick National Bank",
+    "Ardenholt National Bank",
+    "Ashcombe Vale Bank, National Association",
+    "Thornquay Savings Bank, FSB",
+    "Merrowfield Bank",
+    "First National Bank of Varrowton",
+    "Bramblegate Banking Company",
+    "Kestrelmoor Small Business Finance, LLC",
+    "Fennimarsh Small Business Finance, LLC",
+    "Osterlyn Bank",
+    "Rivenmoor Lending, LLC",
 ]
 
 LENDER_WEIGHTS: list[float] = [

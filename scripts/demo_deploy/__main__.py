@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from . import agent as agent_mod
 from . import fabric as f
+from . import governance as gov
 from . import model as model_mod
 from . import onelake, pipeline, report
 from .convert import Lakehouse, notebook_definition
@@ -85,6 +86,7 @@ def plan(uc: UseCase) -> list[str]:
     steps.append("model refresh + DAX smoke query")
     steps.append(f"report: {report.report_name(uc)}")
     steps.append(f"agent: {agent_mod.agent_name(uc)} (published)")
+    steps.append(gov.summary_line(uc))
     return steps
 
 
@@ -111,7 +113,12 @@ def _generate(uc: UseCase) -> Path:
     return out
 
 
-def deploy(uc: UseCase, dry_run: bool = False, state: DeployState | None = None) -> int:
+def deploy(
+    uc: UseCase,
+    dry_run: bool = False,
+    state: DeployState | None = None,
+    governance_mode: str = "plan",
+) -> int:
     """Deploy one use case; every workspace/item ensured is recorded into ``state``."""
     if dry_run:
         print("DRY RUN - no Azure or subprocess calls will be made")
@@ -130,7 +137,7 @@ def deploy(uc: UseCase, dry_run: bool = False, state: DeployState | None = None)
         uc.workspace_name, ws, kind, f"usecase:{uc.id}", description=uc.description
     )
     try:
-        return _deploy_items(uc, ws, out_dir, state)
+        return _deploy_items(uc, ws, out_dir, state, governance_mode)
     finally:
         _record_live_items(state, uc.workspace_name, ws)
         state.save()
@@ -148,7 +155,13 @@ def _record_live_items(state: DeployState, ws_name: str, ws: str) -> None:
             state.record_item(ws_name, it["type"], it["displayName"], it["id"])
 
 
-def _deploy_items(uc: UseCase, ws: str, out_dir: Path, state: DeployState) -> int:
+def _deploy_items(
+    uc: UseCase,
+    ws: str,
+    out_dir: Path,
+    state: DeployState,
+    governance_mode: str = "plan",
+) -> int:
     lh = {layer: f.ensure_lakehouse(ws, f"lh_{layer}") for layer in LAYERS}
     for layer in LAYERS:
         state.record_item(uc.workspace_name, "Lakehouse", f"lh_{layer}", lh[layer])
@@ -198,7 +211,109 @@ def _deploy_items(uc: UseCase, ws: str, out_dir: Path, state: DeployState) -> in
     report.deploy_report(ws, uc, model_id)
     agent_mod.deploy_agent(ws, uc, lh["gold"], "lh_gold", columns)
     print(f"deployed {uc.id}")
-    return 0
+    return _governance_step(uc, ws, governance_mode)
+
+
+def report_only_plan(uc: UseCase) -> list[str]:
+    """Steps of ``deploy --report-only``: model and report only, no data work."""
+    return [
+        f"use case: {uc.id} ({uc.title})",
+        f"workspace: {uc.workspace_name} (must already exist)",
+        "find lakehouse lh_gold (must already exist)",
+        "refresh SQL endpoint metadata (lh_gold)",
+        f"check gold tables exist and are non-empty: {uc.gold_tables}",
+        f"model: {model_mod.model_name(uc)} tables={uc.gold_tables}",
+        "model refresh + DAX smoke query",
+        f"report: {report.report_name(uc)}",
+        gov.summary_line(uc),
+    ]
+
+
+def deploy_report_only(
+    uc: UseCase,
+    dry_run: bool = False,
+    state: DeployState | None = None,
+    governance_mode: str = "plan",
+) -> int:
+    """Update the model and report of an already-deployed use case.
+
+    Never creates a workspace or lakehouse, generates data, uploads, runs a
+    notebook or pipeline, or touches the data agent.
+    """
+    if dry_run:
+        print("DRY RUN - no Azure or subprocess calls will be made")
+        for i, step in enumerate(report_only_plan(uc), 1):
+            print(f"{i:2d}. {step}")
+        return 0
+
+    hint = "run a full deploy first (python -m scripts.demo_deploy deploy <id>)"
+    ws = f.find_workspace(uc.workspace_name)
+    if not ws:
+        print(
+            f"error: workspace '{uc.workspace_name}' not found; {hint}", file=sys.stderr
+        )
+        return 1
+    gold = f.find(ws, "lh_gold", "Lakehouse")
+    if not gold:
+        print(f"error: lakehouse lh_gold not found; {hint}", file=sys.stderr)
+        return 1
+
+    if state is None:
+        state = DeployState(default_path())
+    kind = "va" if uc.id.startswith("va-") else "usecase"
+    state.record_workspace(
+        uc.workspace_name, ws, kind, f"usecase:{uc.id}", description=uc.description
+    )
+    try:
+        sql = f.lakehouse_sql_endpoint(ws, gold)
+        f.refresh_sql_metadata(ws, sql["id"])
+        try:
+            counts = model_mod.count_rows_sql(
+                sql["connectionString"], "lh_gold", uc.gold_tables
+            )
+        except Exception as exc:  # a missing table raises
+            print(
+                f"error: could not count gold tables ({type(exc).__name__}: "
+                f"{str(exc)[:120]}); {hint}",
+                file=sys.stderr,
+            )
+            return 1
+        bad = [t for t in uc.gold_tables if counts.get(t, 0) <= 0]
+        if bad:
+            print(
+                f"error: gold tables missing or empty: {bad}; {hint}", file=sys.stderr
+            )
+            return 1
+        columns = model_mod.fetch_columns_sql(
+            sql["connectionString"], "lh_gold", uc.gold_tables
+        )
+        model_id = model_mod.deploy_model(ws, uc, sql, lambda: columns)
+        status = model_mod.refresh_model(ws, model_id)
+        print(f"  model refresh: {status}")
+        if status != "Completed":
+            print(
+                "error: model refresh did not complete; report not pushed",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"  DAX smoke {model_mod.smoke_dax(ws, model_id, uc.dax_smoke)}")
+        report.deploy_report(ws, uc, model_id)
+        print(f"report updated {uc.id}")
+        return _governance_step(uc, ws, governance_mode)
+    finally:
+        _record_live_items(state, uc.workspace_name, ws)
+        state.save()
+
+
+def _governance_step(uc: UseCase, ws: str, mode: str) -> int:
+    """Governance after the deploy: print the plan, or apply it with ``apply``."""
+    try:
+        if mode == "apply":
+            return gov.apply(uc, ws=ws)
+        return gov.plan(uc)
+    except gov.GovernanceError as exc:
+        print(f"error: governance: {exc}", file=sys.stderr)
+        return 1
 
 
 def validate_one(uc: UseCase) -> list[str]:
@@ -375,6 +490,41 @@ def main(argv: list[str] | None = None) -> int:
         "--prefix", default="", help="prepend to workspace names (in memory)"
     )
     d.add_argument("--state", help="deployed-state JSON path (default per prefix)")
+    d.add_argument(
+        "--governance",
+        choices=["plan", "apply"],
+        default="plan",
+        help="governance after the deploy: print the plan (default) or apply it",
+    )
+    d.add_argument(
+        "--report-only",
+        action="store_true",
+        help="update only the semantic model and report of a deployed use case",
+    )
+    g = sub.add_parser(
+        "governance", help="tags, descriptions, OneLake roles, label (plan by default)"
+    )
+    gsub = g.add_subparsers(dest="gov_cmd", required=True)
+    for gname, ghelp in (
+        ("plan", "print every intended call; makes none"),
+        ("apply", "apply to the deployed workspace (writes a snapshot first)"),
+        ("scan", "run the model exposure scanner offline"),
+        ("restore", "put tags, descriptions and our roles back to a snapshot"),
+    ):
+        gp = gsub.add_parser(gname, help=ghelp)
+        gp.add_argument("use_case")
+        gp.add_argument("--prefix", default="", help="workspace-name prefix")
+        if gname == "scan":
+            gp.add_argument(
+                "--tmdl-dir", help="scan this directory of TMDL files instead"
+            )
+        if gname == "restore":
+            gp.add_argument(
+                "--snapshot", required=True, help="snapshot JSON to restore"
+            )
+            gp.add_argument(
+                "--dry-run", action="store_true", help="print the plan only"
+            )
     v = sub.add_parser("validate", help="print the validation table")
     v.add_argument("use_case", nargs="?")
     v.add_argument("--all", action="store_true")
@@ -476,16 +626,19 @@ def main(argv: list[str] | None = None) -> int:
 
             st = DeployState.load(args.state or default_path(args.prefix))
             return write_catalog(st, Path(args.out) if args.out else DEFAULT_OUT)
+        if args.cmd == "governance":
+            return gov.run_cli(args)
         if args.cmd == "deploy":
             uc = with_prefix(load_by_id(args.use_case), args.prefix)
             if _report_collisions(args.prefix):
                 return 2
+            run = deploy_report_only if args.report_only else deploy
             if args.dry_run:
-                return deploy(uc, True)
+                return run(uc, True)
             st = DeployState.load(args.state or default_path(args.prefix))
             st.prefix = args.prefix
             with deploy_lock(uc.id):
-                return deploy(uc, False, st)
+                return run(uc, False, st, args.governance)
         if args.workspace:
             ids = [
                 m.id

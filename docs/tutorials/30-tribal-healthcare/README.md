@@ -261,7 +261,7 @@ for key, value in hipaa_workspace_config["settings"].items():
 
 ### 1.2 Row-Level Security for PHI
 
-Row-level security (RLS) restricts which patients and service units each user can see. An IHS Area Director for the Navajo Area Office should see only Navajo-area data, while a tribal epidemiologist should see only their tribe's data.
+Row-level security (RLS) restricts which patients and service units each user can see. An IHS Area Director for the Alder Basin Area Office should see only Alder Basin-area data, while a tribal epidemiologist should see only their tribe's data.
 
 ```dax
 // RLS Role: Area Office Director
@@ -1238,9 +1238,9 @@ AVERAGE(gold_tribal_patient_360[days_since_last_visit])
 │  │  Service Unit                   │  │                                  │ │
 │  │  [Clustered Bar Chart]          │  │  [Matrix Visual: Service Unit   │ │
 │  │                                 │  │   x Encounter Type with         │ │
-│  │  Navajo SU: ████████ 22.1%     │  │   conditional formatting]       │ │
-│  │  Phoenix SU: ██████ 16.8%      │  │                                  │ │
-│  │  Oklahoma SU: █████ 15.2%      │  │                                  │ │
+│  │  Alderbrook SU: ████████ 22.1% │  │   conditional formatting]       │ │
+│  │  Windhollow SU: ██████ 16.8%   │  │                                  │ │
+│  │  Prairie Gate SU: █████ 15.2%  │  │                                  │ │
 │  └─────────────────────────────────┘  └──────────────────────────────────┘ │
 │                                                                             │
 │  ┌─────────────────────────────────┐  ┌──────────────────────────────────┐ │

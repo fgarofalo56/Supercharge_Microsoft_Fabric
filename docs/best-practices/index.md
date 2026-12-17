@@ -239,6 +239,22 @@ Proven patterns, architectural guidance, and operational best practices for prod
 
     [:octicons-arrow-right-24: Audit logs](sql-audit-logs-compliance.md)
 
+-   :material-earth-off:{ .lg .middle } __Preventing Public Data Exposure__
+
+    ---
+
+    Which Fabric controls block, alert on or describe data before a report is shared publicly.
+
+    [:octicons-arrow-right-24: Exposure controls](security/preventing-public-data-exposure.md)
+
+-   :material-clipboard-check-outline:{ .lg .middle } __Public Release Approval and Incident Runbook__
+
+    ---
+
+    Approval checklist for public reports, and what to do when one exposes protected data.
+
+    [:octicons-arrow-right-24: Runbook](security/public-release-approval-and-incident-runbook.md)
+
 </div>
 
 ## Operations & Monitoring

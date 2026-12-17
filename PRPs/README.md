@@ -66,26 +66,24 @@ The minimum viable packet an AI needs to ship production-ready code on the first
 ```
 PRPs/
 ├── prds/              # Product requirement documents
-│   └── example-feature.prd.md  ← Sample PRD (User Auth)
 ├── plans/             # Implementation plans
-│   ├── example-feature.plan.md ← Sample Plan (JWT Tokens)
 │   └── completed/     # Archived completed plans
 ├── reports/           # Implementation reports
 ├── issues/            # Issue investigations
 │   └── completed/     # Archived investigations
 └── templates/         # Reusable templates
+    ├── example-feature.md # Sample plan (JWT Tokens)
     ├── prp-base.md    # Base PRP template
     └── prd-template.md # PRD template
 ```
 
 ## Example Artifacts
 
-Get started by reviewing the included examples:
+Get started by reviewing the included example. It lives in `templates/`, not `backlog/`, so `/prp:prp-next` never picks it:
 
 | Example | Description | Link |
 |---------|-------------|------|
-| **Sample PRD** | User Authentication System (multi-phase) | [example-feature.prd.md](./prds/example-feature.prd.md) |
-| **Sample Plan** | JWT & Refresh Tokens (Phase 1 implementation) | [example-feature.md](./backlog/example-feature.md) |
+| **Sample Plan** | JWT & Refresh Tokens (Phase 1 implementation) | [example-feature.md](./templates/example-feature.md) |
 
 ## Core Principles
 

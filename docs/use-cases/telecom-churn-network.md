@@ -13,7 +13,7 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Telecom Churn and Network`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_telecom_churn`, `gold_network_kpis`, `gold_telecom_arpu`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Telecom Churn and Network`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_telecom_churn`, `gold_network_kpis`, `gold_telecom_arpu`, a report, and a published Data Agent. The report has four pages: Overview, Why, Network and Worklist.
 
 ## Use Case Overview
 
@@ -74,11 +74,11 @@ The five workstreams are listed separately because they have different owners an
                                    |
                           +--------v---------+
                           | Lakehouse Gold   |
-                          | - gold_churn_scores
+                          | - gold_telecom_churn
                           | - gold_network_kpis
-                          | - gold_revenue_assurance
-                          | - gold_cust_experience
-                          | - gold_capacity_plan
+                          | - gold_telecom_arpu
+                          | (suggested: revenue assurance,
+                          |  customer experience, capacity plan)
                           +------------------+
 ```
 
@@ -96,9 +96,8 @@ The five workstreams are listed separately because they have different owners an
 | Silver | `silver_telecom_network_quality` | Validated PM counters with derived metrics |
 | Gold | `gold_telecom_churn` | Churn propensity scores and feature vectors |
 | Gold | `gold_network_kpis` | Network KPIs by cell, sector, hour |
-| Gold | `gold_revenue_assurance` | Rating discrepancies and unbilled usage |
-| Gold | `gold_cust_experience` | NPS driver analysis and journey scores |
-| Gold | `gold_capacity_plan` | 5G traffic forecasts and cell placement recs |
+| Gold | `gold_telecom_arpu` | Average revenue per user by plan type |
+| Suggested | Revenue assurance, customer experience and capacity plan tables | Rating discrepancies, NPS drivers and 5G traffic forecasts; no notebook builds these |
 
 ---
 

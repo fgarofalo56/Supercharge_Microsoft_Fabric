@@ -22,6 +22,8 @@ measures:
   - {name: Total Volume, table: gold_daily_fraud_summary, expression: "SUM(gold_daily_fraud_summary[total_volume])", format: "$#,0"}
   - {name: Confirmed Fraud Loss, table: gold_daily_fraud_summary, expression: "SUM(gold_daily_fraud_summary[fraud_loss_amount])", format: "$#,0"}
   - {name: AML Alerts, table: gold_aml_alerts, expression: "COUNTROWS(gold_aml_alerts)", format: "#,0"}
+  - {name: Avg Fraud Score, table: gold_fraud_scores, expression: "AVERAGE(gold_fraud_scores[fraud_score])", format: "0.00"}
+  - {name: Fraud Rate, table: gold_daily_fraud_summary, expression: "DIVIDE(SUM(gold_daily_fraud_summary[fraud_count]), SUM(gold_daily_fraud_summary[total_txns]))", format: "0.00%"}
 relationships:
   - {from_table: gold_aml_alerts, from_column: txn_id, to_table: gold_fraud_scores, to_column: txn_id}
 visual:
@@ -58,3 +60,38 @@ agent:
       query: >-
         SELECT TOP 10 txn_date, fraud_count, fraud_loss_amount, fraud_rate
         FROM gold_daily_fraud_summary ORDER BY fraud_loss_amount DESC
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Card-not-present transactions have the highest average fraud score"
+      subtitle: "Scored card, ACH and wire transactions with daily fraud loss and fraud score by channel (synthetic)"
+      visuals:
+        - {type: kpi_row, measures: ["Transactions Scored", "Total Volume", "Confirmed Fraud Loss", "AML Alerts"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Daily confirmed fraud loss", x: gold_daily_fraud_summary.txn_date, y: ["Confirmed Fraud Loss"], grid: [0, 2, 8, 5]}
+        - {type: column, title: "Transactions by channel", x: gold_fraud_scores.channel, y: ["Transactions Scored"], grid: [8, 2, 4, 5]}
+        - {type: bar, title: "Card-not-present scores highest", x: gold_fraud_scores.channel, y: ["Avg Fraud Score"], grid: [0, 7, 6, 5]}
+        - {type: bar, title: "Fraud score by merchant category", x: gold_fraud_scores.merchant_mcc, y: ["Avg Fraud Score"], top_n: 10, grid: [6, 7, 6, 5]}
+    - name: why
+      title: "Card-not-present and wire carry the highest fraud scores"
+      subtitle: "Average fraud score broken down by channel, currency and merchant category, plus the daily fraud rate"
+      visuals:
+        - {type: decomposition_tree, title: "Breaking down the average fraud score", analyze: "Avg Fraud Score", explain_by: [gold_fraud_scores.channel, gold_fraud_scores.currency, gold_fraud_scores.merchant_mcc], grid: [0, 0, 6, 6]}
+        - {type: matrix, title: "Fraud score by channel and currency", rows: [gold_fraud_scores.channel], columns: [gold_fraud_scores.currency], values: ["Avg Fraud Score"], color_scale: ["Avg Fraud Score"], grid: [6, 0, 6, 6]}
+        - {type: line, title: "Daily fraud rate", x: gold_daily_fraud_summary.txn_date, y: ["Fraud Rate"], grid: [0, 6, 12, 6]}
+    - name: alerts
+      title: "Wire transfers carry most currency transaction reports"
+      subtitle: "AML currency transaction report alerts by channel, currency and merchant category, with the alert queue"
+      visuals:
+        - {type: bar, title: "Alerts by channel", x: gold_aml_alerts.channel, y: ["AML Alerts"], grid: [0, 0, 4, 6]}
+        - {type: column, title: "Alerts by currency", x: gold_fraud_scores.currency, y: ["AML Alerts"], grid: [4, 0, 4, 6]}
+        - {type: bar, title: "Alerts by merchant category", x: gold_fraud_scores.merchant_mcc, y: ["AML Alerts"], top_n: 10, grid: [8, 0, 4, 6]}
+        - {type: table, title: "Alert queue", columns: [gold_aml_alerts.txn_id, gold_aml_alerts.channel, gold_fraud_scores.currency, gold_aml_alerts.amount, "AML Alerts"], color_scale: ["AML Alerts"], grid: [0, 6, 12, 6]}
+    - name: worklist
+      title: "Transaction review worklist"
+      subtitle: "Filter by channel or currency; color shows the fraud score for each scored transaction"
+      visuals:
+        - {type: slicer, field: gold_fraud_scores.channel, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_fraud_scores.currency, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: table, title: "Scored transactions", columns: [gold_fraud_scores.txn_id, gold_fraud_scores.channel, gold_fraud_scores.merchant_name, gold_fraud_scores.amount, gold_fraud_scores.currency, "Avg Fraud Score"], color_scale: ["Avg Fraud Score"], grid: [0, 2, 12, 10]}

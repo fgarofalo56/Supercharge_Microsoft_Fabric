@@ -108,14 +108,14 @@ DEVICE_CONFIG: dict[str, dict[str, Any]] = {
 
 # Slot-machine game library for realistic telemetry
 _SLOT_GAME_IDS = [
-    "WMS-BBAR-01",
-    "IGT-WOLF-02",
-    "ARN-BUFF-03",
-    "KNM-DRFT-04",
-    "SGS-ZEUS-05",
-    "EVR-FIRE-06",
-    "IGT-CLEO-07",
-    "ARN-QUEN-08",
+    "RDQ-EMBR-01",
+    "SPW-MOON-02",
+    "NVR-PINE-03",
+    "TMW-KOIS-04",
+    "RDQ-STRM-05",
+    "BRF-GLOW-06",
+    "SPW-DUNE-07",
+    "NVR-VALE-08",
 ]
 
 _SLOT_STATUSES = ["ACTIVE", "IDLE", "ERROR", "MAINTENANCE", "DOOR_OPEN"]

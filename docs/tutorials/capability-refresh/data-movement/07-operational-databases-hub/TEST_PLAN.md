@@ -55,7 +55,7 @@ Tick each item only after you observed it. Record the date, tenant (not the tena
 - [ ] `dm-horizondb-mirroring-federation-copyjob` (Public preview): Only possible if HorizonDB exists in your tenant; record the preview limits you hit.
 - [ ] `dm-database-hub` (GA): Locally: 16 of 28 resources are hub-eligible; Cosmos DB in Fabric, mirrored databases and Fabric Data Warehouse are excluded. In the portal: resources of supported engines appear after provider registration.
 - [ ] `dm-database-hub-agents` (Public preview): The agent returns manual responses only; record the preview limits.
-- [ ] `dm-database-hub-telemetry-adx` (GA): Locally: p95 per query hash lies within the observed range. In the portal: Azure SQL Database needs Enable Performance Monitoring; elastic pools, managed instance and Fabric SQL DB lack the Performance page.
+- [ ] `dm-database-hub-telemetry-adx` (Public preview): Locally: p95 per query hash lies within the observed range. In the portal: Azure SQL Database needs Enable Performance Monitoring; elastic pools, managed instance and Fabric SQL DB lack the Performance page.
 - [ ] `dm-horizondb-ai-extensions` (Public preview): An extension being present does not mean a model endpoint exists; the set varies by preview environment.
 
 ## 3. Cloud smoke test: not executed in Fabric

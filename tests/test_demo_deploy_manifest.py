@@ -102,3 +102,80 @@ def test_demo_pack_agent_content() -> None:
     assert "Which programs are over budget?" in [f.question for f in cc.fewshots]
     va = manifest.load_by_id("veteran-access-explorer")
     assert "synthetic" in va.agent_instructions.lower()
+
+
+# ------------------------------------------------------------------ governance
+def _gov(block: object) -> dict:
+    raw = _raw()
+    raw["governance"] = block
+    return raw
+
+
+def test_governance_block_parses() -> None:
+    gold = _raw()["gold_tables"]
+    uc = parse(
+        _gov(
+            {
+                "public_shareable": False,
+                "tags": ["a", "b"],
+                "label": "General/Anyone",
+                "endorsement": "Promoted",
+                "restricted_tables": ["person_level"],
+                "restricted_columns": {gold[0]: ["x"]},
+                "roles": [
+                    {
+                        "name": "Analysts",
+                        "tables": [gold[0]],
+                        "hidden_columns": {gold[0]: ["x"]},
+                    }
+                ],
+            }
+        )
+    )
+    assert uc.governance is not None
+    assert uc.governance.endorsement == "promoted"
+    assert uc.governance.roles[0].name == "Analysts"
+    assert parse(_raw()).governance is None
+
+
+@pytest.mark.parametrize(
+    "block, match",
+    [
+        ({"surprise": 1}, "unknown keys"),
+        ("not a mapping", "must be a mapping"),
+        ({"tags": [f"t{i}" for i in range(11)]}, "limit of 10"),
+        ({"tags": ["x" * 41]}, "limit 40"),
+        ({"tags": "a"}, "list of non-empty strings"),
+        ({"public_shareable": "yes"}, "true or false"),
+        ({"endorsement": "gold"}, "endorsement must be one of"),
+        ({"roles": [{"name": "bad name", "tables": ["t"]}]}, "must match"),
+        ({"roles": [{"name": "R", "tables": ["t"], "extra": 1}]}, "unknown keys"),
+        ({"restricted_columns": {"t": []}}, "column list is empty"),
+    ],
+)
+def test_governance_block_rejected(block: object, match: str) -> None:
+    with pytest.raises(ManifestError, match=match):
+        parse(_gov(block))
+
+
+def test_public_shareable_with_restricted_model_table_rejected() -> None:
+    table = _raw()["gold_tables"][0]
+    for restricted in (
+        {"restricted_tables": [table]},
+        {"restricted_columns": {table: ["c"]}},
+        {"roles": [{"name": "R", "tables": [table], "hidden_columns": {table: ["c"]}}]},
+    ):
+        with pytest.raises(ManifestError, match="public_shareable is true"):
+            parse(_gov({"public_shareable": True, **restricted}))
+    # a lakehouse-only restricted table (not in the model) is fine
+    parse(_gov({"public_shareable": True, "restricted_tables": ["person_level_only"]}))
+
+
+def test_hub_key_is_a_strict_bool() -> None:
+    raw = _raw()
+    raw["hub"] = False
+    assert parse(raw).hub is False
+    assert parse(_raw()).hub is True
+    raw["hub"] = "no"
+    with pytest.raises(ManifestError, match="hub must be true or false"):
+        parse(raw)

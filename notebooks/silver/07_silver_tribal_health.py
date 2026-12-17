@@ -436,19 +436,16 @@ df_with_dq = df_deduped \
 
 # IHS Area Office standardization
 AREA_OFFICE_MAP = {
-    "ABERDEEN": "Great Plains",
-    "GREAT PLAINS": "Great Plains",
-    "ALBUQUERQUE": "Albuquerque",
-    "BEMIDJI": "Bemidji",
-    "BILLINGS": "Billings",
-    "CALIFORNIA": "California",
-    "NASHVILLE": "Nashville",
-    "NAVAJO": "Navajo",
-    "OKLAHOMA": "Oklahoma City",
-    "OKLAHOMA CITY": "Oklahoma City",
-    "PHOENIX": "Phoenix",
-    "PORTLAND": "Portland",
-    "TUCSON": "Tucson",
+    "ALDER BASIN": "Alder Basin",
+    "COPPER MESA": "Copper Mesa",
+    "SOUTHERN FLATS": "Southern Flats",
+    "HIGH DESERT": "High Desert",
+    "CENTRAL PRAIRIE": "Central Prairie",
+    "NORTHERN PRAIRIE": "Northern Prairie",
+    "SUMMIT RANGE": "Summit Range",
+    "INLAND LAKES": "Inland Lakes",
+    "EASTERN VALLEYS": "Eastern Valleys",
+    "COASTAL RANGE": "Coastal Range",
 }
 
 area_office_map_expr = create_map([lit(x) for pair in AREA_OFFICE_MAP.items() for x in pair])

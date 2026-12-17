@@ -159,3 +159,65 @@ def test_state_columns_get_geography_category() -> None:
         "\t\tdataType: string\n\t\tdataCategory: StateOrProvince\n\t\tsummarizeBy: none"
     )
     assert expected in text
+
+
+# ------------------------------------------------------ object-level security
+def _with_governance(block: dict | None) -> manifest.UseCase:
+    uc = _manifest()
+    if block is None:
+        return uc
+    spec = manifest._parse_governance(block, "t", uc.gold_tables)
+    return manifest.UseCase(**{**uc.__dict__, "governance": spec})
+
+
+def test_no_governance_lists_means_unchanged_output() -> None:
+    plain = model.build_tmdl(_manifest(), SQL, COLUMNS)
+    for block in (None, {}, {"tags": ["a"], "label": "General"}, {"restricted_tables": ["lakehouse_only"]}):
+        assert model.build_tmdl(_with_governance(block), SQL, COLUMNS) == plain
+    assert not any("roles/" in p for p in plain)
+    assert "ref role" not in plain["definition/model.tmdl"]
+
+
+def test_restricted_columns_emit_an_ols_role() -> None:
+    uc = _with_governance(
+        {
+            "restricted_columns": {"gold_slot_performance": ["net_win"]},
+            "restricted_tables": ["gold_financial_summary"],
+        }
+    )
+    out = model.build_tmdl(uc, SQL, COLUMNS)
+    role = out["definition/roles/GovernedViewers.tmdl"]
+    assert "role GovernedViewers" in role
+    assert "modelPermission: read" in role
+    assert "tablePermission gold_financial_summary" in role
+    assert "columnPermission net_win" in role
+    assert role.count("metadataPermission: none") == 2
+    assert "ref role GovernedViewers" in out["definition/model.tmdl"]
+    base = model.build_tmdl(_manifest(), SQL, COLUMNS)
+    skip = {"definition/roles/GovernedViewers.tmdl", "definition/model.tmdl"}
+    assert {k: v for k, v in out.items() if k not in skip} == {
+        k: v for k, v in base.items() if k != "definition/model.tmdl"
+    }
+
+
+def test_role_hidden_columns_also_count() -> None:
+    uc = _with_governance(
+        {
+            "roles": [
+                {
+                    "name": "R",
+                    "tables": ["gold_slot_performance"],
+                    "hidden_columns": {"gold_slot_performance": ["zone"]},
+                }
+            ]
+        }
+    )
+    role = model.build_tmdl(uc, SQL, COLUMNS)["definition/roles/GovernedViewers.tmdl"]
+    assert "columnPermission zone" in role
+
+
+def test_allow_missing_columns_is_opt_in() -> None:
+    with pytest.raises(ValueError):
+        model.build_tmdl(_manifest(), SQL, {})
+    files = model.build_tmdl(_manifest(), SQL, {}, allow_missing_columns=True)
+    assert "definition/tables/gold_slot_performance.tmdl" in files

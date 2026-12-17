@@ -114,11 +114,11 @@ slot_machine:
     - type: "TILT"
       weight: 0.01
   manufacturers:
-    - "IGT"
-    - "Aristocrat"
-    - "Scientific Games"
-    - "Konami"
-    - "Everi"
+    - "Spindleworth Gaming"
+    - "Novareel Gaming"
+    - "Redquill Gaming"
+    - "Tumblewick Games"
+    - "Brassfern Gaming"
 
 # Player Settings
 player:

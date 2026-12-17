@@ -15,7 +15,9 @@ type: feature
     ```
     **Prerequisites:** `az login`, the `DEMO_*` and `FABRIC_POC_HASH_SALT` environment variables from the [toolkit README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/scripts/demo_deploy/README.md), and Docker for `local-run`.
 
-    **Creates:** workspace `UC - Transportation Safety Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_dot_carrier_performance`, `gold_dot_safety_analytics`, `gold_dot_airport_metrics`, a report, and a published Data Agent.
+    **Creates:** workspace `UC - Transportation Safety Analytics`, `lh_bronze`/`lh_silver`/`lh_gold`, 3 notebooks, a bronze-silver-gold pipeline, a Direct Lake model over `gold_dot_carrier_performance`, `gold_dot_safety_analytics`, `gold_dot_airport_metrics`, a report, and a published Data Agent. The report has four pages: Overview, Why, Safety and Worklist.
+
+> **Scope note: shipped versus illustrative.** The repository ships a working Bronze/Silver/Gold pipeline for DOT/FAA aviation data: flight operations, safety incidents and airport traffic (`notebooks/bronze/08_bronze_dot_faa.py`, `notebooks/silver/08_silver_dot_faa.py`, `notebooks/gold/08_gold_dot_faa_analytics.py`). The ASRS narrative trends, FARS highway crash analytics, NTSB investigations and weather and emissions correlations on this page are **proposed methodology**. Their PySpark samples read and write illustrative `example_` tables that no notebook creates. See [Table Inventory](#table-inventory) for what exists.
 
 ---
 
@@ -80,7 +82,7 @@ from pyspark.sql.window import Window
 
 # Load ASRS incident data from bronze layer
 df_asrs = spark.read.format("delta").load(
-    "Tables/bronze_dot_asrs_incidents"
+    "Tables/example_dot_asrs_incidents"
 )
 
 # Parse report date and extract temporal features
@@ -128,7 +130,7 @@ display(df_emerging_risks)
 
 # Write to silver layer
 df_incident_trends.write.format("delta").mode("overwrite").saveAsTable(
-    "lh_silver.silver_dot_asrs_incident_trends"
+    "lh_silver.example_dot_asrs_incident_trends"
 )
 ```
 
@@ -154,7 +156,7 @@ from pyspark.sql import functions as F
 
 # Load BTS on-time performance data
 df_flights = spark.read.format("delta").load(
-    "Tables/bronze_dot_bts_ontime_performance"
+    "Tables/bronze_dot_flight_ops"
 )
 
 # Calculate delay metrics per carrier per month
@@ -218,7 +220,7 @@ display(df_airport_delays)
 
 # Write to silver layer
 df_carrier_performance.write.format("delta").mode("overwrite").saveAsTable(
-    "lh_silver.silver_dot_carrier_performance"
+    "lh_silver.example_dot_carrier_performance"
 )
 ```
 
@@ -245,12 +247,12 @@ from pyspark.sql.window import Window
 
 # Load FARS accident-level data
 df_crashes = spark.read.format("delta").load(
-    "Tables/bronze_dot_fars_accidents"
+    "Tables/example_dot_fars_accidents"
 )
 
 # Load FARS person-level data for impairment and restraint analysis
 df_persons = spark.read.format("delta").load(
-    "Tables/bronze_dot_fars_persons"
+    "Tables/example_dot_fars_persons"
 )
 
 # Crash severity and temporal analysis
@@ -302,10 +304,10 @@ display(df_crash_analysis.orderBy("year", F.desc("total_fatalities")))
 
 # Write to gold layer
 df_crash_analysis.write.format("delta").mode("overwrite").saveAsTable(
-    "lh_gold.gold_dot_crash_fatality_analysis"
+    "lh_gold.example_dot_crash_fatality_analysis"
 )
 df_impairment.write.format("delta").mode("overwrite").saveAsTable(
-    "lh_gold.gold_dot_driver_impairment_analysis"
+    "lh_gold.example_dot_driver_impairment_analysis"
 )
 ```
 
@@ -392,39 +394,26 @@ Assign a data owner, technical operator, and analytical reviewer. On acquisition
 
 ### Table Inventory
 
+The repository ships one Bronze, one Silver and one Gold notebook for DOT/FAA aviation data. Together they write these tables, which the demo manifest loads into the three lakehouses.
+
 | Layer | Table | Source | Description |
 |-------|-------|--------|-------------|
-| Bronze | `bronze_dot_asrs_incidents` | ASRS | Raw aviation safety reports with narrative text, event types, contributing factors |
-| Bronze | `bronze_dot_bts_ontime_performance` | BTS | Flight-level on-time, delay cause, cancellation, and diversion records |
-| Bronze | `bronze_dot_fars_accidents` | NHTSA | Accident-level fatal crash records with location, time, conditions |
-| Bronze | `bronze_dot_fars_persons` | NHTSA | Person-level records (drivers, passengers, pedestrians) for each fatal crash |
-| Bronze | `bronze_dot_fars_vehicles` | NHTSA | Vehicle-level records with make, model, damage, maneuver |
-| Bronze | `bronze_dot_ntsb_aviation_accidents` | NTSB | Investigated aviation accident records with probable cause |
-| Bronze | `bronze_noaa_weather_observations` | NOAA | Hourly weather observations for correlation with incidents |
-| Silver | `silver_dot_asrs_incident_trends` | ASRS | Aggregated incident trends by category, year, contributing factor |
-| Silver | `silver_dot_carrier_performance` | BTS | Monthly carrier performance metrics with reliability scores |
-| Silver | `silver_dot_airport_delay_metrics` | BTS | Airport-level delay statistics with percentile distributions |
-| Silver | `silver_dot_fars_crash_enriched` | NHTSA | Cleansed crash records joined with person/vehicle data, geocoded |
-| Silver | `silver_dot_ntsb_accidents_enriched` | NTSB | Accident records joined with weather and airport data |
-| Gold | `gold_dot_crash_fatality_analysis` | NHTSA | Fatality analysis by state, time period, impairment factors |
-| Gold | `gold_dot_driver_impairment_analysis` | NHTSA | Driver impairment rates by state and year |
-| Gold | `gold_dot_carrier_performance` | BTS | Carrier reliability rankings with composite scoring |
-| Gold | `gold_dot_safety_analytics` | ASRS/NTSB | Combined aviation safety metrics for executive reporting |
-| Gold | `gold_dot_weather_safety_correlation` | Multi | Cross-domain weather impact on aviation and surface safety |
+| Bronze | `bronze_dot_flight_ops` | BTS | Flight-level operation records: carrier, route, delays by cause, cancellations and diversions |
+| Bronze | `bronze_dot_safety` | FAA / ASRS | Safety incident reports with severity and type |
+| Bronze | `bronze_dot_traffic_stats` | FAA | Airport traffic statistics: passengers, operations and cargo |
+| Silver | `silver_dot_flight_performance` | `bronze_dot_flight_ops` | Validated flights with IATA/ICAO airport codes, delay categories (on-time, delayed, severely delayed), standardised carrier names and FAA region |
+| Silver | `silver_dot_safety_enriched` | `bronze_dot_safety`, flights | Safety incidents enriched and correlated with flight context, with data quality scores |
+| Gold | `gold_dot_carrier_performance` | `silver_dot_flight_performance` | Monthly carrier performance: on-time, cancellation and diversion rates, delays by cause and a `performance_tier` |
+| Gold | `gold_dot_safety_analytics` | `silver_dot_safety_enriched` | Monthly incidents by severity and type, incident rate per 100,000 departures, bird strikes and a `severity_trend` |
+| Gold | `gold_dot_airport_metrics` | traffic stats, flights, safety | Airport passengers, operations, on-time rate and safety incidents with ranks and an `airport_size_tier` |
+
+The Gold notebook also builds route-level and FAA-region delay summaries in memory, but only the three tables above are written. ASRS narrative trends, FARS highway crash data, NTSB investigations, OPSNET and the weather correlation described on this page are not ingested by any notebook. They are **suggested extensions**, and their samples read and write illustrative `example_` tables.
 
 ### Notebook Sequence
 
-1. `01_bronze_dot_asrs_incidents.py` — Ingest ASRS incident report data with schema enforcement
-2. `02_bronze_dot_bts_ontime.py` — Ingest BTS airline on-time performance monthly files
-3. `03_bronze_dot_fars_accidents.py` — Ingest NHTSA FARS accident, person, and vehicle files
-4. `04_bronze_dot_ntsb_aviation.py` — Ingest NTSB aviation accident database records
-5. `05_silver_dot_asrs_trends.py` — Aggregate ASRS incidents by category with YoY change
-6. `06_silver_dot_carrier_performance.py` — Calculate carrier reliability scores and delay attribution
-7. `07_silver_dot_fars_enrichment.py` — Join crash/person/vehicle tables, geocode, cleanse
-8. `08_gold_dot_crash_fatality_analysis.py` — State-level fatality analysis with impairment metrics
-9. `09_gold_dot_carrier_scorecard.py` — Carrier reliability rankings and route-level analysis
-10. `10_gold_dot_aviation_safety_dashboard.py` — Combined aviation safety KPIs for executive layer
-11. `11_gold_dot_weather_safety_correlation.py` — Cross-domain weather impact analysis
+1. `notebooks/bronze/08_bronze_dot_faa.py`: ingest flight operations, safety incidents and airport traffic statistics from generator parquet (`Files/output/bronze_dot_*.parquet`) into the three Bronze tables, overwriting on each run.
+2. `notebooks/silver/08_silver_dot_faa.py`: validate airport codes, categorise delays, standardise carrier names, correlate flights with safety incidents, enrich with FAA region, score data quality and write `silver_dot_flight_performance` and `silver_dot_safety_enriched`.
+3. `notebooks/gold/08_gold_dot_faa_analytics.py`: three sections (carrier performance, safety analytics and airport metrics), each writing one Gold table.
 
 ---
 
@@ -432,63 +421,77 @@ Assign a data owner, technical operator, and analytical reviewer. On acquisition
 
 ### Recommended Visuals
 
-| Page | Visual Type | Data | Purpose |
-|------|-------------|------|---------|
-| Aviation Safety Overview | Line chart + bar overlay | ASRS incident trends by year/category | Identify rising incident categories |
-| Aviation Safety Overview | Treemap | Incident counts by contributing factor | Show relative frequency of safety factors |
-| Airline Performance | Heatmap matrix | Carrier × month on-time percentage | Compare carrier reliability seasonally |
-| Airline Performance | Scatter plot | Avg delay vs. cancellation rate by carrier | Identify worst-performing carriers |
-| Airport Operations | Map (filled) | Airport delay severity by location | Geographic congestion patterns |
-| Airport Operations | Waterfall chart | Delay minutes by cause category | Attribution of delay root causes |
-| Highway Safety | Choropleth map | Fatality rate per 100M VMT by state | Identify high-risk states |
-| Highway Safety | Line chart (dual axis) | Fatalities + impairment rate over time | Track safety improvement trends |
-| Cross-Modal Analysis | Combo chart | Weather events vs. aviation delays vs. crash spikes | Correlate weather impact across modes |
+| Page | Visual Type | Table and columns | Purpose |
+|------|-------------|-------------------|---------|
+| Aviation Safety Overview | Line chart + bar overlay | `gold_dot_safety_analytics`: `incident_period`, `total_incidents`, `critical_incidents` | Incident volume and severity over time |
+| Aviation Safety Overview | Stacked column | `gold_dot_safety_analytics`: `bird_strikes`, `runway_incursions`, `turbulence_events`, `mechanical_failures` | Relative frequency of incident types |
+| Airline Performance | Heatmap matrix | `gold_dot_carrier_performance`: `carrier_name_std` x `report_period`, `on_time_rate` | Compare carrier reliability seasonally |
+| Airline Performance | Scatter plot | `gold_dot_carrier_performance`: `avg_arrival_delay_min` against `cancellation_rate` | Identify worst-performing carriers |
+| Airport Operations | Bar chart | `gold_dot_airport_metrics`: `airport_name`, `total_operations`, `airport_otp_rate` | Busiest airports and their on-time rate |
+| Airport Operations | Stacked bar | `gold_dot_carrier_performance`: `carrier_delays`, `weather_delays`, `nas_delays`, `security_delays`, `late_aircraft_delays` | Attribution of delay causes |
+
+Highway safety visuals (fatality rate per 100 million vehicle miles, impairment trends) and cross-modal weather correlation need the suggested-extension tables.
 
 ### DAX Measures
 
+The first four measures are defined in the demo manifest. The rest use real columns of the Gold tables.
+
 ```dax
-// On-Time Performance Rate — percentage of flights arriving within 15 minutes of schedule
-On-Time Performance Rate =
+Total Flights = SUM(gold_dot_carrier_performance[total_flights])
+
+On-Time Rate =
 DIVIDE(
-    CALCULATE(
-        COUNTROWS('silver_dot_carrier_performance'),
-        'silver_dot_carrier_performance'[on_time_pct] >= 85
-    ),
-    COUNTROWS('silver_dot_carrier_performance'),
+    SUM(gold_dot_carrier_performance[on_time_flights]),
+    SUM(gold_dot_carrier_performance[total_flights])
+)
+
+Cancelled Flights = SUM(gold_dot_carrier_performance[cancelled_flights])
+
+Total Safety Incidents = SUM(gold_dot_safety_analytics[total_incidents])
+```
+
+```dax
+// Cancellation Rate recomputed from counts so it is correct at any grain
+Cancellation Rate =
+DIVIDE(
+    SUM(gold_dot_carrier_performance[cancelled_flights]),
+    SUM(gold_dot_carrier_performance[total_flights]),
     0
 )
-```
 
-```dax
-// Fatality Rate per 100 Million VMT — normalized crash severity metric
-Fatality Rate per 100M VMT =
-VAR _fatalities = SUM('gold_dot_crash_fatality_analysis'[total_fatalities])
-VAR _vmt_hundreds_millions = DIVIDE(SUM('dim_state_vmt'[vehicle_miles_traveled]), 100000000, 1)
-RETURN
-    DIVIDE(_fatalities, _vmt_hundreds_millions, 0)
-```
-
-```dax
-// Alcohol Involvement Rate — percentage of fatal crashes involving impaired drivers
-Alcohol Involvement Rate =
+// Delay-cause share: weather delays as a share of all delays by cause
+Weather Delay Share =
 DIVIDE(
-    SUM('gold_dot_crash_fatality_analysis'[alcohol_involved_crashes]),
-    SUM('gold_dot_crash_fatality_analysis'[fatal_crashes]),
+    SUM(gold_dot_carrier_performance[weather_delays]),
+    SUM(gold_dot_carrier_performance[carrier_delays])
+        + SUM(gold_dot_carrier_performance[weather_delays])
+        + SUM(gold_dot_carrier_performance[nas_delays])
+        + SUM(gold_dot_carrier_performance[security_delays])
+        + SUM(gold_dot_carrier_performance[late_aircraft_delays]),
     0
 )
+
+// Critical incident share
+Critical Incident Share =
+DIVIDE(
+    SUM(gold_dot_safety_analytics[critical_incidents]),
+    SUM(gold_dot_safety_analytics[total_incidents]),
+    0
+)
+
+// Bird strikes across all airports in context
+Bird Strikes = SUM(gold_dot_airport_metrics[bird_strikes])
 ```
 
 ```dax
-// Carrier Reliability Score — weighted composite of on-time, cancellation, and delay
+// Carrier Reliability Score: a weighted composite of on-time and cancellation rates.
+// This is an illustrative weighting, not one computed by the Gold notebook.
 Carrier Reliability Score =
-VAR _ontime = AVERAGE('silver_dot_carrier_performance'[on_time_pct])
-VAR _cancel = AVERAGE('silver_dot_carrier_performance'[cancellation_rate_pct])
-VAR _delay = AVERAGE('silver_dot_carrier_performance'[avg_arrival_delay_min])
+VAR _ontime = DIVIDE(SUM(gold_dot_carrier_performance[on_time_flights]), SUM(gold_dot_carrier_performance[total_flights]), 0) * 100
+VAR _cancel = [Cancellation Rate] * 100
+VAR _delay = AVERAGE(gold_dot_carrier_performance[avg_arrival_delay_min])
 RETURN
-    ROUND(
-        _ontime * 0.6 + (100 - _cancel) * 0.3 + MIN(100, 100 - _delay) * 0.1,
-        2
-    )
+    ROUND(_ontime * 0.6 + (100 - _cancel) * 0.3 + MAX(0, 100 - _delay) * 0.1, 2)
 ```
 
 ---
@@ -502,8 +505,8 @@ Severe weather systems simultaneously impact aviation operations (delays, divers
 ```python
 # Cross-domain: DOT × NOAA weather impact correlation
 df_weather_events = spark.read.format("delta").load("Tables/bronze_noaa_storm_events")
-df_flight_delays = spark.read.format("delta").load("Tables/silver_dot_carrier_performance")
-df_fatal_crashes = spark.read.format("delta").load("Tables/gold_dot_crash_fatality_analysis")
+df_flight_delays = spark.read.format("delta").load("Tables/example_dot_carrier_performance")
+df_fatal_crashes = spark.read.format("delta").load("Tables/example_dot_crash_fatality_analysis")
 
 # Join on date and state to correlate weather severity with safety outcomes
 df_weather_safety = (
@@ -533,7 +536,7 @@ Airports with higher operations volumes contribute to localized air quality issu
 
 ```python
 # Cross-domain: DOT × EPA airport emissions impact
-df_airport_ops = spark.read.format("delta").load("Tables/bronze_dot_faa_opsnet")
+df_airport_ops = spark.read.format("delta").load("Tables/example_dot_faa_opsnet")
 df_air_quality = spark.read.format("delta").load("Tables/bronze_epa_air_quality")
 
 # Join airport operations with nearby air quality monitors
