@@ -1,10 +1,10 @@
 # Follow-up issues for the capability matrix (2026-12-17)
 
-Drafts for issue #235. Each heading carries the token used in the decision table of `docs/validation/fabric-capability-ownership.md`. Page lines whose stage text still disagrees with the matrix are listed at the end.
+Follow-ups from issue #235, opened on 2026-12-17. Each heading carries the issue number used in the decision table of `docs/validation/fabric-capability-ownership.md`. Page lines whose stage text still disagrees with the matrix are listed at the end.
 
 ## Demo groups
 
-### ISSUE:event-driven-rules
+### #249
 
 Title: Demo group: event-driven triggers and schema checks
 
@@ -25,7 +25,7 @@ Acceptance criteria:
 - [ ] The rows above get `demo_group` and `walkthrough`, `counts` is recomputed and the decision table is updated
 - [ ] `tests/test_fabric_capability_demos.py` and `tests/test_fabric_capability_coverage.py` pass; nothing runs in Fabric by default
 
-### ISSUE:warehouse-security-and-search
+### #250
 
 Title: Demo group: warehouse row and column security, OPENROWSET and Cosmos DB search
 
@@ -46,7 +46,7 @@ Acceptance criteria:
 - [ ] The rows above get `demo_group` and `walkthrough`, `counts` is recomputed and the decision table is updated
 - [ ] `tests/test_fabric_capability_demos.py` and `tests/test_fabric_capability_coverage.py` pass; nothing runs in Fabric by default
 
-### ISSUE:recovery-windows
+### #251
 
 Title: Demo group: recovery windows for databases, mirrors, workspaces and items
 
@@ -68,7 +68,7 @@ Acceptance criteria:
 - [ ] The rows above get `demo_group` and `walkthrough`, `counts` is recomputed and the decision table is updated
 - [ ] `tests/test_fabric_capability_demos.py` and `tests/test_fabric_capability_coverage.py` pass; nothing runs in Fabric by default
 
-### ISSUE:table-health-and-hot-cache
+### #252
 
 Title: Demo group: table health checks, file-based materialized lake views and smart hot cache
 
@@ -91,7 +91,7 @@ Acceptance criteria:
 
 ## Open conflicts
 
-### ISSUE:open-conflicts
+### #253
 
 Title: Capability matrix: stages that official sources do not settle
 

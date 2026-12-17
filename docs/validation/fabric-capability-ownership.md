@@ -781,7 +781,7 @@ A gap row is any matrix row with no demo group. Recounted by script on 2026-12-1
 | demo group | 13 | A local simulation would teach something the page cannot; the follow-up issue is named |
 | none | 49 | No page or demo planned; the reason is in the row |
 
-`ISSUE:<area>` is a follow-up issue drafted in `validation/capability-matrix-walk-2026-12-17/follow-up-issues.md`. A row whose stage is unconfirmed cannot get a demo under the matrix rules, whatever its decision.
+A number such as `#235` is a GitHub issue; the follow-up issues were drafted in `validation/capability-matrix-walk-2026-12-17/follow-up-issues.md`. A row whose stage is unconfirmed cannot get a demo under the matrix rules, whatever its decision.
 
 | Row | Workload | Stage | Decision | Page, issue or reason |
 |---|---|---|---|---|
@@ -793,21 +793,21 @@ A gap row is any matrix row with no demo group. Recounted by script on 2026-12-1
 | `ops-capacity-workload-settings` | Admin | GA | none | Admin portal limits per capacity; their effect only shows under live load |
 | `ops-copilot-credits-workspaces` | Admin | public preview | none | Preview for Frontier users; Microsoft experiences create these workspaces and the portal cannot |
 | `ops-fabric-copilot-capacity` | Admin | GA | page | `docs/features/ai-copilot-configuration.md` |
-| `ops-item-recovery-recycle-bin` | Admin | GA | demo group | ISSUE:recovery-windows |
+| `ops-item-recovery-recycle-bin` | Admin | GA | demo group | #251 |
 | `ops-multi-geo` | Admin | GA | none | A region choice made when a capacity is created; needs capacities in two regions |
-| `ops-workspace-retention-recovery` | Admin | GA | demo group | ISSUE:recovery-windows |
-| `dm-apps-ai-agent-authoring-and-templates` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (ISSUE:open-conflicts); the templates run against a live workspace |
+| `ops-workspace-retention-recovery` | Admin | GA | demo group | #251 |
+| `dm-apps-ai-agent-authoring-and-templates` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); the templates run against a live workspace |
 | `dm-apps-deploy-git-github-actions-lifecycle` | Apps | unconfirmed | page | `docs/features/fabric-apps.md` |
-| `dm-apps-fabric-iq-connector` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (ISSUE:open-conflicts); depends on a deployed Fabric app |
-| `dm-apps-monitoring-app-metrics` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (ISSUE:open-conflicts); metrics exist only for a deployed app |
+| `dm-apps-fabric-iq-connector` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); depends on a deployed Fabric app |
+| `dm-apps-monitoring-app-metrics` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); metrics exist only for a deployed app |
 | `analytics-graphql-api` | Data Engineering | GA | page | `docs/features/api-for-graphql.md` |
 | `analytics-graphql-custom-authorization-udf` | Data Engineering | public preview | page | `docs/features/api-for-graphql.md` |
 | `analytics-graphql-monitoring-logging` | Data Engineering | public preview | page | `docs/features/api-for-graphql.md` |
 | `analytics-lakehouse-maintenance-activity` | Data Engineering | GA | page | `docs/features/lakehouse-schemas-transformations-maintenance.md` |
-| `analytics-lakehouse-table-health-check` | Data Engineering | GA | demo group | ISSUE:table-health-and-hot-cache |
+| `analytics-lakehouse-table-health-check` | Data Engineering | GA | demo group | #252 |
 | `analytics-spark-automated-table-statistics` | Data Engineering | GA | page | `docs/features/spark-compute-and-drivers.md` |
 | `analytics-spark-autotune` | Data Engineering | public preview | page | `docs/features/spark-compute-and-drivers.md` |
-| `analytics-spark-mlv-file-data-ingestion` | Data Engineering | public preview | demo group | ISSUE:table-health-and-hot-cache |
+| `analytics-spark-mlv-file-data-ingestion` | Data Engineering | public preview | demo group | #252 |
 | `analytics-spark-monitoring-diagnostics` | Data Engineering | GA | page | `docs/features/spark-compute-and-drivers.md` |
 | `analytics-spark-notebook-data-export-controls` | Data Engineering | public preview | page | `docs/features/notebook-resources-environments.md` |
 | `analytics-spark-notebook-in-org-app` | Data Engineering | public preview | page | `docs/features/notebook-and-spark-features.md` |
@@ -835,7 +835,7 @@ A gap row is any matrix row with no demo group. Recounted by script on 2026-12-1
 | `dm-dataflow-modern-evaluator` | Data Factory | GA | none | An engine switch on Dataflow Gen2 items; the only thing to see is refresh duration in a live capacity |
 | `dm-dataflow-workspace-monitoring` | Data Factory | GA | none | One more log table (DataflowGen2Logs) in workspace monitoring, which the monitoring-and-audit demo group already shows |
 | `dm-dbt-starter-project` | Data Factory | public preview | none | Preview generator that writes a dbt project from live tables; the dbt page covers the project layout it produces |
-| `dm-pipelines-event-triggers` | Data Factory | GA | demo group | ISSUE:event-driven-rules |
+| `dm-pipelines-event-triggers` | Data Factory | GA | demo group | #249 |
 | `dm-pipelines-new-monitoring-hub` | Data Factory | public preview | none | Preview portal page that shows run history; there is nothing to configure |
 | `dm-synapse-pipelines-upgrade` | Data Factory | public preview | none | Needs an existing Azure Synapse workspace with pipelines, which this repo does not have |
 | `intel-data-agent-agent-365-observability` | Data Science | GA | page | `docs/features/data-agents.md` |
@@ -853,27 +853,27 @@ A gap row is any matrix row with no demo group. Recounted by script on 2026-12-1
 | `intel-ds-ml-experiments-models-monitoring` | Data Science | public preview | none | Preview charts of endpoint traffic; they stay empty without a live ML model endpoint |
 | `intel-ds-semantic-link-spark-connector` | Data Science | deprecated | none | Deprecated; new work uses the SemPy library, which the data-science-ai-functions group covers |
 | `analytics-warehouse-copilot` | Data Warehouse | public preview | none | Copilot chat and completion in the warehouse editor; its output cannot be reproduced locally |
-| `analytics-warehouse-granular-security` | Data Warehouse | GA | demo group | ISSUE:warehouse-security-and-search |
+| `analytics-warehouse-granular-security` | Data Warehouse | GA | demo group | #250 |
 | `analytics-warehouse-migration-assistant-synapse-sqlserver` | Data Warehouse | GA | page | `docs/best-practices/migration-patterns.md` |
-| `analytics-warehouse-openrowset-onelake` | Data Warehouse | public preview | demo group | ISSUE:warehouse-security-and-search |
+| `analytics-warehouse-openrowset-onelake` | Data Warehouse | public preview | demo group | #250 |
 | `analytics-warehouse-scalar-udfs` | Data Warehouse | public preview | page | `docs/features/warehouse-t-sql-enhancements.md` |
 | `analytics-warehouse-workspace-monitoring` | Data Warehouse | public preview | page | `docs/features/warehouse-performance-features.md` |
-| `dm-cosmosdb-search-vector-fulltext-hybrid` | Databases | GA | demo group | ISSUE:warehouse-security-and-search |
+| `dm-cosmosdb-search-vector-fulltext-hybrid` | Databases | GA | demo group | #250 |
 | `dm-database-hub-sql-activator-alerts` | Databases | public preview | none | Preview alerts over live Microsoft SQL telemetry; the Activator rule logic is in the activator-dashboards-maps group |
-| `dm-sqldb-backup-restore` | Databases | GA | demo group | ISSUE:recovery-windows |
+| `dm-sqldb-backup-restore` | Databases | GA | demo group | #251 |
 | `dm-sqldb-copilot` | Databases | GA | none | Copilot chat and completion in the SQL editor; its output cannot be reproduced locally |
 | `dm-sqldb-performance-dashboard` | Databases | GA | none | Portal dashboard over a live database; empty without real load |
 | `intel-iq-ontology-business-rules` | IQ | public preview | page | `docs/features/fabric-iq.md` |
 | `intel-industry-healthcare-discontinued-cohorts-notes` | Industry | retired | page | `docs/features/industry-solutions.md` |
 | `intel-industry-nonprofit-sustainability` | Industry | deprecated | page | `docs/features/industry-solutions.md` |
 | `intel-industry-sustainability-data-solutions` | Industry | deprecated | page | `docs/features/industry-solutions.md` |
-| `dm-mirror-automatic-reseed` | Mirroring | GA | demo group | ISSUE:recovery-windows |
+| `dm-mirror-automatic-reseed` | Mirroring | GA | demo group | #251 |
 | `dm-mirror-databricks-private-endpoint` | Mirroring | GA | none | Needs a private Azure Databricks workspace and a virtual network data gateway |
 | `dm-mirror-network-security-perimeter` | Mirroring | public preview | none | Azure-side network configuration around a live source database |
 | `dm-mirror-operation-logs` | Mirroring | public preview | none | Preview log table for mirrored databases; it only fills while a live mirror runs |
 | `analytics-onelake-additional-table-metadata-api` | OneLake | public preview | page | `docs/features/onelake-iceberg-interop.md` |
 | `analytics-onelake-databricks-catalog-federation` | OneLake | public preview | page | `docs/tutorials/57-databricks-better-together/README.md` |
-| `analytics-onelake-foundry-knowledge-source` | OneLake | unconfirmed | none | Stage unconfirmed, so no demo (ISSUE:open-conflicts); needs a live Azure AI Search service |
+| `analytics-onelake-foundry-knowledge-source` | OneLake | unconfirmed | none | Stage unconfirmed, so no demo (#253); needs a live Azure AI Search service |
 | `ops-external-data-sharing` | OneLake | unconfirmed | page | `docs/features/external-data-sharing.md` |
 | `ops-onelake-file-level-soft-delete` | OneLake | GA | page | `docs/best-practices/fabric-dr-authoritative-answers.md` |
 | `ops-onelake-user-delegated-sas` | OneLake | GA | none | The token is signed with a key that OneLake issues, so a local simulation would only copy the string format |
@@ -891,14 +891,14 @@ A gap row is any matrix row with no demo group. Recounted by script on 2026-12-1
 | `analytics-pbi-desktop-bridge` | Power BI | public preview | none | Preview bridge between an editor and an open Power BI Desktop process |
 | `analytics-pbi-desktop-for-apps` | Power BI | public preview | none | Needs an installed Power BI Desktop and a published Fabric app; the app item itself is on the Fabric Apps page |
 | `analytics-pbi-large-semantic-model-storage-format` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
-| `analytics-pbi-mobile-fabric-apps` | Power BI | unconfirmed | none | Stage unconfirmed, so no demo (ISSUE:open-conflicts); a phone app view with nothing to configure |
+| `analytics-pbi-mobile-fabric-apps` | Power BI | unconfirmed | none | Stage unconfirmed, so no demo (#253); a phone app view with nothing to configure |
 | `analytics-pbi-scorecard-hierarchies-heatmap-retired` | Power BI | retired | page | `docs/features/scorecards-metrics.md` |
 | `analytics-pbi-semantic-model-backup-restore` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
 | `analytics-pbi-semantic-model-onelake-integration` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
 | `analytics-pbi-semantic-model-query-scale-out` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
 | `analytics-pbi-xmla-endpoint` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
 | `ops-organizational-visuals-store` | Power BI | GA | none | An admin portal list of approved visuals; nothing to simulate |
-| `intel-activator-onelake-item-rules` | RTI | GA | demo group | ISSUE:event-driven-rules |
+| `intel-activator-onelake-item-rules` | RTI | GA | demo group | #249 |
 | `intel-activator-power-automate-custom-actions` | RTI | GA | page | `docs/features/data-activator.md` |
 | `intel-activator-trigger-driven-local-agents` | RTI | public preview | none | Preview that needs a live Activator item and a local AI agent listening to it |
 | `intel-eventhouse-azure-monitor-ingestion` | RTI | retired | page | `docs/features/eventhouse-ingestion-and-security.md` |
@@ -910,9 +910,9 @@ A gap row is any matrix row with no demo group. Recounted by script on 2026-12-1
 | `intel-eventhouse-onelake-availability` | RTI | GA | page | `docs/features/eventhouse-shortcuts-and-storage.md` |
 | `intel-eventhouse-query-acceleration-onelake-shortcuts` | RTI | GA | page | `docs/features/eventhouse-shortcuts-and-storage.md` |
 | `intel-eventhouse-skills-for-fabric-kql` | RTI | public preview | page | `docs/features/eventhouse-ingestion-and-security.md` |
-| `intel-eventhouse-smart-query-acceleration` | RTI | public preview | demo group | ISSUE:table-health-and-hot-cache |
+| `intel-eventhouse-smart-query-acceleration` | RTI | public preview | demo group | #252 |
 | `intel-eventstream-event-hubs-shortcuts` | RTI | public preview | none | Preview that needs an Event Hubs namespace and an approval by its administrator |
-| `intel-eventstream-schema-aware-eventstreams` | RTI | public preview | demo group | ISSUE:event-driven-rules |
+| `intel-eventstream-schema-aware-eventstreams` | RTI | public preview | demo group | #249 |
 | `intel-maps-ontology-layers` | RTI | public preview | page | `docs/features/maps-in-fabric.md` |
 | `intel-maps-wms-wmts-planetary-computer-imagery` | RTI | public preview | none | Needs an external WMS or WMTS imagery server; the map item itself is in the activator-dashboards-maps group |
 | `intel-rti-copilot-dashboard-explore-data` | RTI | public preview | none | Preview Copilot on a live Real-Time Dashboard; its output cannot be reproduced locally |
