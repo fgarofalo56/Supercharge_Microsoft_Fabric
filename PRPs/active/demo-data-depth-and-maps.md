@@ -1,6 +1,6 @@
 ---
 name: demo-data-depth-and-maps
-status: backlog
+status: active
 priority: P1
 order: 1
 depends_on: []
@@ -10,6 +10,8 @@ implementer_model: sonnet
 created: 2026-12-17
 issues: [239, 238, 242]
 execution: session
+started: 2026-12-17
+branch: feat/demo-data-depth-and-maps
 max_lanes: 4
 allow_parallel: true
 ---
@@ -341,7 +343,7 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | | | |
+| 1 | in-progress | item-1 | sonnet |  | 2026-12-17 |
 | 2 | todo | | | | |
 | 3 | todo | | | | |
 | 4 | todo | | | | |
