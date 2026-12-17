@@ -1090,9 +1090,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_dot_carrier_performance, gold_dot_safety_analytics, gold_dot_airport_metrics (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Flights, On-Time Rate, Cancelled Flights, Total Safety Incidents.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Airline on-time performance, safety incidents and airport traffic from synthetic DOT/FAA data.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which carriers have the best on-time rate?", answer: "Across all available months in the dataset, the carriers with the best average on-time arrival rates (ranked highest to lowest) are: 1. Breeze..." },
+            { target: "Data Agent", text: "Which carriers have the best on-time rate?", answer: "Across all available reporting periods (2 months each), the best average on-time rates were: 1. Cirravelle Airways (W0): 78.27%, 2. Solvanta Airlines (K0): 77.67%..." },
             { target: "Data Agent", text: "Which 10 airports have the most bird strikes?", answer: "The 10 airports with the most bird strikes are: 1. Garrowmoor Intl (GOW) – 8 strikes; 16,022 operations..." },
-            { target: "Data Agent", text: "How have safety incidents trended by month?", answer: "Based on the available synthetic safety data (through December 2026): - November 2026: 489 total incidents - 27 CRITICAL - 58 SERIOUS - December..." },
+            { target: "Data Agent", text: "How have safety incidents trended by month?", answer: "Safety incidents increased over the available two-month period: - November 2026: 235 incidents - December 2026: 265 incidents..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -1113,7 +1113,7 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_tribal_community_kpis, gold_tribal_population_health, gold_tribal_patient_360 (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Patients, Total Encounters, Diabetes Prevalence Pct, Telehealth Encounters.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Population health, patient 360 and community KPIs from synthetic tribal healthcare encounters.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which area offices have the highest diabetes prevalence?", answer: "From the latest synthetic KPIs snapshot (timestamp 2026-12-01 21:26:48): - Nashville Area Office has the highest diabetes prevalence, at 19.53% of..." },
+            { target: "Data Agent", text: "Which area offices have the highest diabetes prevalence?", answer: "The highest diabetes prevalence is in Eastern Valleys (19.53%), followed by: 1. Coastal Range – 18.26% 2. Central Prairie – 17.83%..." },
             { target: "Data Agent", text: "Which 10 service units have the highest emergency department visit rate?", answer: "The 10 service units with the highest emergency department visit rates are led by Summit Pass Service Unit (13.78%)..." },
             { target: "Data Agent", text: "How many patients fall into each care complexity level?", answer: "Using the latest available batch in goldtribalpatient360: - Routine: 3,580 patients - Low: 1,180 patients - Medium: 240 patients Total patients in..." },
         ],
