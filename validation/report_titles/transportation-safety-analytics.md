@@ -105,16 +105,16 @@ Mesquora Airlines | 6
 
 ## Page: What shapes carrier performance
 
-### What influences the carrier performance tier
+### Flights by performance tier
 
 ```dax
-EVALUATE ADDCOLUMNS(VALUES('gold_dot_carrier_performance'[performance_tier]), "n", CALCULATE(COUNTROWS('gold_dot_carrier_performance'))) ORDER BY [n] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_dot_carrier_performance'[performance_tier], "Total Flights", [Total Flights]) ORDER BY [Total Flights] DESC
 ```
 
 ```text
-FAIR | 20
-GOOD | 18
-POOR | 2
+FAIR | 3011
+GOOD | 1893
+POOR | 96
 ```
 
 ### Flights, cancellations and on-time rate by carrier
