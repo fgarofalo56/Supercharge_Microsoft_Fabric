@@ -100,3 +100,44 @@ class TestSBAGenerator:
         assert "_ingested_at" in record, "Missing _ingested_at metadata column"
         assert "_source" in record, "Missing _source metadata column"
         assert "_batch_id" in record, "Missing _batch_id metadata column"
+
+
+class TestSBAMultiYearWindow:
+    """A window of a year or more starts on 1 January and fills every year."""
+
+    def _gen(self):
+        from datetime import datetime
+
+        from generators.federal.sba_generator import SBAGenerator
+
+        return SBAGenerator(
+            seed=7,
+            start_date=datetime(2023, 8, 20),
+            end_date=datetime(2026, 12, 17),
+        )
+
+    def test_window_starts_on_first_of_january(self):
+        from datetime import datetime
+
+        assert self._gen().start_date == datetime(2023, 1, 1)
+
+    def test_short_window_is_unchanged(self):
+        from datetime import datetime
+
+        from generators.federal.sba_generator import SBAGenerator
+
+        start = datetime(2026, 12, 1)
+        gen = SBAGenerator(seed=7, start_date=start, end_date=datetime(2026, 12, 17))
+        assert gen.start_date == start
+
+    def test_every_approval_year_has_loans(self):
+        records = self._gen().generate_batch(count=800, domain="ppp")
+        years = sorted({r["approval_date"][:4] for r in records})
+        assert years == ["2023", "2024", "2025", "2026"]
+
+    def test_deterministic_per_seed(self):
+        first = self._gen().generate_batch(count=50, domain="ppp")
+        second = self._gen().generate_batch(count=50, domain="ppp")
+        assert [r["approval_date"] for r in first] == [
+            r["approval_date"] for r in second
+        ]

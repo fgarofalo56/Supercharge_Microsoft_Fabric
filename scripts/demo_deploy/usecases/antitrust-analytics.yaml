@@ -4,8 +4,10 @@
 id: antitrust-analytics
 title: Antitrust Analytics
 description: Merger review, market concentration (HHI), civil and criminal antitrust enforcement.
+# Three full calendar years plus the current year to date (the generator starts on 1 January).
+history_days: 1095
 generators:
-  - {key: doj, records: 2000}
+  - {key: doj, records: 5000}
 uploads:
   - {source: bronze_doj_crime_stats.parquet, target: Files/output/bronze_doj_crime_stats.parquet}
   - {source: bronze_doj_federal_cases.parquet, target: Files/output/bronze_doj_federal_cases.parquet}
@@ -71,7 +73,7 @@ report:
         - {type: kpi_row, measures: ["Total Antitrust Cases", "Merger Reviews", "Challenged or Blocked Mergers", "Total Penalties"], grid: [0, 0, 12, 2]}
         - {type: bar, title: "Information/Media leads on cases", x: gold_doj_antitrust_metrics.industry_name, y: ["Total Antitrust Cases"], top_n: 10, grid: [0, 2, 6, 5]}
         - {type: bar, title: "Information/Media leads on penalties", x: gold_doj_antitrust_metrics.industry_name, y: ["Total Penalties"], top_n: 10, grid: [6, 2, 6, 5]}
-        - {type: bar, title: "Merger reviews by industry", x: gold_doj_antitrust_metrics.industry_name, y: ["Merger Reviews"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: line, title: "Merger reviews by fiscal year (latest year to date)", x: gold_doj_antitrust_metrics.fiscal_year, y: ["Merger Reviews"], grid: [0, 7, 6, 5]}
         - {type: bar, title: "Challenge rate by industry", x: gold_doj_antitrust_metrics.industry_name, y: ["Challenge Rate"], top_n: 10, grid: [6, 7, 6, 5]}
     - name: concentration
       title: "Market concentration and merger scrutiny"
