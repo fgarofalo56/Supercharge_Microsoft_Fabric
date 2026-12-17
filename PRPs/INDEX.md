@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [demo-data-depth-and-maps](active/demo-data-depth-and-maps.md) | P1 | 3/6 (50%) | todo 1, in-progress 2, merged 3 | opus / sonnet | none |
+| [demo-data-depth-and-maps](active/demo-data-depth-and-maps.md) | P1 | 5/6 (83%) | in-progress 1, merged 5 | opus / sonnet | none |
 
 ## Backlog
 

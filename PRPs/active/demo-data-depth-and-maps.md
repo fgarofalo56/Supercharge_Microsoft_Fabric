@@ -344,10 +344,10 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | item-1 | sonnet | 489 deployer tests, ruff, mypy green; c85d7ad merged as 98e85bb | 2026-12-17 |
-| 2 | in-progress | item-2 | sonnet |  | 2026-12-17 |
+| 2 | merged | item-2 | sonnet | casino churn 5 values, top 64.2% at 3,000 players; fraud 81.7/10.0/8.3 approve/step-up/decline; local-run passed (casino gold rerun after a Docker memory error); merged as c20aaed | 2026-12-17 |
 | 3 | merged | item-3 | sonnet | local-run passed for all 3; 4 years each; federal tests 134, deployer tests 489 pass; ruff clean; mypy same one error as main; merged as d36e476 | 2026-12-17 |
-| 4 | in-progress | item-4 | sonnet |  | 2026-12-17 |
+| 4 | merged | item-4 | sonnet | local-run passed for all 5; 13 months in transportation and natural resources; 18 invented stations; 491 deployer and 1,900 pytest pass, 1 Bicep test fails on files this branch does not touch; merged as db3b405 | 2026-12-17 |
 | 5 | merged | item-5 | sonnet | local-run passed for all 6; media sessions 0 to 812 and 4 segments; energy loss priced on peer daily kWh; ruff clean; merged as 24f8a96; live check of neutral titles in Item 6 | 2026-12-17 |
-| 6 | todo | | | | |
+| 6 | in-progress | feat/demo-data-depth-and-maps | opus | live run being prepared | 2026-12-17 |
 
 ## Completion note (filled at ship)
