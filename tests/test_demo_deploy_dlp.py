@@ -423,7 +423,7 @@ def test_differing_rule_without_overwrite_changes_nothing_and_exits_nonzero(
     assert code == dlp.EXIT_NEEDS_OVERWRITE != 0
     assert "live 'True' -> wanted 'False'" in out
     assert "--overwrite-rule" in out
-    assert "names only" in out  # says which fields were compared
+    assert "info type by name" in out  # says which fields were compared
 
 
 def test_apply_passes_overwrite_flag_to_the_script() -> None:
@@ -502,6 +502,35 @@ def test_sensitive_type_difference_shows_the_live_settings() -> None:
     line = next(x for x in script.splitlines() if "rule sensitive info types" in x)
     assert "$rules[0].ContentContainsSensitiveInformation" in line
     assert "confidence and minimum count" in line
+
+
+def test_extra_live_types_are_kept_and_not_a_difference() -> None:
+    d = _definition()
+    state = _matching_state(d)
+    state["rules"][0]["sits"] = [*d.sit_names, "Demo synthetic person ID"]
+    assert dlp.diff_state(state, d) == []
+    state["rules"][0]["sits"] = d.sit_names[:1]
+    assert any("lacks" in x for x in dlp.diff_state(state, d))
+
+
+def test_demo_policy_name_needs_no_comment_marker() -> None:
+    d = _definition()
+    state = _matching_state(d)
+    state["policy"]["comment"] = "written by hand in the portal"
+    assert dlp.diff_state(state, d) == []
+
+
+def test_unreadable_or_advanced_rule_is_refused_before_any_change() -> None:
+    script = dlp.build_apply_script(_definition(), Path("r"), Path("s"))
+    for text in ("could not be read", "would replace the whole condition"):
+        assert script.index(text) < script.index("New-DlpCompliancePolicy")
+
+
+def test_audit_connection_is_opt_in() -> None:
+    off = dlp.build_status_script(_definition(), Path("r"))
+    on = dlp.build_status_script(_definition(), Path("r"), connect_audit=True)
+    assert "$ConnectAudit = $false" in off
+    assert "$ConnectAudit = $true" in on
 
 
 def test_fill_is_single_pass() -> None:

@@ -310,7 +310,7 @@ def diff_state(current: dict[str, Any] | None, d: DlpDefinition) -> list[str]:
     else:
         if str(policy.get("mode", "")).lower() != d.mode.lower():
             out.append(f"policy mode: {policy.get('mode')!r} -> {d.mode!r}")
-        if MARKER not in str(policy.get("comment", "")):
+        if not is_managed(str(policy.get("name", "")), str(policy.get("comment", ""))):
             out.append("policy comment lacks the repo marker: it would be added")
         if policy.get("allScope"):
             out.append(
@@ -332,8 +332,9 @@ def diff_state(current: dict[str, Any] | None, d: DlpDefinition) -> list[str]:
         rule = rules[0]
         w = want["rule"]
         sits = sorted(str(x) for x in rule.get("sits") or [])
-        if sits != w["sits"]:
-            out.append(f"rule sensitive info types: {sits} -> {w['sits']}")
+        missing = [x for x in w["sits"] if x not in sits]
+        if missing:
+            out.append(f"rule sensitive info types: {sits} lacks {missing}")
         if w["tip"] is not None and str(rule.get("tip", "")) != w["tip"]:
             out.append("rule policy tip text differs")
         alert = sorted(str(x).lower() for x in rule.get("alert") or [])
@@ -393,8 +394,30 @@ function Get-PolicyState($p) {
         scopeUnknown = [bool](Test-UnknownScope $p.PowerBIDlpLocation)
     }
 }
+function Get-AdvancedSitNames($node) {
+    # Walks the AdvancedRule JSON and returns every name under "Sensitivetypes".
+    if ($null -eq $node -or $node -is [string] -or $node -is [ValueType]) { return }
+    if ($node -is [System.Collections.IEnumerable]) {
+        foreach ($x in $node) { Get-AdvancedSitNames $x }
+        return
+    }
+    foreach ($prop in $node.PSObject.Properties) {
+        if ($prop.Name -ieq 'Sensitivetypes') {
+            foreach ($s in @($prop.Value)) { if ($s.Name) { [string]$s.Name } }
+        } else { Get-AdvancedSitNames $prop.Value }
+    }
+}
 function Get-SitNames($rule) {
     $names = @()
+    $advanced = [string]$rule.AdvancedRule
+    # A negated condition cannot be read as "detects": leave the list empty (unreadable).
+    if ($advanced -and $advanced -notmatch '(?i)"Operator"\s*:\s*"Not"') {
+        try {
+            foreach ($n in @(Get-AdvancedSitNames ($advanced | ConvertFrom-Json))) {
+                $names += ($n -replace ' \(SSN\)$', '').Trim()
+            }
+        } catch { $names = @() }
+    }
     foreach ($entry in @($rule.ContentContainsSensitiveInformation)) {
         if ($null -eq $entry) { continue }
         $n = ''
@@ -412,6 +435,7 @@ function Get-RuleState($r) {
         name = [string]$r.Name
         policy = [string]$r.ParentPolicyName
         sits = @(Get-SitNames $r)
+        advanced = [bool]([string]$r.AdvancedRule)
         tip = [string]$r.NotifyPolicyTipCustomText
         alert = @(@($r.GenerateAlert) | Where-Object { $_ } | ForEach-Object { ([string]$_).ToLowerInvariant() } | Sort-Object -Unique)
         block = [bool]$r.BlockAccess
@@ -513,6 +537,12 @@ _APPLY_BODY = r"""
                 $refusalCode = 5
             }
             elseif ($rules.Count -gt 1) { $refusal = 'the policy has more than one rule; expected one' }
+            elseif ($rules.Count -eq 1) {
+                $liveSits = @($ruleStates[0].sits)
+                $missing = @($WantSits | Where-Object { $liveSits -notcontains $_ })
+                if ($liveSits.Count -eq 0) { $refusal = 'the sensitive info types of the live rule could not be read; check the rule in the portal' }
+                elseif ($ruleStates[0].advanced -and $missing.Count -gt 0) { $refusal = 'the live rule was built in the portal and lacks: ' + ($missing -join ', ') + '; add them there, because this tool would replace the whole condition' }
+            }
         }
         if ($refusal) {
             $result.status = $refusalStatus
@@ -531,7 +561,7 @@ _APPLY_BODY = r"""
                     $policySet.Mode = $Mode
                     [void]$diffs.Add([ordered]@{ field = 'policy mode'; live = $curState.mode; wanted = $Mode })
                 }
-                if (-not $curState.comment.Contains($Marker)) {
+                if (($cur.Name -cne $DemoName) -and -not $curState.comment.Contains($Marker)) {
                     $policySet.Comment = (($curState.comment + ' ' + $Marker).Trim())
                     [void]$diffs.Add([ordered]@{ field = 'policy comment (repo marker added)'; live = $curState.comment; wanted = $policySet.Comment })
                 }
@@ -550,7 +580,8 @@ _APPLY_BODY = r"""
                 if ($rules.Count -eq 1) {
                     $rs = $ruleStates[0]
                     $ruleSet = @{ Identity = $rs.name }
-                    if (($rs.sits -join '|') -cne (($WantSits | Sort-Object) -join '|')) {
+                    # Extra types on the live rule are kept; only a missing one is a difference.
+                    if (@($WantSits | Where-Object { $rs.sits -notcontains $_ }).Count -gt 0) {
                         $ruleSet.ContentContainsSensitiveInformation = $SitSpec
                         [void]$diffs.Add([ordered]@{ field = 'rule sensitive info types (an overwrite also replaces confidence and minimum count)'; live = (ConvertTo-Json -InputObject @($rules[0].ContentContainsSensitiveInformation) -Compress -Depth 8); wanted = (ConvertTo-Json -InputObject @($SitSpec) -Compress -Depth 8) })
                     }
@@ -616,6 +647,7 @@ _STATUS_BODY = r"""
         $DemoName = @@DEMO_NAME@@
         $Marker = @@MARKER@@
         $AuditDays = @@AUDIT_DAYS@@
+        $ConnectAudit = @@CONNECT_AUDIT@@
 
         $all = @(Get-DlpCompliancePolicy)
         $policies = @($all | ForEach-Object {
@@ -645,6 +677,10 @@ _STATUS_BODY = r"""
         }
 
         try {
+            if ($ConnectAudit -and -not (Get-Command -Name 'Search-UnifiedAuditLog' -ErrorAction SilentlyContinue)) {
+                # The audit search lives in Exchange Online, not in the compliance session.
+                Connect-ExchangeOnline -DisableWAM -ShowBanner:$false -CommandName Search-UnifiedAuditLog
+            }
             $end = Get-Date
             $start = $end.AddDays(-$AuditDays)
             $records = @(Search-UnifiedAuditLog -StartDate $start -EndDate $end -FreeText $PolicyName -ResultSize 100)
@@ -708,13 +744,17 @@ def build_apply_script(
 
 
 def build_status_script(
-    d: DlpDefinition, result_path: Path, audit_days: int = 14
+    d: DlpDefinition,
+    result_path: Path,
+    audit_days: int = 14,
+    connect_audit: bool = False,
 ) -> str:
     values = {
         "POLICY_NAME": ps_quote(d.policy_name),
         "DEMO_NAME": ps_quote(DEMO_POLICY_NAME),
         "MARKER": ps_quote(MARKER),
         "AUDIT_DAYS": str(int(audit_days)),
+        "CONNECT_AUDIT": _ps_bool(connect_audit),
     }
     head = _fill(_HEADER, {"RESULT": ps_quote(str(result_path))})
     return head + _BODY_OPEN + _fill(_STATUS_BODY, values) + _BODY_CLOSE
@@ -863,8 +903,9 @@ def cmd_apply(args: argparse.Namespace, runner: Runner | None = None) -> int:
 
 
 _COMPARED = (
-    "Compared: policy mode, comment marker, scope (workspace ids), rule sensitive "
-    "info type names only (not confidence or minimum count), block access; tip "
+    "Compared: policy mode, name or comment marker, scope (workspace ids), that the "
+    "rule has each wanted sensitive info type by name (extra types are kept; "
+    "confidence and minimum count are not compared), block access; tip "
     "text and alert recipients only when set under dlp: in the local config."
 )
 
@@ -933,7 +974,12 @@ def cmd_status(args: argparse.Namespace, runner: Runner | None = None) -> int:
     try:
         d = build_definition(settings)
         result_path = SCRIPT_DIR / "status-result.json"
-        script = write_script("status.ps1", build_status_script(d, result_path))
+        script = write_script(
+            "status.ps1",
+            build_status_script(
+                d, result_path, connect_audit=getattr(args, "audit", False)
+            ),
+        )
         print(f"Running {script} (read-only; sign in in the browser when asked).")
         res = run_script(script, result_path, runner)
     except DlpError as exc:
@@ -980,6 +1026,12 @@ def build_parser() -> argparse.ArgumentParser:
             "--workspace-id",
             help="isolated workspace GUID (else config, env or deploy state)",
         )
+        if name == "status":
+            sp.add_argument(
+                "--audit",
+                action="store_true",
+                help="also search the audit log (a second sign-in, Exchange Online)",
+            )
         if name == "apply":
             sp.add_argument(
                 "--apply", action="store_true", help="really change Purview"
