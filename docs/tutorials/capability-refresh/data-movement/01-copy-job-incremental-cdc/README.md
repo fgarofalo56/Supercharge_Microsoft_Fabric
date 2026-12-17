@@ -21,12 +21,12 @@ Related use case: [Retail Demand Forecasting](../../../../use-cases/retail-deman
 | Row id | Capability | Availability (2026-12-04) | Official source |
 |---|---|---|---|
 | `dm-copyjob-full-and-watermark` | Copy job: full copy and watermark-based incremental copy | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) |
-| `dm-copyjob-cdc-azure-sql-sqlserver` | Copy job CDC: Azure SQL DB, Azure SQL MI, on-premises SQL Server sources | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
+| `dm-copyjob-cdc-azure-sql-sqlserver` | Copy job CDC: Azure SQL MI and on-premises SQL Server sources (Azure SQL Database CDC is Public preview per its article) | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
 | `dm-copyjob-cdc-oracle` | Copy job CDC from Oracle (initial-load improvements GA) | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle) |
-| `dm-copyjob-cdc-snowflake` | Copy job read-only CDC from Snowflake | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake) |
+| `dm-copyjob-cdc-snowflake` | Copy job read-only CDC from Snowflake | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake) |
 | `dm-copyjob-cdc-bigquery` | Copy job CDC from Google BigQuery | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
 | `dm-copyjob-cdc-sap-datasphere` | Copy job CDC from SAP via SAP Datasphere Outbound | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/copy-job-tutorial-sap-datasphere) |
-| `dm-copyjob-scd2` | Copy job SCD Type 2 write method | Public preview | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
+| `dm-copyjob-scd2` | Copy job SCD Type 2 write method | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
 | `dm-copyjob-audit-columns` | Copy job audit columns | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/audit-columns-copy-job) |
 | `dm-copyjob-custom-staging` | Custom Copy job staging database and schema (CDC / SCD2) | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) |
 | `dm-copyjob-destination-cdf` | Copy job: Enable CDF on destination Lakehouse tables | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) |
@@ -37,7 +37,7 @@ Related use case: [Retail Demand Forecasting](../../../../use-cases/retail-deman
 | `dm-copyjob-connectors-multifolder-sharepoint-pg` | Copy job connectors: multi-folder, SharePoint folders, Azure Database for PostgreSQL | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/copy-job-connectors) |
 | `dm-copyjob-operations-schedules-gateway-cicd` | Copy job operations: multiple schedules, event trigger via activity, gateway hosting, Git/CI-CD, Variable library | GA | [Learn](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) |
 
-> **Availability:** Oracle, Snowflake and BigQuery Copy job CDC connectors are documented as Preview (sources: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle, .../cdc-copy-job-snowflake, .../cdc-copy-job-bigquery); the release tracker lists Copy job CDC GA for Azure SQL sources and Snowflake read-only CDC in September 2026, and the specific articles win. SCD Type 2 is Public preview; custom capture instance names are unconfirmed (the Learn articles contradict each other).
+> **Availability:** Oracle, BigQuery and Azure SQL Database CDC are Public preview per their articles (https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle, .../cdc-copy-job-bigquery, .../cdc-copy-job-azure-sql-database); Snowflake CDC, SCD Type 2 and custom capture instance names are GA (release tracker, September 2026).
 
 Preview rows must be labelled preview in any result you record. Nothing here is advertised as runnable in your tenant until you have confirmed it there.
 
@@ -150,7 +150,7 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 ### P-04. Log-based CDC from Snowflake (third-party source) (`dm-copyjob-cdc-snowflake`)
 
-**Availability:** Public preview, verified 2026-12-05 ([official article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake)). Label every result as preview. **Execution:** not executed in Fabric.
+**Availability:** GA per the release tracker, September 2026; the [article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake) title still says (Preview) and was last edited on 2026-09-10. **Execution:** not executed in Fabric.
 
 **Documented restrictions:** Third-party vendor: keep good-faith notice on any repo page
 
@@ -192,18 +192,18 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 **Verification:** local: run Step A2 and expect `PASS  dm-copyjob-cdc-sap-datasphere`. Portal: tick **P-06** in the [test plan](TEST_PLAN.md#2-portal-manual-validation).
 
-### P-07. SCD Type 2 write method (preview) (`dm-copyjob-scd2`)
+### P-07. SCD Type 2 write method (`dm-copyjob-scd2`)
 
-**Availability:** Public preview, verified 2026-12-04 ([official article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job)). Label every result as preview. **Execution:** not executed in Fabric.
+**Availability:** GA per the release tracker, September 2026 ([CDC article](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job), which still says preview). **Execution:** not executed in Fabric.
 
-**Documented restrictions:** SCD2 not supported for Oracle CDC sources or when the destination schema is user-created; destinations Azure SQL DB/MI, SQL Server, Fabric Warehouse/Lakehouse, SQL database in Fabric, Snowflake, BigQuery; adds Valid_From/Valid_To/Is_Current columns and soft-deletes. STAGE CONFLICT (resolved by article banner): cdc-copy-job says SCD Type 2 (Preview); whats-new Sept 2026 lists GA
+**Documented restrictions:** SCD2 not supported for Oracle CDC sources or when the destination schema is user-created; destinations Azure SQL DB/MI, SQL Server, Fabric Warehouse/Lakehouse, SQL database in Fabric, Snowflake, BigQuery; adds Valid_From/Valid_To/Is_Current columns and soft-deletes. The CDC article still says SCD Type 2 (Preview); the release tracker lists GA (September 2026)
 
 **Steps:**
 
 1. Create a CDC Copy job whose destination is a Fabric Lakehouse or Warehouse table that the job creates (user-created destination schemas are not supported) and choose **SCD Type 2**.
 2. Run the initial load, apply t1, run again, then query the destination.
 
-**Expected observations:** The destination has `Valid_From`, `Valid_To` and `Is_Current` columns: 250 rows in total, 210 with `Is_Current = true`, 40 closed rows (30 updated keys plus 10 soft-deleted). Stage note: the CDC article labels SCD Type 2 preview while the release tracker lists GA; treat it as preview.
+**Expected observations:** The destination has `Valid_From`, `Valid_To` and `Is_Current` columns: 250 rows in total, 210 with `Is_Current = true`, 40 closed rows (30 updated keys plus 10 soft-deleted). Stage note: the CDC article still says preview; the release tracker lists GA (September 2026).
 
 **Verification:** local: run Step A2 and expect `PASS  dm-copyjob-scd2`. Portal: tick **P-07** in the [test plan](TEST_PLAN.md#2-portal-manual-validation).
 

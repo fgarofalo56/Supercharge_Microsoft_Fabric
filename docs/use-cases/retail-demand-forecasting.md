@@ -679,10 +679,10 @@ If you select both CDC-enabled and non-CDC tables in one Copy job, **all** table
 | Source | Mechanism | Status (2026-12-04) | Caveats |
 |---|---|---|---|
 | Oracle | Log-based CDC through LogMiner | Public preview (the Learn tutorial title reads "(Preview)"; the release tracker lists initial-load improvements as GA, and the specific article wins) | SCD Type 2 is not supported for Oracle CDC. Needs ARCHIVELOG mode, supplemental logging and a dedicated least-privilege user. |
-| Snowflake | Read-only CDC from table change tracking | Public preview (the Learn tutorial title says "(Preview)"; the release notes list read-only Snowflake CDC as GA, and the specific article wins) | Follow the preview label when planning. Third-party product. |
+| Snowflake | Read-only CDC from table change tracking | GA (release tracker, September 2026); the Learn tutorial title still says (Preview) | Third-party product. |
 | Google BigQuery | CDC from change history | Public preview per the dedicated tutorial title; the matrix follows the title | The tutorial title prevails over the inference. Third-party product. |
 | SAP via SAP Datasphere Outbound | Replication flow (Group Delta = None, Parquet, load type Initial and Delta) | GA | Needs SAP Datasphere Premium Outbound licensing, which is outside Fabric. Sources: ADLS Gen2, S3, GCS. |
-| SQL Server, Azure SQL DB, Azure SQL MI custom capture instance names | Choose the capture instance under Advanced settings, Read settings | **Unconfirmed**: sources conflict | The CDC article's known-limitations list says only the default capture instance is supported; the Azure SQL tutorial note and the release notes say custom names are supported. No runnable steps until Microsoft corrects one article. |
+| SQL Server, Azure SQL DB, Azure SQL MI custom capture instance names | Choose the capture instance under Advanced settings, Read settings | GA (release tracker, September 2026) | The CDC article's known-limitations line is stale; the Azure SQL tutorial (updated 2026-10-27) and the release tracker say custom names are supported. |
 
 **Walkthrough.** [Copy job walkthrough](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md), steps for each source. For SAP, stop before the replication flow unless you hold the licensing.
 
@@ -698,7 +698,7 @@ If you select both CDC-enabled and non-CDC tables in one Copy job, **all** table
 
 **Business outcome.** Promotion lift (section 5) needs to know which price or assortment attributes were in force on each date, and merchandising needs to trust and monitor the loads.
 
-- **SCD Type 2 write method (public preview).** Adds `Valid_From`, `Valid_To` and `Is_Current` columns; deletes become soft deletes. Not for Oracle CDC sources or user-created destination schemas. The CDC article says preview while the release notes list it as generally available; follow the article banner.
+- **SCD Type 2 write method (GA).** Adds `Valid_From`, `Valid_To` and `Is_Current` columns; deletes become soft deletes. Not for Oracle CDC sources or user-created destination schemas. The CDC article still says preview; the release tracker lists GA since September 2026.
 - **Audit columns (GA).** Append extraction time, source file path, workspace, job and run IDs, incremental window bounds and custom values to each loaded row.
 - **Custom staging database and schema (GA)** for CDC and SCD2 loads. The stage comes from the release notes; the dedicated article was not re-fetched.
 - **Change data feed on destination tables (GA).** Applies only to Lakehouse tables Copy job creates, and Fabric cannot detect automatically whether CDF is already enabled.

@@ -623,7 +623,7 @@ A sensible starting design for this use case: put the NOC and churn-scoring work
 |---|---|---|
 | Capacity Metrics app (default report) | GA | Capacity admin; 14-day compute view; no alerting; not supported on workspaces with workspace-level private links |
 | Capacity Metrics app preview report (Health, Compute, Workspace Detail, Storage) | **Public preview** | Shown beside the default report in app v3.0 |
-| On-demand Compute pages in the Metrics app | GA | Meaningful only when on-demand billing is enabled |
+| On-demand Compute pages in the Metrics app | Public preview | Meaningful only when on-demand billing is enabled |
 | Chargeback app | GA | Capacity admin; refreshes daily; service principal operations show as "Power BI Service"; users masked when the Show user data setting is off |
 | Capacity alert templates | GA | Ready-made capacity-health alerts built on Real-Time hub capacity events |
 | Capacity management in OneLake catalog Govern | GA | Pause, resize, reassign, change settings; capacity or Fabric admin |
