@@ -231,8 +231,8 @@ None. This PRP changes documentation and the matrix only. The browser reading in
 | 2 | merged | item-2 | sonnet | 11 rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean except the nav entry Item 7 adds; merged as a7f89c4 | 2026-12-17 |
 | 3 | merged | item-3-4 | sonnet | rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean for the pages; merged as 173b53eb | 2026-12-17 |
 | 4 | merged | item-3-4 | sonnet | rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean for the pages; merged as 173b53eb | 2026-12-17 |
-| 5 | in-progress | item-5 | sonnet |  | 2026-12-17 |
-| 6 | in-progress | item-6 | sonnet |  | 2026-12-17 |
+| 5 | merged | item-5 | sonnet | 7 rows read on Learn 2026-12-17; contract tests pass; merged as b6536f7 | 2026-12-17 |
+| 6 | merged | item-6 | sonnet | 13 rows covered; contract tests pass; merged as 28b87c8 | 2026-12-17 |
 | 7 | todo | | | | |
 
 ## Completion note (filled at ship)
