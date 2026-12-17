@@ -1,5 +1,5 @@
 # Recheck of unread sub-articles, conflicts, #185 unconfirmed rows and keyword-only rows.
-# Item 0(b) of PRPs/active/capability-matrix-followups.md (issue #235), read 2026-12-17.
+# Item 0(b) of PRPs/shipped/capability-matrix-followups.md (issue #235), read 2026-12-17.
 # Source of record: Microsoft Learn, fetched by plain HTTP and the Learn tools. Blogs were not fetched.
 # unread_subarticles: read=true entries were fetched whole and scanned by script for title, ms.date
 #   and stage wording; stage_quote is a verbatim string from the page (title, heading or sentence).
