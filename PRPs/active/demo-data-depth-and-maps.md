@@ -345,7 +345,7 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | item-1 | sonnet | 489 deployer tests, ruff, mypy green; c85d7ad merged as 98e85bb | 2026-12-17 |
 | 2 | in-progress | item-2 | sonnet |  | 2026-12-17 |
-| 3 | in-progress | item-3 | sonnet |  | 2026-12-17 |
+| 3 | merged | item-3 | sonnet | local-run passed for all 3; 4 years each; federal tests 134, deployer tests 489 pass; ruff clean; mypy same one error as main; merged as d36e476 | 2026-12-17 |
 | 4 | in-progress | item-4 | sonnet |  | 2026-12-17 |
 | 5 | in-progress | item-5 | sonnet |  | 2026-12-17 |
 | 6 | todo | | | | |
