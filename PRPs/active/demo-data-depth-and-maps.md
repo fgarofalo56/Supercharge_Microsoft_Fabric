@@ -343,11 +343,11 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | in-progress | item-1 | sonnet |  | 2026-12-17 |
+| 1 | merged | item-1 | sonnet | 489 deployer tests, ruff, mypy green; c85d7ad merged as 98e85bb | 2026-12-17 |
 | 2 | todo | | | | |
-| 3 | todo | | | | |
-| 4 | todo | | | | |
-| 5 | todo | | | | |
+| 3 | in-progress | item-3 | sonnet |  | 2026-12-17 |
+| 4 | in-progress | item-4 | sonnet |  | 2026-12-17 |
+| 5 | in-progress | item-5 | sonnet |  | 2026-12-17 |
 | 6 | todo | | | | |
 
 ## Completion note (filled at ship)
