@@ -1,6 +1,6 @@
 ---
 name: fictional-demo-entities
-status: active
+status: shipped
 priority: P2
 order: 1
 depends_on: []
@@ -9,6 +9,8 @@ orchestrator_model: opus
 implementer_model: sonnet
 created: 2026-12-16
 started: 2026-12-16
+shipped: 2026-12-16
+pr: 240
 branch: feat/fictional-demo-entities
 issues: [237]
 execution: session
@@ -21,13 +23,13 @@ max_lanes: 4
 Five demos put invented numbers against real organizations: default rates per bank, on-time rates per airline, bird strikes per airport, slot hold per manufacturer, emergency department rates per Indian Health Service unit, and visitor trends per national park. A screenshot without its "Synthetic demo data" footer reads as a claim about them. This PRP replaces those names and codes with invented ones in the generators, notebooks, docs and Demo Hub, adds a test that keeps the real ones out, and redeploys the five live demos. Issue #237.
 
 ## Acceptance criteria
-- [ ] **AC1. No real identity in the generated data.** For the five demos, the generators and notebooks emit only the names and codes in the name table below. Every invented name and code has passed the Item 0 check.
-- [ ] **AC2. Only labels change.** With the same seed, count and dates, each affected generator produces the same rows as on `main` once the renamed columns are dropped. `tribal` `patient_id` values may differ, because the tribe name is part of the hash input; the count of distinct patients must not.
-- [ ] **AC3. The pipelines still run.** `local-run` passes for all five use cases. No park has a null `state` or `region`, there are eight distinct `park_code` values, and `area_office_std` has ten distinct values.
-- [ ] **AC4. A guard test runs in CI.** `tests/test_demo_deploy_fictional_names.py` fails, with file and line, when a listed real name comes back. Its pending list is empty at ship.
-- [ ] **AC5. Docs, samples and the hub are clean.** The files in Items 4 and 6 show no listed real name, apart from the exceptions recorded in "Out of scope".
-- [ ] **AC6. The live demos are clean.** All five are fully redeployed and `validate` is green. A `SELECT DISTINCT` over each renamed column in bronze, silver and gold returns only invented values. Every exported report page has been reviewed, and the four Data Agent questions in `demos.ts` return invented names.
-- [ ] **AC7. Evidence is measured again.** The five `validation/report_titles/<id>.md` files and four `demos.ts` answers hold values from the new deployment, and every title that states a finding is still true. The capacity is paused at the end.
+- [x] **AC1. No real identity in the generated data.** For the five demos, the generators and notebooks emit only the names and codes in the name table below. Every invented name and code has passed the Item 0 check. _Evidence: Every name and code passed the Item 0 check; `test_constants_hold_no_real_names_or_codes` passes._
+- [x] **AC2. Only labels change.** With the same seed, count and dates, each affected generator produces the same rows as on `main` once the renamed columns are dropped. `tribal` `patient_id` values may differ, because the tribe name is part of the hash input; the count of distinct patients must not. _Evidence: Seed 42, 5,000 records, fixed dates, `main` against the branch: every difference is a 1:1 relabel or a load timestamp, plus the new `origin_airport_name` column. 5,000 distinct patients on both sides._
+- [x] **AC3. The pipelines still run.** `local-run` passes for all five use cases. No park has a null `state` or `region`, there are eight distinct `park_code` values, and `area_office_std` has ten distinct values. _Evidence: `local-run` PASSED for all five (casino at `--count 3000`; the default count ran out of Docker memory). 10 area offices, 8 park codes, 0 parks without a state or region._
+- [x] **AC4. A guard test runs in CI.** `tests/test_demo_deploy_fictional_names.py` fails, with file and line, when a listed real name comes back. Its pending list is empty at ship. _Evidence: The test runs in CI (`tests/test_demo_deploy_*.py`), caught all 251 old entries when tried one by one, and `PENDING` is empty._
+- [x] **AC5. Docs, samples and the hub are clean.** The files in Items 4 and 6 show no listed real name, apart from the exceptions recorded in "Out of scope". _Evidence: No listed name in the changed docs, samples or hub files, including the short names the guard checks only in constants. One extra exception: Seattle-Tacoma in the hub's weather answer, which belongs to the NOAA follow-up (#242)._
+- [x] **AC6. The live demos are clean.** All five are fully redeployed and `validate` is green. A `SELECT DISTINCT` over each renamed column in bronze, silver and gold returns only invented values. Every exported report page has been reviewed, and the four Data Agent questions in `demos.ts` return invented names. _Evidence: `validate` green for all five; a scan of every text column in the bronze, silver and gold tables found no real name; 19 report pages reviewed; the four agent answers name invented entities._
+- [x] **AC7. Evidence is measured again.** The five `validation/report_titles/<id>.md` files and four `demos.ts` answers hold values from the new deployment, and every title that states a finding is still true. The capacity is paused at the end. _Evidence: 50 queries re-run on 2026-12-16, titles still true; capacity `Paused` at F8 confirmed at 21:36._
 
 ## Clarifications (decided)
 Answered by the operator on 2026-12-16.
@@ -308,11 +310,11 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 **Constants mirrored by hand.** The airline map exists in the generator, the silver notebook and tutorial 31. Parks exist in the builder and the silver notebook. Area offices exist in the generator, the silver notebook and the JSON schema. Notebooks cannot import the generator package in Fabric, so Item 5 tests that the generator and notebook copies match.
 
 ## Close-out checklist
-- [ ] `PENDING` in the guard test is empty
-- [ ] Capacity state `Paused` confirmed
-- [ ] PR links #237 and closes it on merge
-- [ ] Follow-up issue opened for the NOAA stations
-- [ ] Completion note lists any name changed after Item 0
+- [x] `PENDING` in the guard test is empty
+- [x] Capacity state `Paused` confirmed
+- [x] PR links #237 and closes it on merge
+- [x] Follow-up issue opened for the NOAA stations
+- [x] Completion note lists any name changed after Item 0
 
 ## Definition of Ready check
 - [x] Every item has owned files declared
@@ -333,3 +335,24 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 | 6 | merged | feat/fictional-demo-entities | opus | All five deployed; validate green; 0 real names in live tables; 50 evidence queries re-run; 19 report pages reviewed; 7 hub answers updated (4 planned, 3 found in the browser) and the private hub published and checked; airline influencer chart replaced with a bar chart (operator decision); capacity Paused at F8 | 2026-12-16 |
 
 ## Completion note (filled at ship)
+Closed on 2026-12-16 in PR #240, which closes #237 when it merges. Merges into the branch: Item 4 `064fc39`, Item 2 `c0f04a6`, Item 3 `3252747`, Item 1 `9f2aa1d`, Item 5 `4e67b16`. CI was green on `e9995d8`.
+
+**Names changed after the first draft (Item 0)**
+- Airline codes: A0→0F, D0→0L, F0→0U, J0→0W, Q0→0Z, 0K→1V. All six had been assigned to a real airline.
+- Area office "Lake Country" became "Inland Lakes".
+
+**Deviations**
+- The key influencers chart on the airline report found nothing in the new date window. It was replaced with a bar chart, "Flights by performance tier" (operator decision, 2026-12-16). The PRP allowed only title changes in the manifests.
+- Seven hub answers changed, not four. Checking the published hub in a browser showed "1. Breeze..." (Breeze Airways, cut short) and "Nashville Area Office". The monthly incident answer was out of date.
+- Tutorial 36's mockup used a park outside the list ("Great Smoky"); it became Frostmere.
+- Fabric retired the Assistants API, so the agents were asked through their MCP endpoints.
+- The guard has a per-file, per-term exception list (`ALLOWED_TERMS`) for the weather station name.
+- The PRP's gates left out `ruff format --check`, which CI runs. It was added.
+
+**Known limits**
+- The guard cannot see a real name that has been cut short, and it checks common words and codes ("Zion", "DL") only in the data lists.
+- The IATA code search was not used. Codes were checked against OpenFlights, Wikipedia and Wikidata.
+- Performance tiers depend on the date of the deploy, so a later redeploy can change them.
+- 41 hub unit tests fail locally, with and without this change. The hub's CI job passes.
+
+**Follow-up:** #242, real airport stations in the weather demo.
