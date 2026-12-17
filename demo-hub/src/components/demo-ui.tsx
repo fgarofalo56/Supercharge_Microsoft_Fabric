@@ -28,12 +28,14 @@ import {
 import { cn } from "@/lib/utils";
 import { hrefFor } from "@/lib/route";
 import { getSetupGuide } from "@/data/setup-guides";
+import { workspaceGovernance, type CatalogGovernance, type CatalogWorkspace } from "@/data/catalog";
 import {
     STATUS_META,
     demoDeployed,
     demoDocUrl,
     demoReadiness,
     demoWorkloads,
+    demoWorkspace,
     visibleButtons,
     type ButtonKind,
     type Demo,
@@ -231,6 +233,38 @@ export function AzureBadge({ className }: { className?: string }) {
     );
 }
 
+/**
+ * Tags, sensitivity label and sharing state read back from the tenant. Renders nothing when the
+ * catalog has no governance data for the demo, so an ungoverned demo never shows a guess.
+ */
+export function GovernanceChips({ governance, className }: { governance: CatalogGovernance | null | undefined; className?: string }) {
+    const g = workspaceGovernance(governance ? ({ governance } as CatalogWorkspace) : undefined);
+    if (!g) return null;
+    return (
+        <div data-testid="governance-chips" className={cn("flex flex-wrap items-center gap-1", className)}>
+            <span
+                title={g.shareable ? "The manifest allows public sharing and the sensitivity label read back from the tenant matches." : "Not confirmed as safe for public sharing."}
+                className={cn(
+                    "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[12px] font-semibold",
+                    g.shareable ? "border-ok-border bg-ok-bg text-ok-fg" : "border-border bg-surface-2 text-muted-foreground",
+                )}
+            >
+                {g.shareable ? "Shareable publicly" : "Internal only"}
+            </span>
+            {g.label && (
+                <span className="inline-flex items-center whitespace-nowrap rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono-ui text-[11px] text-muted-foreground">
+                    Label: {g.label}
+                </span>
+            )}
+            {g.tags.map((t) => (
+                <span key={t} className="rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono-ui text-[11px] text-muted-foreground">
+                    Tag: {t}
+                </span>
+            ))}
+        </div>
+    );
+}
+
 /** Shown instead of launch buttons when the demo's workspace is not in this tenant's catalog. */
 export function NotDeployed({ demo, compact }: { demo: Demo; compact?: boolean }) {
     return (
@@ -265,6 +299,7 @@ export function DemoCard({ demo, from }: { demo: Demo; from?: string }) {
                     </span>
                 ))}
             </div>
+            <GovernanceChips governance={deployed ? demoWorkspace(demo)?.governance : undefined} className="mb-3" />
             <div className="flex flex-wrap items-center gap-2">
                 {deployed ? buttons.map((b) => <LaunchButton key={`${b.label}-${b.url}`} button={b} compact />) : <NotDeployed demo={demo} compact />}
                 <PresentButton slug={demo.slug} compact />

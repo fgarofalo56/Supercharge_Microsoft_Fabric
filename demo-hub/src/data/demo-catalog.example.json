@@ -4,7 +4,7 @@
   "workspaces": [
     {
       "name": "CMS Medicare Part D Demo",
-      "id": "00000000-0000-0000-0000-000000000001",
+      "id": "00000000-0000-0000-0000-000000000001", "governance": {"tags": ["synthetic-data", "demo"], "label": "General \\ Anyone (unrestricted)", "shareable": false},
       "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000001/list?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer",
       "description": "Example workspace for local development.",
       "kind": "showcase",

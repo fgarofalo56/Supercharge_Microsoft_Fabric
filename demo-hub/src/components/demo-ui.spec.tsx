@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { demoDeployed, demoReadiness, demos, resolveButtons, type Demo } from "@/data/demos";
-import { DemoCard, LaunchButton, ReadinessBadge } from "./demo-ui";
+import { demoDeployed, demoReadiness, demos, demoWorkspace, resolveButtons, type Demo } from "@/data/demos";
+import { workspaceGovernance } from "@/data/catalog";
+import { DemoCard, GovernanceChips, LaunchButton, ReadinessBadge } from "./demo-ui";
 
 const base = demos.find((d) => d.slug === "cms-lakehouse") as Demo;
 const withGhost: Demo = {
@@ -43,6 +44,34 @@ describe("readiness and link-missing UI", () => {
         expect(screen.queryByText("Ghost report")).toBeNull();
         const resolvedPrimary = resolveButtons(withGhost).filter((b) => b.primary && !b.missing)[0];
         expect(screen.getByRole("link", { name: new RegExp(resolvedPrimary.label) })).toHaveAttribute("href", resolvedPrimary.url!);
+    });
+});
+
+describe("governance chips", () => {
+    it("show shareable state, label and tags as text", () => {
+        render(<GovernanceChips governance={{ tags: ["synthetic-data"], label: "Public", shareable: true }} />);
+        expect(screen.getByText("Shareable publicly")).toBeInTheDocument();
+        expect(screen.getByText("Label: Public")).toBeInTheDocument();
+        expect(screen.getByText("Tag: synthetic-data")).toBeInTheDocument();
+    });
+
+    it("show Internal only and no label chip when the label is null", () => {
+        render(<GovernanceChips governance={{ tags: ["demo"], label: null, shareable: false }} />);
+        expect(screen.getByText("Internal only")).toBeInTheDocument();
+        expect(screen.queryByText(/^Label:/)).toBeNull();
+    });
+
+    it("render nothing when governance is absent or empty", () => {
+        const { container } = render(<GovernanceChips governance={undefined} />);
+        expect(container).toBeEmptyDOMElement();
+        const empty = render(<GovernanceChips governance={{ tags: [], label: null, shareable: true }} />);
+        expect(empty.container).toBeEmptyDOMElement();
+    });
+
+    it("appear on a deployed demo card only when the catalog has them", () => {
+        const ws = demoWorkspace(base);
+        render(<DemoCard demo={base} />);
+        expect(screen.queryByTestId("governance-chips") !== null).toBe(!!workspaceGovernance(ws));
     });
 });
 
