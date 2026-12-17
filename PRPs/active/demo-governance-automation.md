@@ -176,9 +176,9 @@ Required, for Item 4. The operator approved Purview writes and capacity resume a
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | merged | item-1 | sonnet | 514 deployer tests, ruff, mypy green; 0 parse errors; review: rework round 1, then four small gaps closed by the orchestrator in 980aa59; merged as 4e3f38e | 2026-12-17 |
+| 1 | review | item-1 | sonnet | merged; live read on 2026-12-17 found the portal-built rule was not readable, fixed in 96d1f7e; independent review of the final file running | 2026-12-17 |
 | 2 | merged | item-2 | sonnet | no API: Update Item takes only displayName and description (Learn, read 2026-12-17); governance tests green; merged as 4e3f38e | 2026-12-17 |
 | 3 | merged | item-3 | sonnet | 475 deployer, 69 hub pytest, 336 vitest, lint, build, mypy green; review APPROVE; merged as e77fca0; two non-blocking wording fixes go into the Item 1 rework | 2026-12-17 |
-| 4 | in-progress | feat/demo-governance-automation | opus | live run waits for the operator's Purview sign-in | 2026-12-17 |
+| 4 | in-progress | feat/demo-governance-automation | opus | 2026-12-17T20:23Z live status: 4 policies, 1 ours, Enable, isolated workspace only; apply --apply stopped with no change; snapshot dlp-20261217T202324118712Z.json; audit and alert reads still open | 2026-12-17 |
 
 ## Completion note (filled at ship)
