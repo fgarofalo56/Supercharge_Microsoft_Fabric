@@ -12,3 +12,11 @@
 - New page for nav and the features index: `docs/features/eventhouse-shortcuts-and-storage.md`.
 - Learn states no stage for `intel-eventhouse-capacity-planner-scheduler`, `-onelake-availability`, `-database-and-onelake-shortcuts`, `-query-acceleration-onelake-shortcuts` and `-hot-windows-cold-data`. The rows are `ga` because there is no preview label. No row needs a stage change.
 - Update policies on accelerated shortcuts: What's new on Learn says GA (July 2026). The Fabric September 2026 post says preview, and the query acceleration overview says they are not supported. Record this in the conflicts.
+
+## From Items 3 and 4, read on Learn 2026-12-17
+
+- `dm-database-hub`: the Learn overview says the hub is generally available and Database Agents is in preview. The Fabric September 2026 post says preview, the 2026 review post says GA, and the SQL database in Fabric article still says preview. Decision: GA, from the Learn overview.
+- `ops-extensibility-toolkit`: Learn states no stage. The Fabric March 2026 post says "Extensibility (Generally Available)". Learn is the authority here, so the row stays `unconfirmed` and the note names the post.
+- `analytics-graphql-api` is `ga` because there is no preview label. The page says so.
+- `ops-workspace-cmk-eventhouse-and-byok`: the preview case on Learn is a workspace on a BYOK capacity. The row title names Eventhouse: reword it.
+- Not opened: the article behind `dm-database-hub-sql-activator-alerts`.
