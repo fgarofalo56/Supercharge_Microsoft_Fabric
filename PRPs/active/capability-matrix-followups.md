@@ -228,7 +228,7 @@ None. This PRP changes documentation and the matrix only. The browser reading in
 |------|--------|--------|-------|----------|---------|
 | 0 | in-progress | item-0 | sonnet | part b merged as c95fc37; part a: all 20 posts found on 2026-12-17 read at heading level (monthly-headings.yaml, a7d2b3f); matching to rows open | 2026-12-17 |
 | 1 | merged | item-1 | sonnet | 9 rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean for both pages; merged as 99442aa | 2026-12-17 |
-| 2 | in-progress | item-2 | sonnet |  | 2026-12-17 |
+| 2 | merged | item-2 | sonnet | 11 rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean except the nav entry Item 7 adds; merged as a7f89c4 | 2026-12-17 |
 | 3 | todo | | | | |
 | 4 | todo | | | | |
 | 5 | todo | | | | |
