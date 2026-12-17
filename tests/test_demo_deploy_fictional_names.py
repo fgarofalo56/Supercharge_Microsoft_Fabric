@@ -38,7 +38,7 @@ ALLOWED: dict[str, str] = {
         "tests the real open-data schemas"
     ),
     "data_generation/generators/federal/noaa_generator.py": (
-        "synthetic weather at real airport stations; follow-up issue opened at ship"
+        "synthetic weather at real airport stations; follow-up issue #242"
     ),
     "docs/features/data-agents.md": (
         "line 882 asks about seismic events near a real place; no metric is attached"
@@ -49,7 +49,7 @@ ALLOWED: dict[str, str] = {
 ALLOWED_TERMS: dict[tuple[str, str], str] = {
     ("demo-hub/src/data/demos.ts", "Seattle-Tacoma"): (
         "weather demo answer names a real airport weather station; the NOAA stations"
-        " are out of scope, follow-up issue opened at ship"
+        " are out of scope, follow-up issue #242"
     ),
 }
 
