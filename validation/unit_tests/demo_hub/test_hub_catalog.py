@@ -175,6 +175,36 @@ def test_governance_partial_label_unknown_is_not_shareable(monkeypatch: Any) -> 
     assert gv == {"tags": ["synthetic-data"], "label": None, "shareable": False}
 
 
+def test_governance_tags_without_a_label_read_back_is_unknown(
+    monkeypatch: Any,
+) -> None:
+    uc, live = _gov_setup(monkeypatch, None)  # tags on the items, no label read
+    gv = hc.governance_for(uc.workspace_name, WS1, live, [uc], "", {LABEL_ID: "x"})
+    assert gv == {"tags": ["synthetic-data"], "label": None, "shareable": None}
+
+
+def test_governance_shareable_needs_every_item_labelled(monkeypatch: Any) -> None:
+    from scripts.demo_deploy import governance as gov
+
+    uc, live = _gov_setup(monkeypatch, LABEL_ID)
+    cfg = gov.resolve(uc)
+    non_lake = [it for it in live if it["type"] != "Lakehouse"]
+    assert len(non_lake) >= 2
+    unlabelled = non_lake[0]["id"]
+
+    def call(method: str, path: str, *a: Any, **k: Any) -> tuple[int, dict, Any]:
+        if path.endswith("/" + unlabelled):
+            return 200, {}, {}  # this item carries no label
+        return 200, {}, {"sensitivityLabel": {"id": LABEL_ID}}
+
+    monkeypatch.setattr(hc.f, "call", call)
+    gv = hc.governance_for(
+        uc.workspace_name, WS1, live, [uc], "", {LABEL_ID: cfg.label}
+    )
+    assert gv is not None
+    assert gv["shareable"] is False and gv["label"] is None
+
+
 def test_governance_absent_when_nothing_applied(monkeypatch: Any) -> None:
     uc, live = _gov_setup(monkeypatch, None, tags=False)
     assert hc.governance_for(uc.workspace_name, WS1, live, [uc], "", {}) is None

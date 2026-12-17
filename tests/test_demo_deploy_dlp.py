@@ -45,8 +45,8 @@ def _matching_state(d: dlp.DlpDefinition) -> dict[str, Any]:
             {
                 "name": "whatever the live rule is called",
                 "sits": d.sit_names,
-                "tip": d.tip_text,
-                "alert": [a.lower() for a in d.alert_recipients],
+                "tip": d.new_rule_tip,
+                "alert": [a.lower() for a in d.new_rule_alert],
                 "block": False,
             }
         ],
@@ -165,7 +165,10 @@ def test_apply_no_change_is_a_noop(capsys: pytest.CaptureFixture[str]) -> None:
 def test_apply_reports_differences_and_verifies_read_back(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    d = _definition()
+    d = _definition(tip_text="the configured tip")
+    gov.LOCAL_PATH.write_text(
+        "dlp:\n  tip_text: the configured tip\n", encoding="utf-8"
+    )
     before = _matching_state(d)
     before["rules"][0]["tip"] = "old tip"
     before["policy"]["comment"] = "made by hand"
@@ -282,6 +285,7 @@ def test_status_script_has_no_mutating_cmdlet() -> None:
         .replace("Set-Content", "")
     )
     body = body.replace("New-Item", "").replace("Disconnect-ExchangeOnline", "")
+    body = body.replace("New-Object", "")  # the in-memory change list in the header
     assert not re.findall(
         r"\b(New|Set|Remove|Add|Enable|Disable|Update|Clear|Start|Stop)-[A-Za-z]+",
         body.replace("Import-Module", ""),
@@ -351,3 +355,136 @@ def test_generated_script_has_no_credentials_or_inline_commands() -> None:
     script = dlp.build_apply_script(_definition(), Path("r.json"), Path("s.json"))
     assert "-Credential" not in script and "Password" not in script
     assert "-TenantId" not in script and "-Organization" not in script
+
+
+# ------------------------------------------------ review fixes: overwrite, partial
+def test_script_changes_existing_objects_only_with_overwrite() -> None:
+    plain = dlp.build_apply_script(_definition(), Path("r.json"), Path("s.json"))
+    assert "$Overwrite = $false" in plain
+    allowed = dlp.build_apply_script(
+        _definition(), Path("r.json"), Path("s.json"), overwrite=True
+    )
+    assert "$Overwrite = $true" in allowed
+    # The gate sits before every Set- cmdlet and stops with a distinct exit code.
+    gate = plain.index("-not $Overwrite")
+    assert gate < plain.index("Set-DlpCompliancePolicy")
+    assert gate < plain.index("Set-DlpComplianceRule")
+    assert "$exitCode = 4" in plain and "'needs-overwrite'" in plain
+
+
+def test_only_differing_parameters_are_passed() -> None:
+    script = dlp.build_apply_script(_definition(), Path("r.json"), Path("s.json"))
+    assert "Set-DlpComplianceRule @ruleSet" in script
+    # The old call passed every field at once.
+    assert "Set-DlpComplianceRule -Identity" not in script
+    for param in (
+        "$ruleSet.ContentContainsSensitiveInformation",
+        "$ruleSet.NotifyPolicyTipCustomText",
+        "$ruleSet.GenerateAlert",
+        "$ruleSet.BlockAccess",
+    ):
+        assert param in script
+    # NotifyUser is creation-only: never on the update path.
+    update = script[script.index("Set-DlpComplianceRule @ruleSet") :]
+    assert "-NotifyUser" not in update.split("Save-Result")[0]
+
+
+def test_tip_and_alert_are_compared_only_when_configured() -> None:
+    unset = dlp.build_apply_script(_definition(), Path("r"), Path("s"))
+    assert "$CompareTip = $false" in unset and "$CompareAlert = $false" in unset
+    configured = dlp.build_apply_script(
+        _definition(tip_text="t", alert_recipients=("a@example.com",)),
+        Path("r"),
+        Path("s"),
+    )
+    assert "$CompareTip = $true" in configured
+    assert "$CompareAlert = $true" in configured
+    d = _definition()
+    state = _matching_state(d)
+    state["rules"][0]["tip"] = "hand-written tip"
+    state["rules"][0]["alert"] = ["someone-else"]
+    assert dlp.diff_state(state, d) == []
+
+
+def test_differing_rule_without_overwrite_changes_nothing_and_exits_nonzero(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    result = {
+        "status": "needs-overwrite",
+        "reason": "the live policy or rule differs; nothing was changed",
+        "snapshot": "x.json",
+        "changes": [],
+        "differences": [
+            {"field": "rule block access", "live": "True", "wanted": "False"}
+        ],
+    }
+    code = dlp.report_apply(result, _definition())
+    out = capsys.readouterr().out
+    assert code == dlp.EXIT_NEEDS_OVERWRITE != 0
+    assert "live 'True' -> wanted 'False'" in out
+    assert "--overwrite-rule" in out
+    assert "names only" in out  # says which fields were compared
+
+
+def test_apply_passes_overwrite_flag_to_the_script() -> None:
+    seen: list[str] = []
+
+    def run(argv: list[str]) -> int:
+        seen.append(Path(argv[-1]).read_text(encoding="utf-8-sig"))
+        (dlp.SCRIPT_DIR / "apply-result.json").write_text(
+            json.dumps({"status": "no-change", "before": None}), encoding="utf-8"
+        )
+        return 0
+
+    ns = dlp.build_parser().parse_args(["apply", "--apply", "--workspace-id", WS])
+    dlp.cmd_apply(ns, run)
+    ns = dlp.build_parser().parse_args(
+        ["apply", "--apply", "--overwrite-rule", "--workspace-id", WS]
+    )
+    dlp.cmd_apply(ns, run)
+    assert "$Overwrite = $false" in seen[0] and "$Overwrite = $true" in seen[1]
+
+
+def test_partial_failure_reports_the_changes_already_made(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    result = {
+        "status": "error",
+        "reason": "rule step threw",
+        "snapshot": "snap-1.json",
+        "changes": ["updated policy (Mode)"],
+        "partial": True,
+    }
+    assert dlp.report_apply(result, _definition()) == dlp.EXIT_FAILED
+    out = capsys.readouterr().out
+    assert "PARTIAL RUN" in out and "updated policy (Mode)" in out
+    assert "snap-1.json" in out
+    script = dlp.build_apply_script(_definition(), Path("r"), Path("s"))
+    catch = script.split("} catch {")[1].split("} finally")[0]
+    assert "$result.changes = @($changes)" in catch
+
+
+def test_unknown_scope_stops_and_never_readds(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    script = dlp.build_apply_script(_definition(), Path("r"), Path("s"))
+    assert "Test-UnknownScope" in script and "'scope-unknown'" in script
+    assert script.index("$curState.scopeUnknown") < script.index(
+        "New-DlpCompliancePolicy"
+    )
+    result = {
+        "status": "scope-unknown",
+        "reason": "scope did not come back as workspace ids",
+        "snapshot": "s.json",
+    }
+    assert dlp.report_apply(result, _definition()) == dlp.EXIT_SCOPE_UNKNOWN
+    out = capsys.readouterr().out
+    assert "nothing was re-added" in out.lower()
+    state = _matching_state(_definition())
+    state["policy"]["scopeUnknown"] = True
+    assert any("scope is unknown" in x for x in dlp.diff_state(state, _definition()))
+
+
+def test_fill_is_single_pass() -> None:
+    out = dlp._fill("a=@@A@@ b=@@B@@ c=@@C@@", {"A": "@@B@@", "B": "x"})
+    assert out == "a=@@B@@ b=x c=@@C@@"

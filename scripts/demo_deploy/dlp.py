@@ -12,8 +12,12 @@ Security Number, with a policy tip and an alert and no restriction or blocking.
 * ``apply`` refuses without ``--apply``. With it, one Security & Compliance
   PowerShell session reads the current policy and rule, writes a timestamped
   rollback snapshot (atomic, never overwritten) under
-  ``temp/demo_deploy/state/dlp``, compares with the definition, and runs only the
-  change needed. Already equal means "no change". It then reads back.
+  ``temp/demo_deploy/state/dlp``, compares with the definition and reads back.
+  An existing policy or rule that differs is printed (live and wanted value per
+  field) and left alone, exit code 4, unless ``--overwrite-rule`` is also given;
+  then only the differing parameters are passed. A scope read-back with no
+  workspace ids stops the run (exit code 5). Tip text and alert recipients of an
+  existing rule are compared only when set under ``dlp:`` in the local config.
 * ``status`` runs only ``Get-DlpCompliancePolicy``, ``Get-DlpComplianceRule``, an
   alert read when the module has one, and ``Search-UnifiedAuditLog``. No cmdlet
   that changes anything is in its script.
@@ -69,6 +73,8 @@ EXIT_OK = 0
 EXIT_FAILED = 1
 EXIT_USAGE = 2
 EXIT_MISSING_TOOL = 3
+EXIT_NEEDS_OVERWRITE = 4  # live policy or rule differs; nothing was changed
+EXIT_SCOPE_UNKNOWN = 5  # scope read-back has no workspace ids; nothing was changed
 
 DEMO_POLICY_NAME = "Demo - over-wide model detection (isolated workspace)"
 # Not stated anywhere about the live policy: this is the name used only when the
@@ -117,10 +123,25 @@ class DlpDefinition:
         SensitiveType("Credit Card Number"),
         SensitiveType("U.S. Social Security Number"),
     )
-    tip_text: str = DEFAULT_TIP_TEXT
-    alert_recipients: tuple[str, ...] = ("SiteAdmin",)
-    notify_user: tuple[str, ...] = ("Owner",)
+    # None means "the operator did not configure it": the repo cannot know the live
+    # rule's tip text or alert recipients, so they are never compared or overwritten.
+    # The defaults below are used only when the rule is created.
+    tip_text: str | None = None
+    alert_recipients: tuple[str, ...] | None = None
+    notify_user: tuple[str, ...] = ("Owner",)  # creation only, never compared
     block_access: bool = False  # the live rule restricts nothing
+
+    @property
+    def new_rule_tip(self) -> str:
+        return self.tip_text if self.tip_text is not None else DEFAULT_TIP_TEXT
+
+    @property
+    def new_rule_alert(self) -> tuple[str, ...]:
+        return (
+            self.alert_recipients
+            if self.alert_recipients is not None
+            else ("SiteAdmin",)
+        )
 
     @property
     def comment(self) -> str:
@@ -263,7 +284,11 @@ def desired_state(d: DlpDefinition) -> dict[str, Any]:
             "name": d.rule_name,
             "sits": d.sit_names,
             "tip": d.tip_text,
-            "alert": sorted(a.lower() for a in d.alert_recipients),
+            "alert": (
+                None
+                if d.alert_recipients is None
+                else sorted(a.lower() for a in d.alert_recipients)
+            ),
             "block": d.block_access,
         },
     }
@@ -291,6 +316,11 @@ def diff_state(current: dict[str, Any] | None, d: DlpDefinition) -> list[str]:
             out.append(
                 "policy scope is tenant-wide ('All'): refused, fix in the portal"
             )
+        if policy.get("scopeUnknown"):
+            out.append(
+                "policy scope is unknown: the read-back has no workspace ids "
+                f"({policy.get('locationsRaw')!r}); nothing is changed"
+            )
         locs = sorted(str(x).lower() for x in policy.get("locations") or [])
         if locs != want["policy"]["locations"]:
             out.append(f"policy scope: {locs} -> {want['policy']['locations']}")
@@ -304,10 +334,10 @@ def diff_state(current: dict[str, Any] | None, d: DlpDefinition) -> list[str]:
         sits = sorted(str(x) for x in rule.get("sits") or [])
         if sits != w["sits"]:
             out.append(f"rule sensitive info types: {sits} -> {w['sits']}")
-        if str(rule.get("tip", "")) != w["tip"]:
+        if w["tip"] is not None and str(rule.get("tip", "")) != w["tip"]:
             out.append("rule policy tip text differs")
         alert = sorted(str(x).lower() for x in rule.get("alert") or [])
-        if alert != w["alert"]:
+        if w["alert"] is not None and alert != w["alert"]:
             out.append(f"rule alert recipients: {alert} -> {w['alert']}")
         if bool(rule.get("block")) != w["block"]:
             out.append(f"rule block access: {rule.get('block')} -> {w['block']}")
@@ -321,6 +351,7 @@ $ErrorActionPreference = 'Stop'
 $ResultPath = @@RESULT@@
 $exitCode = 1
 $connected = $false
+$changes = New-Object System.Collections.ArrayList
 $result = [ordered]@{ status = 'error'; reason = ''; module_required = 'ExchangeOnlineManagement' }
 function Save-Result {
     $dir = Split-Path -Parent $ResultPath
@@ -338,13 +369,27 @@ function Test-AllLocation($value) {
     $text = ConvertTo-Json -InputObject $value -Compress -Depth 4
     return ($text -match '(?i)"all"')
 }
+function Test-UnknownScope($value) {
+    # True when the read-back has an entry that carries no workspace GUID (for
+    # example display names): the scope cannot be compared, so nothing is changed.
+    if ($null -eq $value) { return $false }
+    $guid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+    foreach ($item in @($value)) {
+        if ($null -eq $item) { continue }
+        $text = ConvertTo-Json -InputObject $item -Compress -Depth 4
+        if ($text -notmatch $guid) { return $true }
+    }
+    return $false
+}
 function Get-PolicyState($p) {
     [ordered]@{
         name = [string]$p.Name
         comment = [string]$p.Comment
         mode = [string]$p.Mode
         locations = @(ConvertTo-Guids $p.PowerBIDlpLocation)
+        locationsRaw = (ConvertTo-Json -InputObject @($p.PowerBIDlpLocation) -Compress -Depth 4)
         allScope = [bool](Test-AllLocation $p.PowerBIDlpLocation)
+        scopeUnknown = [bool](Test-UnknownScope $p.PowerBIDlpLocation)
     }
 }
 function Get-SitNames($rule) {
@@ -390,6 +435,9 @@ _BODY_CLOSE = r"""    }
 } catch {
     $result.status = 'error'
     $result.reason = $_.Exception.Message
+    # Whatever was changed before the failure stays in the result.
+    $result.changes = @($changes)
+    $result.partial = ($changes.Count -gt 0)
     Save-Result
     $exitCode = 1
 } finally {
@@ -413,6 +461,9 @@ _APPLY_BODY = r"""
         $Tip = @@TIP@@
         $WantAlert = @@ALERT@@
         $NotifyUser = @@NOTIFY@@
+        $CompareTip = @@COMPARE_TIP@@
+        $CompareAlert = @@COMPARE_ALERT@@
+        $Overwrite = @@OVERWRITE@@
         $SnapshotPath = @@SNAPSHOT@@
 
         # 1. Read (read-only cmdlets).
@@ -449,70 +500,110 @@ _APPLY_BODY = r"""
 
         # 3. Refusals, before any change.
         $refusal = ''
+        $refusalStatus = 'refused'
+        $refusalCode = 1
         if ($cur) {
             $managed = ($cur.Name -ceq $DemoName) -or ([string]$cur.Comment).Contains($Marker)
             if (-not $managed) { $refusal = 'the policy was not created by this repo (name and comment do not mark it)' }
             elseif ($curState.allScope) { $refusal = 'the live policy is scoped tenant-wide; narrow it in the portal' }
+            elseif ($curState.scopeUnknown) {
+                $refusal = 'the live policy scope did not come back as workspace ids, so it cannot be compared: nothing was changed. Read back: ' + $curState.locationsRaw
+                $refusalStatus = 'scope-unknown'
+                $refusalCode = 5
+            }
             elseif ($rules.Count -gt 1) { $refusal = 'the policy has more than one rule; expected one' }
         }
         if ($refusal) {
-            $result.status = 'refused'
+            $result.status = $refusalStatus
             $result.reason = $refusal
             $result.changes = @()
             Save-Result
-            $exitCode = 1
+            $exitCode = $refusalCode
         } else {
-            # 4. Change only what differs.
-            $changes = New-Object System.Collections.ArrayList
-            if (-not $cur) {
-                New-DlpCompliancePolicy -Name $PolicyName -Comment $Comment -PowerBIDlpLocation @($WorkspaceId) -Mode $Mode | Out-Null
-                [void]$changes.Add('created policy')
-            } else {
-                $set = @{ Identity = $PolicyName }
-                if ($curState.mode -ine $Mode) { $set.Mode = $Mode; [void]$changes.Add('set policy mode') }
+            # 4. Work out what differs on objects that already exist. Only these
+            # parameters are ever passed to the Set- cmdlets.
+            $diffs = New-Object System.Collections.ArrayList
+            $policySet = @{ Identity = $PolicyName }
+            $ruleSet = $null
+            if ($cur) {
+                if ($curState.mode -ine $Mode) {
+                    $policySet.Mode = $Mode
+                    [void]$diffs.Add([ordered]@{ field = 'policy mode'; live = $curState.mode; wanted = $Mode })
+                }
                 if (-not $curState.comment.Contains($Marker)) {
-                    $set.Comment = (($curState.comment + ' ' + $Marker).Trim())
-                    [void]$changes.Add('added repo marker to policy comment')
+                    $policySet.Comment = (($curState.comment + ' ' + $Marker).Trim())
+                    [void]$diffs.Add([ordered]@{ field = 'policy comment (repo marker added)'; live = $curState.comment; wanted = $policySet.Comment })
                 }
                 if (-not ($curState.locations -contains $WorkspaceId)) {
-                    $set.AddPowerBIDlpLocation = @($WorkspaceId)
-                    [void]$changes.Add('added workspace to policy scope')
+                    $policySet.AddPowerBIDlpLocation = @($WorkspaceId)
+                    [void]$diffs.Add([ordered]@{ field = 'policy scope (workspace added)'; live = ($curState.locations -join ', '); wanted = $WorkspaceId })
                 }
                 $extra = @($curState.locations | Where-Object { $_ -ne $WorkspaceId })
                 if ($extra.Count -gt 0) {
-                    $set.RemovePowerBIDlpLocation = $extra
-                    [void]$changes.Add('removed other workspaces from policy scope')
+                    $policySet.RemovePowerBIDlpLocation = $extra
+                    [void]$diffs.Add([ordered]@{ field = 'policy scope (other workspaces removed)'; live = ($extra -join ', '); wanted = '(removed)' })
                 }
-                if ($set.Count -gt 1) { Set-DlpCompliancePolicy @set | Out-Null }
+                if ($rules.Count -eq 1) {
+                    $rs = $ruleStates[0]
+                    $ruleSet = @{ Identity = $rs.name }
+                    if (($rs.sits -join '|') -cne (($WantSits | Sort-Object) -join '|')) {
+                        $ruleSet.ContentContainsSensitiveInformation = $SitSpec
+                        [void]$diffs.Add([ordered]@{ field = 'rule sensitive info types (names only)'; live = ($rs.sits -join ', '); wanted = ($WantSits -join ', ') })
+                    }
+                    if ($CompareTip -and ($rs.tip -cne $Tip)) {
+                        $ruleSet.NotifyPolicyTipCustomText = $Tip
+                        [void]$diffs.Add([ordered]@{ field = 'rule policy tip text'; live = $rs.tip; wanted = $Tip })
+                    }
+                    $liveAlert = ($rs.alert | Sort-Object) -join '|'
+                    $wantAlertKey = (($WantAlert | ForEach-Object { $_.ToLowerInvariant() }) | Sort-Object) -join '|'
+                    if ($CompareAlert -and ($liveAlert -cne $wantAlertKey)) {
+                        $ruleSet.GenerateAlert = $WantAlert
+                        [void]$diffs.Add([ordered]@{ field = 'rule alert recipients'; live = ($rs.alert -join ', '); wanted = ($WantAlert -join ', ') })
+                    }
+                    if ($rs.block -ne $false) {
+                        $ruleSet.BlockAccess = $false
+                        [void]$diffs.Add([ordered]@{ field = 'rule block access'; live = [string]$rs.block; wanted = 'False' })
+                    }
+                }
             }
-            if ($rules.Count -eq 0) {
-                New-DlpComplianceRule -Name $DefaultRuleName -Policy $PolicyName -ContentContainsSensitiveInformation $SitSpec -NotifyUser $NotifyUser -NotifyPolicyTipCustomText $Tip -GenerateAlert $WantAlert -BlockAccess $false | Out-Null
-                [void]$changes.Add('created rule')
+            if ($diffs.Count -gt 0 -and -not $Overwrite) {
+                # Print-then-change: an existing policy or rule is never rewritten without --overwrite-rule.
+                $result.status = 'needs-overwrite'
+                $result.reason = 'the live policy or rule differs from the definition; nothing was changed'
+                $result.differences = @($diffs)
+                $result.changes = @()
+                Save-Result
+                $exitCode = 4
             } else {
-                $rs = $ruleStates[0]
-                $sitsDiffer = (($rs.sits -join '|') -cne (($WantSits | Sort-Object) -join '|'))
-                $tipDiffers = ($rs.tip -cne $Tip)
-                $alertDiffers = ((($rs.alert | Sort-Object) -join '|') -cne ((($WantAlert | ForEach-Object { $_.ToLowerInvariant() }) | Sort-Object) -join '|'))
-                $blockDiffers = ($rs.block -ne $false)
-                if ($sitsDiffer -or $tipDiffers -or $alertDiffers -or $blockDiffers) {
-                    Set-DlpComplianceRule -Identity $rs.name -ContentContainsSensitiveInformation $SitSpec -NotifyUser $NotifyUser -NotifyPolicyTipCustomText $Tip -GenerateAlert $WantAlert -BlockAccess $false | Out-Null
-                    [void]$changes.Add('updated rule')
+                if (-not $cur) {
+                    New-DlpCompliancePolicy -Name $PolicyName -Comment $Comment -PowerBIDlpLocation @($WorkspaceId) -Mode $Mode | Out-Null
+                    [void]$changes.Add('created policy')
+                } elseif ($policySet.Count -gt 1) {
+                    Set-DlpCompliancePolicy @policySet | Out-Null
+                    [void]$changes.Add('updated policy (' + (($policySet.Keys | Where-Object { $_ -ne 'Identity' } | Sort-Object) -join ', ') + ')')
                 }
-            }
-            $result.changes = @($changes)
-            if ($changes.Count -eq 0) {
-                $result.status = 'no-change'
-            } else {
-                $result.status = 'changed'
-                $afterPolicy = Get-DlpCompliancePolicy | Where-Object { $_.Name -ceq $PolicyName } | Select-Object -First 1
-                $afterRules = @(Get-DlpComplianceRule -Policy $PolicyName)
-                $result.after = [ordered]@{
-                    policy = $(if ($afterPolicy) { Get-PolicyState $afterPolicy } else { $null })
-                    rules = @($afterRules | ForEach-Object { Get-RuleState $_ })
+                if ($rules.Count -eq 0) {
+                    New-DlpComplianceRule -Name $DefaultRuleName -Policy $PolicyName -ContentContainsSensitiveInformation $SitSpec -NotifyUser $NotifyUser -NotifyPolicyTipCustomText $Tip -GenerateAlert $WantAlert -BlockAccess $false | Out-Null
+                    [void]$changes.Add('created rule')
+                } elseif ($ruleSet -and $ruleSet.Count -gt 1) {
+                    Set-DlpComplianceRule @ruleSet | Out-Null
+                    [void]$changes.Add('updated rule (' + (($ruleSet.Keys | Where-Object { $_ -ne 'Identity' } | Sort-Object) -join ', ') + ')')
                 }
+                $result.changes = @($changes)
+                if ($changes.Count -eq 0) {
+                    $result.status = 'no-change'
+                } else {
+                    $result.status = 'changed'
+                    $afterPolicy = Get-DlpCompliancePolicy | Where-Object { $_.Name -ceq $PolicyName } | Select-Object -First 1
+                    $afterRules = @(Get-DlpComplianceRule -Policy $PolicyName)
+                    $result.after = [ordered]@{
+                        policy = $(if ($afterPolicy) { Get-PolicyState $afterPolicy } else { $null })
+                        rules = @($afterRules | ForEach-Object { Get-RuleState $_ })
+                    }
+                }
+                Save-Result
+                $exitCode = 0
             }
-            Save-Result
-            $exitCode = 0
         }
 """
 
@@ -570,14 +661,25 @@ _STATUS_BODY = r"""
 """
 
 
+_PLACEHOLDER_RE = re.compile(r"@@([A-Z_]+)@@")
+
+
 def _fill(template: str, values: dict[str, str]) -> str:
-    out = template
-    for key, val in values.items():
-        out = out.replace(f"@@{key}@@", val)
-    return out
+    """Substitute every placeholder in one pass, so a value that itself contains
+    ``@@KEY@@`` is never substituted again."""
+    return _PLACEHOLDER_RE.sub(lambda m: values.get(m.group(1), m.group(0)), template)
 
 
-def build_apply_script(d: DlpDefinition, result_path: Path, snapshot_path: Path) -> str:
+def _ps_bool(value: bool) -> str:
+    return "$true" if value else "$false"
+
+
+def build_apply_script(
+    d: DlpDefinition,
+    result_path: Path,
+    snapshot_path: Path,
+    overwrite: bool = False,
+) -> str:
     validate_scope(d.workspace_id)
     values = {
         "POLICY_NAME": ps_quote(d.policy_name),
@@ -589,9 +691,12 @@ def build_apply_script(d: DlpDefinition, result_path: Path, snapshot_path: Path)
         "RULE_NAME": ps_quote(d.rule_name or DEFAULT_RULE_NAME),
         "WANT_SITS": ps_list(d.sit_names),
         "SIT_SPEC": _sit_literal(d.sensitive_types),
-        "TIP": ps_quote(d.tip_text),
-        "ALERT": ps_list(list(d.alert_recipients)),
+        "TIP": ps_quote(d.new_rule_tip),
+        "ALERT": ps_list(list(d.new_rule_alert)),
         "NOTIFY": ps_list(list(d.notify_user)),
+        "COMPARE_TIP": _ps_bool(d.tip_text is not None),
+        "COMPARE_ALERT": _ps_bool(d.alert_recipients is not None),
+        "OVERWRITE": _ps_bool(overwrite),
         "SNAPSHOT": ps_quote(str(snapshot_path)),
     }
     head = _fill(_HEADER, {"RESULT": ps_quote(str(result_path))})
@@ -688,8 +793,14 @@ def _print_definition(d: DlpDefinition | None, settings: Settings) -> None:
         print(
             f"  detects: {s.name} (count >= {s.min_count}, confidence {s.min_confidence}-{s.max_confidence})"
         )
-    print(f"  tip:     {dd.tip_text}")
-    print(f"  alert:   {', '.join(dd.alert_recipients)}")
+    if dd.tip_text is None:
+        print(f"  tip:     (live tip kept; '{DEFAULT_TIP_TEXT}' only on a new rule)")
+    else:
+        print(f"  tip:     {dd.tip_text}")
+    if dd.alert_recipients is None:
+        print("  alert:   (live recipients kept; SiteAdmin only on a new rule)")
+    else:
+        print(f"  alert:   {', '.join(dd.alert_recipients)}")
     print(f"  block:   {dd.block_access} (no restriction)")
     print("Endorsement has no API path: it stays a portal step (see governance.py).")
 
@@ -712,7 +823,12 @@ def cmd_plan(args: argparse.Namespace) -> int:
         return EXIT_USAGE
     _print_definition(d, settings)
     result = SCRIPT_DIR / "apply-result.json"
-    script = build_apply_script(d, result, SNAPSHOT_DIR / "dlp-<timestamp>.json")
+    script = build_apply_script(
+        d,
+        result,
+        SNAPSHOT_DIR / "dlp-<timestamp>.json",
+        overwrite=bool(getattr(args, "overwrite_rule", False)),
+    )
     path = write_script("apply.ps1", script)
     print(f"\nPlan only: nothing was run. Script written to {path}:\n")
     print(script)
@@ -729,7 +845,10 @@ def cmd_apply(args: argparse.Namespace, runner: Runner | None = None) -> int:
         d = build_definition(settings)
         snap = snapshot_path()
         result_path = SCRIPT_DIR / "apply-result.json"
-        script = write_script("apply.ps1", build_apply_script(d, result_path, snap))
+        overwrite = bool(getattr(args, "overwrite_rule", False))
+        script = write_script(
+            "apply.ps1", build_apply_script(d, result_path, snap, overwrite)
+        )
         _print_definition(d, settings)
         print(f"\nRunning {script} (sign in in the browser when asked).")
         res = run_script(script, result_path, runner)
@@ -737,6 +856,13 @@ def cmd_apply(args: argparse.Namespace, runner: Runner | None = None) -> int:
         print(f"error: {exc}")
         return EXIT_MISSING_TOOL if "pwsh was not found" in str(exc) else EXIT_FAILED
     return report_apply(res, d)
+
+
+_COMPARED = (
+    "Compared: policy mode, comment marker, scope (workspace ids), rule sensitive "
+    "info type names only (not confidence or minimum count), block access; tip "
+    "text and alert recipients only when set under dlp: in the local config."
+)
 
 
 def report_apply(res: dict[str, Any], d: DlpDefinition) -> int:
@@ -750,12 +876,35 @@ def report_apply(res: dict[str, Any], d: DlpDefinition) -> int:
     if status == "refused":
         print(f"REFUSED: {res.get('reason')}")
         return EXIT_FAILED
+    if status == "scope-unknown":
+        print(f"STOPPED, scope unknown: {res.get('reason')}")
+        print("Nothing was changed and nothing was re-added.")
+        return EXIT_SCOPE_UNKNOWN
+    if status == "needs-overwrite":
+        print(f"NOT CHANGED: {res.get('reason')}.")
+        print(_COMPARED)
+        for row in res.get("differences") or []:
+            print(
+                f"  - {row.get('field')}: live {row.get('live')!r}"
+                f" -> wanted {row.get('wanted')!r}"
+            )
+        print("Review the differences, then re-run with --apply --overwrite-rule.")
+        return EXIT_NEEDS_OVERWRITE
     if status == "error":
         print(f"error: {res.get('reason')}")
+        made = res.get("changes") or []
+        if made:
+            print("PARTIAL RUN: changes made before the failure: " + ", ".join(made))
+            print(
+                "The live policy is half changed. Review it, or roll back from the "
+                f"snapshot: {res.get('snapshot')}"
+            )
         return EXIT_FAILED
     diffs = diff_state(before, d)
     if status == "no-change":
-        print("no change: the live policy and rule already match the definition.")
+        print(
+            f"no change: the live policy and rule already match the definition. {_COMPARED}"
+        )
         if diffs:
             print("warning: the Python comparison still differs:")
             for line in diffs:
@@ -830,6 +979,11 @@ def build_parser() -> argparse.ArgumentParser:
         if name == "apply":
             sp.add_argument(
                 "--apply", action="store_true", help="really change Purview"
+            )
+            sp.add_argument(
+                "--overwrite-rule",
+                action="store_true",
+                help="with --apply: change an existing policy or rule that differs",
             )
     return p
 

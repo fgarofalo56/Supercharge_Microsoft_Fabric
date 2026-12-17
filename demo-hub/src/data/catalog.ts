@@ -27,8 +27,11 @@ export interface CatalogGovernance {
     tags: string[];
     /** Sensitivity label display name; null when it could not be read back. */
     label: string | null;
-    /** True only when the manifest asks for public sharing and the live label matches. */
-    shareable: boolean;
+    /**
+     * True only when the manifest asks for public sharing and every item carries the matching label;
+     * false when a label was read but that is not so; null or absent when no label was read back (unknown).
+     */
+    shareable?: boolean | null;
 }
 
 export interface CatalogWorkspace {
@@ -68,13 +71,13 @@ export function findWorkspace(name: string, source: Catalog = catalog): CatalogW
 }
 
 /** Governance of a workspace, tolerant of old catalogs: null unless there is something real to show. */
-export function workspaceGovernance(ws: CatalogWorkspace | undefined): CatalogGovernance | null {
+export function workspaceGovernance(ws: CatalogWorkspace | undefined): (CatalogGovernance & { shareable: boolean | null }) | null {
     const g = ws?.governance;
     if (!g || typeof g !== "object") return null;
     const tags = Array.isArray(g.tags) ? g.tags.filter((t) => typeof t === "string" && t) : [];
     const label = typeof g.label === "string" && g.label ? g.label : null;
     if (tags.length === 0 && label === null) return null;
-    return { tags, label, shareable: g.shareable === true };
+    return { tags, label, shareable: typeof g.shareable === "boolean" ? g.shareable : null };
 }
 
 export const totalItems = workspaces.reduce((n, w) => n + w.items.length, 0);
