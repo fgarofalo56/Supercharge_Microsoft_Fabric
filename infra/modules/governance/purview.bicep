@@ -4,6 +4,8 @@
 // Deploys a Microsoft Purview account for data governance
 // =============================================================================
 
+import { privateDnsZones } from '../common/cloud-endpoints.bicep'
+
 @description('Name of the Purview account')
 param purviewAccountName string
 
@@ -70,6 +72,9 @@ resource purviewDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-pr
 // Role Assignment - Data Curator for Managed Identity
 // =============================================================================
 
+// Purview private DNS zone for the current cloud (see common/cloud-endpoints.bicep)
+var purviewDnsZone = privateDnsZones[environment().name].purview
+
 var purviewDataCuratorRoleId = 'af8bf84c-4de3-462a-b576-41e6c7478f52' // Purview Data Curator
 
 resource roleAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
@@ -98,7 +103,7 @@ module purviewPrivateEndpoint '../networking/private-endpoint.bicep' = if (enabl
       'account'
     ]
     dnsZoneNames: [
-      'privatelink.purview.azure.com'
+      purviewDnsZone
     ]
   }
 }

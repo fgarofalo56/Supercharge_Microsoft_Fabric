@@ -95,6 +95,15 @@ param complianceFramework string = ''
 @description('Federal agency code for workspace tag governance (e.g., USDA, SBA, NOAA, EPA, DOI)')
 param agencyCode string = ''
 
+// --- Cloud Profile Parameters ---
+
+@description('Cloud profile. Commercial (default) deploys everything this template supports. GccHigh (Azure US Government: usgovvirginia / usgovtexas) skips what Fabric in GCC High does not support (workspace identity) even when complianceFramework is FedRAMP. Deploy GccHigh with the Azure CLI signed in to the AzureUSGovernment cloud; private-link DNS zones follow environment().name automatically. Commercial Fabric for GCC runs in the commercial cloud and uses Commercial.')
+@allowed(['Commercial', 'GccHigh'])
+param cloudProfile string = 'Commercial'
+
+@description('Eventhouse private DNS zone override. Required with GccHigh when private endpoints and enableEventhouse are on: Microsoft Learn documents no Azure Data Explorer private DNS zone for Azure US Government. Empty = per-cloud default.')
+param eventhouseKustoPrivateDnsZoneName string = ''
+
 // --- Monitoring Parameters ---
 
 @description('Enable monitoring alerts and budget tracking')
@@ -148,7 +157,15 @@ var complianceRequiresCmk = contains(
 var effectiveRetentionDays = max(logRetentionDays, complianceRetentionFloor)
 var effectivePrivateEndpoints = enablePrivateEndpoints || complianceForcesPrivateEndpoints
 var effectiveKeyVaultSku = complianceRequiresFipsKeyVault ? 'premium' : 'standard'
+// Customer-managed keys here are for AZURE resources (Storage account encryption
+// with a Key Vault key), which are supported in Azure US Government, so the
+// GccHigh profile keeps them. Fabric-item CMK is not deployed by this template
+// (and is not supported in GCC High: docs/features/fabric-us-government.md).
 var effectiveEnableCmk = complianceRequiresCmk
+
+// GCC High profile: Fabric workspace identity is not supported there.
+var isGccHigh = cloudProfile == 'GccHigh'
+var effectiveEnableWorkspaceIdentity = enableWorkspaceIdentity && !isGccHigh
 
 // =============================================================================
 // Variables
@@ -338,6 +355,7 @@ module eventhouse 'modules/fabric/fabric-eventhouse.bicep' = if (enableEventhous
     enablePrivateEndpoint: effectivePrivateEndpoints
     privateEndpointSubnetId: effectivePrivateEndpoints ? networking!.outputs.privateEndpointSubnetId : ''
     enableDoubleEncryption: complianceRequiresFipsKeyVault
+    kustoPrivateDnsZoneName: eventhouseKustoPrivateDnsZoneName
     tags: defaultTags
   }
 }
@@ -363,7 +381,7 @@ module powerBIWorkspace 'modules/analytics/powerbi-workspace.bicep' = if (enable
 // Workspace Identity (GA 2026: credential-free authentication)
 // =============================================================================
 
-module workspaceIdentity 'modules/security/workspace-identity.bicep' = if (enableWorkspaceIdentity) {
+module workspaceIdentity 'modules/security/workspace-identity.bicep' = if (effectiveEnableWorkspaceIdentity) {
   name: 'workspace-identity-deployment'
   scope: resourceGroup
   params: {
@@ -456,9 +474,9 @@ output powerBICapacityId string = enablePowerBIWorkspace ? powerBIWorkspace!.out
 output powerBIPortalUrl string = enablePowerBIWorkspace ? powerBIWorkspace!.outputs.powerBiPortalUrl : ''
 
 // Workspace Identity outputs (conditional)
-output workspaceIdentityId string = enableWorkspaceIdentity ? workspaceIdentity!.outputs.identityId : ''
-output workspaceIdentityPrincipalId string = enableWorkspaceIdentity ? workspaceIdentity!.outputs.principalId : ''
-output workspaceIdentityClientId string = enableWorkspaceIdentity ? workspaceIdentity!.outputs.clientId : ''
+output workspaceIdentityId string = effectiveEnableWorkspaceIdentity ? workspaceIdentity!.outputs.identityId : ''
+output workspaceIdentityPrincipalId string = effectiveEnableWorkspaceIdentity ? workspaceIdentity!.outputs.principalId : ''
+output workspaceIdentityClientId string = effectiveEnableWorkspaceIdentity ? workspaceIdentity!.outputs.clientId : ''
 
 // Resolved compliance controls (for assertion / traceability)
 output appliedTags object = defaultTags
@@ -466,6 +484,7 @@ output effectiveRetentionDays int = effectiveRetentionDays
 output effectivePrivateEndpoints bool = effectivePrivateEndpoints
 output effectiveKeyVaultSku string = effectiveKeyVaultSku
 output effectiveEnableCmk bool = effectiveEnableCmk
+output effectiveEnableWorkspaceIdentity bool = effectiveEnableWorkspaceIdentity
 
 // Monitoring alert outputs (conditional)
 output monitoringActionGroupId string = enableMonitoringAlerts ? monitoringAlerts!.outputs.actionGroupId : ''

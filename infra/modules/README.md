@@ -104,6 +104,7 @@ Deploys an Azure Data Explorer (Kusto) cluster that mirrors the Eventhouse analy
 | `fabricCapacityId` | string | Yes | -- | Associated Fabric capacity resource ID |
 | `location` | string | Yes | -- | Azure region |
 | `databaseNames` | array | No | `['CasinoFloorMonitoring', 'PlayerAnalytics', 'ComplianceRealTime', 'SlotTelemetry']` | KQL databases to create |
+| `kustoPrivateDnsZoneName` | string | No | `''` | Private DNS zone override; empty = per-cloud map. Required in Azure US Government (no documented zone) |
 
 ---
 
@@ -270,7 +271,11 @@ Reusable module that creates a private endpoint with DNS zone, VNet link, and DN
 | `subnetId` | string | Yes | -- | Target subnet resource ID |
 | `privateLinkServiceId` | string | Yes | -- | Target service resource ID |
 | `groupIds` | array | Yes | -- | PL group IDs (e.g., `['vault']`, `['blob']`) |
-| `dnsZoneNames` | array | Yes | -- | DNS zones (e.g., `['privatelink.vaultcore.azure.net']`) |
+| `dnsZoneNames` | array | Yes (min 1) | -- | DNS zones (e.g., `['privatelink.vaultcore.azure.net']`). Callers take cloud-specific names from `common/cloud-endpoints.bicep` |
+
+### common/cloud-endpoints.bicep
+
+Not a deployable module: exports `privateDnsZones`, a per-cloud map keyed on `environment().name` (`AzureCloud`, `AzureUSGovernment`) for private-link zones with no `environment().suffixes` entry (Event Hubs, Key Vault, Purview, Kusto). Storage zones use `environment().suffixes.storage`. Each value cites its Microsoft Learn source in the file. The Azure Data Explorer (Kusto) zone is empty for Azure US Government because Learn documents none; `fabric-eventhouse.bicep` takes `kustoPrivateDnsZoneName` to supply it, and without one the private endpoint fails validation (empty `dnsZoneNames`) rather than guessing.
 
 ---
 

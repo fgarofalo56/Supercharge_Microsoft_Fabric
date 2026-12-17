@@ -8,6 +8,8 @@
 // namespace integrates with Fabric Eventstream as a custom input source.
 // =============================================================================
 
+import { privateDnsZones } from '../common/cloud-endpoints.bicep'
+
 // =============================================================================
 // Parameters
 // =============================================================================
@@ -86,6 +88,9 @@ var routingTags = {
   RoutingRules: string(routingRules)
 }
 var mergedTags = union(tags, routingTags)
+
+// Event Hubs private DNS zone for the current cloud (see common/cloud-endpoints.bicep)
+var eventHubsDnsZone = privateDnsZones[environment().name].eventHubs
 
 // Consumer group count: sources × groups (flat index for cross-product loop)
 var consumerGroupCount = length(inputSources) * length(consumerGroups)
@@ -209,7 +214,7 @@ module eventstreamPrivateEndpoint '../networking/private-endpoint.bicep' = if (e
       'namespace'
     ]
     dnsZoneNames: [
-      'privatelink.servicebus.windows.net'
+      eventHubsDnsZone
     ]
   }
 }

@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- GCC High targeting (#178): Bicep private-link DNS zones and the Fabric, Power BI and login hosts in the hitchhikers-guide notebooks and `bronze/19` now follow the selected cloud. Adds a `cloudProfile = 'GccHigh'` option, an example `usgovvirginia` parameter file and a `cloud` input on the infra workflow. Not tested in GCC High; commercial defaults are unchanged.
 - Multi-page reports for the 22 non-VA use cases (2026-12-16, #181). Each manifest now has a hand-written `report:` block with three or four pages (an overview, a "why" page, a worklist and, for most, a topic page) in place of the generated default. All 22 were deployed to a demo tenant with synthetic data, and every page was exported and reviewed. Finding titles were checked against the deployed model; the queries and results are in `validation/report_titles/`. Charts whose data does not vary were replaced, and titles stay neutral where a finding would rank a real company, program or place.
   - `python -m scripts.demo_deploy deploy <id> --report-only` updates the semantic model and report of a deployed use case without re-running the pipeline.
   - `python -m scripts.demo_deploy.report_export <id>` exports every report page to PNG or PDF (dry run unless `--apply`).

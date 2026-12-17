@@ -9,6 +9,8 @@
 // retention policies equivalent to a Fabric Eventhouse configuration.
 // =============================================================================
 
+import { privateDnsZones } from '../common/cloud-endpoints.bicep'
+
 // =============================================================================
 // Parameters
 // =============================================================================
@@ -91,6 +93,9 @@ param tags object = {}
 @description('Enable automatic cluster stop after inactivity. Disable for production workloads.')
 param enableAutoStop bool = false
 
+@description('Private DNS zone name for the cluster private endpoint. Leave empty to use the per-cloud map in common/cloud-endpoints.bicep. REQUIRED in Azure US Government (GCC High): Microsoft Learn documents no Azure Data Explorer private DNS zone there, so confirm the zone for your cloud and pass it explicitly.')
+param kustoPrivateDnsZoneName string = ''
+
 // =============================================================================
 // Variables
 // =============================================================================
@@ -99,6 +104,10 @@ var eventhouseTags = union(tags, {
   FabricComponent: 'Eventhouse'
   FabricCapacityId: fabricCapacityId
 })
+
+// Private DNS zone: explicit override wins, else the per-cloud map (empty when
+// the cloud has no documented zone, which makes the private endpoint fail fast).
+var kustoDnsZone = !empty(kustoPrivateDnsZoneName) ? kustoPrivateDnsZoneName : privateDnsZones[environment().name].kusto
 
 // Kusto Database Admin role definition ID
 var kustoDatabaseAdminRoleId = 'Admin'
@@ -305,8 +314,8 @@ module eventhousePrivateEndpoint '../networking/private-endpoint.bicep' = if (en
     groupIds: [
       'cluster'
     ]
-    dnsZoneNames: [
-      'privatelink.kusto.windows.net'
+    dnsZoneNames: empty(kustoDnsZone) ? [] : [
+      kustoDnsZone
     ]
   }
 }

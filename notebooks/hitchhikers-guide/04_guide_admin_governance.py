@@ -30,6 +30,56 @@
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Cloud endpoints (commercial by default)
+# MAGIC
+# MAGIC Set `CLOUD = "gcc-high"` for Fabric in GCC High (Azure US Government).
+# MAGIC Hosts below marked *not documented* are `None` on purpose: Microsoft Learn
+# MAGIC does not publish them for GCC High, so set them in `ENDPOINT_OVERRIDES`
+# MAGIC once you have confirmed them for your tenant. Not tested in GCC High.
+# MAGIC Sources: [Fabric for GCC High](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high),
+# MAGIC [Azure Government vs global Azure](https://learn.microsoft.com/en-us/azure/azure-government/compare-azure-government-global-azure).
+
+# COMMAND ----------
+
+CLOUD = "commercial"  # parameter: "commercial" | "gcc-high"
+ENDPOINT_OVERRIDES = {}  # e.g. {"fabric_audience": "<confirmed audience>"}
+
+_CLOUDS = {
+    "commercial": {
+        "login": "https://login.microsoftonline.com",
+        "fabric_api": "https://api.fabric.microsoft.com",
+        "fabric_audience": "https://api.fabric.microsoft.com",
+        "pbi_api": "https://api.powerbi.com",
+        "pbi_audience": "https://analysis.windows.net/powerbi/api",
+        "pbi_xmla": "powerbi://api.powerbi.com",
+        "onelake": "onelake.dfs.fabric.microsoft.com",
+    },
+    "gcc-high": {
+        # Documented on Microsoft Learn:
+        "login": "https://login.microsoftonline.us",
+        "fabric_api": "https://highapi.fabric.microsoft.us",
+        "pbi_api": "https://api.high.powerbigov.us",
+        # Not documented on Microsoft Learn (set via ENDPOINT_OVERRIDES):
+        "fabric_audience": None,
+        "pbi_audience": None,
+        "pbi_xmla": None,
+        "onelake": None,
+    },
+}
+
+
+def ep(name: str) -> str:
+    """Endpoint for the selected cloud; fails loudly instead of guessing."""
+    value = ENDPOINT_OVERRIDES.get(name, _CLOUDS[CLOUD][name])
+    if value is None:
+        raise ValueError(
+            f"'{name}' is not documented for CLOUD={CLOUD!r}; set ENDPOINT_OVERRIDES[{name!r}]."
+        )
+    return value
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## A — Boilerplate
 
 # COMMAND ----------
@@ -37,9 +87,9 @@
 import json, time
 import requests
 
-token = notebookutils.credentials.getToken("https://api.fabric.microsoft.com")
+token = notebookutils.credentials.getToken(ep("fabric_audience"))
 hdr = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-base = "https://api.fabric.microsoft.com/v1"
+base = f"{ep('fabric_api')}/v1"
 
 def poll(operation_url: str, timeout_s: int = 600):
     """Long-running operations return 202 + Location header."""
@@ -231,16 +281,16 @@ requests.get(f"{base}/admin/tenantsettings", headers=hdr).json()
 
 # COMMAND ----------
 
-pbi_token = notebookutils.credentials.getToken("https://analysis.windows.net/powerbi/api")
+pbi_token = notebookutils.credentials.getToken(ep("pbi_audience"))
 requests.post(
-  f"https://api.powerbi.com/v1.0/myorg/groups/<workspace-id>/datasets/<dataset-id>/refreshes",
+  f"{ep('pbi_api')}/v1.0/myorg/groups/<workspace-id>/datasets/<dataset-id>/refreshes",
   headers={"Authorization": f"Bearer {pbi_token}", "Content-Type": "application/json"},
   data=json.dumps({"type": "Full", "commitMode": "transactional", "retryCount": 1}),
 )
 
 # XMLA connection string (for Tabular Editor / SSMS / scripts):
 xmla_cs = (
-    "Data Source=powerbi://api.powerbi.com/v1.0/myorg/<workspace>;"
+    f"Data Source={ep('pbi_xmla')}/v1.0/myorg/<workspace>;"
     "Initial Catalog=<dataset>;"
     "User ID=app:<appId>@<tenantId>;Password=<secret>;"
 )
