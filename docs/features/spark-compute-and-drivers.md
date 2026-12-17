@@ -17,7 +17,7 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-12-04` | **Version:** 1.0.0
+**Last Updated:** `2026-12-17` | **Version:** 1.1.0
 
 ---
 
@@ -96,6 +96,46 @@ jdbc:fabricspark://api.fabric.microsoft.com;FabricWorkspaceID=<workspace-id>;Fab
 Source: [JDBC driver](https://learn.microsoft.com/fabric/data-engineering/spark-jdbc-driver). HC mode does not guarantee reuse of an existing session; use consistent `sessionTag` and Spark configuration across connections that should share capacity.
 
 **Custom live pool:** configure in the portal (a pool needs an attached environment, a schedule and a maximum cluster count); there is no API. Use Full-mode libraries for approximately 5-second session starts after hydration.
+
+## ✅ Availability and Verification (2026-12-17)
+
+> Rows below were read on Microsoft Learn on 2026-12-17. The table at the top of this page (verified 2026-12-04) was not re-read in this pass and keeps its dates. Commercial documentation does not establish GCC, GCC High or FedRAMP availability.
+
+| Capability | Stage | Date read | Official source | Restrictions |
+|---|---|---|---|---|
+| Autotune for Spark configurations (query tuning) | **Public preview** ("Autotune query tuning in Fabric is currently in preview") | 2026-12-17 | [Autotune](https://learn.microsoft.com/fabric/data-engineering/autotune) | Off by default; works with Runtime 1.2 only; does not run with high concurrency mode or private endpoints. Matrix row `analytics-spark-autotune` |
+| Automated table statistics for Delta tables | No stage stated | 2026-12-17 | [Automated Table Statistics](https://learn.microsoft.com/fabric/data-engineering/automated-table-statistics) | First 32 columns only; collected at write time. Matrix row `analytics-spark-automated-table-statistics` is `ga` on the absence of a label |
+| Real-time mode in Structured Streaming | No stage stated | 2026-12-17 | [Real-time mode in Structured Streaming](https://learn.microsoft.com/fabric/data-engineering/structured-streaming-real-time-mode) | Runtime 2.0 (Spark 4.1) or later; Kafka-compatible sources and sinks only; `update` output mode only. Matrix row `analytics-spark-structured-streaming-real-time-mode` is `ga` on the absence of a label |
+| Spark monitoring overview (Monitor hub, item recent runs, notebook and job definition inline monitoring, Spark advisor) | No stage stated | 2026-12-17 | [Apache Spark monitoring overview](https://learn.microsoft.com/fabric/data-engineering/spark-monitoring-overview) | Overview only; the advisor, run series analysis, history server and monitoring API articles were not read in this pass. Matrix row `analytics-spark-monitoring-diagnostics` |
+| Spark diagnostic emitter (Log Analytics, Event Hubs, Blob Storage) | **GA** ("is generally available in Microsoft Fabric") | 2026-12-17 | [Diagnostic emitter overview](https://learn.microsoft.com/fabric/data-engineering/spark-diagnostic-emitter-overview) | Read through Learn search excerpts, not a full fetch of every destination article |
+
+The "no stage stated" rows are recorded in the matrix as `ga` because the article has no preview label. Read that as an absence of a label, not as a GA statement from Microsoft.
+
+### Autotune
+
+Autotune builds a separate model for each query and adjusts three settings: `spark.sql.shuffle.partitions` (default 200), `spark.sql.autoBroadcastJoinThreshold` (default 10 MB) and `spark.sql.files.maxPartitionBytes` (default 128 MB). It suits repeated, long-running (over 15 seconds) Spark SQL queries, not the RDD API. The article says it needs about 20 to 25 iterations to converge and skips a run when it detects a regression risk, such as an unusually large input.
+
+To turn it on, set `spark.ms.autotune.enabled=true` in an environment Spark configuration (all notebooks and jobs that use the environment inherit it) or for one session with `spark.conf.set('spark.ms.autotune.enabled', 'true')` in the first cell. Recommendations show up in the driver log under entries that start with `[Autotune]`, with statuses such as `QUERY_TUNING_SUCCEED` and `QUERY_DURATION_TOO_SHORT`.
+
+The article says autotune is compatible with Runtime 1.2 and cannot be enabled on later runtimes. This page treats Runtime 1.3 and Runtime 2.0 as the current runtimes, so check the runtime on your environment before planning around autotune.
+
+### Automated table statistics
+
+Fabric Spark collects row counts, null counts, minimum and maximum values, distinct counts and average and maximum lengths for the first 32 columns of a Delta table, including nested columns, at write time. The statistics live outside the data files and feed the cost-based optimizer.
+
+Collection and optimizer injection are controlled by `spark.microsoft.delta.stats.collect.extended` and `spark.microsoft.delta.stats.injection.enabled`, or per table by `delta.stats.extended.collect` and `delta.stats.extended.inject`; table properties override the session. On tables with deletion vectors and frequent updates or deletes, set injection to false, because stale statistics can make the optimizer choose a broadcast join that fails. To refresh statistics use `StatisticsStore.recomputeStatisticsWithCompaction`; `ANALYZE TABLE` does not recompute them. Statistics from other engines are not aggregated, and injection does not apply to nested columns.
+
+### Real-time mode in Structured Streaming
+
+Real-time mode runs one long-lived batch with all stages started at once and a streaming shuffle between them, so records do not wait for a micro-batch boundary. The trigger is `Trigger.RealTime("<interval>")`, and the interval sets how long each batch runs before Spark checkpoints, not how often it starts work. In the initial Spark 4.1 implementation PySpark does not expose the trigger natively, and the article shows a py4j workaround.
+
+Kafka-compatible endpoints (including Event Hubs through the Kafka connector) work as source and sink, and `.foreach` works as a sink. Delta tables, lakehouse tables and file formats are not supported targets, so land data with a micro-batch trigger. Session windows, `mapPartitions`-style operators and unions after a stateful operator are not supported. The pool needs at least as many free task slots as the total tasks across all stages, so plan one real-time query per pool. Progress metrics update only at batch boundaries, so measure end-to-end latency outside Spark.
+
+### Monitoring and the diagnostic emitter
+
+The monitoring overview lists five entry points: the Monitor hub, item recent runs, notebook contextual monitoring (with the Spark advisor), Spark job definition inline monitoring and pipeline Spark activity inline monitoring. The diagnostic emitter sends event logs, driver logs, executor logs and metrics to Azure Log Analytics, Event Hubs or Blob Storage with the `spark.synapse.diagnostic.emitter` settings; the Log Analytics destination uses the Log Ingestion API (type `AzureLogIngestion`). A legacy article states that support for the HTTP Data Collector API ends on 2026-09-14, a date that has passed, so move existing `AzureLogAnalytics` emitters to the new type. When the default starter pool is in use, set `spark.fabric.pools.skipStarterPools=true` so the libraries emit.
+
+The July 2026 feature summary heading "Spark Diagnostic Emitter: Spark 4.1 Runtime Support and New Log Ingestion API" states no stage, which agrees with Learn. The same post lists "The Fabric Spark Operations Skill (Preview)" and the December 2026 post lists "Fabric Spark Workspace Monitoring (Preview)"; neither was read on Learn in this pass, so they are not covered here.
 
 ## ⚠️ Limitations
 

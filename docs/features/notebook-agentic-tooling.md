@@ -17,7 +17,7 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-12-04` | **Version:** 1.0.0
+**Last Updated:** `2026-12-17` | **Version:** 1.1.0
 
 ---
 
@@ -50,6 +50,25 @@ The "Status" badge above is the page-authoring status, not product availability.
 
 !!! warning "Sovereign clouds"
     Commercial documentation does not establish availability of any capability above in GCC, GCC High or FedRAMP boundaries. The GCC High article lists only limited Copilot support (Power BI and Dataflow Gen2). See [Fabric for US Government](fabric-us-government.md).
+
+## ✅ Availability and Verification (2026-12-17)
+
+> The row below was read on 2026-12-17. The table above (verified 2026-12-04) was not re-read in this pass and keeps its dates.
+
+| Capability | Stage | Date read | Official source | Restrictions |
+|---|---|---|---|---|
+| Fabric Data Engineering VS Code extension (local mode, VFS mode) | No stage stated | 2026-12-17 | [Get started with the Fabric Data Engineering VS Code extension](https://learn.microsoft.com/fabric/data-engineering/setup-vs-code-extension) | Needs VS Code and the Jupyter extension. The Docker and VS Code for the web articles were read as Learn search excerpts only, and also state no stage. Matrix row `analytics-spark-vscode-extension` is `ga` on the absence of a label |
+
+The extension is the editor-side companion to the preview tooling on this page. The matrix records it as `ga` only because its articles have no preview label; read that as an absence of a label, not a GA statement. The February 2026 feature summary lists "Fabric VS Code extension for browsing, editing item definitions, and MCP support" and the September 2026 summary lists a notebook toolkit entry marked preview; neither heading states a stage for the extension itself.
+
+### What the extension does
+
+It works on workspaces, notebooks, Spark job definitions, environments and lakehouses. Sign in with the `Fabric Data Engineering: Sign In` command; if the account has several tenants, one is picked and you switch from the status bar.
+
+- Local mode: pick a workspace in the side bar, download an item to a local work folder (set with `Fabric Data Engineering: Set Local Work Folder`), edit it, and sync back. Notebooks run on remote Spark compute.
+- VFS mode: open the workspace as a remote file system (Open a Remote Window, then Open Fabric Data Engineering Workspaces) and edit items in place, with several workspaces in one VS Code window.
+- Docker: Microsoft publishes a dev container image with the JDK, Conda and the Jupyter extension, so the Java prerequisite is already met.
+- VS Code for the web: the notebook page has an Open in VS Code (Web) button; the extension is installed and activated there, and edits apply to the workspace immediately.
 
 ## 🔐 Prerequisites and permissions
 

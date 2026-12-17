@@ -17,7 +17,7 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-12-04` | **Version:** 1.1.0
+**Last Updated:** `2026-12-17` | **Version:** 1.2.0
 
 ---
 
@@ -38,6 +38,31 @@ The "Status" badge above is the page-authoring status, not product availability.
 **Verified 2026-12-04.** The `environment.yml` example and the Spark runtime wording on this page were corrected: Microsoft documents `environment.yml` only for the public library list, and runtimes are Runtime 1.3 (Spark 3.5) and Runtime 2.0 (Spark 4.1), not "Spark 3.4/3.5". For compute features that build on environments (custom live pools, resource profiles, release channels) see [Spark compute and drivers](spark-compute-and-drivers.md). Commercial documentation does not establish GCC or FedRAMP availability; the GCC High article lists the environment item as available.
 
 **Walkthroughs:** [Spark runtime, compute and performance](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md) and [notebook portability and authoring](../tutorials/capability-refresh/analytics/03-notebook-portability-authoring/README.md) (created by later lanes).
+
+## ✅ Availability and Verification (2026-12-17)
+
+> Rows below were read on Microsoft Learn on 2026-12-17. The table above (verified 2026-12-04) was not re-read in this pass and keeps its dates.
+
+| Capability | Stage | Date read | Official source | Restrictions |
+|---|---|---|---|---|
+| Notebook version history (manual and system checkpoints, diff view, restore) | **Public preview** ("This feature is in preview", in the Version history section) | 2026-12-17 | [How to use Microsoft Fabric notebooks](https://learn.microsoft.com/fabric/data-engineering/how-to-use-notebook) | System checkpoints are created every 5 minutes of editing and expire after 1 year. Matrix row `analytics-spark-notebook-version-history` |
+| Notebook data export controls | **Public preview** (title and first note) | 2026-12-17 | [Notebook data export controls](https://learn.microsoft.com/fabric/data-engineering/notebook-data-export-controls) | Fabric administrator role for the tenant setting. Matrix row `analytics-spark-notebook-data-export-controls` |
+
+The February 2026 feature summary lists "Enhanced notebook version history with multiple sources" and the March 2026 summary lists "Data export settings for notebooks", both without a stage in the heading. Learn says preview for both, and this page uses Learn.
+
+### Notebook version history
+
+Version history is opened from the notebook toolbar. A manual checkpoint records a milestone; system checkpoints are created automatically every 5 minutes of editing and list every contributor's changes. Each version is labeled with its source: a direct edit, a Git sync, a deployment pipeline run or a publish from VS Code. Selecting a checkpoint opens a diff against the live notebook that covers cell content, cell output and metadata. From the checkpoint menu you can restore it over the current notebook or save it as a copy. During co-editing, a restore by one person does not apply at once to the others: the message bar asks them to choose View changes and keep the saved version.
+
+The same article recommends opening version history before you run a notebook someone else changed, because a notebook run by a pipeline or schedule uses the identity of the last editor of that pipeline or schedule.
+
+### Notebook data export controls
+
+A Fabric administrator turns the control on or off in the OneLake catalog, under Govern, Configurations, Tenant settings (search for the data export control for notebooks). The administrator can also delegate the setting to groups or users who are allowed to export. When the control is off, the notebook download option and the data download from the DataFrame preview are disabled for everyone. Creating notebooks needs the Admin or Member workspace role. The article is short and does not list further limits.
+
+### Resource limits stated by Learn on 2026-12-17
+
+The how-to article now gives limits for the resources folders: 500 MB for each of the built-in and environment folders, 100 MB per file and 100 files or folders in total. The limitations table on this page says the 100-file limit was not confirmed on 2026-12-04; it is stated in the current article. The file editor opens files up to 1 MB and does not open `.xlsx` or `.parquet` files.
 
 ## Overview
 
