@@ -226,13 +226,13 @@ None. This PRP changes documentation and the matrix only. The browser reading in
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 0 | in-progress | item-0 | sonnet | part b merged as c95fc37; part a: all 20 posts found on 2026-12-17 read at heading level (monthly-headings.yaml, a7d2b3f); matching to rows open | 2026-12-17 |
+| 0 | merged | item-0 | sonnet | 20 posts, 746 headings matched: 611 to rows, 13 new, 122 excluded; 4 months had no post; gate rerun on the merged files; merged as 7184d4a | 2026-12-17 |
 | 1 | merged | item-1 | sonnet | 9 rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean for both pages; merged as 99442aa | 2026-12-17 |
 | 2 | merged | item-2 | sonnet | 11 rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean except the nav entry Item 7 adds; merged as a7f89c4 | 2026-12-17 |
 | 3 | merged | item-3-4 | sonnet | rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean for the pages; merged as 173b53eb | 2026-12-17 |
 | 4 | merged | item-3-4 | sonnet | rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean for the pages; merged as 173b53eb | 2026-12-17 |
 | 5 | merged | item-5 | sonnet | 7 rows read on Learn 2026-12-17; contract tests pass; merged as b6536f7 | 2026-12-17 |
 | 6 | merged | item-6 | sonnet | 13 rows covered; contract tests pass; merged as 28b87c8 | 2026-12-17 |
-| 7 | todo | | | | |
+| 7 | in-progress | item-7 | opus |  | 2026-12-17 |
 
 ## Completion note (filled at ship)
