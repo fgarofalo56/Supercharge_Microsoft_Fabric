@@ -121,7 +121,7 @@ class DlpDefinition:
     rule_name: str | None = None  # None: keep the live rule's name, else the default
     sensitive_types: tuple[SensitiveType, ...] = (
         SensitiveType("Credit Card Number"),
-        SensitiveType("U.S. Social Security Number"),
+        SensitiveType("U.S. Social Security Number (SSN)"),
     )
     # None means "the operator did not configure it": the repo cannot know the live
     # rule's tip text or alert recipients, so they are never compared or overwritten.
@@ -149,7 +149,8 @@ class DlpDefinition:
 
     @property
     def sit_names(self) -> list[str]:
-        return sorted({s.name for s in self.sensitive_types})
+        """Names for comparison, without the " (SSN)" suffix (the reader drops it)."""
+        return sorted({s.name.removesuffix(" (SSN)") for s in self.sensitive_types})
 
 
 def validate_scope(workspace_id: str | None) -> str:
@@ -332,9 +333,12 @@ def diff_state(current: dict[str, Any] | None, d: DlpDefinition) -> list[str]:
         rule = rules[0]
         w = want["rule"]
         sits = sorted(str(x) for x in rule.get("sits") or [])
-        missing = [x for x in w["sits"] if x not in sits]
+        have = {x.lower() for x in sits}
+        missing = [x for x in w["sits"] if x.lower() not in have]
         if missing:
             out.append(f"rule sensitive info types: {sits} lacks {missing}")
+        if rule.get("disabled"):
+            out.append("rule is disabled: refused, enable it in the portal")
         if w["tip"] is not None and str(rule.get("tip", "")) != w["tip"]:
             out.append("rule policy tip text differs")
         alert = sorted(str(x).lower() for x in rule.get("alert") or [])
@@ -436,6 +440,7 @@ function Get-RuleState($r) {
         policy = [string]$r.ParentPolicyName
         sits = @(Get-SitNames $r)
         advanced = [bool]([string]$r.AdvancedRule)
+        disabled = [bool]$r.Disabled
         tip = [string]$r.NotifyPolicyTipCustomText
         alert = @(@($r.GenerateAlert) | Where-Object { $_ } | ForEach-Object { ([string]$_).ToLowerInvariant() } | Sort-Object -Unique)
         block = [bool]$r.BlockAccess
@@ -541,7 +546,8 @@ _APPLY_BODY = r"""
                 $liveSits = @($ruleStates[0].sits)
                 $missing = @($WantSits | Where-Object { $liveSits -notcontains $_ })
                 if ($liveSits.Count -eq 0) { $refusal = 'the sensitive info types of the live rule could not be read; check the rule in the portal' }
-                elseif ($ruleStates[0].advanced -and $missing.Count -gt 0) { $refusal = 'the live rule was built in the portal and lacks: ' + ($missing -join ', ') + '; add them there, because this tool would replace the whole condition' }
+                elseif ($missing.Count -gt 0) { $refusal = 'the live rule lacks: ' + ($missing -join ', ') + '; add them in the portal, because this tool would replace the whole condition' }
+                elseif ($ruleStates[0].disabled) { $refusal = 'the live rule is disabled; enable it in the portal' }
             }
         }
         if ($refusal) {
@@ -580,11 +586,6 @@ _APPLY_BODY = r"""
                 if ($rules.Count -eq 1) {
                     $rs = $ruleStates[0]
                     $ruleSet = @{ Identity = $rs.name }
-                    # Extra types on the live rule are kept; only a missing one is a difference.
-                    if (@($WantSits | Where-Object { $rs.sits -notcontains $_ }).Count -gt 0) {
-                        $ruleSet.ContentContainsSensitiveInformation = $SitSpec
-                        [void]$diffs.Add([ordered]@{ field = 'rule sensitive info types (an overwrite also replaces confidence and minimum count)'; live = (ConvertTo-Json -InputObject @($rules[0].ContentContainsSensitiveInformation) -Compress -Depth 8); wanted = (ConvertTo-Json -InputObject @($SitSpec) -Compress -Depth 8) })
-                    }
                     if ($CompareTip -and ($rs.tip -cne $Tip)) {
                         $ruleSet.NotifyPolicyTipCustomText = $Tip
                         [void]$diffs.Add([ordered]@{ field = 'rule policy tip text'; live = $rs.tip; wanted = $Tip })
@@ -885,6 +886,7 @@ def cmd_apply(args: argparse.Namespace, runner: Runner | None = None) -> int:
         print("Refusing to apply without --apply. Run 'plan' to see what would change.")
         return EXIT_USAGE
     settings = load_settings(args.workspace_id)
+    snap: Path | None = None
     try:
         d = build_definition(settings)
         snap = snapshot_path()
@@ -898,6 +900,11 @@ def cmd_apply(args: argparse.Namespace, runner: Runner | None = None) -> int:
         res = run_script(script, result_path, runner)
     except DlpError as exc:
         print(f"error: {exc}")
+        if snap is not None and snap.is_file():
+            print(
+                f"A rollback snapshot was written: {snap}. The run stopped after it, "
+                "so changes may have been made: run 'status' to see the live state."
+            )
         return EXIT_MISSING_TOOL if "pwsh was not found" in str(exc) else EXIT_FAILED
     return report_apply(res, d)
 
@@ -905,7 +912,7 @@ def cmd_apply(args: argparse.Namespace, runner: Runner | None = None) -> int:
 _COMPARED = (
     "Compared: policy mode, name or comment marker, scope (workspace ids), that the "
     "rule has each wanted sensitive info type by name (extra types are kept; "
-    "confidence and minimum count are not compared), block access; tip "
+    "confidence and minimum count are not compared), rule enabled, block access; tip "
     "text and alert recipients only when set under dlp: in the local config."
 )
 
@@ -1000,7 +1007,7 @@ def cmd_status(args: argparse.Namespace, runner: Runner | None = None) -> int:
         print(f"  {p.get('name')}: mode {p.get('mode')}, scope {p.get('locations')}")
     for r in res.get("policy_rules") or []:
         print(
-            f"  rule {r.get('name')}: detects {r.get('sits')}, alert {r.get('alert')}, block {r.get('block')}"
+            f"  rule {r.get('name')}: detects {r.get('sits')}, alert {r.get('alert')}, block {r.get('block')}, disabled {r.get('disabled')}"
         )
     print(f"Alerts: {json.dumps(res.get('alert_read'))}")
     audit = res.get("audit") or {}

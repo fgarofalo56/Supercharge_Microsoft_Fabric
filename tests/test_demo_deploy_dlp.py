@@ -378,7 +378,6 @@ def test_only_differing_parameters_are_passed() -> None:
     # The old call passed every field at once.
     assert "Set-DlpComplianceRule -Identity" not in script
     for param in (
-        "$ruleSet.ContentContainsSensitiveInformation",
         "$ruleSet.NotifyPolicyTipCustomText",
         "$ruleSet.GenerateAlert",
         "$ruleSet.BlockAccess",
@@ -497,13 +496,6 @@ def test_missing_rule_on_an_existing_policy_is_gated() -> None:
     assert script.index("'rule (missing)'") < script.index("-not $Overwrite")
 
 
-def test_sensitive_type_difference_shows_the_live_settings() -> None:
-    script = dlp.build_apply_script(_definition(), Path("r"), Path("s"))
-    line = next(x for x in script.splitlines() if "rule sensitive info types" in x)
-    assert "$rules[0].ContentContainsSensitiveInformation" in line
-    assert "confidence and minimum count" in line
-
-
 def test_extra_live_types_are_kept_and_not_a_difference() -> None:
     d = _definition()
     state = _matching_state(d)
@@ -522,6 +514,7 @@ def test_demo_policy_name_needs_no_comment_marker() -> None:
 
 def test_unreadable_or_advanced_rule_is_refused_before_any_change() -> None:
     script = dlp.build_apply_script(_definition(), Path("r"), Path("s"))
+    assert "$ruleSet.ContentContainsSensitiveInformation" not in script
     for text in ("could not be read", "would replace the whole condition"):
         assert script.index(text) < script.index("New-DlpCompliancePolicy")
 
