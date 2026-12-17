@@ -4,7 +4,7 @@ Read on 2026-12-17. 20 posts were read, by heading only, not in full: 9 Fabric p
 
 Months with no post (from `monthly-summaries-sources.md`): Fabric May, Fabric October and Fabric December; Power BI January. Every month has at least one post.
 
-Totals: 611 matched to a row (321 directly, 246 covered by a broader row, 44 unsure between rows), 13 new, 122 excluded, 746 headings.
+Totals: 624 matched to a row (330 directly, 252 covered by a broader row, 42 unsure between rows), 0 new, 122 excluded, 746 headings. The 13 headings first marked `new` (12 candidates) were decided on 2026-12-17: 7 rows were added and 5 candidates went to an existing row or exclusion.
 
 Reading the last column: a bare row id means the row covers that same capability. "covered by this broader row" means the heading is a sub-feature of a broader row and gets no row of its own. "unsure" names the alternative row. Stage is the stage the heading itself states.
 
@@ -21,7 +21,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-januar
 | Item Reference Variable Type (Preview) | public-preview | `ops-variable-libraries` (covered by this broader row; item reference is a variable type) |
 | Git integration – enhanced support for GitHub Enterprise Cloud with data residency | none stated | `ops-git-integration-core` (covered by this broader row) |
 | Git integration – Commit to standalone branch | none stated | `ops-git-integration-core` (covered by this broader row) |
-| Python SDK for Microsoft Fabric REST API (Preview) | public-preview | new: `ops-python-sdk-fabric-rest-api` (Python SDK has its own install and calls; no SDK row exists) |
+| Python SDK for Microsoft Fabric REST API (Preview) | public-preview | `ops-fabric-rest-apis` (covered by this broader row; a client for the same APIs, and Learn has no article for the SDK) |
 | Granular APIs for OneLake security (Preview) | public-preview | `ops-onelake-security-data-access-roles` (covered by this broader row; granular APIs for roles; alt O:onelake-security-rls-cls) |
 | OneLake security support for Mirrored item types | none stated | `ops-onelake-security-data-access-roles` (covered by this broader row) |
 | OneLake diagnostics immutable logs | none stated | `ops-onelake-diagnostics` (covered by this broader row; immutable logs option) |
@@ -30,8 +30,8 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-januar
 | Open and edit workspace’s Notebook inside VS Code | none stated | `analytics-spark-vscode-extension` (covered by this broader row) |
 | Create or replace semantics support for Materialized Lake View | none stated | `analytics-spark-materialized-lake-views-core` (covered by this broader row) |
 | Lineage enhancements in Materialized Lake views | none stated | `analytics-spark-materialized-lake-views-core` (covered by this broader row; alt analytics-spark-mlv-analytics-insights) |
-| Proactive statistics refresh | none stated | new: `analytics-warehouse-statistics-proactive-incremental-refresh` (proactive and incremental statistics refresh in Warehouse; no statistics row) |
-| Incremental statistics refresh | none stated | new: `analytics-warehouse-statistics-proactive-incremental-refresh` (same candidate as the previous heading) |
+| Proactive statistics refresh | none stated | excluded: `excl-wh-tsql-surface` (warehouse statistics are in that exclusion; Learn documents both refresh types in the statistics article) |
+| Incremental statistics refresh | none stated | excluded: `excl-wh-tsql-surface` (warehouse statistics are in that exclusion; Learn documents both refresh types in the statistics article) |
 | Result set caching (Generally Available) | ga | `analytics-warehouse-result-set-caching` |
 | MERGE Transact-SQL (Generally Available) | ga | excluded: `excl-wh-tsql-surface` (MERGE is T-SQL surface) |
 | MQTT v3 support for the Eventstream MQTT Connector | none stated | `intel-eventstream-source-mqtt` |
@@ -79,7 +79,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-februa
 | Copy job activity now supports Service Principal and Workspace identity authentication | none stated | excluded: `excl-df-copyjob-airflow-dbt-detail` (Copy job activity) |
 | Parallel Read Support for Large CSV Dataset | none stated | excluded: performance tweak to Copy job with no behaviour to configure |
 | Adaptive Performance Tuning: Intelligent Optimization for Data Movement (Preview) | public-preview | `dm-pipelines-adaptive-performance` |
-| Fabric VS Code extension for browsing, editing item definitions, and MCP support | none stated | new: `ops-fabric-vscode-extension-item-definitions` (Fabric VS Code extension (not the Data Engineering one) with item definitions and MCP) |
+| Fabric VS Code extension for browsing, editing item definitions, and MCP support | none stated | `ops-fabric-vscode-extension-item-definitions` (row added 2026-12-17) |
 
 ## Fabric March 2026 Feature Summary
 
@@ -243,7 +243,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-june-2
 | Define Authorizer User data functions for API for GraphQL (Preview) | public-preview | `analytics-graphql-custom-authorization-udf` |
 | AI functions: New models, no package dependency, better usage stats (Generally Available) | ga | `intel-ds-ai-functions-notebooks` |
 | Fabric data agents to support Service Principals (Preview) | public-preview | `intel-data-agent-service-principal` |
-| Observability for Fabric Data Agent in Microsoft Foundry (Preview) | public-preview | excluded: `excl-data-agent-purview-and-foundry-observability` (Foundry observability) |
+| Observability for Fabric Data Agent in Microsoft Foundry (Preview) | public-preview | `intel-data-agent-foundry-observability` (row added 2026-12-17) |
 | Data agents in Microsoft 365 Copilot (Generally Available) | ga | `intel-data-agent-copilot-studio-m365` |
 | Creator Agent Release for SQL and Eventhouse Sources in Data agent (Preview) | public-preview | `intel-data-agent-build-with-ai-and-authoring-skill` (covered by this broader row) |
 | Preview Runtime Opt-In | none stated | `intel-data-agent-runtime-standard-and-preview` (covered by this broader row) |
@@ -280,7 +280,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-june-2
 | Extended SCD Type 2 Support in Copy job for Fabric Warehouse (Preview) | public-preview | `dm-copyjob-scd2` |
 | Extended Auto partition Support in Copy job for Oracle, Fabric Lakehouse and SAP Hana (Preview) | public-preview | `dm-copyjob-auto-partitioning` |
 | Edit Copy Job via JSON Payloads for Maximum Flexibility | none stated | excluded: `excl-df-copyjob-airflow-dbt-detail` (Copy job JSON editing) |
-| Integrate SAP data using Copy job with ABAP Add-On (Preview) | public-preview | new: `dm-copyjob-sap-abap-addon` (Copy job source through the SAP ABAP add-on; differs from the Datasphere outbound row) |
+| Integrate SAP data using Copy job with ABAP Add-On (Preview) | public-preview | `dm-copyjob-sap-abap-addon` (row added 2026-12-17) |
 | Business workflow management in Fabric Pipelines with a net-new Approval activity (Preview) | public-preview | `dm-pipelines-approval-activity` |
 | New Refresh Materialized Lake View activity in Fabric Pipelines (Preview) | public-preview | `dm-pipelines-activity-refresh-mlv` (alt A:spark-mlv-refresh-activity-event-driven covers the same activity) |
 | Refresh SQL Endpoint activity in Fabric Pipelines (Generally Available) | ga | `analytics-sqlep-refresh-activity` (unsure: two rows cover this activity; alt D:pipelines-activity-lakehouse-utility-suite) |
@@ -305,7 +305,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-july-2
 | Microsoft Fabric Runtime 2.0 (Preview) | public-preview | `analytics-spark-runtime-2-0` |
 | Fabric Runtime Release Channels (Preview) | public-preview | `analytics-spark-release-channels` |
 | Spark Diagnostic Emitter: Spark 4.1 Runtime Support and New Log Ingestion API | none stated | `analytics-spark-monitoring-diagnostics` (covered by this broader row) |
-| The Fabric Spark Operations Skill — AI-Assisted Spark Diagnostics, Open Source (Preview) | public-preview | new: `analytics-spark-operations-skill` (open-source Spark operations skill; the matrix has Skills rows only for Warehouse and Eventhouse) |
+| The Fabric Spark Operations Skill — AI-Assisted Spark Diagnostics, Open Source (Preview) | public-preview | `analytics-spark-operations-skill` (row added 2026-12-17) |
 | Faster Python UDFs, Scala UDFs, and complex data types in the native execution engine (Generally Available) | ga | `analytics-spark-nee-udfs-complex-types` |
 | Efficient Scaledown with the remote shuffle manager (Preview) | public-preview | `analytics-spark-efficient-scaledown` |
 | Customer-managed key encryption for Spark shuffle data on disk (Generally Available) | ga | `ops-workspace-customer-managed-keys` (covered by this broader row; Spark shuffle encryption) |
@@ -313,7 +313,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-july-2
 | Analytics and Insights for Materialized lake views (Generally Available) | ga | `analytics-spark-mlv-analytics-insights` |
 | Introducing Event-Driven Refresh for Materialized Lake Views (Preview) | public-preview | `analytics-spark-mlv-refresh-activity-event-driven` |
 | AI functions: new models, no package dependency, better usage stats (Generally Available) | ga | `intel-ds-ai-functions-notebooks` |
-| Lakehouse table health check (Generally Available) | ga | new: `analytics-lakehouse-table-health-check` (table health check in the Lakehouse; no row for it) |
+| Lakehouse table health check (Generally Available) | ga | `analytics-lakehouse-table-health-check` (row added 2026-12-17) |
 | Scalar User‑Defined Functions - Procedural computation for analytical SQL (Preview) | public-preview | `analytics-warehouse-scalar-udfs` |
 | Usage-based resource estimations (Generally Available) | ga | `analytics-warehouse-usage-based-estimations` |
 | Improved tile error experience in Real-Time Dashboard (Generally Available) | ga | excluded: minor UI change (tile error display) |
@@ -438,7 +438,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-septem
 | Capacity Operation Events in Real-time hub (Preview) | public-preview | `intel-eventstream-source-capacity-operation-events` |
 | New Item Soft-Delete and Recovery Events in Real-time hub (Preview) | public-preview | `intel-rth-hub-streams-and-fabric-events` (covered by this broader row; new Fabric event type in Real-Time hub) |
 | Fabric Event Schemaset and Schema Registry (Generally Available) | ga | `intel-eventstream-schema-registry` |
-| Schema-aware Fabric Eventstreams (Preview) | public-preview | `intel-eventstream-processing-multi-schema-inference` (unsure: schema-aware Eventstreams; alt I:eventstream-schema-registry) |
+| Schema-aware Fabric Eventstreams (Preview) | public-preview | `intel-eventstream-schema-aware-eventstreams` (row added 2026-12-17) |
 | Eventstream Custom Stream Connector (Preview) | public-preview | `intel-eventstream-custom-connector` |
 | Expanding Connectivity with New Connector Releases in Eventstream | none stated | excluded: roll-up of connector releases, not one capability |
 | Workspace Private link for Eventstream (Preview) | public-preview | `intel-eventstream-workspace-private-link-monitoring` |
@@ -452,7 +452,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-septem
 | Trigger Dataflow as an action (Generally Available) | ga | `intel-activator-fabric-item-actions` |
 | Trigger UDF as an action (Generally Available) | ga | `intel-activator-fabric-item-actions` (covered by this broader row; UDF action) |
 | Stateful conditions in Activator for Event based triggers (Generally Available) | ga | `intel-activator-stateful-conditions` |
-| Dynamic thresholds in Activator (Generally Available) | ga | new: `intel-activator-dynamic-thresholds` (no threshold row exists in the matrix) |
+| Dynamic thresholds in Activator (Generally Available) | ga | `intel-activator-core-rules-objects` (covered by this broader row; a value option in the detection condition of a rule) |
 | Large Messages support in Eventstream and Eventhouse (Preview) | public-preview | `intel-eventstream-processing-large-messages` (row title covers Eventstream and Eventhouse messages) |
 | Granular Sharing for Shortcut Databases in Eventhouse (Generally Available) | ga | `intel-eventhouse-database-and-onelake-shortcuts` (covered by this broader row) |
 | Update Policy on Accelerated Shortcuts in Eventhouse (Preview) | public-preview | `intel-eventhouse-update-policies-accelerated-shortcuts` |
@@ -559,7 +559,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-novemb
 | Optimal refresh for deletes and updates in Materialized Lake Views (Preview) | public-preview | `analytics-spark-mlv-optimal-refresh-updates-deletes` |
 | Broader SQL clause support for optimal refresh in Materialized Lake Views | none stated | `analytics-spark-mlv-optimal-refresh-updates-deletes` (covered by this broader row) |
 | Email alerts for failures on Materialized Lake view runs | none stated | `analytics-spark-materialized-lake-views-core` (covered by this broader row) |
-| File Data Ingestion with Materialized Lake Views in Microsoft Fabric (Preview) | public-preview | new: `analytics-spark-mlv-file-data-ingestion` (unsure: file ingestion through materialized lake views; matrix MLV rows do not cover it) |
+| File Data Ingestion with Materialized Lake Views in Microsoft Fabric (Preview) | public-preview | `analytics-spark-mlv-file-data-ingestion` (row added 2026-12-17) |
 | New Metadata Sync for SQL Analytics Endpoints with path to upgrade existing endpoints (Generally Available) | ga | `analytics-sqlep-metadata-sync-v2` |
 | Improved datetime reasoning for Advanced NL2SQL (Preview) | public-preview | `intel-data-agent-topics-nl2sql-rows` (covered by this broader row) |
 | Add multiple topics for SQL sources in Data Agents (Preview) | public-preview | `intel-data-agent-topics-nl2sql-rows` |
@@ -572,13 +572,13 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-novemb
 | Get user feedback for a Fabric data agent in Microsoft Copilot (Preview) | public-preview | `intel-data-agent-copilot-user-feedback` |
 | Create a Rayfin App from Fabric data agent | none stated | `dm-apps-ai-agent-authoring-and-templates` (covered by this broader row) |
 | Improved citation experience for Fabric data agent in Microsoft Copilot | none stated | excluded: minor UI change (citation display) |
-| Observe Fabric data agent in Application Insight and Foundry Observability platform | none stated | excluded: `excl-data-agent-purview-and-foundry-observability` (Application Insights and Foundry observability) |
-| Access the query as part of the traces for Fabric data agent in Microsoft Foundry | none stated | excluded: `excl-data-agent-purview-and-foundry-observability` (Foundry traces) |
+| Observe Fabric data agent in Application Insight and Foundry Observability platform | none stated | `intel-data-agent-foundry-observability` (covered by this broader row) |
+| Access the query as part of the traces for Fabric data agent in Microsoft Foundry | none stated | `intel-data-agent-foundry-observability` (covered by this broader row) |
 | Semantic Model Topics | none stated | `intel-data-agent-topics-nl2sql-rows` (covered by this broader row) |
 | Fabric Capability in Microsoft 365 Copilot Agent Builder (Generally Available) | ga | `intel-iq-agent-builder-copilot-studio` |
 | Fabric data agents now return up to 1000 rows under standard runtime (Preview) | public-preview | `intel-data-agent-topics-nl2sql-rows` (covered by this broader row; 1,000 rows under standard runtime) |
 | Fabric data agents in Microsoft Copilot Chat (Generally Available) | ga | `intel-iq-m365-copilot-chat` (unsure: data agents in Copilot Chat; alt I:data-agent-copilot-studio-m365) |
-| Smart Query Acceleration for Eventhouse (Preview) | public-preview | new: `intel-eventhouse-smart-query-acceleration` (unsure: Smart Query Acceleration is not the OneLake shortcut acceleration row; confirm against the Eventhouse docs) |
+| Smart Query Acceleration for Eventhouse (Preview) | public-preview | `intel-eventhouse-smart-query-acceleration` (row added 2026-12-17) |
 | Create Activator alerts from Fabric Maps (Preview) | public-preview | `intel-maps-core-eventhouse-lakehouse-layers` (covered by this broader row; Activator alerts from Maps; no dedicated row) |
 | What's new in Fabric Activator: More control and confidence (Generally Available) | ga | `intel-activator-core-rules-objects` (covered by this broader row; Activator roll-up) |
 | Activator alerting for Data Warehouse (Generally Available) | ga | `intel-activator-warehouse-sql-query-rules` |
@@ -596,7 +596,7 @@ https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-novemb
 | PostgreSQL data destination in Dataflow Gen2 (Generally Available) | ga | `dm-dataflow-new-destinations` (covered by this broader row; PostgreSQL destination) |
 | Upgrade Power BI Dataflows Gen1 to Dataflow Gen2 (CI/CD) with the Upgrade Wizard and API (Generally Available) | ga | `dm-dataflow-gen1-upgrade-wizard` |
 | Mapping Data Flow Transforms in Dataflow Gen2 (Generally Available) | ga | `dm-dataflow-mdf-transforms` |
-| Bring Viva Insights data to your analytics platform (Preview) | public-preview | new: `dm-viva-insights-data-export` (unsure: Viva Insights data into Fabric; no row found) |
+| Bring Viva Insights data to your analytics platform (Preview) | public-preview | excluded: `excl-df-connectors` (a per-source connector in Dataflow Gen2) |
 
 ## Power BI February 2026 Feature Summary
 
@@ -685,7 +685,7 @@ https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-may-2026
 | Modern visual defaults improvements (Preview) | public-preview | `analytics-pbi-modern-visual-defaults-themes` (covered by this broader row) |
 | Column fixed and default width for table and matrix (Generally Available) | ga | `analytics-pbi-report-authoring-preview-items` (covered by this broader row) |
 | Subscriptions support for Power BI reports in org apps (Preview) | public-preview | `analytics-pbi-subscriptions-export` |
-| Version History in Power BI Desktop | none stated | new: `analytics-pbi-desktop-version-history` (unsure: Desktop version history; no row found) |
+| Version History in Power BI Desktop | none stated | `analytics-pbi-onedrive-sharepoint-integration` (covered by this broader row; shows the file versions that OneDrive and SharePoint keep) |
 | Faster access to Web Modeling for Semantic Model authors | none stated | excluded: minor UI change (web modeling entry point) |
 | New Get Data experience in Power BI Desktop (Preview) | public-preview | `analytics-pbi-connectivity-previews` |
 
@@ -712,7 +712,7 @@ https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-june-202
 | DAX user-defined functions (Generally Available) | ga | `analytics-pbi-dax-user-defined-functions` |
 | DAX query view results grid with filtering and sorting (Generally Available) | ga | excluded: minor UI change (DAX query view grid) |
 | Power BI Enhanced Report Format (PBIR) Default-On update | none stated | `analytics-pbi-pbip-pbir-default-ga` (covered by this broader row) |
-| New Desktop Bridge (Preview) | public-preview | new: `analytics-pbi-desktop-bridge` (unsure: heading only; behaviour of the Desktop Bridge is not confirmed) |
+| New Desktop Bridge (Preview) | public-preview | `analytics-pbi-desktop-bridge` (row added 2026-12-17) |
 | Power BI in Teams: Power BI tabs are now supported in private and shared channels | none stated | `analytics-pbi-teams-sharepoint-outlook` (covered by this broader row) |
 
 ## Power BI July 2026 Feature Summary
@@ -867,7 +867,7 @@ https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-december
 | Plan for the retirement of R and Python visuals in May 2027 | deprecated | `analytics-pbi-2026-deprecations` (covered by this broader row; R and Python visuals; row names R/Python embed visuals) |
 | Public REST API support for Copilot access to semantic models | none stated | `analytics-pbi-copilot-in-reports` (covered by this broader row) |
 | Improvements in Report Consumption Copilot with Fabric IQ | none stated | `intel-iq-microsoft-copilot-in-powerbi-fabric` (covered by this broader row) |
-| Fabric Spark Workspace Monitoring (Preview) | public-preview | `ops-workspace-monitoring` (unsure: Spark workspace monitoring; alt A:spark-monitoring-diagnostics) |
+| Fabric Spark Workspace Monitoring (Preview) | public-preview | `ops-workspace-monitoring` (covered by this broader row; Learn lists no Spark tables in workspace monitoring yet) |
 | Serve PyTorch and TensorFlow models with Fabric ML endpoints (Preview) | public-preview | `intel-ds-ml-model-endpoints` (covered by this broader row; PyTorch and TensorFlow models) |
 | Paginated report web authoring (Generally Available) | ga | `analytics-pbi-paginated-reports` (covered by this broader row) |
 | Workspace outbound access protection for paginated reports | none stated | `ops-outbound-access-protection-core` (covered by this broader row) |
