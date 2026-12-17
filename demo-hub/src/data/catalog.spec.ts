@@ -64,6 +64,11 @@ describe("workspaceGovernance", () => {
         expect(workspaceGovernance({ ...ws, governance: { tags: ["demo"], label: "Public", shareable: true } })).toEqual({ tags: ["demo"], label: "Public", shareable: true });
         expect(workspaceGovernance({ ...ws, governance: { tags: ["demo"], label: null, shareable: false } })).toEqual({ tags: ["demo"], label: null, shareable: false });
     });
+
+    it("keeps an unknown sharing state as null (absent or null in the data)", () => {
+        expect(workspaceGovernance({ ...ws, governance: { tags: ["demo"], label: null, shareable: null } })?.shareable).toBeNull();
+        expect(workspaceGovernance({ ...ws, governance: { tags: ["demo"], label: null } })?.shareable).toBeNull();
+    });
 });
 
 describe("prefixed deployments (hub up --prefix)", () => {

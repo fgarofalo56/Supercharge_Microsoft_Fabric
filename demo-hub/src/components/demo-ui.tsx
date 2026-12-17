@@ -242,15 +242,18 @@ export function GovernanceChips({ governance, className }: { governance: Catalog
     if (!g) return null;
     return (
         <div data-testid="governance-chips" className={cn("flex flex-wrap items-center gap-1", className)}>
-            <span
-                title={g.shareable ? "The manifest allows public sharing and the sensitivity label read back from the tenant matches." : "Not confirmed as safe for public sharing."}
-                className={cn(
-                    "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[12px] font-semibold",
-                    g.shareable ? "border-ok-border bg-ok-bg text-ok-fg" : "border-border bg-surface-2 text-muted-foreground",
-                )}
-            >
-                {g.shareable ? "Shareable publicly" : "Internal only"}
-            </span>
+            {/* Sharing text only when it is known: a label was read back. Unknown shows nothing. */}
+            {g.shareable !== null && (
+                <span
+                    title={g.shareable ? "The manifest allows public sharing and the sensitivity label read back from the tenant matches." : "Not confirmed as safe for public sharing."}
+                    className={cn(
+                        "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[12px] font-semibold",
+                        g.shareable ? "border-ok-border bg-ok-bg text-ok-fg" : "border-border bg-surface-2 text-muted-foreground",
+                    )}
+                >
+                    {g.shareable ? "Shareable publicly" : "Internal only"}
+                </span>
+            )}
             {g.label && (
                 <span className="inline-flex items-center whitespace-nowrap rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono-ui text-[11px] text-muted-foreground">
                     Label: {g.label}

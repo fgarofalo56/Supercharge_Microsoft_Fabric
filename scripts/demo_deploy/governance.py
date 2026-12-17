@@ -86,6 +86,21 @@ SCANNER_PATH = (
 ENV_LABEL_IDS = "DEMO_GOVERNANCE_LABEL_IDS"
 ENV_TAG_IDS = "DEMO_GOVERNANCE_TAG_IDS"  # JSON object {"tag name": "tag id"}
 
+# Endorsement (promote or certify) has no supported API; decided 2026-12-17.
+# Read 2026-12-17:
+#   https://learn.microsoft.com/rest/api/fabric/core/items/update-item
+#     (the Items - Update Item request body has only displayName and description)
+#   https://learn.microsoft.com/fabric/fundamentals/endorsement-promote-certify
+#     (documents portal steps only)
+# Revisit if either page gains an endorsement field or operation.
+ENDORSEMENT_ARTICLE = (
+    "https://learn.microsoft.com/fabric/fundamentals/endorsement-promote-certify"
+)
+ENDORSEMENT_REASON = (
+    "no supported API sets endorsement, the Items update call has only name and "
+    f"description; steps: {ENDORSEMENT_ARTICLE}"
+)
+
 MAX_DESCRIPTION = 256
 ROLE_PREFIX = "DdGov"
 GOLD_LAKEHOUSE = "lh_gold"
@@ -804,7 +819,7 @@ def plan(
         print(f"    under tag_ids in temp/governance.local.yaml or {ENV_TAG_IDS}")
     if cfg.endorsement != "none":
         print(
-            f"  - endorse as '{cfg.endorsement}' in the portal (no API step here): "
+            f"  - endorse as '{cfg.endorsement}' in the portal ({ENDORSEMENT_REASON}): "
             + ", ".join(t.name for t in tg)
         )
     if roles:
@@ -1097,7 +1112,7 @@ def apply(
             StepResult(
                 "endorsement",
                 "portal",
-                f"portal step: endorse as '{cfg.endorsement}' (no API step here)",
+                f"portal step: endorse as '{cfg.endorsement}' ({ENDORSEMENT_REASON})",
             )
         )
     return _summarize(results)

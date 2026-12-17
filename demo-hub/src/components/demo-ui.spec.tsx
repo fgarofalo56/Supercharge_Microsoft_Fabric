@@ -55,10 +55,21 @@ describe("governance chips", () => {
         expect(screen.getByText("Tag: synthetic-data")).toBeInTheDocument();
     });
 
-    it("show Internal only and no label chip when the label is null", () => {
-        render(<GovernanceChips governance={{ tags: ["demo"], label: null, shareable: false }} />);
+    it("show Internal only when a label was read and the demo is not shareable", () => {
+        render(<GovernanceChips governance={{ tags: ["demo"], label: "General", shareable: false }} />);
         expect(screen.getByText("Internal only")).toBeInTheDocument();
-        expect(screen.queryByText(/^Label:/)).toBeNull();
+        expect(screen.getByText("Label: General")).toBeInTheDocument();
+    });
+
+    it("show no sharing text and no label chip when the sharing state is unknown", () => {
+        for (const shareable of [null, undefined]) {
+            const { unmount } = render(<GovernanceChips governance={{ tags: ["demo"], label: null, shareable }} />);
+            expect(screen.queryByText("Internal only")).toBeNull();
+            expect(screen.queryByText("Shareable publicly")).toBeNull();
+            expect(screen.queryByText(/^Label:/)).toBeNull();
+            expect(screen.getByText("Tag: demo")).toBeInTheDocument();
+            unmount();
+        }
     });
 
     it("render nothing when governance is absent or empty", () => {

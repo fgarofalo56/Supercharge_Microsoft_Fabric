@@ -91,8 +91,9 @@ def governance_for(
     found on its items. Only display names are returned, never ids. Tags come
     from the live items; the label is the live label of the report/model items,
     named through the local label-id config (an unmapped id gives ``None``).
-    ``shareable`` is true only when the manifest asks for it AND the live label
-    equals the configured one: a configured flag alone never shows as shareable.
+    ``shareable`` is true only when the manifest asks for it AND every labelled
+    item carries the configured label: a configured flag alone never shows as
+    shareable. It is ``None`` (unknown) when no label was read back at all.
     """
     from . import governance as gov  # heavy import, only when a manifest matches
 
@@ -113,15 +114,27 @@ def governance_for(
     non_lake = [it for it in present if it.get("type") != "Lakehouse"]
     ids = gov.read_labels(ws_id, non_lake)
     found = {i for i in ids.values() if i}
-    label = label_names.get(next(iter(found))) if len(found) == 1 else None
+    # Every item that should carry the label must have it (and the same one): an
+    # item with none, or one that could not be read, is not "labelled".
+    all_labelled = bool(ids) and all(ids.values())
+    label = (
+        label_names.get(next(iter(found))) if all_labelled and len(found) == 1 else None
+    )
     if not tags and label is None:
         return None
-    shareable = bool(
-        uc.governance is not None
-        and uc.governance.public_shareable
-        and label is not None
-        and gov.normalize_label(label) == gov.normalize_label(cfg.label)
-    )
+    shareable: bool | None
+    if all_labelled and label is not None:
+        shareable = bool(
+            uc.governance is not None
+            and uc.governance.public_shareable
+            and gov.normalize_label(label) == gov.normalize_label(cfg.label)
+        )
+    elif found:
+        shareable = (
+            False  # a label was read, but not on every item / not the wanted one
+        )
+    else:
+        shareable = None  # no label read back: unknown, the hub shows no sharing text
     return {"tags": tags, "label": label, "shareable": shareable}
 
 

@@ -935,6 +935,21 @@ def test_plan_shows_the_lakehouse_on_its_own_line_without_ids(
     assert f"(lakehouse '{LH_LABEL}')" in gov.summary_line(uc)
 
 
+def test_endorsement_stays_a_portal_step_with_the_reason_and_article(
+    fake: FakeFabric, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    uc = make_uc({**RESTRICTED, "endorsement": "promoted"})
+    gov.plan(uc, local=TWO_LABELS)
+    plan_out = capsys.readouterr().out
+    assert "endorse as 'promoted' in the portal" in plan_out
+    assert "no supported API" in plan_out and gov.ENDORSEMENT_ARTICLE in plan_out
+    assert run_apply(uc, tmp_path, TWO_LABELS) == 0  # a portal step never fails the run
+    apply_out = capsys.readouterr().out
+    assert "portal step: endorse as 'promoted'" in apply_out
+    assert gov.ENDORSEMENT_ARTICLE in apply_out
+    assert gov.ENDORSEMENT_ARTICLE.startswith("https://learn.microsoft.com/")
+
+
 def test_restore_removes_tags_an_earlier_apply_put_on_the_lakehouse(
     fake: FakeFabric, tmp_path: Path
 ) -> None:
