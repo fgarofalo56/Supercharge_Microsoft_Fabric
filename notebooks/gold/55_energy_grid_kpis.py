@@ -242,41 +242,72 @@ print(f"Forecast records: {forecast_count:,}")
 
 # COMMAND ----------
 
+# Meter-days are built from a sample of 15-minute reads, so a meter-day holds a
+# few intervals, not all 96, and a tampered or unread meter under-reports its own
+# consumption. The loss is therefore priced on the peer-expected daily kWh of the
+# meter's rate class (average interval kWh of all meter-days in the class, times
+# 96), not on the handful of kWh the flagged meter itself reported.
+INTERVALS_PER_DAY = 96
+# A meter-day is flagged for review when any anomaly signal is present (score >= this)
+FLAG_THRESHOLD = 0.2
+# Unbilled energy is assumed to run for one 30-day billing cycle until the next read
+EXPOSURE_DAYS = 30
+# Average retail tariff in USD per kWh by rate class (synthetic, planning values)
+TARIFF_USD_PER_KWH = {
+    "RESIDENTIAL": 0.14,
+    "SMALL_COMMERCIAL": 0.12,
+    "LARGE_COMMERCIAL": 0.10,
+    "INDUSTRIAL": 0.08,
+}
+tariff_expr = when(col("rate_class") == "RESIDENTIAL", lit(TARIFF_USD_PER_KWH["RESIDENTIAL"]))
+for _rc in ("SMALL_COMMERCIAL", "LARGE_COMMERCIAL", "INDUSTRIAL"):
+    tariff_expr = tariff_expr.when(col("rate_class") == _rc, lit(TARIFF_USD_PER_KWH[_rc]))
+tariff_expr = tariff_expr.otherwise(lit(0.12))
+
 # Aggregate tamper scores by meter
-df_theft = df_silver \
+df_theft_all = df_silver \
     .withColumn("analysis_date", to_date("reading_timestamp")) \
     .groupBy("meter_id", "analysis_date", "district", "rate_class") \
     .agg(
         avg("tamper_score").alias("avg_tamper_score"),
         spark_max("tamper_score").alias("max_tamper_score"),
+        avg("kwh_delivered").alias("avg_interval_kwh"),
         spark_sum("kwh_delivered").alias("daily_kwh"),
+        spark_max(when(col("read_quality").isin("ESTIMATED", "MISSING"), 1.0).otherwise(0.0)).alias("quality_issue"),
         count("*").alias("reading_count"),
-    ) \
+    )
+
+# Peer baseline: expected full-day kWh per rate class
+df_peer = df_theft_all.groupBy("rate_class").agg(
+    (avg("avg_interval_kwh") * INTERVALS_PER_DAY).alias("peer_daily_kwh")
+)
+
+df_theft = df_theft_all \
     .withColumn(
         "theft_score",
         spark_round(
             col("avg_tamper_score") * 0.4 +
             col("max_tamper_score") * 0.4 +
-            when(col("reading_count") < 80, 0.2).otherwise(0.0),  # missing reads
+            col("quality_issue") * 0.2,  # estimated or missing reads
             4
         )
     ) \
     .withColumn(
         "anomaly_type",
-        when(col("max_tamper_score") > 0.7, lit("METER_TAMPER"))
-        .when(col("reading_count") < 50, lit("MISSING_READS"))
-        .when(col("daily_kwh") < 0.5, lit("ZERO_CONSUMPTION"))
+        when(col("max_tamper_score") >= 0.45, lit("METER_TAMPER"))
+        .when(col("quality_issue") > 0, lit("MISSING_READS"))
+        .when(col("max_tamper_score") > 0, lit("CONSUMPTION_ANOMALY"))
         .otherwise(lit("NONE"))
     ) \
+    .filter(col("theft_score") >= FLAG_THRESHOLD) \
+    .join(df_peer, "rate_class", "left") \
     .withColumn(
         "estimated_loss_kwh",
-        when(col("theft_score") > 0.3,
-             spark_round(col("daily_kwh") * col("theft_score") * 2.0, 2))
-        .otherwise(0.0)
+        spark_round(col("peer_daily_kwh") * col("theft_score") * EXPOSURE_DAYS, 2)
     ) \
     .withColumn(
         "estimated_loss_usd",
-        spark_round(col("estimated_loss_kwh") * 0.12, 2)  # $0.12/kWh avg rate
+        spark_round(col("estimated_loss_kwh") * tariff_expr, 2)
     ) \
     .withColumn(
         "priority",

@@ -4,6 +4,7 @@ id: veteran-access-explorer
 title: Veteran Access Explorer
 workspace: Demo - Veteran Access Explorer
 description: Facility map and monthly access metrics (wait days, access score, appointment volume). All access metrics are synthetic.
+history_days: 210
 generators:
   - {key: va_access, records: 1}
 uploads:
@@ -68,9 +69,11 @@ report:
       subtitle: "Wait days, access score and appointments by facility type, plus facility counts by state (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Facilities", "Avg New-Patient Wait Days (Synthetic)", "Avg Access Score (Synthetic)", "Appointments (Synthetic)"], grid: [0, 0, 12, 2]}
-        - {type: column, title: "New-patient wait by type (synthetic)", x: gold_va_facility_dim.facility_type, y: ["Avg New-Patient Wait Days (Synthetic)"], grid: [0, 2, 6, 5]}
-        - {type: column, title: "Clinics lead appointments (synthetic)", x: gold_va_facility_dim.facility_type, y: ["Appointments (Synthetic)"], grid: [6, 2, 6, 5]}
-        - {type: bar, title: "Facilities by state", x: gold_va_facility_dim.state, y: ["Facilities"], top_n: 10, grid: [0, 7, 12, 5]}
+        - {type: line, title: "Average access score by month (synthetic)", x: gold_va_access_monthly.metric_month, y: ["Avg Access Score (Synthetic)"], grid: [0, 2, 4, 4]}
+        - {type: column, title: "New-patient wait by type (synthetic)", x: gold_va_facility_dim.facility_type, y: ["Avg New-Patient Wait Days (Synthetic)"], grid: [4, 2, 4, 4]}
+        - {type: column, title: "Clinics lead appointments (synthetic)", x: gold_va_facility_dim.facility_type, y: ["Appointments (Synthetic)"], grid: [8, 2, 4, 4]}
+        - {type: filled_map, title: "Facilities by state", location: gold_va_facility_dim.state, value: "Facilities", states_only: true, grid: [0, 6, 8, 6]}
+        - {type: bar, title: "Territories and other codes", x: gold_va_facility_dim.state, y: ["Facilities"], territories_only: true, grid: [8, 6, 4, 6]}
     - name: why
       title: "Longer waits go with lower access scores (synthetic)"
       subtitle: "Appointments by state, type and city, and facility wait days against access score"
