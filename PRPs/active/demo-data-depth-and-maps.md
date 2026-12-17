@@ -347,7 +347,7 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 | 2 | in-progress | item-2 | sonnet |  | 2026-12-17 |
 | 3 | merged | item-3 | sonnet | local-run passed for all 3; 4 years each; federal tests 134, deployer tests 489 pass; ruff clean; mypy same one error as main; merged as d36e476 | 2026-12-17 |
 | 4 | in-progress | item-4 | sonnet |  | 2026-12-17 |
-| 5 | in-progress | item-5 | sonnet |  | 2026-12-17 |
+| 5 | merged | item-5 | sonnet | local-run passed for all 6; media sessions 0 to 812 and 4 segments; energy loss priced on peer daily kWh; ruff clean; merged as 24f8a96; live check of neutral titles in Item 6 | 2026-12-17 |
 | 6 | todo | | | | |
 
 ## Completion note (filled at ship)
