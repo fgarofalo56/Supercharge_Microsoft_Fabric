@@ -43,6 +43,7 @@ from pyspark.sql.functions import (
     round as spark_round,
     stddev,
     sum as spark_sum,
+    trunc,
     when,
     year,
 )
@@ -73,7 +74,8 @@ df_loss_ratio = (
     df
     .withColumn("accident_year", year("loss_dt"))
     .withColumn("accident_quarter", quarter("loss_dt"))
-    .groupBy("line_of_business", "state", "accident_year", "accident_quarter")
+    .withColumn("accident_quarter_start", trunc("loss_dt", "quarter"))
+    .groupBy("line_of_business", "state", "accident_year", "accident_quarter", "accident_quarter_start")
     .agg(
         spark_sum("reserve_amt").alias("incurred_losses"),
         spark_sum("paid_amt").alias("paid_losses"),
