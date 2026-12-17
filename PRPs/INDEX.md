@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [capability-matrix-followups](active/capability-matrix-followups.md) | P2 | 7/8 (87%) | in-progress 1, merged 7 | opus / sonnet | none |
+| [capability-matrix-followups](active/capability-matrix-followups.md) | P2 | 7/8 (87%) | verifying 1, merged 7 | opus / sonnet | none |
 
 ## Backlog
 

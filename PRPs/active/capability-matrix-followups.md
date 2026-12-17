@@ -233,6 +233,6 @@ None. This PRP changes documentation and the matrix only. The browser reading in
 | 4 | merged | item-3-4 | sonnet | rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean for the pages; merged as 173b53eb | 2026-12-17 |
 | 5 | merged | item-5 | sonnet | 7 rows read on Learn 2026-12-17; contract tests pass; merged as b6536f7 | 2026-12-17 |
 | 6 | merged | item-6 | sonnet | 13 rows covered; contract tests pass; merged as 28b87c8 | 2026-12-17 |
-| 7 | in-progress | item-7 | opus |  | 2026-12-17 |
+| 7 | verifying | item-7 | opus | merged 3369580; page corrections running (one demo contract test fails until then); issues #249-#253 | 2026-12-17 |
 
 ## Completion note (filled at ship)
