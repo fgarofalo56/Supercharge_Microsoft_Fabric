@@ -2,8 +2,10 @@
 id: small-business-lending-analytics
 title: Small Business Lending Analytics
 description: SBA PPP and 7(a)/504 lending portfolio, state economic impact and lender scorecard.
+# Three full calendar years plus the current year to date (the generator starts on 1 January).
+history_days: 1095
 generators:
-  - {key: sba, records: 2000}
+  - {key: sba, records: 5000}
 uploads:
   - {source: bronze_sba_ppp_loans.parquet, target: Files/output/bronze_sba_ppp_loans.parquet}
   - {source: bronze_sba_7a_504_loans.parquet, target: Files/output/bronze_sba_7a_504_loans.parquet}
@@ -69,9 +71,16 @@ report:
       visuals:
         - {type: kpi_row, measures: ["Total Loans", "Total Loan Amount", "Jobs Retained", "Default Rate"], grid: [0, 0, 12, 2]}
         - {type: column, title: "Loan amount by program", x: gold_sba_loan_portfolio.program_type, y: ["Total Loan Amount"], grid: [0, 2, 6, 5]}
-        - {type: bar, title: "Loan amount by state", x: gold_sba_loan_portfolio.state, y: ["Total Loan Amount"], top_n: 10, grid: [6, 2, 6, 5]}
+        - {type: line, title: "Loan amount by approval year (latest year to date)", x: gold_sba_loan_portfolio.approval_year, y: ["Total Loan Amount"], grid: [6, 2, 6, 5]}
         - {type: bar, title: "Loan amount by NAICS sector", x: gold_sba_loan_portfolio.naics_sector, y: ["Total Loan Amount"], top_n: 10, grid: [0, 7, 6, 5]}
         - {type: bar, title: "Loans originated by lender", x: gold_sba_lender_scorecard.lender_name, y: ["Loans Originated"], top_n: 10, grid: [6, 7, 6, 5]}
+    - name: geography
+      title: "Where the lending goes"
+      subtitle: "The map shows the 50 states and DC; territories and other codes are in the bar beside it"
+      visuals:
+        - {type: filled_map, title: "Loan amount by state", location: gold_sba_loan_portfolio.state, value: "Total Loan Amount", states_only: true, grid: [0, 0, 8, 6]}
+        - {type: bar, title: "Territories and other codes", x: gold_sba_loan_portfolio.state, y: ["Total Loan Amount"], territories_only: true, grid: [8, 0, 4, 6]}
+        - {type: bar, title: "Top 10 states by loan amount", x: gold_sba_loan_portfolio.state, y: ["Total Loan Amount"], top_n: 10, grid: [0, 6, 12, 6]}
     - name: why
       title: "What separates lower-risk from higher-risk lending"
       subtitle: "Risk tier by sector, program and state, and default rate against loan volume by sector"

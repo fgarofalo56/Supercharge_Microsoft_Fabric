@@ -3,8 +3,10 @@
 id: federal-justice-analytics
 title: Federal Justice Analytics
 description: DOJ crime incidents, federal sentencing patterns and DEA drug enforcement.
+# Three full calendar years plus the current year to date (the generator starts on 1 January).
+history_days: 1095
 generators:
-  - {key: doj, records: 2000}
+  - {key: doj, records: 5000}
 uploads:
   - {source: bronze_doj_crime_stats.parquet, target: Files/output/bronze_doj_crime_stats.parquet}
   - {source: bronze_doj_federal_cases.parquet, target: Files/output/bronze_doj_federal_cases.parquet}
@@ -71,8 +73,15 @@ report:
       visuals:
         - {type: kpi_row, measures: ["Total Incidents", "Total Arrests", "Clearance Rate", "Arrest Rate"], grid: [0, 0, 12, 2]}
         - {type: column, title: "Incidents and arrests by offense category", x: gold_doj_crime_trends.offense_category, y: ["Total Incidents", "Total Arrests"], grid: [0, 2, 12, 5]}
-        - {type: bar, title: "Incidents by state", x: gold_doj_crime_trends.state_code, y: ["Total Incidents"], top_n: 10, grid: [0, 7, 6, 5]}
+        - {type: line, title: "Incidents by year (latest year to date)", x: gold_doj_crime_trends.reporting_year, y: ["Total Incidents"], grid: [0, 7, 6, 5]}
         - {type: bar, title: "Clearance rate by offense category", x: gold_doj_crime_trends.offense_category, y: ["Clearance Rate"], grid: [6, 7, 6, 5]}
+    - name: geography
+      title: "Where incidents are reported"
+      subtitle: "The map shows the 50 states and DC; territories and other codes are in the bar beside it"
+      visuals:
+        - {type: filled_map, title: "Incidents by state", location: gold_doj_crime_trends.state_code, value: "Total Incidents", states_only: true, grid: [0, 0, 8, 6]}
+        - {type: bar, title: "Territories and other codes", x: gold_doj_crime_trends.state_code, y: ["Total Incidents"], territories_only: true, grid: [8, 0, 4, 6]}
+        - {type: bar, title: "Top 10 states by incidents", x: gold_doj_crime_trends.state_code, y: ["Total Incidents"], top_n: 10, grid: [0, 6, 12, 6]}
     - name: why
       title: "Low-risk tier incidents are cleared most often"
       subtitle: "Offense, state and risk tier breakdowns of incidents, and clearance by offense category and risk tier"
