@@ -2,6 +2,7 @@
 id: pharma-clinical-trials
 title: Pharma Clinical Trials
 description: Trial enrollment, site performance and adverse-event safety signals from synthetic SDTM-style data.
+history_days: 210
 generators:
   - {key: pharma, records: 1000}
 uploads:
@@ -20,6 +21,7 @@ gold_tables:
   - gold_pharma_enrollment_site_ranking
   - gold_pharma_safety_signals
   - gold_pharma_safety_sae_compliance
+  - gold_pharma_enrollment_curve
 measures:
   - {name: Total Subjects, table: gold_pharma_enrollment_study_summary, expression: "SUM(gold_pharma_enrollment_study_summary[total_subjects])", format: "#,0"}
   - {name: Dropout Rate, table: gold_pharma_enrollment_study_summary, expression: "DIVIDE(SUM(gold_pharma_enrollment_study_summary[withdrawn]), SUM(gold_pharma_enrollment_study_summary[total_subjects]))", format: "0.0%"}
@@ -28,6 +30,7 @@ measures:
   - {name: Withdrawn Subjects, table: gold_pharma_enrollment_study_summary, expression: "SUM(gold_pharma_enrollment_study_summary[withdrawn])", format: "#,0"}
   - {name: Drug-Related AEs, table: gold_pharma_safety_signals, expression: "SUM(gold_pharma_safety_signals[drug_related_count])", format: "#,0"}
   - {name: AEs per Subject, table: gold_pharma_safety_signals, expression: "DIVIDE([Adverse Events], [Total Subjects])", format: "0.00"}
+  - {name: Enrollments per Day, table: gold_pharma_enrollment_curve, expression: "DIVIDE(SUM(gold_pharma_enrollment_curve[monthly_enrolled]), AVERAGE(gold_pharma_enrollment_curve[days_covered]))", format: "0.0"}
   - {name: Fatal SAEs, table: gold_pharma_safety_sae_compliance, expression: "SUM(gold_pharma_safety_sae_compliance[fatal_saes])", format: "#,0"}
   - {name: Site Subjects, table: gold_pharma_enrollment_site_ranking, expression: "SUM(gold_pharma_enrollment_site_ranking[site_subjects])", format: "#,0"}
   - {name: Site Retention Rate, table: gold_pharma_enrollment_site_ranking, expression: "DIVIDE(SUM(gold_pharma_enrollment_site_ranking[site_subjects]) - SUM(gold_pharma_enrollment_site_ranking[site_withdrawn]), SUM(gold_pharma_enrollment_site_ranking[site_subjects]))", format: "0.0%"}
@@ -75,15 +78,15 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Phase III and Respiratory lead enrollment; fatigue is the top event term"
+      title: "Phase III enrolls the most subjects across the studies"
       subtitle: "Enrollment, dropout and adverse events by study, site and phase (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Total Subjects", "Dropout Rate", "Adverse Events", "Serious Adverse Events"], grid: [0, 0, 12, 2]}
-        - {type: column, title: "Most subjects: Phase III", x: gold_pharma_enrollment_study_summary.phase, y: ["Total Subjects", "Withdrawn Subjects"], grid: [0, 2, 4, 5]}
-        - {type: bar, title: "Respiratory enrolls most", x: gold_pharma_enrollment_study_summary.therapeutic_area, y: ["Total Subjects"], grid: [4, 2, 4, 5]}
-        - {type: bar, title: "Fatigue leads the terms", x: gold_pharma_safety_signals.meddra_pt, y: ["Adverse Events"], top_n: 10, grid: [8, 2, 4, 5]}
-        - {type: bar, title: "STUDY-0002 has the highest dropout", x: gold_pharma_enrollment_study_summary.study_id, y: ["Dropout Rate"], grid: [0, 7, 6, 5]}
-        - {type: bar, title: "Dropout rate by therapeutic area", x: gold_pharma_enrollment_study_summary.therapeutic_area, y: ["Dropout Rate"], grid: [6, 7, 6, 5]}
+        - {type: line, title: "Enrollments per day by month", x: gold_pharma_enrollment_curve.enroll_month_start, y: ["Enrollments per Day"], grid: [0, 2, 6, 5]}
+        - {type: column, title: "Most subjects: Phase III", x: gold_pharma_enrollment_study_summary.phase, y: ["Total Subjects", "Withdrawn Subjects"], grid: [6, 2, 6, 5]}
+        - {type: bar, title: "Subjects by therapeutic area", x: gold_pharma_enrollment_study_summary.therapeutic_area, y: ["Total Subjects"], grid: [0, 7, 4, 5]}
+        - {type: bar, title: "Top 10 adverse event terms", x: gold_pharma_safety_signals.meddra_pt, y: ["Adverse Events"], top_n: 10, grid: [4, 7, 4, 5]}
+        - {type: bar, title: "Dropout rate by study", x: gold_pharma_enrollment_study_summary.study_id, y: ["Dropout Rate"], grid: [8, 7, 4, 5]}
     - name: why
       title: "Adverse event load and dropout by study, area and phase"
       subtitle: "Adverse event load by area and phase, and how studies compare on size and dropout"
@@ -92,13 +95,13 @@ report:
         - {type: scatter, title: "Study size vs dropout rate", details: gold_pharma_enrollment_study_summary.study_id, x: "Total Subjects", y: "Dropout Rate", size: "Adverse Events", grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Adverse events per subject by area and phase", rows: [gold_pharma_enrollment_study_summary.therapeutic_area], columns: [gold_pharma_enrollment_study_summary.phase], values: ["AEs per Subject"], color_scale: ["AEs per Subject"], grid: [0, 6, 12, 6]}
     - name: safety
-      title: "Gastrointestinal events lead; STUDY-0010 has the most serious events"
+      title: "Gastrointestinal events lead the organ classes"
       subtitle: "Event terms, system organ classes and serious events by study"
       visuals:
         - {type: bar, title: "Gastrointestinal leads event counts", x: gold_pharma_safety_signals.meddra_soc, y: ["Adverse Events", "Serious Adverse Events"], top_n: 10, grid: [0, 0, 6, 6]}
         - {type: bar, title: "Drug-related events by preferred term", x: gold_pharma_safety_signals.meddra_pt, y: ["Drug-Related AEs"], top_n: 15, grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Events by organ class and study", rows: [gold_pharma_safety_signals.meddra_soc], columns: [gold_pharma_safety_signals.study_id], values: ["Adverse Events"], color_scale: ["Adverse Events"], grid: [0, 6, 8, 6]}
-        - {type: column, title: "STUDY-0010 has most SAEs", x: gold_pharma_enrollment_study_summary.study_id, y: ["Serious Adverse Events", "Fatal SAEs"], grid: [8, 6, 4, 6]}
+        - {type: column, title: "Serious and fatal events by study", x: gold_pharma_enrollment_study_summary.study_id, y: ["Serious Adverse Events", "Fatal SAEs"], grid: [8, 6, 4, 6]}
     - name: worklist
       title: "Study and site worklist"
       subtitle: "Filter by therapeutic area or phase; color shows dropout rate and subjects per site"
