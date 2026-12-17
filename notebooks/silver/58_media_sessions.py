@@ -31,6 +31,7 @@ from delta.tables import DeltaTable
 from pyspark.sql.functions import (
     avg,
     col,
+    concat_ws,
     count,
     countDistinct,
     current_timestamp,
@@ -137,10 +138,9 @@ w_cumsum = Window.partitionBy("user_id", "content_id").orderBy("event_ts") \
 df_sessioned = df_with_gap \
     .withColumn("session_num", spark_sum("new_session").over(w_cumsum)) \
     .withColumn("session_id",
-        col("user_id").substr(1, 10).__add__(lit("-"))
-        .__add__(col("content_id"))
-        .__add__(lit("-"))
-        .__add__(col("session_num").cast("string"))
+        # Column + Column is numeric addition in Spark, so on strings it returned NULL
+        # and left total_sessions at 0. Build the id with concat_ws.
+        concat_ws("-", col("user_id").substr(1, 10), col("content_id"), col("session_num").cast("string"))
     )
 
 # COMMAND ----------
