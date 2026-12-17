@@ -8,7 +8,7 @@
 
 Four research lanes (Data Factory and databases; lakehouse, Spark, warehouse and Power BI; RTI, AI and IQ; governance, operations and lifecycle) read Microsoft Learn through the Learn MCP tools, the release tracker (What's new in Microsoft Fabric) and the repository, then wrote rows to a shared schema. The assembler normalised the four files, merged cross-lane duplicates, applied the availability/action rules and validated the result (unique ids, enums, official domains, every `source_pages` and existing-path `walkthrough`/`use_case` resolves, `execution_evidence` constant). Specific official articles win over the release tracker; unresolved conflicts are `blocked` with availability `unconfirmed`, never guessed. Commercial documentation does not establish GCC or FedRAMP availability; no row claims it.
 
-The matrix held **457 rows** at the 2026-12-05 cutoff (see the [2026-12-15 section](#source-universe-walk-2026-12-15) for the current count): 473 lane rows less 17 dropped by 17 merges and 1 excluded gave 455 at Item 1, and Item 10 added 2.
+The matrix held **457 rows** at the 2026-12-05 cutoff (see the [2026-12-17 section](#matrix-follow-ups-2026-12-17) for the current count): 473 lane rows less 17 dropped by 17 merges and 1 excluded gave 455 at Item 1, and Item 10 added 2.
 
 ## Source universe
 
@@ -296,7 +296,7 @@ New rows by workload:
 | RTI | 65 | 14 | 79 |
 | Security | 28 | 9 | 37 |
 
-None of the 102 new rows has a demo group or walkthrough. 79 have no repo page at all and are listed as gaps in [the ownership map](fabric-capability-ownership.md#rows-without-an-owning-page-2026-12-15-walk); the other 23 name a repo page that mentions the capability or already covers it. New rows marked `ga` take that stage from the absence of a preview label on the specific article, which is lower confidence than an explicit statement.
+None of the 102 new rows had a demo group or walkthrough. 79 had no repo page at all; their decisions are in [the ownership map](fabric-capability-ownership.md#rows-without-an-owning-page-2026-12-15-walk); the other 23 name a repo page that mentions the capability or already covers it. New rows marked `ga` take that stage from the absence of a preview label on the specific article, which is lower confidence than an explicit statement.
 
 ### Stage corrections applied to existing rows
 
@@ -331,7 +331,7 @@ Proposed corrections that were **not** applied:
 
 ### Conflicts recorded by the walk (26)
 
-Where two official sources disagree, or a preview label sits inside an otherwise unlabelled article, the walk recorded the conflict and did not pick a side. The sources and exact wording for each are in `validation/capability-matrix-walk-2026-12-15/conflicts.yaml` (the per-lane source tables are in the same folder); the recommendation column is what the lane proposed, not a decision.
+Where two official sources disagree, or a preview label sits inside an otherwise unlabelled article, the walk recorded the conflict and did not pick a side. The sources and exact wording for each are in `validation/capability-matrix-walk-2026-12-15/conflicts.yaml` (the per-lane source tables are in the same folder); the recommendation column is what the lane proposed, not a decision. The decisions were added on 2026-12-17: see [Matrix follow-ups](#matrix-follow-ups-2026-12-17).
 
 | Topic | Lane recommendation |
 |---|---|
@@ -362,17 +362,92 @@ Where two official sources disagree, or a preview label sits inside an otherwise
 | External data sharing stage | record as an unresolved conflict: two feature articles say nothing about a stage while the consumer-side tenant setting text says preview. Keep ops-external-data-sharing unconfirmed and blocked. |
 | Power BI Premium feature list stage labels versus matrix rows | Do not correct the rows: the feature list is a summary table whose preview marks look stale against the specific articles. Record as a conflict between two official sources; the matrix owner can ask for the Direct Lake and VNet gateway stage to be re-checked … |
 
-### Blocked rows now (15)
+### Blocked rows on 2026-12-15 (15)
+
+Three of these were settled on 2026-12-17 (`dm-copyjob-custom-capture-names`, `analytics-lakehouse-maintenance-activity`, `analytics-warehouse-scalar-udfs`), which leaves 12.
 
 All have availability `unconfirmed`, action `blocked` and no demo group: `dm-copyjob-custom-capture-names`, `analytics-lakehouse-maintenance-activity`, `analytics-warehouse-scalar-udfs`, `intel-ds-ai-functions-notebooks`, `ops-workspace-ip-firewall`, `ops-terraform-provider`, `ops-fabric-admin-apis`, `ops-extensibility-toolkit`, `ops-external-data-sharing`, `dm-apps-fabric-iq-connector`, `dm-apps-deploy-git-github-actions-lifecycle`, `dm-apps-ai-agent-authoring-and-templates`, `dm-apps-monitoring-app-metrics`, `analytics-onelake-foundry-knowledge-source`, `analytics-pbi-mobile-fabric-apps`. The earlier "Blocked and conflicting rows" table is the 2026-12-05 baseline; `ops-workspace-cmk-eventhouse-and-byok` has left it.
 
 ### What this walk did not do
 
 - **Older rows were not re-verified.** Only new rows and rows named above carry `verified_on: 2026-12-15`. Raising `metadata.cutoff` lifts the ceiling the date check enforces; it is not a re-read of the other rows.
-- **Sections that were already enumerated were not re-walked.** 7 of them still have an `open` note saying that some sub-articles were not fetched or were read from an index or excerpt: Real-Time Intelligence: Eventstream sources; RTI: Eventstream destinations and processing; Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler; Industry solutions; OneLake catalog (Explore, Govern, Secure); Capacity operations (surge, on-demand billing, metrics, chargeback); Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics). Those notes are unchanged and are the next thing to close.
+- **Sections that were already enumerated were not re-walked.** 7 of them still have an `open` note saying that some sub-articles were not fetched or were read from an index or excerpt: Real-Time Intelligence: Eventstream sources; RTI: Eventstream destinations and processing; Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler; Industry solutions; OneLake catalog (Explore, Govern, Secure); Capacity operations (surge, on-demand billing, metrics, chargeback); Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics). Those notes were closed on 2026-12-17, see [Matrix follow-ups](#matrix-follow-ups-2026-12-17).
 - **A live stage check was run on the 115 rows dated 2026-12-15**, by script against each row's official URL. 112 matched. The three flags are known mixed pages: `dm-copilot-pipelines` (the page labels only the Dataflow Gen2 experience preview), `dm-mirror-automatic-reseed` (only the user-assigned managed identity part is preview) and `intel-data-agent-alm-git-deployment` (preview wording on the concept page belongs to other sub-features).
 - **No repo page was written or corrected for the new rows.** Feature pages that contradict the matrix are listed, not edited, apart from the three walkthroughs named above.
 
+
+## Matrix follow-ups (2026-12-17)
+
+PRP `capability-matrix-followups` (issue #235) closed the loose ends of the 2026-12-15 walk: it read the 2026 monthly feature summaries and the sub-articles that were still unread, decided the recorded conflicts, and gave every gap row a decision. Nothing was run in Fabric.
+
+Two rules decided the stages. Microsoft Learn wins over the blog. Where two Learn pages disagree, an article edited after a GA entry appeared in the release tracker wins over that entry, and an article last edited before it loses to it.
+
+### Counts now
+
+Recounted by script: **579 rows** (561 before, 18 added). Availability: deprecated 6; ga 312; public-preview 245; retired 3; roadmap 1; unconfirmed 12. Action: add 332; blocked 12; retain 86; roadmap 1; update 148. Gap: incomplete 115; incorrect 18; missing 324; none 91; stale-status 31. Authoring disposition: authored-demo-bundle 437; authored-feature-page 62; blocked-no-demo 12; no-demo-by-design 67; roadmap-isolated 1.
+
+### Rows whose stage changed
+
+| Row | Was | Now | Source (read 2026-12-17) |
+|---|---|---|---|
+| `dm-copyjob-cdc-snowflake` | public preview | GA | Release tracker, September 2026 GA entry. The article title still says (Preview) and was last edited on 2026-09-10 |
+| `dm-copyjob-scd2` | public preview | GA | Release tracker, September 2026 GA entry. The article still says preview and was last edited on 2026-09-10 |
+| `dm-copyjob-custom-capture-names` | unconfirmed | GA | Release tracker, September 2026 GA entry, and the Azure SQL Database CDC article (2026-10-27) |
+| `analytics-lakehouse-maintenance-activity` | unconfirmed | GA | Release tracker, September 2026 GA entry. The (Preview) text in the table maintenance article was last edited on 2026-09-09 |
+| `analytics-warehouse-scalar-udfs` | unconfirmed | public preview | Release tracker preview table; Fabric July and September 2026 feature summaries. The T-SQL articles state no stage |
+| `intel-data-agent-topics-nl2sql-rows` | public preview | GA | Data agent runtime article (2026-12-11) and the release tracker, December 2026. The preview-runtime features stay in their own preview row |
+| `ops-capacity-metrics-on-demand-compute-pages` | GA | public preview | The page's own article, titled (preview) (2026-11-06). The Spark pages are a separate ga row |
+
+The monthly summaries named a different stage for 24 rows. 5 of those rows are in the table above. The other 19 kept their stage, and each has a `Stage recheck 2026-12-17` note in its `restrictions`.
+
+### Rows added
+
+| Row | Stage | Where it came from |
+|---|---|---|
+| `ops-fabric-vscode-extension-item-definitions` | GA | Found in the Fabric February 2026 feature summary. The Data Engineering extension is a separate row (analytics-spark-vscode-extension). |
+| `dm-copyjob-sap-abap-addon` | public preview | Found in the Fabric June 2026 feature summary; the Learn article states no stage, so the stage comes from the post. It differs from the SAP Datasphere outbound source. |
+| `analytics-spark-operations-skill` | public preview | Found in the Fabric July 2026 feature summary; the Learn article states no stage, so the stage comes from the post. Warehouse and Eventhouse skills already have their own rows. |
+| `analytics-lakehouse-table-health-check` | GA | Found in the Fabric July 2026 feature summary; the Learn article states no stage, so the stage comes from the post. |
+| `analytics-spark-mlv-file-data-ingestion` | public preview | Found in the Fabric November 2026 feature summary; the Learn article states no stage, so the stage comes from the post. |
+| `intel-eventhouse-smart-query-acceleration` | public preview | Found in the Fabric November 2026 feature summary as Smart Query Acceleration; the Learn article says public preview. The query acceleration policy itself is intel-eventhouse-query-acceleration-onelake-shortcuts. |
+| `analytics-pbi-desktop-bridge` | public preview | Found in the Power BI monthly feature summaries as 'New Desktop Bridge (Preview)'. analytics-pbi-agentic-authoring-skills uses the bridge but does not cover it. |
+| `intel-eventstream-schema-aware-eventstreams` | public preview | Found when the unread sub-articles were read on 2026-12-17; no row covered it. |
+| `intel-eventstream-event-hubs-shortcuts` | public preview | Found when the unread sub-articles were read on 2026-12-17; no row covered it. |
+| `ops-block-unblock-fabric-apps` | public preview | Found when the unread sub-articles were read on 2026-12-17; no row covered it. |
+| `ops-copilot-credits-workspaces` | public preview | Found when the unread sub-articles were read on 2026-12-17; no row covered it. |
+| `intel-ds-data-wrangler-ai-functions` | public preview | Found when the unread sub-articles were read on 2026-12-17; no row covered it. Data Wrangler itself is ga (intel-ds-data-wrangler). |
+| `intel-ds-ml-experiments-models-monitoring` | public preview | Found when the unread sub-articles were read on 2026-12-17; no row covered it. |
+| `intel-ds-semantic-link-spark-connector` | deprecated | Found when the unread sub-articles were read on 2026-12-17; no row covered it. |
+| `intel-data-agent-foundry-observability` | public preview | Found when the unread sub-articles were read on 2026-12-17; no row covered it. It was mapped to the deprecated Foundry integration row, which it does not depend on. |
+| `dm-copyjob-cdc-azure-sql-database` | public preview | Split from dm-copyjob-cdc-azure-sql-sqlserver. |
+| `dm-airflow-workspace-identity-auth` | public preview | Split from dm-airflow-fabric-item-operators. |
+| `ops-capacity-metrics-on-demand-compute-spark-pages` | GA | Split from ops-capacity-metrics-on-demand-compute-pages. |
+
+Five candidates from the monthly summaries did not get a row: the Python SDK for the REST APIs, warehouse statistics refresh, Activator dynamic thresholds, the Viva Insights connector and Power BI Desktop version history. Their lines in `validation/capability-matrix-walk-2026-12-17/monthly-summaries.md` name the covering row or exclusion. "Fabric Spark Workspace Monitoring (Preview)" stays under `ops-workspace-monitoring`.
+
+### Conflicts
+
+`validation/capability-matrix-walk-2026-12-15/conflicts.yaml` now has 40 entries: the 26 from the walk and 14 new ones. Every entry has a `decision`. 30 are settled and 10 stay open:
+
+- Mirrored catalog and Azure Monitor items: tracker says preview, articles carry no label: `dm-mirror-dremio-catalog`, `dm-mirror-aws-glue`, `dm-mirror-google-lakehouse-catalog`
+- Fabric Apps stage: `dm-apps-fabric-iq-connector`, `dm-apps-deploy-git-github-actions-lifecycle`, `dm-apps-ai-agent-authoring-and-templates`, `dm-apps-monitoring-app-metrics`, `analytics-pbi-mobile-fabric-apps`
+- Foundry knowledge source stage for OneLake files: `analytics-onelake-foundry-knowledge-source`
+- Workspace IP firewall rules stage (resolved in round 2, see corrections): `ops-workspace-ip-firewall`
+- Outbound access protection data connection rules stage: `ops-oap-data-connection-rules` (stays ga)
+- External data sharing stage (recorded only; verdict is lane 4): `ops-external-data-sharing`
+- Terraform provider for Microsoft Fabric stage: `ops-terraform-provider`
+- External data sharing stage: `ops-external-data-sharing`
+- AI functions in notebooks: overview without a stage against the AI release status page: `intel-ds-ai-functions-notebooks`
+- Extensibility Toolkit: Fabric March 2026 feature summary against Learn: `ops-extensibility-toolkit`
+
+### Sources read
+
+- Monthly summaries: 20 posts read by heading in a browser (9 Fabric, 11 Power BI, 746 headings). No post was found for Fabric May, October and December or Power BI January 2026. The section moved from partial to enumerated. Post bodies were not read.
+- Unread sub-articles: 224 more articles across seven sections were fetched and scanned by script for title, date and stage label. What was left out is in each section's `open` note. The sections are the ones named under [What this walk did not do](#what-this-walk-did-not-do).
+
+### Gap rows
+
+142 rows have no demo group: 80 are covered by a page, 13 are proposed for a demo group and 49 get neither, each with its reason. See [the decision table](fabric-capability-ownership.md#decision-for-every-gap-row-2026-12-17). Pages whose stage text still disagrees with the matrix are listed in `validation/capability-matrix-walk-2026-12-17/follow-up-issues.md`.
 
 ## Gap-fill pass
 
@@ -652,6 +727,7 @@ Run on the first working week of each month, or when a monthly summary names a f
 
 ### Recheck log
 
+- 2026-12-17, matrix follow-ups (PRP `capability-matrix-followups`, issue #235). 7 stages changed, 18 rows added, 30 conflicts decided and 10 left open. Details: [Matrix follow-ups (2026-12-17)](#matrix-follow-ups-2026-12-17). The monthly feature summaries can be read in a real browser; a script still gets HTTP 403. `temp/` scripts changed the YAML row by row, and rows that did not change kept their exact text.
 - **2026-12-15: full source-universe walk** (PRP `capability-matrix-enumeration`, issue #185). Scope: the 20 sections that were `partial`. Result: 18 moved to enumerated, 2 stay partial with a stated reason, 102 rows added, 5 stage corrections applied, 26 conflicts recorded. Details: [Source-universe walk (2026-12-15)](#source-universe-walk-2026-12-15).
 - **Technique worth reusing:** fetch each docset's `toc.json` (for example `https://learn.microsoft.com/en-us/fabric/data-factory/toc.json`) with a plain HTTP request to get the real child list, then compare its leaves with the matrix's `official_url` values. The Learn documentation tool refuses `toc.json`; `curl` does not.
 - **Known blocks:** the monthly feature-summary blogs returned HTTP 403 to automated requests on 2026-12-15, and `learn.microsoft.com/fabric/release-plan/` pages return a JavaScript shell. Read them in a browser if a month's summary matters.
