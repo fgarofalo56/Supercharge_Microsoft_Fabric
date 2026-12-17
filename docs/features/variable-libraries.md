@@ -33,7 +33,7 @@ A **variable library** is a Fabric workspace item that defines a set of variable
 |---|---|---|---|
 | Variable libraries (variables, value sets, active value set per workspace, item reference types) | **GA** | [What is a variable library?](https://learn.microsoft.com/fabric/cicd/variable-library/variable-library-overview) | Up to 1,000 variables and 1,000 value sets, with fewer than 10,000 cells across alternative value sets and an item size under 1 MB (checked on save); consumers must be in the same workspace; the notebook route (`NotebookUtils`) is read-only and does not support service principals per the capability matrix; the active value set is not stored in Git per the capability matrix |
 | Variable library as a deployment plan action parameter | **Public preview** (deployment plans are preview) | [Deployment plan overview](https://learn.microsoft.com/fabric/cicd/deployment-plan/deployment-plan-overview) | A value set named in a plan is applied in the target workspace and cannot be overridden during that deployment |
-| Dataflow Gen2 integration | **Preview in earlier documentation; confirm in the Dataflow Gen2 article before relying on it** | [Variable libraries in Dataflow Gen2](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-variable-library-integration) | Not re-verified in this lane |
+| Dataflow Gen2 integration | No stage stated (the article has no preview label) | [Variable libraries in Dataflow Gen2](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-variable-library-integration) | Not re-verified in this lane |
 
 Items that read variable libraries per the official article: Pipeline, lakehouse Shortcut, Notebook (through NotebookUtils and `%%configure`), Dataflow Gen2, Copy job, User data functions, Eventstream, deployment plan action parameters, Plan, Catalog mirroring and Map.
 
@@ -125,7 +125,7 @@ Then reference them in activities via dynamic content.
 
 ### In Dataflow Gen2
 
-Variable libraries integrate with Dataflow Gen2 (preview, September 2025) — reference variables directly in the dataflow for dynamic behavior across environments. See [Variable libraries in Dataflow Gen2](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-variable-library-integration).
+Variable libraries integrate with Dataflow Gen2 — reference variables directly in the dataflow for dynamic behavior across environments. See [Variable libraries in Dataflow Gen2](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-variable-library-integration).
 
 ### In Notebooks
 
