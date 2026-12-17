@@ -1,6 +1,6 @@
 # Report titles: Casino Floor Analytics
 
-Checked on 2026-12-15 against the deployed semantic model (`casino_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-16 against the deployed semantic model (`casino_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: High Limit brings in the most slot win; baccarat loses money
 
@@ -21,21 +21,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_slot_performance'[business_date], "Net Win", [Ne
 ```
 
 ```text
-2026-11-01T00:00:00 | 1.025e+07
-2026-11-02T00:00:00 | 2.004e+07
-2026-11-03T00:00:00 | 1.778e+07
-2026-11-04T00:00:00 | 2.032e+07
-2026-11-05T00:00:00 | 1.651e+07
-2026-11-06T00:00:00 | 9.925e+06
-2026-11-07T00:00:00 | 2.113e+07
-2026-11-08T00:00:00 | 1.737e+07
-2026-11-09T00:00:00 | 2.283e+07
-2026-11-10T00:00:00 | 2.216e+07
-2026-11-11T00:00:00 | 1.61e+07
-2026-11-12T00:00:00 | 2.416e+07
-2026-11-13T00:00:00 | 1.925e+07
-2026-11-14T00:00:00 | 2.343e+07
-... 31 rows, last: 2026-12-01T00:00:00 | 1.271e+07
+2026-11-16T00:00:00 | 5.51e+06
+2026-11-17T00:00:00 | 2.006e+07
+2026-11-18T00:00:00 | 1.749e+07
+2026-11-19T00:00:00 | 2.219e+07
+2026-11-20T00:00:00 | 1.594e+07
+2026-11-21T00:00:00 | 1.455e+07
+2026-11-22T00:00:00 | 1.735e+07
+2026-11-23T00:00:00 | 1.47e+07
+2026-11-24T00:00:00 | 2.393e+07
+2026-11-25T00:00:00 | 2.316e+07
+2026-11-26T00:00:00 | 1.449e+07
+2026-11-27T00:00:00 | 2.385e+07
+2026-11-28T00:00:00 | 2.292e+07
+2026-11-29T00:00:00 | 2.062e+07
+... 31 rows, last: 2026-12-16T00:00:00 | 1.6e+07
 ```
 
 ### Hold by machine manufacturer
@@ -45,11 +45,11 @@ EVALUATE SUMMARIZECOLUMNS('gold_slot_performance'[manufacturer], "Hold %", [Hold
 ```
 
 ```text
-IGT | 0.06759
-Scientific Games | 0.06301
-Aristocrat | 0.06267
-Konami | 0.05521
-Everi | 0.04573
+Spindleworth Gaming | 0.06759
+Redquill Gaming | 0.06301
+Novareel Gaming | 0.06267
+Tumblewick Games | 0.05521
+Brassfern Gaming | 0.04573
 ```
 
 ### High Limit has the highest net win
@@ -92,7 +92,7 @@ EVALUATE ROW("Players", [Players], "High Value Players", [High Value Players], "
 ```
 
 ```text
-10000 | 324 | 53.24
+10000 | 327 | 53.23
 ```
 
 ### Players by loyalty tier
@@ -117,10 +117,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_player_360'[loyalty_tier], "Avg Player Value Sco
 
 ```text
 Diamond | 201.4
-Platinum | 151.9
+Platinum | 151.8
 Gold | 101
 Silver | 51.27
-Bronze | 1.101
+Bronze | 1.104
 ```
 
 ### Most common: minimal activity
@@ -132,8 +132,8 @@ EVALUATE SUMMARIZECOLUMNS('gold_player_360'[player_segment], "Players", [Players
 ```text
 Minimal Activity | 4024
 Low Value | 2936
-Medium Value | 2716
-High Value | 324
+Medium Value | 2713
+High Value | 327
 ```
 
 ### Loyalty tier by player segment
@@ -143,11 +143,11 @@ EVALUATE SUMMARIZECOLUMNS('gold_player_360'[loyalty_tier], 'gold_player_360'[pla
 ```
 
 ```text
-Silver | High Value | 3
+Silver | High Value | 6
 Platinum | High Value | 12
 Gold | High Value | 12
 Diamond | High Value | 297
-Silver | Medium Value | 24
+Silver | Medium Value | 21
 Platinum | Medium Value | 875
 Gold | Medium Value | 1785
 Bronze | Medium Value | 32
@@ -166,8 +166,8 @@ EVALUATE ADDCOLUMNS(VALUES('gold_player_360'[player_segment]), "n", CALCULATE(CO
 ```text
 Minimal Activity | 4024
 Low Value | 2936
-Medium Value | 2716
-High Value | 324
+Medium Value | 2713
+High Value | 327
 ```
 
 ### Hold by zone and machine type

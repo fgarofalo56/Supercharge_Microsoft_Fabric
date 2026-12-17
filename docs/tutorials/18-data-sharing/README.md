@@ -523,8 +523,8 @@ S3 shortcuts enable multi-cloud data strategies:
 # S3 Shortcut Configuration (via UI)
 # URL: s3://vendor-slot-data/
 # Authentication: Access Key + Secret Key
-# Path: /igt-machines/telemetry/
-# Shortcut Name: igt_telemetry
+# Path: /spw-machines/telemetry/
+# Shortcut Name: spw_telemetry
 ```
 
 **Creating S3 Shortcut via UI:**
@@ -539,8 +539,8 @@ S3 shortcuts enable multi-cloud data strategies:
 | **Authentication** | Access Key and Secret Key |
 | **Access Key ID** | `AKIA...` |
 | **Secret Access Key** | `(stored securely)` |
-| **Path** | `/igt-machines/telemetry/` |
-| **Shortcut Name** | `igt_vendor_telemetry` |
+| **Path** | `/spw-machines/telemetry/` |
+| **Shortcut Name** | `spw_vendor_telemetry` |
 
 ### 3.3 Google Cloud Storage Shortcuts
 
@@ -914,7 +914,7 @@ for spoke in spokes:
 
 | Scenario | Pattern | Example |
 |----------|---------|---------|
-| **Vendor Data Ingestion** | External shortcut from vendor storage | IGT slot machine telemetry from S3 |
+| **Vendor Data Ingestion** | External shortcut from vendor storage | Spindleworth Gaming slot machine telemetry from S3 |
 | **Regulatory Reporting** | Data copy to external destination | CTR reports to FinCEN ADLS |
 | **Partner Analytics** | Cross-tenant sharing | Joint marketing analytics with hotel partner |
 | **Franchise Data** | Multi-tenant with isolation | Franchise property data federation |
@@ -924,17 +924,17 @@ for spoke in spokes:
 ```mermaid
 flowchart TB
     subgraph Vendors["Vendor Data Sources"]
-        IGT[(IGT<br/>S3 Bucket)]
-        AGS[(AGS<br/>ADLS Account)]
-        SCI[(SciGames<br/>GCS Bucket)]
+        SPW[(Spindleworth<br/>S3 Bucket)]
+        NVR[(Novareel<br/>ADLS Account)]
+        RDQ[(Redquill<br/>GCS Bucket)]
     end
 
     subgraph Landing["Fabric Landing Zone"]
         LZ_LH[(Landing Zone<br/>Lakehouse)]
         subgraph VendorShortcuts["Vendor Shortcuts"]
-            SC_IGT[igt_telemetry]
-            SC_AGS[ags_telemetry]
-            SC_SCI[sci_telemetry]
+            SC_SPW[spw_telemetry]
+            SC_NVR[nvr_telemetry]
+            SC_RDQ[rdq_telemetry]
         end
     end
 
@@ -944,13 +944,13 @@ flowchart TB
         GOLD[(Gold<br/>Lakehouse)]
     end
 
-    IGT --> SC_IGT
-    AGS --> SC_AGS
-    SCI --> SC_SCI
+    SPW --> SC_SPW
+    NVR --> SC_NVR
+    RDQ --> SC_RDQ
 
-    SC_IGT --> LZ_LH
-    SC_AGS --> LZ_LH
-    SC_SCI --> LZ_LH
+    SC_SPW --> LZ_LH
+    SC_NVR --> LZ_LH
+    SC_RDQ --> LZ_LH
 
     LZ_LH --> BRONZE
     BRONZE --> SILVER
@@ -966,40 +966,40 @@ flowchart TB
 ```python
 # Notebook: Configure Vendor Data Shortcuts
 
-# Vendor 1: IGT (Amazon S3)
-igt_config = {
-    "name": "igt_slot_telemetry",
+# Vendor 1: Spindleworth Gaming (Amazon S3)
+spw_config = {
+    "name": "spw_slot_telemetry",
     "type": "s3",
-    "url": "s3://igt-casino-data/",
+    "url": "s3://spw-casino-data/",
     "path": "telemetry/2024/",
     "auth": {
         "type": "access_key",
-        "key_vault_secret": "igt-s3-access-key"
+        "key_vault_secret": "spw-s3-access-key"
     }
 }
 
-# Vendor 2: AGS (Azure Storage)
-ags_config = {
-    "name": "ags_game_data",
+# Vendor 2: Novareel Gaming (Azure Storage)
+nvr_config = {
+    "name": "nvr_game_data",
     "type": "adls_gen2",
-    "url": "https://agspartnerdata.dfs.core.windows.net/",
+    "url": "https://nvrpartnerdata.dfs.core.windows.net/",
     "container": "casino-export",
     "path": "game-analytics/",
     "auth": {
         "type": "service_principal",
-        "key_vault_secret": "ags-sp-credentials"
+        "key_vault_secret": "nvr-sp-credentials"
     }
 }
 
-# Vendor 3: Scientific Games (GCS)
-sci_config = {
-    "name": "sci_lottery_data",
+# Vendor 3: Redquill Gaming (GCS)
+rdq_config = {
+    "name": "rdq_lottery_data",
     "type": "gcs",
-    "url": "gs://scigames-partner-bucket/",
+    "url": "gs://redquill-partner-bucket/",
     "path": "lottery/daily/",
     "auth": {
         "type": "service_account",
-        "key_vault_secret": "sci-gcs-sa-key"
+        "key_vault_secret": "rdq-gcs-sa-key"
     }
 }
 
@@ -1008,17 +1008,17 @@ def process_vendor_data():
     """Process data from all vendor shortcuts."""
 
     # Read from each vendor shortcut
-    df_igt = spark.read.parquet("Tables/igt_slot_telemetry")
-    df_ags = spark.read.parquet("Tables/ags_game_data")
-    df_sci = spark.read.parquet("Tables/sci_lottery_data")
+    df_spw = spark.read.parquet("Tables/spw_slot_telemetry")
+    df_nvr = spark.read.parquet("Tables/nvr_game_data")
+    df_rdq = spark.read.parquet("Tables/rdq_lottery_data")
 
     # Standardize schemas
-    df_igt_std = standardize_telemetry(df_igt, "IGT")
-    df_ags_std = standardize_telemetry(df_ags, "AGS")
-    df_sci_std = standardize_telemetry(df_sci, "SciGames")
+    df_spw_std = standardize_telemetry(df_spw, "Spindleworth")
+    df_nvr_std = standardize_telemetry(df_nvr, "Novareel")
+    df_rdq_std = standardize_telemetry(df_rdq, "Redquill")
 
     # Union all vendor data
-    df_unified = df_igt_std.unionByName(df_ags_std).unionByName(df_sci_std)
+    df_unified = df_spw_std.unionByName(df_nvr_std).unionByName(df_rdq_std)
 
     # Write to bronze layer
     df_unified.write \
@@ -1298,7 +1298,7 @@ df_best = spark.sql("""
     SELECT count(*)
     FROM shortcuts.vendor_telemetry
     WHERE date = '2024-01-15'
-      AND vendor = 'IGT'
+      AND vendor = 'Spindleworth'
 """)
 
 # Monitor query performance
@@ -1458,8 +1458,8 @@ def get_shortcuts_for_review(days_since_review: int = 90):
 # Lineage metadata table
 lineage_entries = [
     {
-        "source": "s3://igt-casino-data/telemetry/",
-        "shortcut": "igt_slot_telemetry",
+        "source": "s3://spw-casino-data/telemetry/",
+        "shortcut": "spw_slot_telemetry",
         "target": "bronze.vendor_telemetry",
         "transformation": "raw_ingestion",
         "pipeline": "pl_vendor_ingestion"
@@ -1519,7 +1519,7 @@ Before completing this tutorial, verify:
 
 ### Shortcut Design
 
-1. **Use Descriptive Names** - Include source indication (e.g., `adls_vendor_igt_telemetry`)
+1. **Use Descriptive Names** - Include source indication (e.g., `adls_vendor_spw_telemetry`)
 2. **Document Purpose** - Maintain registry with business context
 3. **Plan for Failure** - External shortcuts depend on source availability
 4. **Consider Latency** - Same-region shortcuts perform better

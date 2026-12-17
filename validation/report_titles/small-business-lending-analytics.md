@@ -1,6 +1,6 @@
 # Report titles: Small Business Lending Analytics
 
-Checked on 2026-12-15 against the deployed semantic model (`small-business-lending-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-16 against the deployed semantic model (`small-business-lending-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Small business lending by program, state and sector
 
@@ -79,21 +79,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_lender_scorecard'[lender_name], "Loans Origi
 ```
 
 ```text
-JPMorgan Chase Bank, National Association | 473
-Bank of America, National Association | 437
-Wells Fargo Bank, National Association | 400
-PNC Bank, National Association | 329
-U.S. Bank National Association | 264
-Truist Bank | 245
-Regions Bank | 201
-Citizens Bank, National Association | 184
-Huntington National Bank | 174
-TD Bank, National Association | 174
-KeyBank National Association | 155
-Fifth Third Bank, National Association | 146
-Flagstar Bank, FSB | 134
-Harvest Small Business Finance, LLC | 130
-... 20 rows, last: ReadyCap Lending, LLC | 41
+Halvorne National Bank | 473
+Brightmere Bank, National Association | 437
+Castlewick Bank, National Association | 400
+Pellbrook Bank, National Association | 329
+Orrinvale National Bank | 264
+Tarrowgate Bank | 245
+Larkhollow Bank | 201
+Wexmoor Bank, National Association | 184
+Ardenholt National Bank | 174
+Ashcombe Vale Bank, National Association | 174
+Ferrowick National Bank | 155
+Quillstone Bank, National Association | 146
+Thornquay Savings Bank, FSB | 134
+Fennimarsh Small Business Finance, LLC | 130
+... 20 rows, last: Rivenmoor Lending, LLC | 41
 ```
 
 ## Page: What separates lower-risk from higher-risk lending
@@ -166,21 +166,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_lender_scorecard'[lender_name], "x", [Loans 
 ```
 
 ```text
-Byline Bank | 62 | 0.129
-Citizens Bank, National Association | 184 | 0.1141
-U.S. Bank National Association | 264 | 0.09091
-Regions Bank | 201 | 0.0796
-Comerica Bank | 102 | 0.07843
-Newtek Small Business Finance, LLC | 114 | 0.07018
-Wells Fargo Bank, National Association | 400 | 0.07
-Bank of America, National Association | 437 | 0.06178
-Harvest Small Business Finance, LLC | 130 | 0.06154
-PNC Bank, National Association | 329 | 0.06079
-KeyBank National Association | 155 | 0.05806
-TD Bank, National Association | 174 | 0.05747
-First National Bank of Omaha | 122 | 0.05738
-JPMorgan Chase Bank, National Association | 473 | 0.05708
-... 20 rows, last: ReadyCap Lending, LLC | 41 | 0.02439
+Osterlyn Bank | 62 | 0.129
+Wexmoor Bank, National Association | 184 | 0.1141
+Orrinvale National Bank | 264 | 0.09091
+Larkhollow Bank | 201 | 0.0796
+Merrowfield Bank | 102 | 0.07843
+Kestrelmoor Small Business Finance, LLC | 114 | 0.07018
+Castlewick Bank, National Association | 400 | 0.07
+Brightmere Bank, National Association | 437 | 0.06178
+Fennimarsh Small Business Finance, LLC | 130 | 0.06154
+Pellbrook Bank, National Association | 329 | 0.06079
+Ferrowick National Bank | 155 | 0.05806
+Ashcombe Vale Bank, National Association | 174 | 0.05747
+First National Bank of Varrowton | 122 | 0.05738
+Halvorne National Bank | 473 | 0.05708
+... 20 rows, last: Rivenmoor Lending, LLC | 41 | 0.02439
 ```
 
 ### Most lenders are STANDARD

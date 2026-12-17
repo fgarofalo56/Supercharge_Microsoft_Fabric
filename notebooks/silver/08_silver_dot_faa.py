@@ -124,14 +124,14 @@ print(f"Targets: {TARGET_FLIGHT_PERF}, {TARGET_SAFETY}")
 
 # COMMAND ----------
 
-# Major US carrier code to name standardization
+# Invented carrier code to name standardization (first 12 of the 20 carriers)
 CARRIER_MAPPING = {
-    "AA": "American Airlines", "DL": "Delta Air Lines",
-    "UA": "United Airlines", "WN": "Southwest Airlines",
-    "B6": "JetBlue Airways", "AS": "Alaska Airlines",
-    "NK": "Spirit Airlines", "F9": "Frontier Airlines",
-    "G4": "Allegiant Air", "HA": "Hawaiian Airlines",
-    "SY": "Sun Country Airlines", "MX": "Breeze Airways",
+    "0F": "Halcyra Airlines", "0L": "Norvane Air Lines",
+    "0U": "Corvantis Airlines", "H0": "Altamere Airlines",
+    "I0": "Zephyrine Airways", "0W": "Borealind Airlines",
+    "K0": "Solvanta Airlines", "L0": "Pinevault Airlines",
+    "O0": "Tidecrest Airlines", "0Z": "Larkwing Air",
+    "U0": "Brightvane Airlines", "W0": "Cirravelle Airways",
 }
 
 # FAA regions

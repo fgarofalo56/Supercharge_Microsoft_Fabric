@@ -345,14 +345,14 @@ def build_doi(n: int, seed: int, start: datetime, end: datetime) -> Frames:
         }
     )
     parks = [
-        "Yellowstone",
-        "Zion",
-        "Acadia",
-        "Grand Canyon",
-        "Olympic",
-        "Glacier",
-        "Arches",
-        "Everglades",
+        "Emberfall",
+        "Redmantle",
+        "Gullhaven",
+        "Ochre Gorge",
+        "Mistwood Peaks",
+        "Frostmere",
+        "Stonebow",
+        "Heronmarsh",
     ]
     m = max(1, n // 5)
     park_df = pd.DataFrame(

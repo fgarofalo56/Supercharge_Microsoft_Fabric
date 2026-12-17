@@ -18,6 +18,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [fictional-demo-entities](shipped/fictional-demo-entities.md) | 2026-12-16 | #240 |
 | [use-case-report-upgrade](shipped/use-case-report-upgrade.md) | 2026-12-16 | #236 |
 | [capability-matrix-enumeration](shipped/capability-matrix-enumeration.md) | 2026-12-15 | #234 |
 | [fabric-governance-safe-sharing](shipped/fabric-governance-safe-sharing.md) | 2026-12-15 | #231 |

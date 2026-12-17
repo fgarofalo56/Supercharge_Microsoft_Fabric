@@ -262,9 +262,13 @@ def map_safety(df):
 
 
 def map_traffic(df):
+    if "origin_airport_name" in df.columns:
+        airport_name = F.col("origin_airport_name")
+    else:
+        airport_name = F.concat(F.col("origin_airport"), F.lit(" Airport"))
     return (
         df.withColumn("airport_code", F.col("origin_airport"))
-        .withColumn("airport_name", F.concat(F.col("origin_airport"), F.lit(" Airport")))
+        .withColumn("airport_name", airport_name)
         .withColumn("report_month", F.substring(F.col("departure_date"), 1, 7))
         .withColumn("total_passengers", F.col("passengers").cast("long"))
         .withColumn("domestic_departures", (F.col("passengers") / 110).cast("int"))

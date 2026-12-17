@@ -936,9 +936,9 @@ RETURN
 │  │  Top 20 Lenders by Volume      │  │  PPP Forgiveness Status         │ │
 │  │  [Horizontal Bar Chart]        │  │  [Donut Chart]                  │ │
 │  │                                 │  │                                  │ │
-│  │  JPMorgan Chase: ████████ 12%  │  │  Full: 94%                      │ │
-│  │  Bank of America: ██████ 9%    │  │  Partial: 3%                    │ │
-│  │  Wells Fargo: █████ 7%         │  │  Pending: 2%                    │ │
+│  │  Halvorne Bank: ████████ 12%   │  │  Full: 94%                      │ │
+│  │  Brightmere Bank: ██████ 9%    │  │  Partial: 3%                    │ │
+│  │  Castlewick Bank: █████ 7%     │  │  Pending: 2%                    │ │
 │  └─────────────────────────────────┘  └──────────────────────────────────┘ │
 │                                                                             │
 │  ┌──────────────────────────────────────────────────────────────────────┐  │

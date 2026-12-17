@@ -21,21 +21,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_tribal_patient_360'[last_encounter_date], "Patie
 ```
 
 ```text
-2026-11-01T00:00:00 | 49
-2026-11-02T00:00:00 | 173
-2026-11-03T00:00:00 | 169
-2026-11-04T00:00:00 | 180
-2026-11-05T00:00:00 | 179
-2026-11-06T00:00:00 | 181
-2026-11-07T00:00:00 | 158
-2026-11-08T00:00:00 | 168
-2026-11-09T00:00:00 | 169
-2026-11-10T00:00:00 | 175
-2026-11-11T00:00:00 | 177
-2026-11-12T00:00:00 | 173
-2026-11-13T00:00:00 | 166
-2026-11-14T00:00:00 | 159
-... 31 rows, last: 2026-12-01T00:00:00 | 130
+2026-11-16T00:00:00 | 30
+2026-11-17T00:00:00 | 175
+2026-11-18T00:00:00 | 167
+2026-11-19T00:00:00 | 180
+2026-11-20T00:00:00 | 180
+2026-11-21T00:00:00 | 178
+2026-11-22T00:00:00 | 162
+2026-11-23T00:00:00 | 160
+2026-11-24T00:00:00 | 172
+2026-11-25T00:00:00 | 181
+2026-11-26T00:00:00 | 168
+2026-11-27T00:00:00 | 176
+2026-11-28T00:00:00 | 165
+2026-11-29T00:00:00 | 171
+... 31 rows, last: 2026-12-16T00:00:00 | 148
 ```
 
 ### Encounters by area office
@@ -45,16 +45,16 @@ EVALUATE SUMMARIZECOLUMNS('gold_tribal_community_kpis'[area_office_std], "Total 
 ```
 
 ```text
-Navajo | 1247
-Phoenix | 790
-Oklahoma City | 729
-Great Plains | 531
-Albuquerque | 485
-Nashville | 256
-Billings | 254
-Tucson | 244
-Bemidji | 234
-Portland | 230
+Alder Basin | 1247
+Copper Mesa | 790
+Central Prairie | 729
+Northern Prairie | 531
+High Desert | 485
+Eastern Valleys | 256
+Summit Range | 254
+Southern Flats | 244
+Inland Lakes | 234
+Coastal Range | 230
 ```
 
 ### Diabetes prevalence by area office
@@ -64,16 +64,16 @@ EVALUATE SUMMARIZECOLUMNS('gold_tribal_community_kpis'[area_office_std], "Diabet
 ```
 
 ```text
-Nashville | 19.53
-Portland | 18.26
-Oklahoma City | 17.83
-Phoenix | 17.09
-Navajo | 17.08
-Great Plains | 16.38
-Albuquerque | 16.29
-Bemidji | 15.81
-Billings | 15.75
-Tucson | 14.34
+Eastern Valleys | 19.53
+Coastal Range | 18.26
+Central Prairie | 17.83
+Copper Mesa | 17.09
+Alder Basin | 17.08
+Northern Prairie | 16.38
+High Desert | 16.29
+Inland Lakes | 15.81
+Summit Range | 15.75
+Southern Flats | 14.34
 ```
 
 ### Most patients are routine complexity
@@ -112,21 +112,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_tribal_patient_360'[primary_area_office], 'gold_
 ```
 
 ```text
-Oklahoma City | Low | 185
-Navajo | Low | 303
-Nashville | Low | 66
-Bemidji | Low | 52
-Billings | Low | 59
-Tucson | Low | 47
-Albuquerque | Low | 104
-Great Plains | Low | 120
-Portland | Low | 55
-Phoenix | Low | 189
-Oklahoma City | Routine | 514
-Navajo | Routine | 880
-Nashville | Routine | 178
-Bemidji | Routine | 173
-... 30 rows, last: Phoenix | Medium | 52
+High Desert | Low | 104
+Inland Lakes | Low | 52
+Summit Range | Low | 59
+Central Prairie | Low | 185
+Coastal Range | Low | 55
+Northern Prairie | Low | 120
+Eastern Valleys | Low | 66
+Southern Flats | Low | 47
+Alder Basin | Low | 303
+Copper Mesa | Low | 189
+High Desert | Routine | 356
+Inland Lakes | Routine | 173
+Summit Range | Routine | 182
+Central Prairie | Routine | 514
+... 30 rows, last: Copper Mesa | Medium | 52
 ```
 
 ## Page: Service unit worklist: access and utilization

@@ -1234,7 +1234,7 @@ The unified view from all eight sources gives casino operations unprecedented si
 - [Oracle GoldenGate for Big Data Kafka Handler](https://docs.oracle.com/en/middleware/goldengate/big-data/21.1/gadbd/using-kafka-handler.html)
 - [Azure IoT Hub built-in Event Hub endpoint](https://learn.microsoft.com/en-us/azure/iot-hub/iot-hub-devguide-messages-read-builtin)
 - [Debezium Oracle Connector](https://debezium.io/documentation/reference/stable/connectors/oracle.html)
-- [SAS Protocol reference (IGT/Aristocrat)](https://www.gaming.nv.gov/modules/showdocument.aspx?documentid=12038)
+- [SAS Protocol reference](https://www.gaming.nv.gov/modules/showdocument.aspx?documentid=12038)
 
 ---
 
