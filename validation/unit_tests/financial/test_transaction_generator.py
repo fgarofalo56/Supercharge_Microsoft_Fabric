@@ -156,6 +156,38 @@ class TestAmountValidation:
         assert transactions["amount"].min() >= 0.01
 
 
+class TestSprees:
+    """Unusual-but-legitimate spree transactions that feed non-approve decisions."""
+
+    def test_sprees_add_card_not_present_rows_and_keep_count(self):
+        """A spree is several rapid CNP purchases; the requested row count holds."""
+        gen = TransactionGenerator(seed=7, num_customers=100, spree_rate=0.05)
+        df = gen.generate(num_records=2000, show_progress=False)
+
+        assert len(df) == 2000
+        assert df["txn_id"].is_unique
+        cnp = df[df["channel"] == "card_not_present"]
+        # sprees add CNP rows beyond the 35% base share
+        assert len(cnp) / len(df) > 0.40
+        assert df["is_fraud"].mean() < 0.01
+
+    def test_no_sprees_when_rate_zero(self):
+        """spree_rate=0 restores the plain generator: CNP stays near its 35% weight."""
+        gen = TransactionGenerator(seed=7, num_customers=100, spree_rate=0.0)
+        df = gen.generate(num_records=3000, show_progress=False)
+
+        assert abs((df["channel"] == "card_not_present").mean() - 0.35) < 0.05
+
+    def test_spree_output_reproducible(self):
+        """Sprees come from the seeded rng, so the same seed gives the same rows."""
+        kwargs = {"seed": 9, "num_customers": 50, "spree_rate": 0.1}
+        df1 = TransactionGenerator(**kwargs).generate(300, show_progress=False)
+        df2 = TransactionGenerator(**kwargs).generate(300, show_progress=False)
+
+        assert (df1["amount"] == df2["amount"]).all()
+        assert (df1["merchant_mcc"] == df2["merchant_mcc"]).all()
+
+
 class TestReproducibility:
     """Seed-based reproducibility tests."""
 
