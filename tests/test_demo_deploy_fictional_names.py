@@ -45,11 +45,17 @@ ALLOWED: dict[str, str] = {
     ),
 }
 
+# (path, term) -> reason. One name in one file, where the file as a whole is scanned.
+ALLOWED_TERMS: dict[tuple[str, str], str] = {
+    ("demo-hub/src/data/demos.ts", "Seattle-Tacoma"): (
+        "weather demo answer names a real airport weather station; the NOAA stations"
+        " are out of scope, follow-up issue opened at ship"
+    ),
+}
+
 # Files that still carry real names until Item 6 re-measures them. Item 6 empties this.
 PENDING: tuple[str, ...] = (
     "validation/report_titles/casino.md",
-    "validation/report_titles/tribal-health-analytics.md",
-    "demo-hub/src/data/demos.ts",
 )
 
 # --- Tier 1: distinctive names (case-sensitive, word boundaries) -----------------------
@@ -455,6 +461,7 @@ def test_scan_text_tier2_uses_word_boundaries() -> None:
 # --- tests: the repository ------------------------------------------------------------
 def test_tracked_files_hold_no_real_names() -> None:
     violations: list[str] = []
+    used: set[tuple[str, str]] = set()
     skipped = set(PENDING)
     for path in scanned_files():
         rel = path.relative_to(REPO_ROOT).as_posix()
@@ -463,10 +470,16 @@ def test_tracked_files_hold_no_real_names() -> None:
         text = read_text(path)
         if text is None:
             continue
-        violations.extend(f"{rel}:{n}: {term}" for n, term in scan_text(text))
+        for n, term in scan_text(text):
+            if (rel, term) in ALLOWED_TERMS:
+                used.add((rel, term))
+            else:
+                violations.append(f"{rel}:{n}: {term}")
     assert not violations, "real names found (file:line: term):\n" + "\n".join(
         violations
     )
+    stale = sorted(set(ALLOWED_TERMS) - used)
+    assert not stale, f"ALLOWED_TERMS entries no longer needed: {stale}"
 
 
 def test_constants_hold_no_real_names_or_codes() -> None:

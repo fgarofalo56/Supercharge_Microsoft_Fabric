@@ -980,7 +980,7 @@ export const demos: Demo[] = [
         questions: [
             { target: "Data Agent", text: "Which regions had the most significant earthquakes?", answer: "Regions with the most significant earthquakes (magnitude 4.5+), summed across all available years in the dataset, are: 1. INTERNATIONAL – 448..." },
             { target: "Data Agent", text: "Which states have the highest average streamflow?", answer: "Based on all available years in the water resources data, the states with the highest average streamflow (mean avgstreamflow across measurement..." },
-            { target: "Data Agent", text: "Which parks had the most visitors?", answer: "Based on all available years in the park performance data, the parks with the most visitors (total across years) are: 1. Olympic – 34,826,273..." },
+            { target: "Data Agent", text: "Which parks had the most visitors?", answer: "Across all available years (8 years reported through 2025), the most-visited parks were: 1. Mistwood Peaks – 34,826,273 visitors..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -1047,7 +1047,7 @@ export const demos: Demo[] = [
         questions: [
             { target: "Data Agent", text: "What is the total loan amount by program type?", answer: "Using all years and states in the loan portfolio data, the total loan amount by SBA program type is: - 504: $571,045,455.95 - 7A: $1,463,290,579.94 -..." },
             { target: "Data Agent", text: "Which 10 states received the most lending volume?", answer: "Here are the 10 states with the highest total SBA lending volume in the dataset (aggregated across all available years): 1. California (CA):..." },
-            { target: "Data Agent", text: "Who are the top 10 lenders by number of loans originated?", answer: "Here are the top 10 lenders by total number of loans originated (all years in the dataset): 1. JPMorgan Chase Bank, National Association – 473 loans..." },
+            { target: "Data Agent", text: "Who are the top 10 lenders by number of loans originated?", answer: "The top SBA lender by loans originated is Halvorne National Bank with 473 loans, followed by Brightmere Bank, National Association (437)..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -1091,7 +1091,7 @@ export const demos: Demo[] = [
         talkingPoints: ["Gold layer in lh_gold: gold_dot_carrier_performance, gold_dot_safety_analytics, gold_dot_airport_metrics (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Flights, On-Time Rate, Cancelled Flights, Total Safety Incidents.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Airline on-time performance, safety incidents and airport traffic from synthetic DOT/FAA data.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
             { target: "Data Agent", text: "Which carriers have the best on-time rate?", answer: "Across all available months in the dataset, the carriers with the best average on-time arrival rates (ranked highest to lowest) are: 1. Breeze..." },
-            { target: "Data Agent", text: "Which 10 airports have the most bird strikes?", answer: "Over the full period available in the airport metrics data, the 10 airports with the most recorded bird strikes are: 1. SFO – SFO Airport – 8 bird..." },
+            { target: "Data Agent", text: "Which 10 airports have the most bird strikes?", answer: "The 10 airports with the most bird strikes are: 1. Garrowmoor Intl (GOW) – 8 strikes; 16,022 operations..." },
             { target: "Data Agent", text: "How have safety incidents trended by month?", answer: "Based on the available synthetic safety data (through December 2026): - November 2026: 489 total incidents - 27 CRITICAL - 58 SERIOUS - December..." },
         ],
         buttons: [
@@ -1114,7 +1114,7 @@ export const demos: Demo[] = [
         talkingPoints: ["Gold layer in lh_gold: gold_tribal_community_kpis, gold_tribal_population_health, gold_tribal_patient_360 (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Patients, Total Encounters, Diabetes Prevalence Pct, Telehealth Encounters.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Population health, patient 360 and community KPIs from synthetic tribal healthcare encounters.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
             { target: "Data Agent", text: "Which area offices have the highest diabetes prevalence?", answer: "From the latest synthetic KPIs snapshot (timestamp 2026-12-01 21:26:48): - Nashville Area Office has the highest diabetes prevalence, at 19.53% of..." },
-            { target: "Data Agent", text: "Which 10 service units have the highest emergency department visit rate?", answer: "Here are the 10 service units with the highest emergency department (ED) visit rate, using the most recent period available: 1. Blackfeet Service..." },
+            { target: "Data Agent", text: "Which 10 service units have the highest emergency department visit rate?", answer: "The 10 service units with the highest emergency department visit rates are led by Summit Pass Service Unit (13.78%)..." },
             { target: "Data Agent", text: "How many patients fall into each care complexity level?", answer: "Using the latest available batch in goldtribalpatient360: - Routine: 3,580 patients - Low: 1,180 patients - Medium: 240 patients Total patients in..." },
         ],
         buttons: [
