@@ -1,6 +1,6 @@
 ---
 name: demo-governance-automation
-status: backlog
+status: active
 priority: P2
 order: 2
 depends_on: []
@@ -10,6 +10,8 @@ implementer_model: sonnet
 created: 2026-12-17
 issues: [233, 232]
 execution: session
+started: 2026-12-17
+branch: feat/demo-governance-automation
 max_lanes: 3
 allow_parallel: true
 ---
@@ -174,9 +176,9 @@ Required, for Item 4. The operator approved Purview writes and capacity resume a
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | | | |
+| 1 | in-progress | item-1 | sonnet |  | 2026-12-17 |
 | 2 | todo | | | | |
-| 3 | todo | | | | |
+| 3 | in-progress | item-3 | sonnet |  | 2026-12-17 |
 | 4 | todo | | | | |
 
 ## Completion note (filled at ship)
