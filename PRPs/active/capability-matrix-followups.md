@@ -226,7 +226,7 @@ None. This PRP changes documentation and the matrix only. The browser reading in
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 0 | in-progress | item-0 | sonnet | part b merged as c95fc37; part a: 20 posts located, 9 Fabric posts read at heading level (2805da3); row matching and 11 Power BI posts open | 2026-12-17 |
+| 0 | in-progress | item-0 | sonnet | part b merged as c95fc37; part a: all 20 posts found on 2026-12-17 read at heading level (monthly-headings.yaml, a7d2b3f); matching to rows open | 2026-12-17 |
 | 1 | merged | item-1 | sonnet | 9 rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean for both pages; merged as 99442aa | 2026-12-17 |
 | 2 | in-progress | item-2 | sonnet |  | 2026-12-17 |
 | 3 | todo | | | | |
