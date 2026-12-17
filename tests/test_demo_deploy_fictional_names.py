@@ -54,9 +54,7 @@ ALLOWED_TERMS: dict[tuple[str, str], str] = {
 }
 
 # Files that still carry real names until Item 6 re-measures them. Item 6 empties this.
-PENDING: tuple[str, ...] = (
-    "validation/report_titles/casino.md",
-)
+PENDING: tuple[str, ...] = ("validation/report_titles/casino.md",)
 
 # --- Tier 1: distinctive names (case-sensitive, word boundaries) -----------------------
 TIER1_TERMS: tuple[str, ...] = (
