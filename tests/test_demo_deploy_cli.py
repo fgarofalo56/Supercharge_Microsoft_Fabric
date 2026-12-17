@@ -435,3 +435,38 @@ def test_export_zip_member_cannot_escape(monkeypatch, tmp_path) -> None:  # type
     assert rx.main(["casino", "--apply", "--out", str(out)]) == 0
     assert sorted(p.name for p in out.iterdir()) == ["evil.png", "evil2.png"]
     assert not (tmp_path / "sub" / "evil.png").exists()
+
+
+def test_history_days_absent_leaves_commands_unchanged() -> None:
+    uc = manifest.load_by_id("casino")
+    assert uc.history_days is None
+    assert all("--days" not in c for c in cli.generate_commands(uc))
+
+
+def test_history_days_reaches_both_command_forms() -> None:
+    import dataclasses
+
+    uc = manifest.load_by_id("casino")
+    flag_gen = dataclasses.replace(uc.generators[0], history_days=None)
+    ds_gen = manifest.Generator("doj", 100, None, 400)
+    plain_ds = manifest.Generator("sba", 100)
+    uc = dataclasses.replace(
+        uc, generators=[flag_gen, ds_gen, plain_ds], history_days=90
+    )
+    cmds = cli.generate_commands(uc)
+    assert cmds[0][-2:] == ["--days", "90"] and cmds[0][-4] == flag_gen.flag
+    assert cmds[1][-2:] == ["--days", "400"]  # per-generator override wins
+    assert cmds[2][-2:] == ["--days", "90"]
+    assert cmds[2][-6:-2] == ["--dataset", "sba", "--records", "100"]
+
+
+def test_local_run_commands_keep_history_days() -> None:
+    import dataclasses
+    from pathlib import Path
+
+    from scripts.demo_deploy import local_run
+
+    uc = manifest.load_by_id("casino")
+    uc = dataclasses.replace(uc, history_days=45)
+    cmds = local_run.local_generate_commands(uc, 10, Path("out"))
+    assert all(c[-2:] == ["--days", "45"] for c in cmds)
