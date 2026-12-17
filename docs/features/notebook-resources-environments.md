@@ -62,7 +62,7 @@ A Fabric administrator turns the control on or off in the OneLake catalog, under
 
 ### Resource limits stated by Learn on 2026-12-17
 
-The how-to article now gives limits for the resources folders: 500 MB for each of the built-in and environment folders, 100 MB per file and 100 files or folders in total. The limitations table on this page says the 100-file limit was not confirmed on 2026-12-04; it is stated in the current article. The file editor opens files up to 1 MB and does not open `.xlsx` or `.parquet` files.
+The how-to article now gives limits for the resources folders: 500 MB for each of the built-in and environment folders, 100 MB per file and 100 files or folders in total. An earlier version of this page could not confirm the 100-file limit; the current article states it. The file editor opens files up to 1 MB and does not open `.xlsx` or `.parquet` files.
 
 ## Overview
 
@@ -603,7 +603,7 @@ spark_properties:
 
 | Limitation | Details | Workaround |
 |------------|---------|------------|
-| **Resource file count** | A 100-file limit was stated here previously and is not confirmed by the official articles reviewed on 2026-12-04 | Verify in the current notebook resource article |
+| **Resource folders** | 500 MB for each of the built-in and environment folders, 100 MB per file, and 100 files or folders in total (Learn how-to article, read 2026-12-17) | Keep larger data in the lakehouse Files area |
 | **%run cross-workspace** | Cannot %run notebooks in other workspaces | Copy shared notebooks or use Environments |
 | **Environment publish time** | Full mode typically 3 to 6 minutes, Quick mode about 5 seconds (official) | Plan changes in advance; use Full mode for production |
 | **No conda + pip mixing** | Some packages only available in one channel | Prefer pip; use conda only when needed |
