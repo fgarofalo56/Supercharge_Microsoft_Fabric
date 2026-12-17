@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [demo-governance-automation](active/demo-governance-automation.md) | P2 | 1/4 (25%) | todo 1, in-progress 2, merged 1 | opus / sonnet | required |
+| [demo-governance-automation](active/demo-governance-automation.md) | P2 | 3/4 (75%) | in-progress 1, merged 3 | opus / sonnet | required |
 
 ## Backlog
 
