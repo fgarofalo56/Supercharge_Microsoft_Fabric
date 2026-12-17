@@ -27,7 +27,7 @@ Also read: `fbc_fabricupdatesblogs/2026-in-review-the-microsoft-fabric-and-power
 
 ## Method
 
-Each capability in a summary post is an `h3` under an `h2` for the workload, and the stage is in the heading, for example "(Preview)" or "(Generally Available)". The nine Fabric posts were read at heading level. A heading with no stage is recorded as having no stage label.
+Each capability in a summary post is an `h3` under an `h2` for the workload, and the stage is in the heading, for example "(Preview)" or "(Generally Available)". All 20 posts were read at heading level on 2026-12-17, and the headings are in `monthly-headings.yaml`. A heading with no stage is recorded as having no stage label.
 
 ## Headings that bear on open conflicts and unconfirmed rows
 
