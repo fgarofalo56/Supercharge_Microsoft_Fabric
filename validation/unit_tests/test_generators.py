@@ -115,6 +115,12 @@ class TestPlayerGenerator:
         # ID should be numeric after P
         assert record["player_id"][1:].isdigit()
 
+    def test_player_ids_sequential_and_unique(self, player_generator):
+        """Ids run P1..Pn so they line up with the slot feed's P1..P9999 ids."""
+        ids = [player_generator.generate_record()["player_id"] for _ in range(50)]
+
+        assert ids == [f"P{i}" for i in range(1, 51)]
+
     def test_loyalty_tier_valid(self, player_generator):
         """Test loyalty tier is from valid set."""
         valid_tiers = ["Bronze", "Silver", "Gold", "Platinum", "Diamond"]

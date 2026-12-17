@@ -182,9 +182,9 @@ Card Swipe/Online Purchase
         |       v
         |     Risk Score (rules-based, < 200ms)
         |       |
-        |       +---> score > 0.85 → DECLINE + alert
-        |       +---> score 0.50-0.85 → STEP-UP AUTH
-        |       +---> score < 0.50 → APPROVE
+        |       +---> score >= 0.50 → DECLINE + alert
+        |       +---> score 0.30-0.50 → STEP-UP AUTH
+        |       +---> score < 0.30 → APPROVE
         |
         +---> Bronze table (append, async)
                 |

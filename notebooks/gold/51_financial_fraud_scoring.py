@@ -64,6 +64,13 @@ GOLD_FRAUD_SCORES = "lh_gold.gold_fraud_scores"
 GOLD_AML_ALERTS = "lh_gold.gold_aml_alerts"
 GOLD_DAILY_SUMMARY = "lh_gold.gold_daily_fraud_summary"
 
+# Decision thresholds on the 0-1 fraud score. Card-not-present plus a risky merchant
+# scores 0.25 and still approves; adding a velocity signal reaches step-up (0.30), and
+# a velocity burst on top of both declines (0.50). The old 0.50 / 0.85 cut-offs needed
+# four signals at once, which almost no transaction reaches.
+STEP_UP_THRESHOLD = 0.30
+DECLINE_THRESHOLD = 0.50
+
 # Compliance thresholds
 CTR_THRESHOLD = 10000.00  # 31 CFR 1010.311
 STRUCTURING_LOW = 8000.00
@@ -138,8 +145,8 @@ df_scored = df_scored.withColumn(
 # Decision
 df_scored = df_scored.withColumn(
     "fraud_decision",
-    when(col("fraud_score") >= 0.85, "DECLINE")
-    .when(col("fraud_score") >= 0.50, "STEP_UP_AUTH")
+    when(col("fraud_score") >= DECLINE_THRESHOLD, "DECLINE")
+    .when(col("fraud_score") >= STEP_UP_THRESHOLD, "STEP_UP_AUTH")
     .otherwise("APPROVE"),
 )
 

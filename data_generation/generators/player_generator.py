@@ -53,6 +53,10 @@ class PlayerGenerator(BaseGenerator):
         """
         super().__init__(seed=seed, start_date=start_date, end_date=end_date)
         self.include_pii = include_pii
+        # Players get sequential ids (P1, P2, ...). The slot generator draws
+        # player ids from P1..P9999, so a profile set of that size lines up with
+        # the activity facts; random ids from a million-wide range matched <1%.
+        self._player_seq = 0
         # Salt MUST come from the environment. No default -- a committed default
         # defeats the purpose of salting (see HIPAA Safe Harbor, FERPA, PCI-DSS
         # re: irreversible de-identification).
@@ -101,7 +105,8 @@ class PlayerGenerator(BaseGenerator):
 
     def generate_record(self) -> dict[str, Any]:
         """Generate a single player profile."""
-        player_id = f"P{self.rng.integers(1, 999999)}"
+        self._player_seq += 1
+        player_id = f"P{self._player_seq}"
         loyalty_number = f"LC{self.rng.integers(100000000, 999999999)}"
 
         # Generate personal info
