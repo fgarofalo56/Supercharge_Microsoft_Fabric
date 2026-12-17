@@ -1,6 +1,9 @@
 ---
 name: capability-matrix-followups
-status: active
+status: shipped
+shipped: 2026-12-17
+pr: 248
+ac_not_met: [AC5]
 priority: P2
 order: 1
 depends_on: []
@@ -22,13 +25,13 @@ allow_parallel: true
 The 2026-12-15 source-universe walk (PRP `capability-matrix-enumeration`, PR #234) left six loose ends, listed in issue #235. Five feature pages now contradict the matrix. 102 new rows have no demo and 79 have no repo page. 26 source conflicts are recorded but not decided. Seven `enumerated` sections still have unread sub-articles. The monthly feature-summary blogs were never read, because they return HTTP 403 to scripts. This PRP fixes the contradicting pages, decides every gap row, writes or extends pages for the five largest gap areas, reads what was left unread and settles the conflicts it can. The audience is anyone using the docs site to see what Fabric offers and where the repo covers it. Demo groups for gap rows are out of scope: the decision table names them and each becomes a follow-up issue.
 
 ## Acceptance criteria
-- [ ] **AC1. No page contradicts the matrix.** The lines listed under "Pages that contradict the matrix" are corrected, each against the Learn article the matrix row cites, read on or after 2026-12-17. A page whose text was already fixed (the Extensibility Toolkit) is left alone, and the completion note says so.
-- [ ] **AC2. Every gap row has a decision.** `docs/validation/fabric-capability-ownership.md` has a decision table covering all 102 rows without a demo and all 79 without a repo page. Each decision is `page` (with the path), `demo group` (with a follow-up issue number) or `none` (with a one-line reason). The 18 keyword-only `update` rows are checked against the page they point at, and each is confirmed or corrected.
-- [ ] **AC3. The five largest areas are covered.** API for GraphQL, Power BI Premium semantic-model features, Data Engineering notebook and Spark features, Eventhouse, and data agents each have a page that covers their gap rows, with an "Availability and Verification (2026-12-17)" section and a Learn link per capability. The matrix rows point at those pages (`source_pages`, `owner_item`, gap fields), and `counts` is recomputed.
-- [ ] **AC4. Conflicts are decided where the sources allow.** Every entry in `validation/capability-matrix-walk-2026-12-15/conflicts.yaml` has a `decision` field: the stage chosen and the source that settled it, or `open` with what would settle it. The four `unconfirmed` rows from #185 change only if a source now settles them.
+- [x] **AC1. No page contradicts the matrix.** The lines listed under "Pages that contradict the matrix" are corrected, each against the Learn article the matrix row cites, read on or after 2026-12-17. A page whose text was already fixed (the Extensibility Toolkit) is left alone, and the completion note says so.
+- [x] **AC2. Every gap row has a decision.** `docs/validation/fabric-capability-ownership.md` has a decision table covering all 102 rows without a demo and all 79 without a repo page. Each decision is `page` (with the path), `demo group` (with a follow-up issue number) or `none` (with a one-line reason). The 18 keyword-only `update` rows are checked against the page they point at, and each is confirmed or corrected.
+- [x] **AC3. The five largest areas are covered.** API for GraphQL, Power BI Premium semantic-model features, Data Engineering notebook and Spark features, Eventhouse, and data agents each have a page that covers their gap rows, with an "Availability and Verification (2026-12-17)" section and a Learn link per capability. The matrix rows point at those pages (`source_pages`, `owner_item`, gap fields), and `counts` is recomputed.
+- [x] **AC4. Conflicts are decided where the sources allow.** Every entry in `validation/capability-matrix-walk-2026-12-15/conflicts.yaml` has a `decision` field: the stage chosen and the source that settled it, or `open` with what would settle it. The four `unconfirmed` rows from #185 change only if a source now settles them.
 - [ ] **AC5. Unread sources are read.** The seven `enumerated` sections with an `open` note about unread sub-articles have those sub-articles fetched. The 2026 monthly summary posts are read in a real browser. The `source_universe` entries are updated, and `Official monthly summaries` moves from `partial` to `enumerated`, or says exactly which posts are still unread and why.
-- [ ] **AC6. Gates pass and the site builds strictly.** The gates below pass, and `mkdocs build --strict` passes with every new page in nav.
-- [ ] **AC7. Follow-ups exist.** One GitHub issue per gap area that is marked `demo group`, plus one for any conflict left `open`. #235 closes when the PR merges.
+- [x] **AC6. Gates pass and the site builds strictly.** The gates below pass, and `mkdocs build --strict` passes with every new page in nav.
+- [x] **AC7. Follow-ups exist.** One GitHub issue per gap area that is marked `demo group`, plus one for any conflict left `open`. #235 closes when the PR merges.
 
 ## Clarifications (decided)
 Answered by the operator on 2026-12-17.
@@ -210,11 +213,11 @@ None. This PRP changes documentation and the matrix only. The browser reading in
 **Constants mirrored by hand.** Row stages appear in the matrix, on the feature page and in `whats-new.md`. Item 7 checks that all three agree for every row this PRP touched.
 
 ## Close-out checklist
-- [ ] `counts` in the matrix matches a recount
-- [ ] Every conflict has a `decision`
-- [ ] Follow-up issues opened (AC7) and linked in the completion note
-- [ ] PR closes #235
-- [ ] Strict mkdocs build passes on the final branch
+- [x] `counts` in the matrix matches a recount
+- [x] Every conflict has a `decision`
+- [x] Follow-up issues opened (AC7) and linked in the completion note
+- [x] PR closes #235
+- [x] Strict mkdocs build passes on the final branch
 
 ## Definition of Ready check
 - [x] Every item has owned files declared
@@ -233,6 +236,45 @@ None. This PRP changes documentation and the matrix only. The browser reading in
 | 4 | merged | item-3-4 | sonnet | rows read on Learn 2026-12-17; 219 contract tests pass; docs build clean for the pages; merged as 173b53eb | 2026-12-17 |
 | 5 | merged | item-5 | sonnet | 7 rows read on Learn 2026-12-17; contract tests pass; merged as b6536f7 | 2026-12-17 |
 | 6 | merged | item-6 | sonnet | 13 rows covered; contract tests pass; merged as 28b87c8 | 2026-12-17 |
-| 7 | verifying | item-7 | opus | merged 3369580; page corrections running (one demo contract test fails until then); issues #249-#253 | 2026-12-17 |
+| 7 | merged | item-7 | opus | 470 contract tests pass, mkdocs strict exit 0; merged 3369580 and 596e58f; issues #249-#253 | 2026-12-17 |
 
 ## Completion note (filled at ship)
+Finished on 2026-12-17 in PR #248. Nothing was run in Fabric: this is authoring checked against Microsoft Learn.
+
+The matrix went from 561 to 579 rows: 312 GA, 245 public preview, 12 unconfirmed, 6 deprecated, 3 retired and 1 roadmap. Seven rows changed stage.
+
+| Row | Was | Now |
+|---|---|---|
+| `dm-copyjob-cdc-snowflake` | public preview | GA |
+| `dm-copyjob-scd2` | public preview | GA |
+| `dm-copyjob-custom-capture-names` | unconfirmed | GA |
+| `analytics-lakehouse-maintenance-activity` | unconfirmed | GA |
+| `intel-data-agent-topics-nl2sql-rows` | public preview | GA |
+| `analytics-warehouse-scalar-udfs` | unconfirmed | public preview |
+| `ops-capacity-metrics-on-demand-compute-pages` | GA | public preview |
+
+The first four follow the Learn release tracker entry of September 2026 over feature articles that still say preview or not supported. Those articles were last edited before the entry. The pages state both facts.
+
+Evidence per criterion:
+
+- AC1: the lines in "Pages that contradict the matrix" were corrected by Items 1, 2 and 3. The new stages then made lines for 12 more rows wrong; those were corrected in 596e58f. Every stage cell in the 33 walkthrough tables was compared with the matrix: no mismatch. The Extensibility Toolkit page already had no stage, and only its wording was adjusted.
+- AC2: 142 gap rows have a decision in `docs/validation/fabric-capability-ownership.md` (80 page, 13 demo group, 49 none). The 18 keyword-only rows have their own section there.
+- AC3: API for GraphQL, data agents and Eventhouse were extended, and three pages are new: `eventhouse-shortcuts-and-storage.md`, `semantic-model-premium-features.md` and `notebook-and-spark-features.md`.
+- AC4: all 40 entries in `conflicts.yaml` have a `decision`. 10 are `open` and tracked in #253.
+- AC6: 470 contract tests pass and `mkdocs build --strict` exits 0 on the final branch.
+- AC7: #249, #250, #251 and #252 are the planned demo groups; #253 holds the open conflicts.
+
+Deviations:
+
+- The page corrections for the changed stages were not in the plan. They touched 25 pages, most of them outside the items' owned files, in one extra lane.
+- Five preview counts in the walkthrough summaries were stale and were corrected.
+- The Fast gate script was not used; the contract tests were run directly.
+
+### Acceptance criteria not met
+
+- **AC5** (unread sources are read)
+  - Measured: the unread Learn sub-articles were read. The 2026 monthly posts were opened in a browser, but only their headings were compared with the matrix: 20 posts, 746 headings. No post was found for Fabric May, October and December or for Power BI January.
+  - Target: the posts are read.
+  - Why: a stage or limit stated only in a post's body text was not seen. The `source_universe` entry says so.
+  - Operator decision: none asked for separately. The PR description names the gap, so merging it accepts it.
+  - Follow-up: #253.

@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [capability-matrix-followups](active/capability-matrix-followups.md) | P2 | 7/8 (87%) | verifying 1, merged 7 | opus / sonnet | none |
+_none_
 
 ## Backlog
 
@@ -23,6 +21,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [capability-matrix-followups](shipped/capability-matrix-followups.md) | 2026-12-17 | #248 |
 | [fictional-demo-entities](shipped/fictional-demo-entities.md) | 2026-12-16 | #240 |
 | [use-case-report-upgrade](shipped/use-case-report-upgrade.md) | 2026-12-16 | #236 |
 | [capability-matrix-enumeration](shipped/capability-matrix-enumeration.md) | 2026-12-15 | #234 |
