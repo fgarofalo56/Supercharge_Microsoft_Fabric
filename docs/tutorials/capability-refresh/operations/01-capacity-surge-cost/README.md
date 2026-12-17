@@ -3,7 +3,7 @@
 !!! warning "Not executed in Fabric (as of 2026-12-04)"
     Nothing on this page has been run against a Fabric tenant. The local steps run a **simulation** in plain Python; the portal steps and the cloud smoke test are **manual** and unverified until someone with an approved sandbox executes them and records the result.
 
-> **Bundle:** [Operations](../index.md) | **Rows covered:** 17 (4 public preview) | **Verified against official docs:** 2026-12-04 | **Execution evidence:** not-executed-in-fabric
+> **Bundle:** [Operations](../index.md) | **Rows covered:** 17 (5 public preview) | **Verified against official docs:** 2026-12-04 | **Execution evidence:** not-executed-in-fabric
 
 ---
 
