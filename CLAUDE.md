@@ -6,7 +6,7 @@
 **Type:** Infrastructure + Documentation + Data Engineering
 **Primary Stack:** Bicep, Python, PySpark, KQL, DAX
 **Target Platform:** Microsoft Fabric (F64 SKU)
-**Phase Status:** Phase 14 ("One-Stop Shop Completion") Complete (2026-04-27, 119 features across 9 waves — see `validation/phase14_regression_report.md`) and Phase 15 Complete (Layout, Visual Impact & CSA-in-a-Box, 2026-05-05). Since then: doc-site polish, tutorial-57 (Databricks Better Together), positioning/branding/CI fixes, and a repo-grounded Copilot agent (2026-05 to 2026-09) have shipped as unphased maintenance — see `git log --since=2026-05-05`. **Maintenance reconciliation (2026-09-11):** The Phase 14 plan already records COMPLETE. The SOC 2 matrix exists as `docs/compliance-templates/soc2-control-matrix.md` rather than the originally planned filename. The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md` and is linked from Tutorial 41 and site navigation; it still requires commit/review. These documentation deliverables do not establish cloud migration or audit validation. **Local revalidation (2026-11-17):** `uv run pytest -q` reports 777 passed and 6 skipped; documentation/path contracts pass (28), and the isolated Great Expectations 0.18.22 runner passes all six generator-backed suites. It requires `FABRIC_POC_HASH_SALT` for player/compliance generation; sample CSVs remain unchanged. See `validation/great_expectations/README.md` and the dated regression report. Phase 14 remains in the PRP backlog pending publication review.
+**Phase Status:** Phase 14 ("One-Stop Shop Completion") Complete (2026-04-27, 119 features across 9 waves — see `validation/phase14_regression_report.md`) and Phase 15 Complete (Layout, Visual Impact & CSA-in-a-Box, 2026-05-05). Since then: doc-site polish, tutorial-57 (Databricks Better Together), positioning/branding/CI fixes, and a repo-grounded Copilot agent (2026-05 to 2026-09) have shipped as unphased maintenance — see `git log --since=2026-05-05`. **Maintenance reconciliation (2026-09-11):** The Phase 14 plan already records COMPLETE. The SOC 2 matrix exists as `docs/compliance-templates/soc2-control-matrix.md` rather than the originally planned filename. The standalone pipeline guide now exists locally at `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md` and is linked from Tutorial 41 and site navigation; it still requires commit/review. These documentation deliverables do not establish cloud migration or audit validation. **Local revalidation (2026-11-17):** `uv run pytest -q` reports 777 passed and 6 skipped; documentation/path contracts pass (28), and the isolated Great Expectations 0.18.22 runner passes all six generator-backed suites. It requires `FABRIC_POC_HASH_SALT` for player/compliance generation; sample CSVs remain unchanged. See `validation/great_expectations/README.md` and the dated regression report. The Phase 14 PRP shipped on 2026-12-06 (PR #183); see `PRPs/shipped/phase14-one-stop-shop.md`.
 
 ## Key Technologies
 
@@ -248,7 +248,7 @@ Phase 11 is a pure audit remediation — no new features, only correctness fixes
 
 ## Capability refresh (2026-12-05)
 
-PRP `fabric-capability-refresh` (`PRPs/active/fabric-capability-refresh.md`) audited this repo against the Fabric release tracker and Power BI monthly updates, with a cutoff of 2026-12-05.
+PRP `fabric-capability-refresh` (`PRPs/shipped/fabric-capability-refresh.md`, shipped 2026-12-06 in PR #184) audited this repo against the Fabric release tracker and Power BI monthly updates, with a cutoff of 2026-12-05.
 
 **Delivered (authoring, local):**
 
@@ -261,8 +261,7 @@ PRP `fabric-capability-refresh` (`PRPs/active/fabric-capability-refresh.md`) aud
 **Honest limits:**
 
 - **Not executed in Fabric.** Local simulation is not Fabric execution. No cloud smoke test ran, and no tenant setting, permission or resource was changed.
-- **Not published.** The GitHub Pages site still shows the pre-refresh content until a separately approved deploy.
-- **Local only until pushed.** The work sits on `feat/fabric-capability-refresh`; CI has not run on it.
+- **Merged.** The work merged to `main` in PR #184.
 - Where the release tracker and the matrix disagree (for example Copy job SCD Type 2), `docs/features/whats-new.md` flags the conflict instead of guessing; confirm on Microsoft Learn.
 
 ## Task tracking
