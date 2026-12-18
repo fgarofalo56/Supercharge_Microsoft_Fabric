@@ -909,9 +909,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_insurance_loss_ratios, gold_insurance_fraud_scores, gold_insurance_kpis (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Incurred Losses, Paid Losses, Claim Count, High Risk Claims.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: P&C claims loss ratios, claim fraud scoring and closure KPIs.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "What are the incurred and paid losses by line of business?", answer: "Here are the incurred (reserves) and paid losses by line of business, summed across all available accident years and quarters in the dataset: - Auto..." },
-            { target: "Data Agent", text: "Which 10 claims have the highest fraud score?", answer: "Here are the 10 claims with the highest fraud scores in the available data: 1. Claim ID CLM-0D7364AF-7CD – Line: commercial – State: GA – Reserve:..." },
-            { target: "Data Agent", text: "What is the claim closure rate by line of business?", answer: "Claim closure rate by line of business (most recent period available in the KPI data): - Home: 41.9% - Auto: 41.3% - Workers’ compensation: 40.4% -..." },
+            { target: "Data Agent", text: "What are the incurred and paid losses by line of business?", answer: "Across accident periods 2024 Q3 through 2026 Q4: - Commercial: incurred losses $342.31M; paid losses $152.17M - Home: incurred losses $200.86M; paid..." },
+            { target: "Data Agent", text: "Which 10 claims have the highest fraud score?", answer: "- CLM-0D7364AF-7CD — 90 (commercial, SC; flagged) - CLM-C342FB95-914 — 75 (commercial, NY) - CLM-D1941B0E-179 — 75 (auto, AZ) - CLM-55148F5A-564 — 75..." },
+            { target: "Data Agent", text: "What is the claim closure rate by line of business?", answer: "Across all available accident periods, claim closure rates are: - Workers’ comp: 41.7% (320 closed of 768 claims) — highest - Home: 40.4% (496 of..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
