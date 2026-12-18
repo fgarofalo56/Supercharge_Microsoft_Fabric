@@ -351,3 +351,52 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 | 6 | in-progress | feat/demo-data-depth-and-maps | opus | live run being prepared | 2026-12-17 |
 
 ## Completion note (filled at ship)
+
+Shipped 2026-12-18 in PR #247 (closes #239, #238, #242). Items 1-5 merged into the integration branch as 98e85bb, c20aaed, d36e476, db3b405 and 24f8a96. Item 6 ran on the integration branch itself: live redeploys on 2026-12-17 and 2026-12-18, evidence commits from 8e1afdb to 46799ea.
+
+### Live measurements (Item 6)
+
+Every changed use case passed `deploy`, `validate` and `report_export --apply`. Values are from the deployed gold tables and models.
+
+| Use case | Trend periods | Spread |
+|---|---|---|
+| antitrust-analytics | 4 fiscal years | |
+| federal-justice-analytics | 4 years | PR 18 in the territories bar |
+| small-business-lending-analytics | 4 approval years | lender tiers 10 STANDARD, 7 PREFERRED, 3 WATCH |
+| transportation-safety-analytics | 13 months | |
+| natural-resources-analytics | 13 months | International leads earthquakes (2,066) |
+| agricultural-analytics | (report only) | states-only map |
+| commercial-healthcare-operations | 8 months | high-risk share by disposition: Rehab 13.6%, SNF 12.1%, LTAC 9.9%, Home 3% |
+| pharma-clinical-trials | 8 months | Phase III 394 vs Phase II 379 |
+| media-audience-analytics | 8 months | sessions 17,032; dormant 61.3% of 4 segments |
+| energy-grid-analytics | (has a trend) | estimated loss $19,810 |
+| financial-fraud-detection | (has a trend) | APPROVE 82.4%, STEP_UP 10.2%, DECLINE 7.4% |
+| casino | 31 days | churn: Active 67.0% of 5 values; preferred game: Slots 87.7%, Tables 6.8%, Mixed 5.5% (bound changed to 90%, see the target table) |
+| veteran-access-explorer | 8 months | access score 48.75 to 48.99 (stable, labelled synthetic) |
+| environmental-compliance-analytics | 426 days of AQI | 6 industry sectors 16-17% each; water compliance tier top value 58.3% of 4 |
+| insurance-claims-analytics | 10 accident quarters | |
+| weather (NOAA) | | 18 invented stations live |
+
+### Cause per demo (AC3)
+
+- Antitrust, federal justice, SBA lending, insurance, transportation, natural resources, environment, healthcare, pharma, media and VA access: the 30-day default window. Each manifest now sets `history_days` (1095, 880, 425 or 210), read in `scripts/demo_deploy/manifest.py`. DOJ also starts a multi-year window on 1 January (`doj_generator.py:641`) so no year is a stub.
+- Healthcare, insurance and pharma also had no month or quarter column to trend on: `gold/50_healthcare_kpis.py` adds `admit_month`, `gold/52_insurance_predictions.py` adds `accident_quarter_start`, `gold/57_pharma_outcomes.py` a monthly table. Natural resources gets a monthly seismic table in `gold/16_gold_doi_analytics.py`.
+- Casino churn: the gold recency bands (14/30/60/90 days) were wider than the 30-day activity feed (`gold/02_gold_player_360.py:379`). Player ids were random over a million (`player_generator.py:108`), so under 1% matched activity; they are now sequential.
+- Fraud decisions: the gold thresholds 0.50/0.85 needed four signals at once (`gold/51_financial_fraud_scoring.py:67`, now 0.30/0.50).
+- Media sessions: `Column + Column` on strings returned NULL in `silver/58_media_sessions.py:141`, so every session id was null and the count 0. Segments were flat because the generator picked viewers uniformly (`media/event_generator.py:92`).
+- Environment: the generator emits no NAICS code, so `industry_sector` was null (`silver/15_silver_epa.py:214` assigns one of six by a hash of the TRI id); water tiers now use the peak result against its limit (`silver/15_silver_epa.py:870`).
+- Energy: the loss was priced on the few kWh a flagged meter reported (`gold/55_energy_grid_kpis.py:245`, now the rate class's peer-expected daily kWh).
+- Transportation state map: bronze set `state_code` to null (`bronze/08_bronze_dot_faa.py:284`, now `origin_state`).
+- SBA lender tiers: every lender had the same default mix (`sba_generator.py:213`, now a per-lender default factor).
+
+### Deviations
+
+- The casino preferred-game bound is at most 90% Slots, not 70%: a casino floor is mostly slot play, and gold picks the channel with more gaming days. Recorded in the target table.
+- The lending tier chart was retitled "Half the lenders are STANDARD" after the tiers spread.
+- `tests/test_demo_deploy_fictional_names.py` got one `ALLOWED_TERMS` entry: the real Kayenta VA Clinic in the VA access evidence. The VA demo keeps real facility names from the public list and labels every metric synthetic.
+- The VA access trend has 8 months but varies only between 48.75 and 48.99. The title does not claim a change, and the hub answer says it is stable.
+
+### Not done or not checked
+
+- The full pytest run on this branch has one failure, `test_bicep_validation.py::test_resources_have_tags_parameter`, which predates this branch (#230) and touches no file here.
+- Agriculture shows Mississippi and Oklahoma at the top of some state rankings; production value ranks them above Iowa; the cause is not investigated (follow-up #254).
