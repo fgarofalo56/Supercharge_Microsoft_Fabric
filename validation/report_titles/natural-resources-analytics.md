@@ -1,6 +1,6 @@
 # Report titles: Natural Resources Analytics
 
-Checked on 2026-12-16 against the deployed semantic model (`natural-resources-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-17 against the deployed semantic model (`natural-resources-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Seismic activity, streamflow and park visitation
 
@@ -11,21 +11,29 @@ EVALUATE ROW("Earthquakes", [Earthquakes], "Significant Earthquakes", [Significa
 ```
 
 ```text
-5000 | 1067 | 338.5 | 263592729
+5000 | 1068 | 348.8 | 263592729
 ```
 
-### International leads earthquake counts
+### Earthquakes by month
 
 ```dax
-EVALUATE SUMMARIZECOLUMNS('gold_doi_seismic_risk'[region], "Earthquakes", [Earthquakes], "Significant Earthquakes", [Significant Earthquakes]) ORDER BY [Earthquakes] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_doi_seismic_monthly'[event_month], "Monthly Earthquakes", [Monthly Earthquakes]) ORDER BY 'gold_doi_seismic_monthly'[event_month]
 ```
 
 ```text
-INTERNATIONAL | 2094 | 448
-WEST_COAST | 1369 | 289
-ALASKA | 1100 | 243
-CENTRAL_US | 250 | 47
-HAWAII | 187 | 40
+2025-11 | 355
+2025-12 | 364
+2026-01 | 394
+2026-02 | 363
+2026-03 | 402
+2026-04 | 385
+2026-05 | 375
+2026-06 | 390
+2026-07 | 405
+2026-08 | 413
+2026-09 | 396
+2026-10 | 396
+2026-11 | 362
 ```
 
 ### Park visitors by state
@@ -68,16 +76,16 @@ EVALUATE SUMMARIZECOLUMNS('gold_doi_water_resources'[site_state], "Avg Streamflo
 ```
 
 ```text
-UT | 376.5
-WA | 375.6
-NV | 354.8
-OR | 348.3
-CO | 341.2
-MT | 339.6
-CA | 334.7
-AZ | 322.5
-ID | 311.6
-NM | 280.2
+WA | 398.8
+MT | 384
+CA | 375.9
+UT | 374.7
+ID | 358.3
+OR | 348.7
+CO | 338.7
+AZ | 320.7
+NV | 311.2
+NM | 277.1
 ```
 
 ## Page: Park visitors, growth drivers and earthquakes by region
@@ -104,11 +112,11 @@ EVALUATE SUMMARIZECOLUMNS('gold_doi_seismic_risk'[region], "Earthquakes", [Earth
 ```
 
 ```text
-HAWAII | 187 | 40
-ALASKA | 1100 | 243
-INTERNATIONAL | 2094 | 448
-WEST_COAST | 1369 | 289
-CENTRAL_US | 250 | 47
+HAWAII | 190 | 42
+ALASKA | 1108 | 247
+INTERNATIONAL | 2066 | 443
+WEST_COAST | 1390 | 291
+CENTRAL_US | 246 | 45
 ```
 
 ## Page: Park visitors by year, 2018 to 2025
