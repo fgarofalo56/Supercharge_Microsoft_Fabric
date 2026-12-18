@@ -179,6 +179,6 @@ Required, for Item 4. The operator approved Purview writes and capacity resume a
 | 1 | merged | item-1 | sonnet | 541 deployer tests; independent review found 1 blocker, fixed in 4600e4f, confirmation pass CONFIRMED 2026-12-17 | 2026-12-17 |
 | 2 | merged | item-2 | sonnet | no API: Update Item takes only displayName and description (Learn, read 2026-12-17); governance tests green; merged as 4e3f38e | 2026-12-17 |
 | 3 | merged | item-3 | sonnet | 475 deployer, 69 hub pytest, 336 vitest, lint, build, mypy green; review APPROVE; merged as e77fca0; two non-blocking wording fixes go into the Item 1 rework | 2026-12-17 |
-| 4 | in-progress | feat/demo-governance-automation | opus | 21:29Z audit: 0 rule matches in the tenant; isolated pipeline rerun completed 21:54Z; import-mode copy (1000 synthetic rows, user-owned) refreshed 21:45Z; recheck due after 22:30Z | 2026-12-17 |
+| 4 | in-progress | feat/demo-governance-automation | opus | status --audit 01:58Z 12-18: 4 DLPRuleMatch + 3 AlertTriggered for the policy; import copy deleted 02:01Z; page, #232 ticks, changelog in b477f84; 260 tests green; Snyk no new findings; hub publish pending | 2026-12-17 |
 
 ## Completion note (filled at ship)
