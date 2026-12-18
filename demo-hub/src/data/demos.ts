@@ -1045,9 +1045,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_sba_loan_portfolio, gold_sba_economic_impact, gold_sba_lender_scorecard (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Loans, Total Loan Amount, Jobs Retained, Charged Off Loans.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: SBA PPP and 7(a)/504 lending portfolio, state economic impact and lender scorecard.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "What is the total loan amount by program type?", answer: "Using all years and states in the loan portfolio data, the total loan amount by SBA program type is: - 504: $571,045,455.95 - 7A: $1,463,290,579.94 -..." },
-            { target: "Data Agent", text: "Which 10 states received the most lending volume?", answer: "Here are the 10 states with the highest total SBA lending volume in the dataset (aggregated across all available years): 1. California (CA):..." },
-            { target: "Data Agent", text: "Who are the top 10 lenders by number of loans originated?", answer: "The top SBA lender by loans originated is Halvorne National Bank with 473 loans, followed by Brightmere Bank, National Association (437)..." },
+            { target: "Data Agent", text: "What is the total loan amount by program type?", answer: "Across all available approval years: - 7A: $3.43B - PPP: $2.99B - 504: $1.46B 7A has the largest total loan amount, followed by PPP and then 504." },
+            { target: "Data Agent", text: "Which 10 states received the most lending volume?", answer: "Across all available approval years, the top 10 states by aggregated SBA lending volume are: 1. CA — $899.64M 2. NY — $489.55M 3. TX — $451.78M 4. FL..." },
+            { target: "Data Agent", text: "Who are the top 10 lenders by number of loans originated?", answer: "Top 10 lenders by total loans originated: 1. Halvorne National Bank — 1,186 loans 2. Brightmere Bank, National Association — 1,118 3. Castlewick..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },

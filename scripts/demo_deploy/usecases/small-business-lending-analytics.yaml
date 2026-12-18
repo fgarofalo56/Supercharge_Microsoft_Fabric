@@ -93,7 +93,7 @@ report:
       subtitle: "Lender volume, default rate and tier from the lender scorecard"
       visuals:
         - {type: scatter, title: "Loans vs default rate by lender", details: gold_sba_lender_scorecard.lender_name, x: "Loans Originated", y: "Lender Default Rate", grid: [0, 0, 8, 12]}
-        - {type: column, title: "Most lenders are STANDARD", x: gold_sba_lender_scorecard.lender_tier, y: ["Lenders"], grid: [8, 0, 4, 6]}
+        - {type: column, title: "Half the lenders are STANDARD", x: gold_sba_lender_scorecard.lender_tier, y: ["Lenders"], grid: [8, 0, 4, 6]}
         - {type: column, title: "Loans by lender tier", x: gold_sba_lender_scorecard.lender_tier, y: ["Loans Originated"], grid: [8, 6, 4, 6]}
     - name: worklist
       title: "Lender review worklist"

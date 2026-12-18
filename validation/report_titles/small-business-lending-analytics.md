@@ -1,6 +1,6 @@
 # Report titles: Small Business Lending Analytics
 
-Checked on 2026-12-17 against the deployed semantic model (`small-business-lending-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-18 against the deployed semantic model (`small-business-lending-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Small business lending by program, state and sector
 
@@ -11,7 +11,7 @@ EVALUATE ROW("Total Loans", [Total Loans], "Total Loan Amount", [Total Loan Amou
 ```
 
 ```text
-10000 | 8.004e+09 | 395219 | 0.0659
+10000 | 7.879e+09 | 389192 | 0.0615
 ```
 
 ### Loan amount by program
@@ -21,9 +21,9 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_loan_portfolio'[program_type], "Total Loan A
 ```
 
 ```text
-7A | 3.37e+09
-PPP | 3.082e+09
-504 | 1.552e+09
+7A | 3.427e+09
+PPP | 2.991e+09
+504 | 1.461e+09
 ```
 
 ### Loan amount by approval year (latest year to date)
@@ -33,10 +33,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_loan_portfolio'[approval_year], "Total Loan 
 ```
 
 ```text
-2023 | 2.075e+09
-2024 | 2.019e+09
-2025 | 2.043e+09
-2026 | 1.866e+09
+2023 | 1.939e+09
+2024 | 2.039e+09
+2025 | 2.013e+09
+2026 | 1.887e+09
 ```
 
 ### Loan amount by NAICS sector
@@ -46,19 +46,19 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_loan_portfolio'[naics_sector], "Total Loan A
 ```
 
 ```text
-54 | 8.971e+08
-62 | 8.535e+08
-44 | 8.191e+08
-81 | 8.021e+08
-23 | 7.944e+08
-72 | 7.712e+08
-71 | 7.512e+08
-52 | 4.577e+08
-61 | 4.344e+08
-56 | 4.047e+08
-33 | 3.676e+08
-45 | 3.427e+08
-53 | 3.079e+08
+54 | 9.06e+08
+72 | 8.502e+08
+81 | 8.249e+08
+62 | 7.986e+08
+44 | 7.148e+08
+23 | 7.131e+08
+71 | 7.119e+08
+61 | 4.273e+08
+56 | 4.135e+08
+33 | 4.133e+08
+52 | 3.904e+08
+45 | 3.636e+08
+53 | 3.508e+08
 ```
 
 ### Loans originated by lender
@@ -68,21 +68,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_lender_scorecard'[lender_name], "Loans Origi
 ```
 
 ```text
-Halvorne National Bank | 1155
-Brightmere Bank, National Association | 1095
-Castlewick Bank, National Association | 1061
-Orrinvale National Bank | 698
-Pellbrook Bank, National Association | 685
-Tarrowgate Bank | 637
-Wexmoor Bank, National Association | 523
-Larkhollow Bank | 485
-Ardenholt National Bank | 406
-Ashcombe Vale Bank, National Association | 404
-Quillstone Bank, National Association | 393
-Ferrowick National Bank | 382
-Thornquay Savings Bank, FSB | 318
-Bramblegate Banking Company | 317
-... 20 rows, last: Rivenmoor Lending, LLC | 92
+Halvorne National Bank | 1186
+Brightmere Bank, National Association | 1118
+Castlewick Bank, National Association | 965
+Pellbrook Bank, National Association | 716
+Orrinvale National Bank | 691
+Tarrowgate Bank | 598
+Wexmoor Bank, National Association | 533
+Larkhollow Bank | 496
+Quillstone Bank, National Association | 398
+Ardenholt National Bank | 385
+Ferrowick National Bank | 383
+Ashcombe Vale Bank, National Association | 365
+Fennimarsh Small Business Finance, LLC | 331
+First National Bank of Varrowton | 321
+... 20 rows, last: Rivenmoor Lending, LLC | 102
 ```
 
 ## Page: Where the lending goes
@@ -94,21 +94,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_loan_portfolio'[state], FILTER(VALUES('gold_
 ```
 
 ```text
-CA | 8.44e+08
-TX | 5.63e+08
-FL | 5.375e+08
-NY | 5.135e+08
-IL | 3.157e+08
-PA | 2.969e+08
-GA | 2.866e+08
-NJ | 2.678e+08
-OH | 2.444e+08
-VA | 2.168e+08
-NC | 2.134e+08
-AZ | 2.009e+08
-WA | 1.99e+08
-MI | 1.911e+08
-... 51 rows, last: SD | 1.643e+07
+CA | 8.996e+08
+NY | 4.896e+08
+TX | 4.518e+08
+FL | 4.281e+08
+PA | 3.204e+08
+GA | 3.192e+08
+IL | 3.125e+08
+NJ | 2.468e+08
+NC | 2.442e+08
+VA | 2.415e+08
+OH | 2.265e+08
+MI | 2.208e+08
+MD | 1.952e+08
+WA | 1.9e+08
+... 51 rows, last: WY | 9.348e+06
 ```
 
 ### Territories and other codes
@@ -118,8 +118,8 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_loan_portfolio'[state], FILTER(VALUES('gold_
 ```
 
 ```text
-PR | 6.338e+07
-GU | 1.004e+07
+PR | 4.263e+07
+GU | 5.722e+06
 ```
 
 ### Top 10 states by loan amount
@@ -129,21 +129,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_loan_portfolio'[state], "Total Loan Amount",
 ```
 
 ```text
-CA | 8.44e+08
-TX | 5.63e+08
-FL | 5.375e+08
-NY | 5.135e+08
-IL | 3.157e+08
-PA | 2.969e+08
-GA | 2.866e+08
-NJ | 2.678e+08
-OH | 2.444e+08
-VA | 2.168e+08
-NC | 2.134e+08
-AZ | 2.009e+08
-WA | 1.99e+08
-MI | 1.911e+08
-... 53 rows, last: GU | 1.004e+07
+CA | 8.996e+08
+NY | 4.896e+08
+TX | 4.518e+08
+FL | 4.281e+08
+PA | 3.204e+08
+GA | 3.192e+08
+IL | 3.125e+08
+NJ | 2.468e+08
+NC | 2.442e+08
+VA | 2.415e+08
+OH | 2.265e+08
+MI | 2.208e+08
+MD | 1.952e+08
+WA | 1.9e+08
+... 53 rows, last: GU | 5.722e+06
 ```
 
 ## Page: What separates lower-risk from higher-risk lending
@@ -155,10 +155,10 @@ EVALUATE ADDCOLUMNS(VALUES('gold_sba_loan_portfolio'[risk_tier]), "n", CALCULATE
 ```
 
 ```text
-LOW | 3688
-CRITICAL | 394
-HIGH | 126
-MODERATE | 67
+LOW | 3731
+CRITICAL | 373
+HIGH | 127
+MODERATE | 56
 ```
 
 ### Loan amount vs default rate by sector
@@ -168,19 +168,19 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_loan_portfolio'[naics_sector], "x", [Total L
 ```
 
 ```text
-54 | 8.971e+08 | 0.07493
-23 | 7.944e+08 | 0.07379
-71 | 7.512e+08 | 0.07215
-33 | 3.676e+08 | 0.07075
-62 | 8.535e+08 | 0.06942
-53 | 3.079e+08 | 0.06843
-45 | 3.427e+08 | 0.06263
-81 | 8.021e+08 | 0.0622
-44 | 8.191e+08 | 0.06139
-52 | 4.577e+08 | 0.06135
-56 | 4.047e+08 | 0.05943
-72 | 7.712e+08 | 0.05697
-61 | 4.344e+08 | 0.05198
+71 | 7.119e+08 | 0.06816
+53 | 3.508e+08 | 0.06667
+61 | 4.273e+08 | 0.06653
+56 | 4.135e+08 | 0.06606
+44 | 7.148e+08 | 0.06439
+33 | 4.133e+08 | 0.06403
+54 | 9.06e+08 | 0.06322
+23 | 7.131e+08 | 0.06257
+62 | 7.986e+08 | 0.0625
+45 | 3.636e+08 | 0.06092
+81 | 8.249e+08 | 0.06089
+72 | 8.502e+08 | 0.05019
+52 | 3.904e+08 | 0.04234
 ```
 
 ### Default rates differ by loan program
@@ -190,21 +190,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_loan_portfolio'[naics_sector], 'gold_sba_loa
 ```
 
 ```text
-23 | 7A | 0.09742
-81 | 7A | 0.07714
-72 | 7A | 0.06548
-71 | 7A | 0.07524
-62 | 7A | 0.0843
-61 | 7A | 0.06704
-56 | 7A | 0.04762
-54 | 7A | 0.0989
-53 | 7A | 0.08805
-52 | 7A | 0.08
-45 | 7A | 0.08718
-44 | 7A | 0.06377
-33 | 7A | 0.0625
-23 | 504 | 0.125
-... 39 rows, last: 33 | PPP | 0.07491
+23 | 7A | 0.08084
+81 | 7A | 0.06918
+72 | 7A | 0.07388
+71 | 7A | 0.07975
+62 | 7A | 0.08815
+61 | 7A | 0.08025
+56 | 7A | 0.07143
+54 | 7A | 0.08078
+53 | 7A | 0.09195
+52 | 7A | 0.05556
+45 | 7A | 0.07831
+44 | 7A | 0.08033
+33 | 7A | 0.06218
+23 | 504 | 0.07792
+... 39 rows, last: 33 | PPP | 0.04981
 ```
 
 ## Page: Lender portfolio quality
@@ -216,31 +216,33 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_lender_scorecard'[lender_name], "x", [Loans 
 ```
 
 ```text
-Fennimarsh Small Business Finance, LLC | 280 | 0.075
-Kestrelmoor Small Business Finance, LLC | 294 | 0.07483
-Halvorne National Bank | 1155 | 0.07273
-Castlewick Bank, National Association | 1061 | 0.07257
-Quillstone Bank, National Association | 393 | 0.07125
-Orrinvale National Bank | 698 | 0.06877
-Ferrowick National Bank | 382 | 0.06806
-Larkhollow Bank | 485 | 0.06804
-Wexmoor Bank, National Association | 523 | 0.06692
-Ashcombe Vale Bank, National Association | 404 | 0.06683
-Merrowfield Bank | 300 | 0.06667
-Bramblegate Banking Company | 317 | 0.06625
-Pellbrook Bank, National Association | 685 | 0.06423
-Ardenholt National Bank | 406 | 0.06158
-... 20 rows, last: Rivenmoor Lending, LLC | 92 | 0.04348
+Kestrelmoor Small Business Finance, LLC | 280 | 0.1321
+Larkhollow Bank | 496 | 0.131
+Rivenmoor Lending, LLC | 102 | 0.1176
+Brightmere Bank, National Association | 1118 | 0.07961
+Pellbrook Bank, National Association | 716 | 0.07682
+Osterlyn Bank | 212 | 0.07547
+Quillstone Bank, National Association | 398 | 0.06533
+Halvorne National Bank | 1186 | 0.06408
+Bramblegate Banking Company | 299 | 0.06355
+Thornquay Savings Bank, FSB | 319 | 0.05956
+Fennimarsh Small Business Finance, LLC | 331 | 0.0574
+Orrinvale National Bank | 691 | 0.05499
+Ashcombe Vale Bank, National Association | 365 | 0.05205
+Ardenholt National Bank | 385 | 0.04935
+... 20 rows, last: Tarrowgate Bank | 598 | 0.02007
 ```
 
-### Most lenders are STANDARD
+### Half the lenders are STANDARD
 
 ```dax
 EVALUATE SUMMARIZECOLUMNS('gold_sba_lender_scorecard'[lender_tier], "Lenders", [Lenders]) ORDER BY [Lenders] DESC
 ```
 
 ```text
-STANDARD | 20
+STANDARD | 10
+PREFERRED | 7
+WATCH | 3
 ```
 
 ### Loans by lender tier
@@ -250,7 +252,9 @@ EVALUATE SUMMARIZECOLUMNS('gold_sba_lender_scorecard'[lender_tier], "Loans Origi
 ```
 
 ```text
-STANDARD | 10000
+STANDARD | 5635
+PREFERRED | 3487
+WATCH | 878
 ```
 
 ## Page: Lender review worklist
