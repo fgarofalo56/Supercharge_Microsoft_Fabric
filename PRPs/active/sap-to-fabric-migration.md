@@ -259,15 +259,21 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 - [x] Gates are executable commands, not intentions
 - [x] All clarification questions are decided, not guessed
 
+### Deltas agreed during execution (2026-12-18)
+- Item 1 writes twelve bronze files, not ten. The PRP lists twelve tables (t001, tvko, mara, kna1, vbak, vbap, vbrk, vbrp, bkpf, bseg, tcurr, gl_hierarchy), so AC6's "ten" is read as twelve.
+- Merge order is 1, 5, 2, 3, 4. Item 4 links the use-case page and the `91_*` notebooks, so it merges after Items 2 and 3 to keep every push green.
+- The orchestrator checked SAP statuses once (the Learn MCP server was down, so a fetch agent read the pages) and handed them to Items 4 and 5 with pre-assigned row ids. Rule: a stage counts only where a Learn page states it. A missing "(preview)" marker is not read as GA. Existing rows keep their recorded stage unless something contradicts it.
+- Item 5 writes `use_case` on new rows with the `new:` prefix. Item 6 points them at `docs/use-cases/sap-sales-finance-migration.md` after Item 3 merges, so Item 6 gains `docs/validation/fabric-capability-coverage.yaml` (`use_case` fields only).
+
 ## Execution state
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | | | |
+| 1 | in-progress | worktree (implementer) | sonnet | dispatched | 2026-12-18 |
 | 2 | todo | | | | |
 | 3 | todo | | | | |
-| 4 | todo | | | | |
-| 5 | todo | | | | |
+| 4 | in-progress | worktree (implementer) | sonnet | dispatched | 2026-12-18 |
+| 5 | in-progress | worktree (implementer) | sonnet | dispatched | 2026-12-18 |
 | 6 | todo | | | | |
 
 ## Completion note (filled at ship)

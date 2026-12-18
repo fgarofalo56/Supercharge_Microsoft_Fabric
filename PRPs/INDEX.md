@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [sap-to-fabric-migration](active/sap-to-fabric-migration.md) | P1 | 0/6 (0%) | todo 6 | opus / sonnet | none |
+| [sap-to-fabric-migration](active/sap-to-fabric-migration.md) | P1 | 0/6 (0%) | todo 3, in-progress 3 | opus / sonnet | none |
 
 ## Backlog
 
