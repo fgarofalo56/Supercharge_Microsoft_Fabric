@@ -767,55 +767,188 @@ Dispatch notes: Item 2 pages and Items 3-6 bundles are disjoint, so they can run
 
 ## Rows without an owning page (2026-12-15 walk)
 
-The 2026-12-15 source-universe walk (PRP `capability-matrix-enumeration`, issue #185) added 102 rows. None has a demo group, a walkthrough or an owning work item (`owner_item` is empty), because the PRP that assigned owners has shipped. They are recorded here as gaps and are not assigned to an existing item. Writing pages or demos for them is separate work.
-
-### No repo page (79 rows)
-
-| Workload | Rows | Row ids |
-|---|---|---|
-| Admin | 7 | `ops-multi-geo`, `ops-fabric-copilot-capacity`, `ops-capacity-quotas`, `ops-workspace-retention-recovery`, `ops-capacity-throttling-notifications`, `ops-item-recovery-recycle-bin`, `ops-capacity-workload-settings` |
-| Apps | 3 | `dm-apps-fabric-iq-connector`, `dm-apps-ai-agent-authoring-and-templates`, `dm-apps-monitoring-app-metrics` |
-| Data Engineering | 13 | `analytics-spark-tsql-notebooks`, `analytics-spark-tsql-magic-python-notebooks`, `analytics-spark-notebook-in-org-app`, `analytics-spark-notebookutils-power-query`, `analytics-spark-notebook-data-export-controls`, `analytics-spark-notebook-version-history`, `analytics-spark-sjd-git-integration`, `analytics-spark-vscode-extension`, `analytics-spark-autotune`, `analytics-spark-automated-table-statistics`, `analytics-spark-structured-streaming-real-time-mode`, `analytics-spark-synapse-migration-assistant`, `analytics-spark-monitoring-diagnostics` |
-| Data Factory | 13 | `dm-dataflow-modern-evaluator`, `dm-dataflow-cicd-portability`, `dm-dataflow-workspace-monitoring`, `dm-dataflow-document-builders-html-email`, `dm-connections-azure-key-vault-references`, `dm-copilot-dataflow-gen2-new-experience`, `dm-copilot-pipelines`, `dm-pipelines-event-triggers`, `dm-pipelines-new-monitoring-hub`, `dm-dbt-starter-project`, `dm-synapse-pipelines-upgrade`, `dm-adf-powershell-upgrade`, `dm-airflow-cicd` |
-| Data Science | 6 | `intel-data-agent-foundry-fabric-iq-tool`, `intel-data-agent-azure-ai-search-source`, `intel-data-agent-semantic-model-config-templates`, `intel-data-agent-agent-365-observability`, `intel-data-agent-build-with-ai-and-authoring-skill`, `intel-data-agent-copilot-user-feedback` |
-| Data Warehouse | 4 | `analytics-warehouse-copilot`, `analytics-warehouse-openrowset-onelake`, `analytics-warehouse-workspace-monitoring`, `analytics-warehouse-migration-assistant-synapse-sqlserver` |
-| Databases | 3 | `dm-sqldb-performance-dashboard`, `dm-sqldb-copilot`, `dm-database-hub-sql-activator-alerts` |
-| IQ | 1 | `intel-iq-ontology-business-rules` |
-| Mirroring | 2 | `dm-mirror-operation-logs`, `dm-mirror-network-security-perimeter` |
-| OneLake | 2 | `analytics-onelake-foundry-knowledge-source`, `ops-onelake-user-delegated-sas` |
-| Power BI | 9 | `analytics-pbi-mobile-fabric-apps`, `ops-organizational-visuals-store`, `analytics-pbi-semantic-model-onelake-integration`, `analytics-pbi-semantic-model-query-scale-out`, `analytics-pbi-large-semantic-model-storage-format`, `analytics-pbi-xmla-endpoint`, `analytics-pbi-automatic-aggregations`, `analytics-pbi-semantic-model-backup-restore`, `analytics-pbi-aas-migration` |
-| RTI | 12 | `intel-eventhouse-capacity-planner-scheduler`, `intel-maps-wms-wmts-planetary-computer-imagery`, `intel-eventhouse-onelake-availability`, `intel-eventhouse-database-and-onelake-shortcuts`, `intel-eventhouse-query-acceleration-onelake-shortcuts`, `intel-eventhouse-hot-windows-cold-data`, `intel-eventhouse-migrate-synapse-data-explorer`, `intel-eventhouse-large-message-support`, `intel-eventhouse-skills-for-fabric-kql`, `intel-activator-trigger-driven-local-agents`, `intel-activator-onelake-item-rules`, `intel-rti-copilot-dashboard-explore-data` |
-| Security | 4 | `ops-azure-service-tags`, `ops-customer-lockbox`, `ops-fabric-managed-identity`, `ops-power-bi-byok` |
-
-### A repo page exists, coverage not verified or incomplete (23 rows)
-
-For these the walk found a repo page that mentions the capability. Rows with action `update` were matched by a keyword search only; nobody has checked that the page covers the capability correctly. Rows with action `retain` cite the covering line in `action_reason`.
-
-| Row | Action | Repo page |
-|---|---|---|
-| `dm-dataflow-fast-copy` | update | `docs/features/dataflow-gen2.md` |
-| `dm-mirror-automatic-reseed` | update | `docs/features/mirroring.md` |
-| `dm-mirror-databricks-private-endpoint` | update | `docs/features/mirroring.md` |
-| `dm-sqldb-backup-restore` | update | `docs/features/fabric-sql-database.md` |
-| `dm-cosmosdb-search-vector-fulltext-hybrid` | update | `docs/features/cosmos-db-in-fabric.md` |
-| `analytics-graphql-api` | update | `docs/features/api-for-graphql.md` |
-| `analytics-graphql-monitoring-logging` | update | `docs/features/api-for-graphql.md` |
-| `analytics-graphql-custom-authorization-udf` | update | `docs/features/api-for-graphql.md` |
-| `analytics-warehouse-granular-security` | update | `docs/best-practices/identity-rbac-patterns.md` |
-| `intel-mcp-fabric-local-server` | update | `docs/features/fabric-mcp.md` |
-| `intel-activator-power-automate-custom-actions` | update | `docs/features/data-activator.md` |
-| `intel-maps-ontology-layers` | update | `docs/features/maps-in-fabric.md` |
-| `intel-data-agent-runtime-standard-and-preview` | update | `docs/features/data-agents.md` |
-| `intel-data-agent-code-interpreter` | update | `docs/features/data-agents.md` |
-| `dm-apps-deploy-git-github-actions-lifecycle` | blocked | `docs/features/fabric-apps.md` |
-| `analytics-onelake-additional-table-metadata-api` | retain | `docs/features/onelake-iceberg-interop.md` |
-| `ops-onelake-file-level-soft-delete` | update | `docs/best-practices/fabric-dr-authoritative-answers.md` |
-| `ops-dlp-policy-tips-and-alerts` | retain | `docs/features/sensitivity-labels-information-protection.md` |
-| `ops-sensitivity-label-inheritance-programmatic` | retain | `docs/features/sensitivity-labels-information-protection.md` |
-| `ops-managed-virtual-networks` | retain | `docs/best-practices/network-security.md` |
-| `ops-deployment-pipelines-new-ui` | update | `docs/features/deployment-pipelines.md` |
-| `ops-workspace-cmk-eventhouse` | update | `docs/best-practices/customer-managed-keys.md` |
-| `ops-power-bi-sensitivity-labels` | update | `docs/features/sensitivity-labels-information-protection.md` |
+The 2026-12-15 source-universe walk (PRP `capability-matrix-enumeration`, issue #185) added 102 rows without a demo group. At that point 79 of them had no repo page and 23 named a page that nobody had checked. The PRP `capability-matrix-followups` (issue #235) gave every one a decision on 2026-12-17; the table below replaces the two lists that were here.
 
 Two rows left their demo groups on the same date because the capability is retired or retiring: `intel-data-agent-foundry-service` (group `data-agents-operations-agent`, now 11 rows) and `intel-eventhouse-azure-monitor-ingestion` (group `eventhouse-operations-security`, now 9 rows). The row-id lists for those two groups earlier on this page were updated to match.
 
+## Decision for every gap row (2026-12-17)
+
+A gap row is any matrix row with no demo group. Recounted by script on 2026-12-17: **142 gap rows**, of which 63 have no repo page. The numbers issue #235 started from were 102 rows without a demo and 79 without a page. This count is larger because it also takes the 22 older rows that have no demo group and the 18 rows added on 2026-12-17. The page count is smaller because Items 1 to 6 wrote or extended pages, and because some pages that already covered a row had not been linked to it.
+
+| Decision | Rows | Meaning |
+|---|---|---|
+| page | 80 | The page named covers the row and is enough |
+| demo group | 13 | A local simulation would teach something the page cannot; the follow-up issue is named |
+| none | 49 | No page or demo planned; the reason is in the row |
+
+A number such as `#235` is a GitHub issue; the follow-up issues were drafted in `validation/capability-matrix-walk-2026-12-17/follow-up-issues.md`. A row whose stage is unconfirmed cannot get a demo under the matrix rules, whatever its decision.
+
+| Row | Workload | Stage | Decision | Page, issue or reason |
+|---|---|---|---|---|
+| `ops-block-unblock-fabric-apps` | Admin | public preview | none | One admin button on a deployed Fabric app |
+| `ops-capacity-metrics-on-demand-compute-spark-pages` | Admin | GA | page | `docs/features/capacity-surge-and-billing.md` |
+| `ops-capacity-overage` | Admin | GA | page | `docs/features/capacity-surge-and-billing.md` |
+| `ops-capacity-quotas` | Admin | GA | none | A quota request in the Azure portal for one subscription and region |
+| `ops-capacity-throttling-notifications` | Admin | GA | none | An email setting on the capacity; the capacity-surge-cost group shows the throttling it reports |
+| `ops-capacity-workload-settings` | Admin | GA | none | Admin portal limits per capacity; their effect only shows under live load |
+| `ops-copilot-credits-workspaces` | Admin | public preview | none | Preview for Frontier users; Microsoft experiences create these workspaces and the portal cannot |
+| `ops-fabric-copilot-capacity` | Admin | GA | page | `docs/features/ai-copilot-configuration.md` |
+| `ops-item-recovery-recycle-bin` | Admin | GA | demo group | #251 |
+| `ops-multi-geo` | Admin | GA | none | A region choice made when a capacity is created; needs capacities in two regions |
+| `ops-workspace-retention-recovery` | Admin | GA | demo group | #251 |
+| `dm-apps-ai-agent-authoring-and-templates` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); the templates run against a live workspace |
+| `dm-apps-deploy-git-github-actions-lifecycle` | Apps | unconfirmed | page | `docs/features/fabric-apps.md` |
+| `dm-apps-fabric-iq-connector` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); depends on a deployed Fabric app |
+| `dm-apps-monitoring-app-metrics` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); metrics exist only for a deployed app |
+| `analytics-graphql-api` | Data Engineering | GA | page | `docs/features/api-for-graphql.md` |
+| `analytics-graphql-custom-authorization-udf` | Data Engineering | public preview | page | `docs/features/api-for-graphql.md` |
+| `analytics-graphql-monitoring-logging` | Data Engineering | public preview | page | `docs/features/api-for-graphql.md` |
+| `analytics-lakehouse-maintenance-activity` | Data Engineering | GA | page | `docs/features/lakehouse-schemas-transformations-maintenance.md` |
+| `analytics-lakehouse-table-health-check` | Data Engineering | GA | demo group | #252 |
+| `analytics-spark-automated-table-statistics` | Data Engineering | GA | page | `docs/features/spark-compute-and-drivers.md` |
+| `analytics-spark-autotune` | Data Engineering | public preview | page | `docs/features/spark-compute-and-drivers.md` |
+| `analytics-spark-mlv-file-data-ingestion` | Data Engineering | public preview | demo group | #252 |
+| `analytics-spark-monitoring-diagnostics` | Data Engineering | GA | page | `docs/features/spark-compute-and-drivers.md` |
+| `analytics-spark-notebook-data-export-controls` | Data Engineering | public preview | page | `docs/features/notebook-resources-environments.md` |
+| `analytics-spark-notebook-in-org-app` | Data Engineering | public preview | page | `docs/features/notebook-and-spark-features.md` |
+| `analytics-spark-notebook-version-history` | Data Engineering | public preview | page | `docs/features/notebook-resources-environments.md` |
+| `analytics-spark-notebookutils-power-query` | Data Engineering | public preview | page | `docs/features/notebook-and-spark-features.md` |
+| `analytics-spark-operations-skill` | Data Engineering | public preview | none | A skill for an AI coding assistant that reads live Spark runs |
+| `analytics-spark-sjd-git-integration` | Data Engineering | public preview | page | `docs/features/spark-job-definitions-deep-dive.md` |
+| `analytics-spark-structured-streaming-real-time-mode` | Data Engineering | GA | page | `docs/features/spark-compute-and-drivers.md` |
+| `analytics-spark-synapse-migration-assistant` | Data Engineering | public preview | page | `docs/features/notebook-and-spark-features.md` |
+| `analytics-spark-tsql-magic-python-notebooks` | Data Engineering | public preview | page | `docs/features/notebook-and-spark-features.md` |
+| `analytics-spark-tsql-notebooks` | Data Engineering | GA | page | `docs/features/notebook-and-spark-features.md` |
+| `analytics-spark-vscode-extension` | Data Engineering | GA | page | `docs/features/notebook-agentic-tooling.md` |
+| `dm-adf-powershell-upgrade` | Data Factory | GA | none | Needs an existing Azure Data Factory and the PowerShell module; the migration-assessment group covers the planning half |
+| `dm-airflow-cicd` | Data Factory | public preview | none | Same Git and deployment-pipeline flow as other items, shown by the devops-lifecycle group; preview for Airflow |
+| `dm-airflow-workspace-identity-auth` | Data Factory | public preview | none | Preview sign-in method; needs a live workspace identity and an Airflow connection |
+| `dm-connections-azure-key-vault-references` | Data Factory | GA | none | A connection setting that needs a real Key Vault and tenant switch; the network and keys pages cover vault access |
+| `dm-copilot-dataflow-gen2-new-experience` | Data Factory | public preview | none | Conversational preview; its output cannot be reproduced locally |
+| `dm-copilot-pipelines` | Data Factory | GA | none | Copilot chat in the pipeline canvas; its output cannot be reproduced locally |
+| `dm-copyjob-cdc-azure-sql-database` | Data Factory | public preview | page | `docs/features/copy-job-cdc.md` |
+| `dm-copyjob-custom-capture-names` | Data Factory | GA | page | `docs/features/copy-job-cdc.md` |
+| `dm-copyjob-sap-abap-addon` | Data Factory | public preview | none | Needs an SAP system with the ABAP add-on and an on-premises data gateway |
+| `dm-dataflow-cicd-portability` | Data Factory | GA | page | `docs/features/variable-libraries.md` |
+| `dm-dataflow-document-builders-html-email` | Data Factory | public preview | none | Preview builders that write Excel and HTML from the Power Query editor; nothing runs outside the service |
+| `dm-dataflow-fast-copy` | Data Factory | GA | page | `docs/features/dataflow-gen2.md` |
+| `dm-dataflow-modern-evaluator` | Data Factory | GA | none | An engine switch on Dataflow Gen2 items; the only thing to see is refresh duration in a live capacity |
+| `dm-dataflow-workspace-monitoring` | Data Factory | GA | none | One more log table (DataflowGen2Logs) in workspace monitoring, which the monitoring-and-audit demo group already shows |
+| `dm-dbt-starter-project` | Data Factory | public preview | none | Preview generator that writes a dbt project from live tables; the dbt page covers the project layout it produces |
+| `dm-pipelines-event-triggers` | Data Factory | GA | demo group | #249 |
+| `dm-pipelines-new-monitoring-hub` | Data Factory | public preview | none | Preview portal page that shows run history; there is nothing to configure |
+| `dm-synapse-pipelines-upgrade` | Data Factory | public preview | none | Needs an existing Azure Synapse workspace with pipelines, which this repo does not have |
+| `intel-data-agent-agent-365-observability` | Data Science | GA | page | `docs/features/data-agents.md` |
+| `intel-data-agent-azure-ai-search-source` | Data Science | public preview | page | `docs/features/data-agents.md` |
+| `intel-data-agent-build-with-ai-and-authoring-skill` | Data Science | public preview | page | `docs/features/data-agents.md` |
+| `intel-data-agent-code-interpreter` | Data Science | public preview | page | `docs/features/data-agents.md` |
+| `intel-data-agent-copilot-user-feedback` | Data Science | public preview | page | `docs/features/data-agents.md` |
+| `intel-data-agent-foundry-fabric-iq-tool` | Data Science | public preview | page | `docs/features/data-agents.md` |
+| `intel-data-agent-foundry-observability` | Data Science | public preview | none | Preview telemetry in Application Insights that needs a Foundry project |
+| `intel-data-agent-foundry-service` | Data Science | deprecated | page | `docs/features/data-agents.md` |
+| `intel-data-agent-runtime-standard-and-preview` | Data Science | public preview | page | `docs/features/data-agents.md` |
+| `intel-data-agent-semantic-model-config-templates` | Data Science | public preview | page | `docs/features/data-agents.md` |
+| `intel-ds-ai-functions-notebooks` | Data Science | unconfirmed | page | `docs/features/ai-functions-and-synapseml.md` |
+| `intel-ds-data-wrangler-ai-functions` | Data Science | public preview | none | Preview AI operations in a notebook panel; their output cannot be reproduced locally |
+| `intel-ds-ml-experiments-models-monitoring` | Data Science | public preview | none | Preview charts of endpoint traffic; they stay empty without a live ML model endpoint |
+| `intel-ds-semantic-link-spark-connector` | Data Science | deprecated | none | Deprecated; new work uses the SemPy library, which the data-science-ai-functions group covers |
+| `analytics-warehouse-copilot` | Data Warehouse | public preview | none | Copilot chat and completion in the warehouse editor; its output cannot be reproduced locally |
+| `analytics-warehouse-granular-security` | Data Warehouse | GA | demo group | #250 |
+| `analytics-warehouse-migration-assistant-synapse-sqlserver` | Data Warehouse | GA | page | `docs/best-practices/migration-patterns.md` |
+| `analytics-warehouse-openrowset-onelake` | Data Warehouse | public preview | demo group | #250 |
+| `analytics-warehouse-scalar-udfs` | Data Warehouse | public preview | page | `docs/features/warehouse-t-sql-enhancements.md` |
+| `analytics-warehouse-workspace-monitoring` | Data Warehouse | public preview | page | `docs/features/warehouse-performance-features.md` |
+| `dm-cosmosdb-search-vector-fulltext-hybrid` | Databases | GA | demo group | #250 |
+| `dm-database-hub-sql-activator-alerts` | Databases | public preview | none | Preview alerts over live Microsoft SQL telemetry; the Activator rule logic is in the activator-dashboards-maps group |
+| `dm-sqldb-backup-restore` | Databases | GA | demo group | #251 |
+| `dm-sqldb-copilot` | Databases | GA | none | Copilot chat and completion in the SQL editor; its output cannot be reproduced locally |
+| `dm-sqldb-performance-dashboard` | Databases | GA | none | Portal dashboard over a live database; empty without real load |
+| `intel-iq-ontology-business-rules` | IQ | public preview | page | `docs/features/fabric-iq.md` |
+| `intel-industry-healthcare-discontinued-cohorts-notes` | Industry | retired | page | `docs/features/industry-solutions.md` |
+| `intel-industry-nonprofit-sustainability` | Industry | deprecated | page | `docs/features/industry-solutions.md` |
+| `intel-industry-sustainability-data-solutions` | Industry | deprecated | page | `docs/features/industry-solutions.md` |
+| `dm-mirror-automatic-reseed` | Mirroring | GA | demo group | #251 |
+| `dm-mirror-databricks-private-endpoint` | Mirroring | GA | none | Needs a private Azure Databricks workspace and a virtual network data gateway |
+| `dm-mirror-network-security-perimeter` | Mirroring | public preview | none | Azure-side network configuration around a live source database |
+| `dm-mirror-operation-logs` | Mirroring | public preview | none | Preview log table for mirrored databases; it only fills while a live mirror runs |
+| `analytics-onelake-additional-table-metadata-api` | OneLake | public preview | page | `docs/features/onelake-iceberg-interop.md` |
+| `analytics-onelake-databricks-catalog-federation` | OneLake | public preview | page | `docs/tutorials/57-databricks-better-together/README.md` |
+| `analytics-onelake-foundry-knowledge-source` | OneLake | unconfirmed | none | Stage unconfirmed, so no demo (#253); needs a live Azure AI Search service |
+| `ops-external-data-sharing` | OneLake | unconfirmed | page | `docs/features/external-data-sharing.md` |
+| `ops-onelake-file-level-soft-delete` | OneLake | GA | page | `docs/best-practices/fabric-dr-authoritative-answers.md` |
+| `ops-onelake-user-delegated-sas` | OneLake | GA | none | The token is signed with a key that OneLake issues, so a local simulation would only copy the string format |
+| `intel-mcp-fabric-local-server` | Platform/DevOps | GA | page | `docs/features/fabric-mcp.md` |
+| `ops-deployment-pipelines-new-ui` | Platform/DevOps | public preview | page | `docs/features/deployment-pipelines.md` |
+| `ops-extensibility-crud-scheduler` | Platform/DevOps | roadmap | page | `docs/features/roadmap-watchlist.md` |
+| `ops-extensibility-toolkit` | Platform/DevOps | unconfirmed | page | `docs/features/fabric-extensibility-toolkit.md` |
+| `ops-fabric-admin-apis` | Platform/DevOps | unconfirmed | page | `docs/features/fabric-rest-apis.md` |
+| `ops-fabric-vscode-extension-item-definitions` | Platform/DevOps | GA | none | An editor extension against a live workspace; item definitions are already shown by the devops-lifecycle group |
+| `ops-terraform-provider` | Platform/DevOps | unconfirmed | page | `docs/features/fabric-rest-apis.md` |
+| `analytics-pbi-2026-deprecations` | Power BI | deprecated | page | `docs/features/semantic-model-views-and-descriptions.md` |
+| `analytics-pbi-aas-migration` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
+| `analytics-pbi-automatic-aggregations` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
+| `analytics-pbi-copilot-retirement` | Power BI | deprecated | page | `docs/features/ai-copilot-configuration.md` |
+| `analytics-pbi-desktop-bridge` | Power BI | public preview | none | Preview bridge between an editor and an open Power BI Desktop process |
+| `analytics-pbi-desktop-for-apps` | Power BI | public preview | none | Needs an installed Power BI Desktop and a published Fabric app; the app item itself is on the Fabric Apps page |
+| `analytics-pbi-large-semantic-model-storage-format` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
+| `analytics-pbi-mobile-fabric-apps` | Power BI | unconfirmed | none | Stage unconfirmed, so no demo (#253); a phone app view with nothing to configure |
+| `analytics-pbi-scorecard-hierarchies-heatmap-retired` | Power BI | retired | page | `docs/features/scorecards-metrics.md` |
+| `analytics-pbi-semantic-model-backup-restore` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
+| `analytics-pbi-semantic-model-onelake-integration` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
+| `analytics-pbi-semantic-model-query-scale-out` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
+| `analytics-pbi-xmla-endpoint` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
+| `ops-organizational-visuals-store` | Power BI | GA | none | An admin portal list of approved visuals; nothing to simulate |
+| `intel-activator-onelake-item-rules` | RTI | GA | demo group | #249 |
+| `intel-activator-power-automate-custom-actions` | RTI | GA | page | `docs/features/data-activator.md` |
+| `intel-activator-trigger-driven-local-agents` | RTI | public preview | none | Preview that needs a live Activator item and a local AI agent listening to it |
+| `intel-eventhouse-azure-monitor-ingestion` | RTI | retired | page | `docs/features/eventhouse-ingestion-and-security.md` |
+| `intel-eventhouse-capacity-planner-scheduler` | RTI | GA | page | `docs/features/eventhouse-ingestion-and-security.md` |
+| `intel-eventhouse-database-and-onelake-shortcuts` | RTI | GA | page | `docs/features/eventhouse-shortcuts-and-storage.md` |
+| `intel-eventhouse-hot-windows-cold-data` | RTI | GA | page | `docs/features/eventhouse-shortcuts-and-storage.md` |
+| `intel-eventhouse-large-message-support` | RTI | public preview | page | `docs/features/eventhouse-ingestion-and-security.md` |
+| `intel-eventhouse-migrate-synapse-data-explorer` | RTI | public preview | page | `docs/features/eventhouse-ingestion-and-security.md` |
+| `intel-eventhouse-onelake-availability` | RTI | GA | page | `docs/features/eventhouse-shortcuts-and-storage.md` |
+| `intel-eventhouse-query-acceleration-onelake-shortcuts` | RTI | GA | page | `docs/features/eventhouse-shortcuts-and-storage.md` |
+| `intel-eventhouse-skills-for-fabric-kql` | RTI | public preview | page | `docs/features/eventhouse-ingestion-and-security.md` |
+| `intel-eventhouse-smart-query-acceleration` | RTI | public preview | demo group | #252 |
+| `intel-eventstream-event-hubs-shortcuts` | RTI | public preview | none | Preview that needs an Event Hubs namespace and an approval by its administrator |
+| `intel-eventstream-schema-aware-eventstreams` | RTI | public preview | demo group | #249 |
+| `intel-maps-ontology-layers` | RTI | public preview | page | `docs/features/maps-in-fabric.md` |
+| `intel-maps-wms-wmts-planetary-computer-imagery` | RTI | public preview | none | Needs an external WMS or WMTS imagery server; the map item itself is in the activator-dashboards-maps group |
+| `intel-rti-copilot-dashboard-explore-data` | RTI | public preview | none | Preview Copilot on a live Real-Time Dashboard; its output cannot be reproduced locally |
+| `ops-azure-service-tags` | Security | GA | none | A list of tag names used in Azure firewall rules; the rules live outside Fabric |
+| `ops-customer-lockbox` | Security | GA | none | An approval request that only appears when Microsoft support needs data access |
+| `ops-dlp-policy-tips-and-alerts` | Security | GA | page | `docs/features/sensitivity-labels-information-protection.md` |
+| `ops-fabric-managed-identity` | Security | public preview | none | Preview identity item; binding and permissions need a live tenant, and workspace identity already has a demo |
+| `ops-managed-virtual-networks` | Security | GA | page | `docs/best-practices/network-security.md` |
+| `ops-power-bi-byok` | Security | GA | none | Set by PowerShell on a Premium capacity with a Key Vault key, and the article does not name F SKUs |
+| `ops-power-bi-sensitivity-labels` | Security | GA | page | `docs/features/sensitivity-labels-information-protection.md` |
+| `ops-sensitivity-label-inheritance-programmatic` | Security | GA | page | `docs/features/sensitivity-labels-information-protection.md` |
+| `ops-workspace-cmk-eventhouse` | Security | GA | page | `docs/features/eventhouse-ingestion-and-security.md` |
+| `ops-workspace-cmk-eventhouse-and-byok` | Security | public preview | page | `docs/best-practices/customer-managed-keys.md` |
+| `ops-workspace-ip-firewall` | Security | unconfirmed | page | `docs/features/workspace-ip-firewall.md` |
+
+### The 18 rows matched by keyword only
+
+On 2026-12-15 these rows were tied to a page because a keyword search found the term there. Each page was read on 2026-12-17.
+
+| Row | Result | Finding |
+|---|---|---|
+| `dm-dataflow-fast-copy` | confirmed | One table row on the page; short, but on the capability |
+| `dm-mirror-automatic-reseed` | corrected | `docs/features/mirroring.md` only mentions a Snowflake reseed |
+| `dm-mirror-databricks-private-endpoint` | corrected | `docs/features/mirroring.md` has nothing on Azure Databricks behind a private endpoint |
+| `dm-sqldb-backup-restore` | corrected | `docs/features/fabric-sql-database.md` has no backup or restore text |
+| `dm-cosmosdb-search-vector-fulltext-hybrid` | corrected | `docs/features/cosmos-db-in-fabric.md` names the search types in one clause |
+| `analytics-graphql-api` | confirmed | The page is about this item; Item 4 re-read it |
+| `analytics-graphql-monitoring-logging` | confirmed after Item 4 | The page had one audit logging row; Item 4 added a monitoring and logging section |
+| `analytics-graphql-custom-authorization-udf` | confirmed after Item 4 | The page did not mention it; Item 4 added a section |
+| `analytics-warehouse-granular-security` | corrected | `docs/best-practices/identity-rbac-patterns.md` covers RLS and CLS in general, without a Warehouse section or dynamic data masking |
+| `intel-mcp-fabric-local-server` | confirmed | The page has a section on local and self-hosted servers |
+| `intel-activator-power-automate-custom-actions` | confirmed | The page lists Power Automate among the action types |
+| `intel-maps-ontology-layers` | confirmed, wrong stage | The page lists ontology layers as GA; Learn says public preview |
+| `intel-data-agent-runtime-standard-and-preview` | confirmed after Item 1 | Item 1 added a section on both runtimes |
+| `intel-data-agent-code-interpreter` | confirmed after Item 1 | The page mentioned it only for Microsoft 365 Copilot charts; Item 1 added the agent tool |
+| `ops-onelake-file-level-soft-delete` | confirmed | Explained next to disaster recovery; the 1 to 365 day retention setting is missing |
+| `ops-deployment-pipelines-new-ui` | confirmed | The page has a row for it with the right stage |
+| `ops-workspace-cmk-eventhouse` | confirmed | Covered on the customer-managed keys page and the Eventhouse page |
+| `ops-power-bi-sensitivity-labels` | confirmed | The page covers labels, export and inheritance |

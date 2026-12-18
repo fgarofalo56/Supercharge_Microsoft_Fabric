@@ -1,0 +1,3699 @@
+# Recheck of unread sub-articles, conflicts, #185 unconfirmed rows and keyword-only rows.
+# Item 0(b) of PRPs/shipped/capability-matrix-followups.md (issue #235), read 2026-12-17.
+# Source of record: Microsoft Learn, fetched by plain HTTP and the Learn tools. Blogs were not fetched.
+# unread_subarticles: read=true entries were fetched whole and scanned by script for title, ms.date
+#   and stage wording; stage_quote is a verbatim string from the page (title, heading or sentence).
+#   'no stage label in article' means no label was found; it is not evidence of GA.
+#   stage_matches_matrix: true when a label equals the row stage, or when there is no label and the
+#   row is ga (match_basis says which). It is false when the label differs, when there is no label and
+#   the row is not ga, and for pages with no matrix row ('new').
+#   Pages with matrix_row 'new' have no row; new_row_proposed says whether one is worth adding.
+unread_subarticles:
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-custom-stream-connector
+  title: Add a custom stream connector to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-16'
+  read: true
+  stage_found: public preview
+  stage_quote: Custom stream connector (preview)
+  matrix_row: intel-eventstream-custom-connector
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-manage-eventstream-sources
+  title: Add and Manage Eventstream Sources
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-19'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Azure Data Explorer (preview)
+  - Anomaly Detection events (preview)
+  matrix_row:
+  - intel-eventstream-sources-azure-messaging
+  - intel-eventstream-sources-kafka-cloud-streams
+  - intel-eventstream-source-database-cdc
+  - intel-eventstream-source-azure-iot-operations
+  - intel-eventstream-source-sample-and-weather
+  matrix_stage:
+  - ga
+  - ga
+  - ga
+  - ga
+  - ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-amazon-kinesis-data-streams
+  title: Add Amazon Kinesis Data Streams source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-sources-kafka-cloud-streams
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-amazon-managed-streaming-for-apache-kafka
+  title: Add Amazon MSK Kafka source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-06-29'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-sources-kafka-cloud-streams
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-anomaly-events
+  title: Add Anomaly detection events source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: public preview
+  stage_quote: Add anomaly detection events to an eventstream (preview)
+  matrix_row: intel-eventstream-source-anomaly-events
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-apache-kafka
+  title: Add Apache Kafka source to a Fabric eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-06-29'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-sources-kafka-cloud-streams
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-azure-blob-storage
+  title: Add Azure Blob Storage event source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-azure-cosmos-db-change-data-capture
+  title: Add Azure Cosmos DB CDC source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-08'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-database-cdc
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-azure-data-explorer-database
+  title: Add an Azure Data Explorer Database as a Source
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-10'
+  read: true
+  stage_found: public preview
+  stage_quote: Add an Azure Data Explorer database source to an eventstream (preview)
+  matrix_row: intel-eventstream-source-azure-data-explorer
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-azure-event-grid
+  title: Connect an Event Grid Namespace Source to an Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-sources-azure-messaging
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-azure-event-hubs
+  title: Add an Azure Event Hubs Source to an Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Azure Event Hubs shortcuts (preview)
+  - schema-aware Eventstream (Preview)
+  matrix_row: intel-eventstream-source-workspace-identity-eventhubs
+  matrix_stage: public-preview
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-azure-iot-hub
+  title: Add an Azure IoT Hub Source to an Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-sources-azure-messaging
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-azure-service-bus
+  title: Add an Azure Service Bus Source to an Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-sources-azure-messaging
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-azure-sql-database-change-data-capture
+  title: Azure SQL Database CDC Source in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - schema-aware Eventstream (Preview)
+  - Schema-aware Eventstreams overview (Preview)
+  matrix_row: intel-eventstream-source-database-cdc
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-azure-sql-managed-instance-change-data-capture
+  title: Azure SQL Managed Instance Change Data Capture Source in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - schema-aware Eventstream (Preview)
+  - Schema-aware Eventstreams overview (Preview)
+  matrix_row: intel-eventstream-source-database-cdc
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-confluent-kafka
+  title: Confluent Cloud for Apache Kafka Source in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-06-29'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - schema-aware Eventstream (Preview)
+  - Schema-aware Eventstreams overview (Preview)
+  matrix_row: intel-eventstream-sources-kafka-cloud-streams
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-cribl
+  title: Add Cribl source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-16'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-cribl
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-custom-app
+  title: Add a custom endpoint or custom app source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-05-18'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - schema-aware Eventstream (Preview)
+  - Schema-aware Eventstreams overview (Preview)
+  matrix_row: intel-eventstream-source-custom-endpoint
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-fabric-capacity-operation-events
+  title: Fabric Capacity Operation Source in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: public preview
+  stage_quote: Add Fabric capacity operation events to an eventstream (preview)
+  matrix_row: intel-eventstream-source-capacity-operation-events
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-fabric-capacity-overview-events
+  title: Fabric Capacity Overview Source in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-fabric-capacity-events
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-fabric-job
+  title: Fabric Job Events Source in Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-fabric-onelake
+  title: Fabric OneLake Events Source in Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-fabric-workspace
+  title: Add Fabric workspace item event source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - event types are deprecated. So, users in your organization don't see these event types when creating subscriptions (eventstreams or alerts) for the Fabric works
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-google-cloud-pub-sub
+  title: Google Cloud Pub/Sub in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-sources-kafka-cloud-streams
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-http
+  title: HTTP Source in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: public preview
+  stage_quote: Add HTTP source to an eventstream (preview)
+  matrix_row: intel-eventstream-source-http-pagination
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-mirrored-database-change-feed
+  title: Add Mirrored Database Change Feed source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-23'
+  read: true
+  stage_found: public preview
+  stage_quote: In the current Preview release, only the
+  matrix_row: dm-mirror-change-feed-eventstream
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-mongodb-change-data-capture
+  title: Add MongoDB CDC source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-10'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-database-cdc
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-mqtt
+  title: MQTT Source in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-mqtt
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-mysql-database-change-data-capture
+  title: MySQL Database CDC Source in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-database-cdc
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-oracle-database-change-data-capture
+  title: Add Oracle Database CDC source to an eventstream (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-17'
+  read: true
+  stage_found: public preview
+  stage_quote: Add Oracle Database CDC source to an eventstream (preview)
+  matrix_row: intel-eventstream-source-oracle-cdc
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-postgresql-database-change-data-capture
+  title: Add PostgreSQL Database CDC source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - schema-aware Eventstream (Preview)
+  - Schema-aware Eventstreams overview (Preview)
+  matrix_row: intel-eventstream-source-database-cdc
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-real-time-weather
+  title: Real-time Weather Source in Fabric Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-sample-and-weather
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-sample-data
+  title: Add a Sample Data Source to an Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-04-01'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-sample-and-weather
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-sap-datasphere
+  title: Add an SAP Datasphere source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-18'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-sap-datasphere
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-solace-pub-sub
+  title: Add Solace PubSub+ as source to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-solace
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-source-sql-server-change-data-capture
+  title: Add SQL Server Change Data Capture as a source to eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-07'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - schema-aware Eventstream (Preview)
+  - Schema-aware Eventstreams overview (Preview)
+  matrix_row: intel-eventstream-source-database-cdc
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/create-event-hubs-shortcut
+  title: Create an Azure Event Hubs shortcut (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: public preview
+  stage_quote: Create an Azure Event Hubs shortcut (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/create-schema-aware-eventstream
+  title: Create a schema-aware eventstream (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-06'
+  read: true
+  stage_found: public preview
+  stage_quote: Create a schema-aware eventstream (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/delta-flow-output-transformation
+  title: DeltaFlow output transformation (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-09'
+  read: true
+  stage_found: public preview
+  stage_quote: DeltaFlow output transformation (preview)
+  matrix_row: intel-eventstream-processing-deltaflow
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/event-hubs-shortcuts-overview
+  title: Azure Event Hubs shortcuts to eventstreams (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: public preview
+  stage_quote: Azure Event Hubs shortcuts to eventstreams (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/manage-event-hubs-shortcuts
+  title: Approve and manage Event Hubs shortcuts (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: public preview
+  stage_quote: Approve and manage Event Hubs shortcuts (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/preview-data-schema-aware
+  title: Preview data in a schema-aware eventstream (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-12'
+  read: true
+  stage_found: public preview
+  stage_quote: Preview data in a schema-aware eventstream (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/process-events-with-classifier
+  title: Classify unschematized events in a schema-aware eventstream (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-12'
+  read: true
+  stage_found: public preview
+  stage_quote: Classify unschematized events in a schema-aware eventstream (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/schema-aware-eventstreams-overview
+  title: Schema-aware eventstreams overview (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-06'
+  read: true
+  stage_found: public preview
+  stage_quote: Schema-aware eventstreams overview (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Real-Time Intelligence: Eventstream sources'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/troubleshoot-event-hubs-shortcuts
+  title: Troubleshoot Event Hubs shortcuts (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: public preview
+  stage_quote: Troubleshoot Event Hubs shortcuts (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-destination-activator
+  title: Add a Fabric Activator Destination to an Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-22'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-activator-rules-in-eventstream
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-destination-business-events
+  title: Add Business Events Destination to Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-06-29'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-business-events-publish-eventstream
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-destination-custom-app
+  title: Add a Custom Endpoint or Custom App Destination to an Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-22'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-destinations-core
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-destination-derived-stream
+  title: Add a derived stream destination to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-10'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-destinations-core
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-destination-kql-database
+  title: Add an Eventhouse destination to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2025-05-05'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-destinations-core
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-destination-lakehouse
+  title: Add a lakehouse destination to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-06-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-destinations-core
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-destination-spark-notebook
+  title: Add a Spark Notebook destination to an eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2025-12-21'
+  read: true
+  stage_found: public preview
+  stage_quote: Add a Fabric Spark Notebook destination to an Eventstream (preview)
+  matrix_row: intel-eventstream-destination-spark-notebook
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/add-manage-eventstream-destinations
+  title: Add and Manage Eventstream Destinations
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-19'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Spark Notebook (Preview)
+  matrix_row: intel-eventstream-destinations-core
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/enrich-events-with-reference-data
+  title: Enrich Events with Reference Data in Fabric Eventstreams
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-20'
+  read: true
+  stage_found: public preview
+  stage_quote: Enrich events with reference data in Fabric Eventstreams (Preview)
+  matrix_row: intel-eventstream-processing-reference-data
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/extract-event-metadata-with-eventstream
+  title: Extract event metadata in Eventstream
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-04'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/preview-data
+  title: Preview Data in an Eventstream Item
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-02'
+  read: true
+  stage_found: public preview
+  stage_quote: Preview Data in an Eventstream Item
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/process-events-using-event-processor-editor
+  title: Process Event Data by Using the Event Processing Editor
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-19'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-processing-no-code-operators
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/process-events-using-sql-code-editor
+  title: Process events using a SQL operator
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-05'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - schema-aware eventstream (Preview)
+  matrix_row: intel-eventstream-processing-sql-operator
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/process-events-with-multiple-schemas
+  title: Enhance Event Processing with Multiple Schema Inferencing
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-02'
+  read: true
+  stage_found: public preview
+  stage_quote: Enhance event processing by using multiple schema inferencing (preview)
+  matrix_row: intel-eventstream-processing-multi-schema-inference
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'RTI: Eventstream destinations and processing'
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/route-events-based-on-content
+  title: Route Events Based on Content in Fabric Eventstreams
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-22'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-processing-no-code-operators
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/ai-services/ai-services-in-synapseml-bring-your-own-key
+  title: Foundry Tools in SynapseML with bring your own key
+  date_read: '2026-12-17'
+  article_ms_date: '2026-01-16'
+  read: true
+  stage_found: public preview
+  stage_quote: This integration is in public preview.
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/automated-machine-learning-fabric
+  title: AutoML in Fabric concepts
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-10'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-automl-low-code
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/automated-ml-fabric
+  title: Automated ML in Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-16'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-automl-low-code
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/data-science-disaster-recovery
+  title: Disaster recovery guidance for Fabric Data Science
+  date_read: '2026-12-17'
+  article_ms_date: '2025-04-10'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/data-science-lineage
+  title: Data science lineage
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-24'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/data-wrangler
+  title: Accelerate Data Prep with Data Wrangler
+  date_read: '2026-12-17'
+  article_ms_date: '2026-04-22'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-data-wrangler
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/data-wrangler-ai
+  title: Use AI in Data Wrangler
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-04'
+  read: true
+  stage_found: public preview
+  stage_quote: Apply AI Functions in Data Wrangler (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/data-wrangler-spark
+  title: Explore and transform Spark data with Data Wrangler
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-29'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-data-wrangler
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/explainable-boosting-machines-classification
+  title: Train classification models using explainable boosting machines
+  date_read: '2026-12-17'
+  article_ms_date: '2025-06-30'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/explainable-boosting-machines-regression
+  title: Train regression models using explainable boosting machines
+  date_read: '2026-12-17'
+  article_ms_date: '2026-05-13'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/fabric-sparkml-tutorial
+  title: How to train models with Apache Spark MLlib
+  date_read: '2026-12-17'
+  article_ms_date: '2026-05-13'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/how-to-tune-lightgbm-flaml
+  title: Perform hyperparameter tuning in Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2026-02-23'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/how-to-use-automated-machine-learning-fabric
+  title: Create AutoML trials in Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2026-07-22'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-automl-low-code
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/hyperparameter-tuning-fabric
+  title: Hyperparameter tuning in Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2026-02-23'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/lightgbm-overview
+  title: Overview of LightGBM in SynapseML
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-29'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-synapseml
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/low-code-automl
+  title: Use AutoML (interface)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-02'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-automl-low-code
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/machine-learning-artifacts-git-deployment-pipelines
+  title: Git integration and deployment pipelines for ML artifacts
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-02'
+  read: true
+  stage_found: public preview
+  stage_quote: Git integration and deployment pipelines for machine learning experiments and models (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/machine-learning-cross-workspace-logging
+  title: Manage MLflow models across workspaces and platforms
+  date_read: '2026-12-17'
+  article_ms_date: '2026-05-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-mlflow-experiments
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/machine-learning-experiment
+  title: Machine learning experiment
+  date_read: '2026-12-17'
+  article_ms_date: '2026-05-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Monitor ML Experiments (preview)
+  matrix_row: intel-ds-mlflow-experiments
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/machine-learning-model
+  title: Machine learning model
+  date_read: '2026-12-17'
+  article_ms_date: '2026-05-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-ml-model-registry-batch-scoring
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/mlflow-3-overview
+  title: MLflow 3 in Fabric Data Science
+  date_read: '2026-12-17'
+  article_ms_date: '2026-05-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-mlflow-experiments
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/mlflow-autologging
+  title: Autologging in Fabric Data Science
+  date_read: '2026-12-17'
+  article_ms_date: '2026-05-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-mlflow-experiments
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/mlflow-upgrade
+  title: Machine learning tracking system update
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-06'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-mlflow-experiments
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/model-endpoints
+  title: Serve real-time predictions with ML model endpoints (Preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-07-27'
+  read: true
+  stage_found: public preview
+  stage_quote: Serve real-time predictions with ML model endpoints (Preview)
+  matrix_row: intel-ds-ml-model-endpoints
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/model-scoring-predict
+  title: Model scoring with PREDICT
+  date_read: '2026-12-17'
+  article_ms_date: '2026-02-28'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-ml-model-registry-batch-scoring
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/model-training-overview
+  title: Train machine learning models with Apache Spark
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-25'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/models-experiments-rbac
+  title: Data science roles and permissions
+  date_read: '2026-12-17'
+  article_ms_date: '2026-02-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/monitor-machine-learning-experiments-models
+  title: Monitor machine learning experiments and models
+  date_read: '2026-12-17'
+  article_ms_date: '2026-02-11'
+  read: true
+  stage_found: public preview
+  stage_quote: Monitor machine learning experiments and models in Microsoft Fabric (Preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/python-automated-machine-learning-fabric
+  title: Use AutoML (Python)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-07-22'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-automl-low-code
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/read-write-power-bi-python
+  title: Read data from semantic models and write data that semantic models can consume using python
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-25'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/read-write-power-bi-spark
+  title: Read data from semantic models and write data that semantic models can consume using Spark
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-22'
+  read: true
+  stage_found: deprecated
+  stage_quote: The Spark native connector for Semantic Link is in deprecation mode as of October 2025
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/semantic-link-overview
+  title: What is semantic link?
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-03'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/semantic-link-power-bi
+  title: Semantic link and Power BI connectivity
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-03'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/semantic-link-semantic-functions
+  title: Semantic functions
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-02'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/semantic-link-semantic-propagation
+  title: Semantic link propagation with SemPy
+  date_read: '2026-12-17'
+  article_ms_date: '2026-07-27'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/semantic-link-service-principal-support
+  title: Service Principal support for Semantic Link
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-01'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/semantic-link-validate-data
+  title: Validate functional dependencies in data with semantic link
+  date_read: '2026-12-17'
+  article_ms_date: '2026-03-03'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/semantic-link-validate-relationship
+  title: Explore and validate relationships in Power BI semantic models and pandas dataframes
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-28'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/synapse-overview
+  title: SynapseML and its use in Azure Synapse Analytics.
+  date_read: '2026-12-17'
+  article_ms_date: '2026-01-16'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-synapseml
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/train-models-pytorch
+  title: Train models with PyTorch in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-30'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/train-models-scikit-learn
+  title: Train models with scikit-learn in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-30'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/train-models-synapseml
+  title: How to train models with SynapseML
+  date_read: '2026-12-17'
+  article_ms_date: '2026-05-13'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-synapseml
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/tuning-automated-machine-learning-visualizations
+  title: Visualize tuning and AutoML trials
+  date_read: '2026-12-17'
+  article_ms_date: '2026-07-23'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-automl-low-code
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/tutorial-data-cleaning-functional-dependencies
+  title: 'Tutorial: Clean data with functional dependencies'
+  date_read: '2026-12-17'
+  article_ms_date: '2025-08-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/tutorial-great-expectations
+  title: 'Tutorial: Validate data using SemPy and Great Expectations (GX)'
+  date_read: '2026-12-17'
+  article_ms_date: '2025-08-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/tutorial-power-bi-dependencies
+  title: 'Tutorial: Analyze functional dependencies in a Power BI semantic model'
+  date_read: '2026-12-17'
+  article_ms_date: '2025-08-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - In this tutorial, you build on work by a Power BI analyst that's stored as semantic models (Power BI datasets). By using SemPy (preview) in the Fabric Data Scie
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/tutorial-power-bi-measures
+  title: 'Tutorial: Extract and calculate Power BI measures from a Jupyter notebook'
+  date_read: '2026-12-17'
+  article_ms_date: '2025-08-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - This tutorial shows how to use SemPy (preview) to calculate measures in Power BI semantic models.
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/tutorial-power-bi-relationships
+  title: 'Tutorial: Discover relationships in a Power BI semantic model using semantic link'
+  date_read: '2026-12-17'
+  article_ms_date: '2025-08-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/tutorial-relationships-detection
+  title: 'Tutorial: Discover relationships in the _Synthea_ dataset using semantic link'
+  date_read: '2026-12-17'
+  article_ms_date: '2025-08-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-semantic-link
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  url: https://learn.microsoft.com/en-us/fabric/data-science/tutorial-text-classification
+  title: Classify Natural Language Text with Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-05'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-ds-synapseml
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/dax-copilot-integration/manage-data
+  title: Manage DAX Copilot data in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2025-07-12'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - (preview)
+  - (preview)
+  matrix_row: intel-industry-dax-copilot-integration
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/dax-copilot-integration/overview
+  title: Overview of DAX Copilot integration with Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2025-07-12'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - (preview)
+  - (preview)
+  matrix_row: intel-industry-dax-copilot-integration
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/dax-copilot-integration/set-up
+  title: Integrate DAX Copilot with Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2025-07-12'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-dax-copilot-integration
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/ahds-data-export-overview
+  title: Overview of Azure Health Data Services - Data export
+  date_read: '2026-12-17'
+  article_ms_date: '2026-06-29'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/availability
+  title: Region and language availability for healthcare data solutions
+  date_read: '2026-12-17'
+  article_ms_date: '2025-06-04'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/care-management-analytics-overview
+  title: Overview of care management analytics
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-31'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/claims-data-transformations-overview
+  title: Overview of CMS claims data transformations
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-31'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/compliance
+  title: Compliance and security in healthcare data solutions in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-31'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/customer-insights-data-preparation-overview
+  title: Overview of Dynamics 365 Customer Insights - Data preparation
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-31'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/dax-copilot-data-transformation-overview
+  title: Overview of DAX Copilot data transformation
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-24'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-dax-copilot-data-transformation
+  matrix_stage: public-preview
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/dicom-data-transformation-overview
+  title: Overview of DICOM data transformation
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-31'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/discover-and-build-cohorts
+  title: Build patient cohorts with generative AI in discover and build cohorts (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-24'
+  read: true
+  stage_found: retired
+  stage_quote: effective November 2025, the capability is discontinued
+  matrix_row: intel-industry-healthcare-discontinued-cohorts-notes
+  matrix_stage: retired
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/discover-and-build-cohorts-ai-transparency
+  title: AI transparency information for discover and build cohorts (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-24'
+  read: true
+  stage_found: retired
+  stage_quote: effective November 2025, the capability is discontinued
+  matrix_row: intel-industry-healthcare-discontinued-cohorts-notes
+  matrix_stage: retired
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/discover-and-build-cohorts-overview
+  title: Overview of discover and build cohorts (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-24'
+  read: true
+  stage_found: retired
+  stage_quote: effective November 2025, the capability is discontinued
+  matrix_row: intel-industry-healthcare-discontinued-cohorts-notes
+  matrix_stage: retired
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/get-started
+  title: Get started with healthcare data solutions
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-24'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - discover and build cohorts (preview)
+  - If you're an existing healthcare data solution in Microsoft Fabric preview customer, we recommend creating a new Fabric workspace and deploying the healthcare d
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/healthcare-data-foundations
+  title: Ingest clinical data using healthcare data foundations
+  date_read: '2026-12-17'
+  article_ms_date: '2025-07-22'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/healthcare-data-foundations-overview
+  title: Overview of clinical FHIR data ingestion
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-10'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/omop-transformations-overview
+  title: Overview of OMOP transformations
+  date_read: '2026-12-17'
+  article_ms_date: '2024-11-01'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Discover and build cohorts (preview)
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/orchestrate-multimodal-ai-insights-overview
+  title: Overview of orchestrate multimodal AI insights (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2025-07-12'
+  read: true
+  stage_found: public preview
+  stage_quote: This is a preview feature.
+  matrix_row: intel-industry-orchestrate-multimodal-ai-insights
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/overview
+  title: Healthcare data solutions in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-24'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - DAX Copilot data transformation (preview)
+  - Overview of DAX Copilot data transformation (preview)
+  matrix_row:
+  - intel-industry-healthcare-data-solutions
+  - intel-industry-healthcare-discontinued-cohorts-notes
+  matrix_stage:
+  - ga
+  - retired
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/patient-outreach-analytics-overview
+  title: Overview of patient outreach analytics
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-31'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/release-notes
+  title: Release notes for healthcare data solutions
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-24'
+  read: true
+  stage_found: retired
+  stage_quote: However, effective November 2025, the capabilities are discontinued and no longer supported.
+  matrix_row: intel-industry-healthcare-discontinued-cohorts-notes
+  matrix_stage: retired
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/sdoh-datasets-transformations-overview
+  title: Overview of SDOH datasets - Transformations
+  date_read: '2026-12-17'
+  article_ms_date: '2025-07-12'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-industry-healthcare-data-solutions
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/unstructured-clinical-notes-enrichment
+  title: Use unstructured clinical notes enrichment (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-24'
+  read: true
+  stage_found: retired
+  stage_quote: effective November 2025, the capability is discontinued
+  matrix_row: intel-industry-healthcare-discontinued-cohorts-notes
+  matrix_stage: retired
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/unstructured-clinical-notes-enrichment-overview
+  title: Overview of unstructured clinical notes enrichment (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-24'
+  read: true
+  stage_found: retired
+  stage_quote: effective November 2025, the capability is discontinued
+  matrix_row: intel-industry-healthcare-discontinued-cohorts-notes
+  matrix_stage: retired
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/industry-data-solutions-fabric
+  title: Industry Solutions in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2025-11-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Nonprofit data solutions in Microsoft Fabric (preview)
+  matrix_row: intel-industry-nonprofit-sustainability
+  matrix_stage: deprecated
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/nonprofit/architecture-nonprofit-data-solutions
+  title: Architecture of Nonprofit data solutions in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-20'
+  read: true
+  stage_found: deprecated
+  stage_quote: The Microsoft-published Nonprofit data solutions offer will be removed from Fabric
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/nonprofit/get-nonprofit-data-solutions
+  title: How to get Nonprofit data solutions in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-20'
+  read: true
+  stage_found: deprecated
+  stage_quote: The Microsoft-published Nonprofit data solutions offer will be removed from Fabric
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/nonprofit/nonprofit-data-solutions
+  title: Nonprofit data solutions in Microsoft Fabric (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-20'
+  read: true
+  stage_found: deprecated
+  stage_quote: The Microsoft-published Nonprofit data solutions offer will be removed from Fabric
+  matrix_row: intel-industry-nonprofit-sustainability
+  matrix_stage: deprecated
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/nonprofit/nonprofit-data-solutions-certification
+  title: Workload requirements attestation checklist
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-20'
+  read: true
+  stage_found: deprecated
+  stage_quote: The Microsoft-published Nonprofit data solutions offer will be removed from Fabric
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/nonprofit/nonprofit-data-solutions-considerations
+  title: Considerations and limitations when using Nonprofit data solutions
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-20'
+  read: true
+  stage_found: deprecated
+  stage_quote: The Microsoft-published Nonprofit data solutions offer will be removed from Fabric
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/nonprofit/overview
+  title: What is Microsoft for Nonprofits?
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-20'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/industry/nonprofit/whats-new
+  title: What's new in Microsoft for Nonprofits?
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-20'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Nonprofit data solutions in Microsoft Fabric now in public preview
+  - Nonprofit data solutions in Microsoft Fabric (preview)
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Industry solutions
+  url: https://learn.microsoft.com/en-us/dynamics365/sustainability/whats-new/whats-new-deprecations
+  title: What's deprecated in Microsoft for Sustainability
+  date_read: '2026-12-17'
+  article_ms_date: '2026-07-08'
+  read: true
+  stage_found: deprecated
+  stage_quote: Microsoft transitioned Sustainability data solutions in Microsoft Fabric to a GitHub repository on November 14, 2025.
+  matrix_row: intel-industry-sustainability-data-solutions
+  matrix_stage: deprecated
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: OneLake catalog (Explore, Govern, Secure)
+  url: https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-overview
+  title: OneLake catalog overview
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-onelake-catalog-explore-govern-secure-overview
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: OneLake catalog (Explore, Govern, Secure)
+  url: https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-explore
+  title: Discover and explore Fabric items using OneLake catalog's explore tab
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-08'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Create AI Auto-Summary for Semantic Models (Preview)
+  - Streaming semantic models are retired and thus aren't shown. For more information, see
+  matrix_row: ops-onelake-catalog-explore
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: OneLake catalog (Explore, Govern, Secure)
+  url: https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-search
+  title: Search the OneLake Catalog
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-01'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-onelake-catalog-explore
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: OneLake catalog (Explore, Govern, Secure)
+  url: https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-item-details
+  title: Item details page
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-08'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - retired
+  matrix_row: ops-onelake-catalog-explore
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: OneLake catalog (Explore, Govern, Secure)
+  url: https://learn.microsoft.com/en-us/fabric/governance/onelake-catalog-govern
+  title: Govern and manage your Fabric data with the OneLake catalog
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-14'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row:
+  - ops-onelake-catalog-govern
+  - ops-govern-admin-experiences
+  matrix_stage:
+  - ga
+  - ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: OneLake catalog (Explore, Govern, Secure)
+  url: https://learn.microsoft.com/en-us/fabric/governance/secure-your-data
+  title: Secure your data
+  date_read: '2026-12-17'
+  article_ms_date: '2025-09-05'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - OneLake data access roles (preview)
+  matrix_row: ops-onelake-catalog-secure-tab
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: OneLake catalog (Explore, Govern, Secure)
+  url: https://learn.microsoft.com/en-us/fabric/governance/block-unblock-fabric-apps
+  title: Block and unblock Fabric apps (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-15'
+  read: true
+  stage_found: public preview
+  stage_quote: Block and unblock Fabric apps (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/azure-billing
+  title: Azure Billing for Your Fabric Capacity
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-13'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/capacity-overage-overview
+  title: Capacity overage in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-overage
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/chargeback-app
+  title: What is the Chargeback app?
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-03'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-chargeback-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/chargeback-app-install
+  title: Install the Chargeback app
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-04'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-chargeback-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/copilot-credits-workspaces
+  title: Use Copilot Credits in Microsoft Fabric (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-19'
+  read: true
+  stage_found: public preview
+  stage_quote: Use Copilot Credits in Microsoft Fabric (preview)
+  matrix_row: new
+  new_row_proposed: true
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/enable-capacity-overage
+  title: Enable capacity overage in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-11'
+  read: true
+  stage_found: GA
+  stage_quote: Capacity overage is generally available.
+  matrix_row: ops-capacity-overage
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/fabric-copilot-capacity
+  title: Fabric Copilot Capacity for Usage Billing
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-20'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-fabric-copilot-capacity
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/fabric-on-demand-billing-quotas
+  title: View and increase on-demand billing quotas
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-on-demand-billing-f0
+  matrix_stage: public-preview
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/fabric-operations
+  title: Fabric operations
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-23'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - digital twin builder (preview)
+  - Digital twin builder (preview)
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/fabric-quotas
+  title: Microsoft Fabric quotas
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-20'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-quotas
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/fabric-sku-estimator
+  title: What is the Fabric SKU Estimator (preview)?
+  date_read: '2026-12-17'
+  article_ms_date: '2025-05-05'
+  read: true
+  stage_found: public preview
+  stage_quote: What is the Fabric SKU Estimator (preview)?
+  matrix_row: ops-sku-estimator
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/fabric-sku-estimator-release-notes
+  title: Fabric SKU Estimator (preview) Release notes
+  date_read: '2026-12-17'
+  article_ms_date: '2025-05-27'
+  read: true
+  stage_found: public preview
+  stage_quote: Fabric SKU Estimator (preview) Release notes
+  matrix_row: ops-sku-estimator
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/fabric-sku-estimator-scenario
+  title: Scenario for the Fabric SKU Estimator (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2025-05-05'
+  read: true
+  stage_found: public preview
+  stage_quote: Scenario for the Fabric SKU Estimator (preview)
+  matrix_row: ops-sku-estimator
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app
+  title: What is the Microsoft Fabric Capacity Metrics app?
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-28'
+  read: true
+  stage_found: GA
+  stage_quote: The established monitoring experience and generally available report that opens by default when you launch the app.
+  matrix_row:
+  - ops-capacity-metrics-app
+  - ops-capacity-metrics-preview-report
+  - ops-capacity-metrics-on-demand-compute-pages
+  matrix_stage:
+  - ga
+  - public-preview
+  - ga
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-calculations
+  title: Metrics app calculations
+  date_read: '2026-12-17'
+  article_ms_date: '2023-12-31'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-compute-page
+  title: Capacity Metrics app compute page
+  date_read: '2026-12-17'
+  article_ms_date: '2026-06-24'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-health-page
+  title: Understand the metrics app health page
+  date_read: '2026-12-17'
+  article_ms_date: '2026-01-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-install
+  title: Install the Microsoft Fabric capacity metrics app
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-14'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-item-history-page
+  title: Understand the metrics app item history page (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2025-07-21'
+  read: true
+  stage_found: public preview
+  stage_quote: Understand the metrics app item history page (preview)
+  matrix_row: ops-capacity-metrics-app
+  matrix_stage: ga
+  stage_matches_matrix: false
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-monitor-capacity-throttling
+  title: Monitoring Scenarios in the Capacity Metrics App Preview
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-28'
+  read: true
+  stage_found: public preview
+  stage_quote: Monitoring Scenarios in the Capacity Metrics App Preview
+  matrix_row: ops-capacity-metrics-preview-report
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-on-demand-compute-for-spark-detail-page
+  title: Understand On-demand Compute for Spark detail page
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-24'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-on-demand-compute-pages
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-on-demand-compute-for-spark-page
+  title: Understand the metrics app On-demand Compute for Spark page
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-24'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-on-demand-compute-pages
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-on-demand-compute-page
+  title: On-demand Compute Page in Fabric Capacity Metrics app (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: public preview
+  stage_quote: On-demand Compute Page in Fabric Capacity Metrics app (preview)
+  matrix_row: ops-capacity-metrics-on-demand-compute-pages
+  matrix_stage: ga
+  stage_matches_matrix: false
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-preview-compute-page
+  title: Compute Page in Fabric Capacity Metrics app preview
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-25'
+  read: true
+  stage_found: public preview
+  stage_quote: Compute Page in Fabric Capacity Metrics app preview
+  matrix_row: ops-capacity-metrics-preview-report
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-preview-health-page
+  title: Health Page in Fabric Capacity Metrics app preview
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-25'
+  read: true
+  stage_found: public preview
+  stage_quote: Health Page in Fabric Capacity Metrics app preview
+  matrix_row: ops-capacity-metrics-preview-report
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-preview-item-details-page
+  title: Item Details Page in Fabric Capacity Metrics app preview
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-25'
+  read: true
+  stage_found: public preview
+  stage_quote: Item Details Page in Fabric Capacity Metrics app preview
+  matrix_row: ops-capacity-metrics-preview-report
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-preview-storage-page
+  title: Storage Page in Fabric Capacity Metrics app preview
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-28'
+  read: true
+  stage_found: public preview
+  stage_quote: Storage Page in Fabric Capacity Metrics app preview
+  matrix_row: ops-capacity-metrics-preview-report
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-preview-workspace-detail-page
+  title: Workspace Detail Page in Fabric Capacity Metrics app preview
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-26'
+  read: true
+  stage_found: public preview
+  stage_quote: Workspace Detail Page in Fabric Capacity Metrics app preview
+  matrix_row: ops-capacity-metrics-preview-report
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-storage-page
+  title: Understand the metrics app storage page
+  date_read: '2026-12-17'
+  article_ms_date: '2025-03-23'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-timepoint-item-detail-page
+  title: Understand the metrics app timepoint item detail page
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-29'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-timepoint-page
+  title: Understand the metrics app timepoint page
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-29'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-timepoint-summary-page
+  title: Understand the metrics app timepoint summary page
+  date_read: '2026-12-17'
+  article_ms_date: '2025-06-06'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-capacity-metrics-app
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-workspace-blocked-details
+  title: Understand the metrics app workspace blocked details page
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-25'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-surge-metrics-app-workspace-blocked-details
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/monitor-paused-capacity
+  title: Monitor a paused capacity
+  date_read: '2026-12-17'
+  article_ms_date: '2025-06-19'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/on-demand-billing
+  title: On-Demand Billing overview (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: public preview
+  stage_quote: On-demand billing is currently in preview.
+  matrix_row: ops-on-demand-billing-f0
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/on-demand-billing-meters-multipliers
+  title: Understand on-demand billing meters and multipliers
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-19'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-on-demand-billing-f0
+  matrix_stage: public-preview
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/on-demand-billing-monitor
+  title: Monitor on-demand billing usage (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: public preview
+  stage_quote: Monitor on-demand billing usage (preview)
+  matrix_row: ops-on-demand-billing-f0
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/on-demand-billing-setup
+  title: Set up on-demand billing (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: public preview
+  stage_quote: Set up on-demand billing (preview)
+  matrix_row: ops-on-demand-billing-f0
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/optimize-capacity
+  title: Evaluate and optimize your Microsoft Fabric capacity
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-22'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/pause-resume
+  title: Pause and resume your Fabric capacity
+  date_read: '2026-12-17'
+  article_ms_date: '2026-04-20'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/plan-capacity
+  title: Plan your capacity size
+  date_read: '2026-12-17'
+  article_ms_date: '2026-06-15'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Use the Fabric SKU Estimator (preview) to estimate your capacity size
+  - The Microsoft Fabric SKU Estimator (preview) is a powerful tool designed to help organizations estimate the appropriate SKUs for their workloads. With this tool
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/scale-capacity
+  title: Scale Your Capacity Size in Azure
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-23'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/surge-protection
+  title: Manage surge protection
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-16'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Email capacity administrators contacts (preview)
+  - Email capacity administrators contacts (preview)
+  matrix_row:
+  - ops-surge-workspace-level
+  - ops-surge-workspace-states-block-unblock
+  - ops-surge-protection-capacity-level
+  - ops-surge-notifications
+  matrix_stage:
+  - ga
+  - ga
+  - ga
+  - public-preview
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/throttling
+  title: Understand capacity throttling and smoothing
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-14'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: new
+  new_row_proposed: false
+  stage_matches_matrix: false
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/real-time-hub/create-streams-fabric-capacity-operation-events
+  title: Capacity Operation Events in Fabric Real-Time Hub
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-21'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Fabric capacity operation events are events generated by a Fabric capacity that report per-operation capacity unit (CU) consumption, duration, throttling delay,
+  - During the public preview of on-demand billing, the capacity operation event schema doesn't distinguish between operations that use provisioned capacity and ope
+  matrix_row: intel-eventstream-source-capacity-operation-events
+  matrix_stage: public-preview
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/real-time-hub/create-streams-fabric-capacity-overview-events
+  title: Capacity Overview Events in Fabric Real-Time Hub
+  date_read: '2026-12-17'
+  article_ms_date: '2026-04-02'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-fabric-capacity-events
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/real-time-hub/explore-fabric-capacity-operation-events
+  title: Explore Fabric capacity operation events in Fabric Real-Time hub
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-24'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Fabric capacity operation events provide granular, per-operation information about workload activity. During the public preview of on-demand billing, these even
+  matrix_row: intel-eventstream-source-capacity-operation-events
+  matrix_stage: public-preview
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/real-time-hub/explore-fabric-capacity-overview-events
+  title: Explore Fabric capacity overview events in Fabric Real-Time hub
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-18'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-fabric-capacity-events
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/real-time-hub/set-alerts-fabric-capacity-operation-events
+  title: Set alerts on Fabric capacity operation events in Real-Time hub
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-21'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Publish business event (preview)
+  - Publish business event (preview)
+  matrix_row: intel-eventstream-source-capacity-operation-events
+  matrix_stage: public-preview
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/real-time-hub/set-alerts-fabric-capacity-overview-events
+  title: Set alerts on Fabric capacity overview events in Real-Time hub
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-fabric-capacity-events
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/real-time-hub/set-custom-alerts-fabric-capacity-overview-events
+  title: Create custom alerts on Fabric capacity overview events in Real-Time hub
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-fabric-capacity-events
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Capacity operations (surge, on-demand billing, metrics, chargeback)
+  url: https://learn.microsoft.com/en-us/fabric/real-time-hub/tutorial-monitor-capacity-threshold
+  title: Monitor Fabric Capacity Health in Real Time with Capacity Overview Events
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-26'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: intel-eventstream-source-fabric-capacity-events
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/purview/audit-log-activities
+  title: Audit log activities
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-03'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Create and manage Jupyter notebook jobs (preview)
+  - Create KQL jobs in the Microsoft Sentinel data lake (preview)
+  matrix_row: ops-fabric-audit-log
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/content-sharing
+  title: Content sharing report
+  date_read: '2026-12-17'
+  article_ms_date: '2024-08-07'
+  read: true
+  stage_found: public preview
+  stage_quote: Content sharing report (preview)
+  matrix_row: ops-admin-monitoring-workspace
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/feature-usage-adoption
+  title: Feature usage and adoption report
+  date_read: '2026-12-17'
+  article_ms_date: '2025-12-17'
+  read: true
+  stage_found: public preview
+  stage_quote: The Feature usage and adoption report remains in preview, won't become GA
+  matrix_row: ops-admin-monitoring-workspace
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/monitoring-hub
+  title: What Is Monitor Hub in Microsoft Fabric?
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-04'
+  read: true
+  stage_found: public preview
+  stage_quote: The Monitor hub is currently in preview.
+  matrix_row: ops-monitoring-hub
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/monitoring-hub-agents
+  title: Monitor agents in the Monitor hub
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-04'
+  read: true
+  stage_found: public preview
+  stage_quote: Monitor agents in the Monitor hub is currently in preview.
+  matrix_row: ops-monitoring-hub
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/monitoring-hub-alerts
+  title: Set up job alerts in the Monitor hub (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-21'
+  read: true
+  stage_found: public preview
+  stage_quote: Job alerting in the Monitor hub is currently in preview.
+  matrix_row: ops-monitor-hub-failure-notifications
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/monitoring-hub-applications
+  title: Monitor Applications in Monitor Hub (Preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-20'
+  read: true
+  stage_found: public preview
+  stage_quote: Application monitoring in the Monitor hub is currently in preview.
+  matrix_row: ops-monitoring-hub
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/monitoring-hub-capacity
+  title: Monitor capacity health in the Monitor hub
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-06'
+  read: true
+  stage_found: public preview
+  stage_quote: Monitor capacity in the Monitor hub is currently in preview.
+  matrix_row: ops-monitoring-hub
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/monitoring-hub-jobs
+  title: Monitor job runs in the Monitor hub (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-10-05'
+  read: true
+  stage_found: public preview
+  stage_quote: Monitor job runs in the Monitor hub (preview)
+  matrix_row: ops-monitoring-hub
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/monitoring-workspace
+  title: What is the admin monitoring workspace?
+  date_read: '2026-12-17'
+  article_ms_date: '2024-09-17'
+  read: true
+  stage_found: public preview
+  stage_quote: What is the admin monitoring workspace? (preview)
+  matrix_row: ops-admin-monitoring-workspace
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/operation-list
+  title: Operation list
+  date_read: '2026-12-17'
+  article_ms_date: '2026-11-12'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Hard-deleted a folder by cleanup scheduler (Preview)
+  - Recovered folder (Preview)
+  matrix_row: ops-fabric-audit-log
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/service-admin-access-usage
+  title: Find users who signed in
+  date_read: '2026-12-17'
+  article_ms_date: '2025-10-06'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-fabric-audit-log
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-audit-logs
+  title: View audit logs
+  date_read: '2026-12-17'
+  article_ms_date: '2024-02-27'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-fabric-audit-log
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-audit-usage
+  title: Audit and usage admin settings
+  date_read: '2026-12-17'
+  article_ms_date: '2026-04-08'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  other_stage_mentions:
+  - Workspace admins can turn on monitoring for their workspaces (preview)
+  matrix_row: ops-tenant-settings-onelake-audit-monitoring
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-refresh-summary
+  title: View refresh summary
+  date_read: '2026-12-17'
+  article_ms_date: '2023-11-02'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-fabric-audit-log
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/admin/track-user-activities
+  title: Track user activities in Microsoft Fabric
+  date_read: '2026-12-17'
+  article_ms_date: '2026-02-12'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-fabric-audit-log
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app-monitor-capacity-throttling
+  title: Monitoring Scenarios in the Capacity Metrics App Preview
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-28'
+  read: true
+  stage_found: public preview
+  stage_quote: Monitoring Scenarios in the Capacity Metrics App Preview
+  matrix_row: ops-capacity-metrics-preview-report
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/fundamentals/enable-workspace-monitoring
+  title: Configure workspace monitoring
+  date_read: '2026-12-17'
+  article_ms_date: '2026-09-04'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-workspace-monitoring
+  matrix_stage: public-preview
+  stage_matches_matrix: false
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/fundamentals/workspace-monitoring-overview
+  title: Workspace Monitoring Overview
+  date_read: '2026-12-17'
+  article_ms_date: '2026-12-02'
+  read: true
+  stage_found: public preview
+  stage_quote: What is workspace monitoring (preview)?
+  matrix_row:
+  - ops-workspace-monitoring
+  - ops-observability-insights-operations-agent
+  matrix_stage:
+  - public-preview
+  - public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/onelake/onelake-diagnostics-overview
+  title: OneLake diagnostics
+  date_read: '2026-12-17'
+  article_ms_date: '2026-01-12'
+  read: true
+  stage_found: unconfirmed
+  stage_quote: no stage label in article
+  matrix_row: ops-onelake-diagnostics
+  matrix_stage: ga
+  stage_matches_matrix: true
+  match_basis: absence of a label (not proof of GA)
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/onelake/onelake-diagnostics-setup
+  read: false
+  reason: HTTP 404 on fetch
+  date_read: '2026-12-17'
+  matrix_row: unknown
+  stage_matches_matrix: null
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  url: https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/fabric-workspace-monitoring
+  title: Eventstream Workspace Monitoring Overview (preview)
+  date_read: '2026-12-17'
+  article_ms_date: '2026-08-24'
+  read: true
+  stage_found: public preview
+  stage_quote: Eventstream Workspace Monitoring Overview (preview)
+  matrix_row: intel-eventstream-workspace-private-link-monitoring
+  matrix_stage: public-preview
+  stage_matches_matrix: true
+  match_basis: label in article
+- section: 'Data Science / AI: ML lifecycle, AutoML, endpoints, Data Wrangler'
+  read: false
+  url_pattern: 'https://learn.microsoft.com/en-us/fabric/data-science/ (AI Functions per-function pages: 24, AI services and Python guide: 9, Fabric data agent articles (other lane): 38, end-to-end tutorials (Python and R): 28, other: 16)'
+  count: 115
+  reason: Outside this section (data agents, AI functions and AI services have their own sections) or tutorial/language-guide pages that document no separate capability; every page under Machine learning, Data Wrangler, MLflow, semantic link and SynapseML overview in the TOC was fetched. Spark, notebook and environment pages linked from this TOC belong to the Data Engineering section.
+  date_read: '2026-12-17'
+  matrix_row: n/a
+  stage_matches_matrix: null
+- section: Industry solutions
+  read: false
+  url_pattern: https://learn.microsoft.com/en-us/industry/healthcare/healthcare-data-solutions/* (deploy, configure, use, troubleshoot and sub-pages)
+  count: 39
+  reason: Capability overview pages, release notes, availability and compliance were fetched; the per-capability deploy, configure and use procedures were not (procedural, none carries its own stage in the TOC).
+  date_read: '2026-12-17'
+  matrix_row: intel-industry-healthcare-data-solutions
+  stage_matches_matrix: null
+- section: Industry solutions
+  read: false
+  url_pattern: https://learn.microsoft.com/en-us/industry/nonprofit/* (deploy, use, extend, architecture layers, troubleshoot)
+  count: 32
+  reason: The landing, considerations, architecture, get, certification, overview and whats-new pages were fetched and all carry the removal notice; the remaining procedural pages repeat the same banner and were not opened.
+  date_read: '2026-12-17'
+  matrix_row: intel-industry-nonprofit-sustainability
+  stage_matches_matrix: null
+- section: Industry solutions
+  read: false
+  url_pattern: Sustainability data solutions in Microsoft Fabric articles
+  count: 0
+  reason: The deprecations page says "The Microsoft Learn documentation for this feature is now removed", so there is nothing to fetch; the row rests on that page (fetched).
+  date_read: '2026-12-17'
+  matrix_row: intel-industry-sustainability-data-solutions
+  stage_matches_matrix: null
+- section: Monitoring (Monitor hub, capacity metrics, workspace monitoring, audit logs, OneLake diagnostics)
+  read: false
+  url_pattern: Individual Purview audit operations in https://learn.microsoft.com/en-us/purview/audit-log-activities
+  count: 1
+  reason: The Purview page was fetched but its operation list was not walked operation by operation (the matrix excludes individual audit operations).
+  date_read: '2026-12-17'
+  matrix_row: ops-fabric-audit-log
+  stage_matches_matrix: null
+conflicts:
+- n: 1
+  lane: 1
+  topic: 'Database Hub stage: overview says GA, monitoring and telemetry articles say preview'
+  matrix_rows:
+  - dm-database-hub
+  - dm-database-hub-telemetry-adx
+  - dm-database-hub-agents
+  matrix_stage_now:
+    dm-database-hub: ga
+    dm-database-hub-telemetry-adx: public-preview
+    dm-database-hub-agents: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/database/hub/overview
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-10-05'
+  - url: https://learn.microsoft.com/fabric/database/hub/faq
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-10-05'
+  - url: https://learn.microsoft.com/fabric/database/hub/monitor
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-09-29'
+  found_today: 'Overview (2026-10-05): "Database Hub is currently generally available, while" Database Agents is in preview. The tracker lists "Database Hub" in the November 2026 GA table. The faq (2026-10-05) and monitor (2026-09-29) pages still carry (preview) in their titles, which fits the separately rowed telemetry and agents features.'
+  decision: ga (core Database Hub); monitoring and telemetry articles stay public-preview
+  decision_url: https://learn.microsoft.com/fabric/database/hub/overview
+- n: 2
+  lane: 1
+  topic: 'Mirroring extended capabilities: are views GA or preview'
+  matrix_rows:
+  - dm-mirror-views-snowflake
+  matrix_stage_now:
+    dm-mirror-views-snowflake: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/mirroring/extended-capabilities
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-06-24'
+  - url: https://learn.microsoft.com/fabric/mirroring/extended-capabilities-views
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-06-24'
+  found_today: 'extended-capabilities (2026-06-24): "Extended capabilities (Delta change data feed and views) for mirroring is now generally available." and the views article (2026-06-24): "This is now generally available." The second Note on the first page ("views are only supported in preview in mirroring for Snowflake") is the odd one out.'
+  decision: ga
+  decision_url: https://learn.microsoft.com/fabric/mirroring/extended-capabilities-views
+- n: 3
+  lane: 1
+  topic: 'Mirrored catalog and Azure Monitor items: tracker says preview, articles carry no label'
+  matrix_rows:
+  - dm-mirror-dremio-catalog
+  - dm-mirror-aws-glue
+  - dm-mirror-google-lakehouse-catalog
+  - dm-mirror-azure-monitor
+  matrix_stage_now:
+    dm-mirror-dremio-catalog: public-preview
+    dm-mirror-aws-glue: public-preview
+    dm-mirror-google-lakehouse-catalog: public-preview
+    dm-mirror-azure-monitor: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/mirroring/catalog-mirroring/dremio
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-04-27'
+  - url: https://learn.microsoft.com/fabric/mirroring/catalog-mirroring/aws-glue
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-07-28'
+  - url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-16'
+  found_today: The Dremio and AWS Glue articles (2026-04-27, 2026-07-28) carry no stage label. Today's tracker has no entry for Dremio, AWS Glue or Google lakehouse catalog mirroring; its only Azure Monitor item is "Azure Monitor to Fabric Eventhouse (Preview)", which is the Eventhouse route, not mirroring. get-started-with-mirroring lists "Dremio catalog" without (preview) and has "SharePoint List (preview)" next to it, so that table is partly stale.
+  decision: open
+  what_would_settle: A dated tracker entry (either stage) for each catalog source, or a stage banner on the article. Rows stay public-preview meanwhile. Note that dm-mirror-aws-glue and dm-mirror-azure-monitor cite the tracker as official_url but the tracker no longer names them.
+- n: 4
+  lane: 1
+  topic: Mirrored SharePoint List stage
+  matrix_rows:
+  - dm-mirror-sharepoint-list
+  matrix_stage_now:
+    dm-mirror-sharepoint-list: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/mirroring/sharepoint-list
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-08-27'
+  - url: https://learn.microsoft.com/fabric/mirroring/get-started-with-mirroring
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-07-27'
+  found_today: 'Tracker, September 2026 GA table: "SharePoint List mirroring (Generally available)". The article has no label and get-started-with-mirroring still lists "SharePoint List (preview)": the table is stale, the tracker settles it.'
+  decision: ga
+  decision_url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+- n: 5
+  lane: 1
+  topic: 'Copy job CDC for Azure SQL Database: sibling articles disagree'
+  matrix_rows:
+  - dm-copyjob-cdc-azure-sql-sqlserver
+  matrix_stage_now:
+    dm-copyjob-cdc-azure-sql-sqlserver: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-03-17'
+  - url: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-10-23'
+  found_today: cdc-copy-job (2026-03-17) labels only SCD Type 2 as preview. cdc-copy-job-azure-sql-database is newer (2026-10-23) and its title reads "Change data capture from Azure SQL Database using copy job (Preview)". The tracker has no entry that settles the Azure SQL source, so this rests on the newer, more specific article. Medium confidence.
+  decision: public-preview for the Azure SQL Database source only (split the row); other sources unchanged
+  decision_url: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database
+  what_would_settle: A tracker line or removal of the (Preview) title on the Azure SQL article would reverse it.
+- n: 6
+  lane: 1
+  topic: Apache Airflow workspace identity stage
+  matrix_rows:
+  - dm-airflow-fabric-item-operators
+  - dm-airflow-job
+  matrix_stage_now:
+    dm-airflow-fabric-item-operators: ga
+    dm-airflow-job: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-workspace-identity
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-09-02'
+  - url: https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-concepts
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-06-17'
+  found_today: The workspace identity article (2026-09-02) says "Workspace identity for Apache Airflow jobs has the following limitations during public preview:" and labels a checkbox (Preview). apache-airflow-jobs-concepts (2026-06-17) has no stage label.
+  decision: public-preview for workspace-identity authentication (split out of dm-airflow-fabric-item-operators); dm-airflow-job stays ga
+  decision_url: https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-workspace-identity
+- n: 7
+  lane: 1
+  topic: Rows marked public-preview whose specific article has no preview wording
+  matrix_rows:
+  - dm-pipelines-approval-activity
+  - dm-pipelines-activity-refresh-mlv
+  - analytics-spark-mlv-refresh-activity-event-driven
+  - dm-udf-scheduled
+  - dm-dataflow-ai-prompt-transform
+  - dm-dataflow-monitoring-hub-details
+  matrix_stage_now:
+    dm-pipelines-approval-activity: public-preview
+    dm-pipelines-activity-refresh-mlv: public-preview
+    analytics-spark-mlv-refresh-activity-event-driven: public-preview
+    dm-udf-scheduled: public-preview
+    dm-dataflow-ai-prompt-transform: public-preview
+    dm-dataflow-monitoring-hub-details: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/data-factory/approval-activity
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-05-05'
+  - url: https://learn.microsoft.com/fabric/data-factory/refresh-materialized-lake-view-activity
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-05-05'
+  - url: https://learn.microsoft.com/fabric/data-engineering/user-data-functions/schedule-functions
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-07-07'
+  - url: https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-ai-functions
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-07-14'
+  - url: https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-monitor
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-08-07'
+  found_today: 'Tracker preview table today: "Approval activity in Data Factory pipelines (Preview)", "Materialized Lake View refresh features (Preview)" (covers the refresh activity and event-driven refresh), "Scheduled User Data Functions (Preview)", "Dataflow refresh details in Monitoring hub (Preview)". The five articles still show no preview wording. The tracker has no entry for Fabric AI prompt in Dataflow Gen2.'
+  decision: public-preview for approval activity, both MLV refresh rows, scheduled UDF and Dataflow refresh details; open for dm-dataflow-ai-prompt-transform
+  decision_url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+  what_would_settle: 'For dm-dataflow-ai-prompt-transform: a tracker entry or a stage banner on dataflow-gen2-ai-functions; the migrate-from-dataflow-gen1 footnote that says (Preview) is the only label.'
+- n: 8
+  lane: 1
+  topic: 'Job concurrency and queue monitoring: TOC label versus article'
+  matrix_rows:
+  - analytics-spark-job-monitoring-concurrency
+  matrix_stage_now:
+    analytics-spark-job-monitoring-concurrency: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/data-engineering/toc.json
+    date_read: '2026-12-17'
+    http_status: 200
+  - url: https://learn.microsoft.com/fabric/data-engineering/job-concurrency-queue-monitoring
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-07-04'
+  found_today: 'Tracker: "Job concurrency and queue monitoring (Generally Available)". The article (2026-07-04) has no (preview) in its title or body; only the data-engineering TOC entry still says (preview).'
+  decision: ga
+  decision_url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+- n: 9
+  lane: 1
+  topic: Lakehouse maintenance activity (carried over)
+  matrix_rows:
+  - dm-pipelines-activity-lakehouse-utility-suite
+  - analytics-lakehouse-maintenance-activity
+  matrix_stage_now:
+    dm-pipelines-activity-lakehouse-utility-suite: ga
+    analytics-lakehouse-maintenance-activity: unconfirmed
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/data-factory/lakehouse-maintenance-activity
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-02-17'
+  found_today: lakehouse-table-maintenance (2026-03-27) has three headings "Lakehouse Maintenance activity (Preview)". lakehouse-maintenance-activity (2026-02-17) has no preview wording. Today's tracker has no GA entry for the activity (the earlier note that it did is not reproduced). No source states GA.
+  decision: public-preview for analytics-lakehouse-maintenance-activity; dm-pipelines-activity-lakehouse-utility-suite needs a split or note
+  decision_url: https://learn.microsoft.com/fabric/data-engineering/lakehouse-table-maintenance
+  what_would_settle: A tracker GA entry or removal of the (Preview) headings.
+- n: 10
+  lane: 2
+  topic: Fabric Maps tile sets stage
+  matrix_rows:
+  - intel-maps-core-eventhouse-lakehouse-layers
+  matrix_stage_now:
+    intel-maps-core-eventhouse-lakehouse-layers: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-tile-sets
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-02-16'
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/create-tile-sets
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-02-16'
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-fabric-maps
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-09-13'
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-09-13'
+  found_today: 'about-tile-sets (2026-02-16) title ends "(preview)" and "Data refresh and scheduling (Preview)"; create-tile-sets (2026-02-16) has "Step 4: Tileset schedule (preview)". The tracker shows "Data-driven styling and map improvements (Generally Available)" but no tileset entry. about-fabric-maps and about-maps (2026-09-13) have no label.'
+  decision: open
+  what_would_settle: A tracker entry for tilesets. Keep the core row GA and add a restriction that tile sets and scheduled refresh are labelled preview on their own articles.
+- n: 11
+  lane: 2
+  topic: Fabric Apps stage
+  matrix_rows:
+  - dm-apps-rayfin-backend
+  - dm-apps-functions-connectors-storage
+  - dm-apps-anonymous-access
+  - dm-apps-fabric-iq-connector
+  - dm-apps-deploy-git-github-actions-lifecycle
+  - dm-apps-ai-agent-authoring-and-templates
+  - dm-apps-monitoring-app-metrics
+  matrix_stage_now:
+    dm-apps-rayfin-backend: public-preview
+    dm-apps-functions-connectors-storage: public-preview
+    dm-apps-anonymous-access: public-preview
+    dm-apps-fabric-iq-connector: unconfirmed
+    dm-apps-deploy-git-github-actions-lifecycle: unconfirmed
+    dm-apps-ai-agent-authoring-and-templates: unconfirmed
+    dm-apps-monitoring-app-metrics: unconfirmed
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/apps/overview
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-13'
+  - url: https://learn.microsoft.com/fabric/apps/hosting
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-14'
+  - url: https://learn.microsoft.com/fabric/apps/create-app-power-bi-desktop
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-05'
+  - url: https://learn.microsoft.com/fabric/apps/data-models
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-13'
+  - url: https://learn.microsoft.com/fabric/apps/deploy-app
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-09-15'
+  - url: https://learn.microsoft.com/fabric/apps/fabric-apps-lifecycle-management
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-12-02'
+  - url: https://learn.microsoft.com/fabric/apps/ai-agent-development-for-apps
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-10-25'
+  - url: https://roadmap.fabric.microsoft.com/
+    date_read: '2026-12-17'
+    http_status: 200
+  found_today: Tracker preview table lists "Anonymous data access for Fabric Apps (Preview)", "Fabric Apps backend with the Rayfin SDK (Preview)" and "Fabric Apps functions and connectors (Preview)", which supports the three public-preview rows. No tracker entry covers the Fabric IQ connector, deploy/lifecycle, AI-agent authoring or app metrics. The Apps articles are unlabelled except hosting tenant controls (preview), create-app-power-bi-desktop (preview), data-models (HorizonDB Public Preview) and deploy-app (PostgreSQL database (preview)). fabric-apps-lifecycle-management (2026-12-02) says features evolve quickly.
+  decision: open for the four unconfirmed dm-apps rows; the three public-preview rows are supported by the tracker
+  decision_url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+  what_would_settle: Tracker entries for the four rows, or stage banners on the four articles.
+- n: 12
+  lane: 2
+  topic: Data agent Purview and semantic model features inside a GA article
+  matrix_rows:
+  - intel-data-agent-core
+  - intel-data-agent-semantic-model-config-templates
+  - intel-dspm-for-ai-copilots-data-agents
+  matrix_stage_now:
+    intel-data-agent-core: ga
+    intel-data-agent-semantic-model-config-templates: public-preview
+    intel-dspm-for-ai-copilots-data-agents: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/data-science/concept-data-agent
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-12-11'
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-semantic-model-sources
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-12-11'
+  found_today: 'concept-data-agent (2026-12-11): "These features are currently in preview" for the Purview controls and "Power BI semantic-model example queries and query templates are available in preview". data-agent-semantic-model-sources (2026-12-11): "Query templates (preview)".'
+  decision: ga for the core data agent; public-preview for Purview controls and semantic-model example queries and templates (already rowed)
+  decision_url: https://learn.microsoft.com/fabric/data-science/concept-data-agent
+- n: 13
+  lane: 2
+  topic: Fabric Maps ontology layers inside a GA core row
+  matrix_rows:
+  - intel-maps-ontology-layers
+  - intel-maps-core-eventhouse-lakehouse-layers
+  matrix_stage_now:
+    intel-maps-ontology-layers: public-preview
+    intel-maps-core-eventhouse-lakehouse-layers: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-ontology-layers
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-03-09'
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/add-ontology-layer
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-05-07'
+  - url: docs/validation/fabric-capability-coverage.yaml#intel-maps-core-eventhouse-lakehouse-layers
+    date_read: '2026-12-17'
+    note: repo path, not a Learn page; not re-read as a source
+  found_today: about-ontology-layers (2026-03-09) and add-ontology-layer (2026-05-07) both show "What is ontology (preview)?". docs/features/maps-in-fabric.md:30 and :41 list ontology layers under GA, which contradicts both the matrix row and these articles.
+  decision: public-preview
+  decision_url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-ontology-layers
+- n: 14
+  lane: 2
+  topic: Data agent topics and NL2SQL stage
+  matrix_rows:
+  - intel-data-agent-topics-nl2sql-rows
+  matrix_stage_now:
+    intel-data-agent-topics-nl2sql-rows: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-runtime
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-12-11'
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-sql-sources
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-08-31'
+  - url: docs/validation/fabric-capability-coverage.yaml#intel-data-agent-topics-nl2sql-rows
+    date_read: '2026-12-17'
+    note: repo path, not a Learn page; not re-read as a source
+  found_today: 'Tracker, December 2026 GA table: "Data agent topics and schema object descriptions (Generally Available)"; preview table: "Improved NL2SQL Engine for Fabric Data Agent (Preview)". data-agent-sql-sources (2026-08-31): "SQL improvements in preview ... remain in preview and aren''t available on the standard runtime." data-agent-runtime (2026-12-11) says the standard runtime is the generally available runtime.'
+  decision: 'split: ga for topics and schema object descriptions; public-preview for the improved NL2SQL engine, templates and datetime awareness'
+  decision_url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+- n: 15
+  lane: 2
+  topic: Data agent Copilot Studio pages
+  matrix_rows:
+  - intel-data-agent-copilot-studio-m365
+  matrix_stage_now:
+    intel-data-agent-copilot-studio-m365: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-30'
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio-tool
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-30'
+  found_today: data-agent-microsoft-copilot-studio (2026-11-30) title still ends "(preview)"; the newer as-a-tool article (2026-11-30) has no label. The tracker preview table (undated entry) lists "Consume a Fabric Data Agent in Microsoft Copilot Studio (preview)", which supports preview, so the GA row has one explicit contrary source.
+  decision: open
+  what_would_settle: A dated tracker GA entry for the Copilot Studio tool route, or a stage banner on data-agent-microsoft-copilot-studio-tool.
+- n: 16
+  lane: 2
+  topic: Fabric Foundry integration pages
+  matrix_rows:
+  - intel-data-agent-foundry-service
+  - intel-data-agent-foundry-fabric-iq-tool
+  matrix_stage_now:
+    intel-data-agent-foundry-service: deprecated
+    intel-data-agent-foundry-fabric-iq-tool: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-foundry
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-10-14'
+  - url: https://learn.microsoft.com/fabric/data-science/data-agent-foundry-fabric-iq
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-08-26'
+  - url: https://learn.microsoft.com/fabric/data-science/fabric-data-agent-foundry-observability
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-07-07'
+  found_today: 'data-agent-foundry (2026-10-14): "This integration is retiring and replaced by the Fabric IQ (OneLake Catalog) tool. Starting November 6, 2026, it won''t be supported." data-agent-foundry-fabric-iq (2026-08-26) title is (preview). Observability: tracker "Observability for Fabric Data Agent in Microsoft Foundry (Preview)", article title (preview) (2026-07-07); no matrix row carries it.'
+  decision: deprecated for the classic Foundry integration; public-preview for the Fabric IQ route and for observability (observability needs its own row)
+  decision_url: https://learn.microsoft.com/fabric/data-science/data-agent-foundry
+- n: 17
+  lane: 3
+  topic: Foundry knowledge source stage for OneLake files
+  matrix_rows:
+  - analytics-onelake-foundry-knowledge-source
+  matrix_stage_now:
+    analytics-onelake-foundry-knowledge-source: unconfirmed
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/onelake/onelake-foundry-knowledge
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2025-11-17'
+  - url: https://learn.microsoft.com/fabric/onelake/security/read-secured-data
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-08-28'
+  found_today: onelake-foundry-knowledge (2025-11-17) has no label. read-secured-data (2026-08-28) lists "Foundry IQ (Azure AI Search OneLake indexer)" with Public preview in its engine table. The indexer article search-how-to-index-onelake-files (2026-11-09) has no label on the indexer itself and labels only "integration with Purview (preview)" and "indexer cache for incremental enrichments (preview)".
+  decision: open
+  what_would_settle: A stage banner on the OneLake indexer article or a tracker entry.
+- n: 18
+  lane: 3
+  topic: Protection policies stage
+  matrix_rows:
+  - ops-protection-policies
+  matrix_stage_now:
+    ops-protection-policies: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/governance/protection-policies-overview
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2025-12-03'
+  - url: https://learn.microsoft.com/fabric/governance/protection-policies-create
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2025-12-03'
+  - url: https://learn.microsoft.com/purview/data-gov-protection-policy
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-10-13'
+  found_today: Purview article (2026-10-13) is titled "Get started with protection policies (preview)"; protection-policies-create (2025-12-03) names the portal page "Protection policies (preview)"; the Fabric overview has no label. Tracker has no GA entry.
+  decision: public-preview
+  decision_url: https://learn.microsoft.com/purview/data-gov-protection-policy
+- n: 19
+  lane: 3
+  topic: Workspace IP firewall rules stage (resolved in round 2, see corrections)
+  matrix_rows:
+  - ops-workspace-ip-firewall
+  matrix_stage_now:
+    ops-workspace-ip-firewall: unconfirmed
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-set-up
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-01-27'
+  - url: https://learn.microsoft.com/fabric/security/security-workspace-level-firewall-overview
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-03-09'
+  - url: https://learn.microsoft.com/fabric/admin/tenant-settings-index
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-08-28'
+  found_today: security-workspace-level-firewall-set-up (2026-01-27) and -overview (2026-03-09) carry no label; the tenant settings index row "Configure workspace-level IP firewall rules and trusted resource instances" carries none; today's tracker has no entry. Every source is silent, so no stage is stated.
+  decision: open
+  what_would_settle: A tracker GA entry, or a stage statement in any of the three articles. Absence of a label is not proof of GA.
+- n: 20
+  lane: 3
+  topic: Outbound access protection data connection rules stage
+  matrix_rows:
+  - ops-oap-data-connection-rules
+  matrix_stage_now:
+    ops-oap-data-connection-rules: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-allow-list-connector
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-10'
+  - url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-12-07'
+  found_today: 'allow-list-connector (2026-11-10): "Data connection rules (preview)" section label in a step; the overview (2026-12-07) marks only dbt Job (preview) and Real-Time Events (preview). Tracker: "Eventhouse outbound access protection (Generally Available)" (September 2026) and "Workspace outbound access protection for Fabric Maps (Preview)".'
+  decision: open
+  what_would_settle: A tracker entry for data connection rules, or removal of the portal label in the allow-list article. Row stays ga.
+- n: 21
+  lane: 3
+  topic: Fabric Maps workspace OAP stage
+  matrix_rows:
+  - intel-maps-external-feature-services-oap
+  matrix_stage_now:
+    intel-maps-external-feature-services-oap: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-fabric-maps
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-02'
+  - url: https://learn.microsoft.com/fabric/real-time-intelligence/map/about-activator-alerts
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-10-12'
+  found_today: 'Tracker preview table: "Workspace outbound access protection for Fabric Maps (Preview)". The workspace-outbound-access-protection-fabric-maps article (2026-11-02) has no label. The row covers external feature services, so Maps OAP needs its own row or a note.'
+  decision: public-preview
+  decision_url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+- n: 22
+  lane: 3
+  topic: External data sharing stage (recorded only; verdict is lane 4)
+  matrix_rows:
+  - ops-external-data-sharing
+  - ops-fabric-policy-external-data-sharing
+  matrix_stage_now:
+    ops-external-data-sharing: unconfirmed
+    ops-fabric-policy-external-data-sharing: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-overview
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2025-06-10'
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-enable
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2024-11-19'
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-manage
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2024-11-19'
+  found_today: 'See the lane 4 entry: overview (2025-06-10), enable (2024-11-19) and manage (2024-11-19) have no stage label.'
+  decision: open
+  what_would_settle: See the lane 4 entry.
+- n: 23
+  lane: 4
+  topic: Terraform provider for Microsoft Fabric stage
+  matrix_rows:
+  - ops-terraform-provider
+  matrix_stage_now:
+    ops-terraform-provider: unconfirmed
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/cicd/cicd-overview
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-10-25'
+  - url: https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-05-28'
+  - url: https://learn.microsoft.com/rest/api/fabric/articles/
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2025-02-03'
+  - url: https://learn.microsoft.com/fabric/release-plan/shared-experiences
+    date_read: '2026-12-17'
+    http_status: 200
+  found_today: cicd-overview (2026-10-25) and understand-best-practices-fabric-cicd (2026-05-28) describe the provider with no stage label; rest/api/fabric/articles (2025-02-03) has a "Terraform provider for Fabric" section, no label; the release-plan/shared-experiences page returns a shell with no feature rows today. The tracker has no Terraform entry.
+  decision: open
+  what_would_settle: A re-readable release-plan row or a stage statement on the Terraform registry or Learn page. If the owner accepts that no label means GA the row could move, but nothing states it.
+- n: 24
+  lane: 4
+  topic: Warehouse scalar UDF stage
+  matrix_rows:
+  - analytics-warehouse-scalar-udfs
+  matrix_stage_now:
+    analytics-warehouse-scalar-udfs: unconfirmed
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-16'
+  - url: https://learn.microsoft.com/fabric/data-warehouse/develop-scalar-functions
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-12-01'
+  - url: https://learn.microsoft.com/fabric/data-warehouse/how-to-inline-udf
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-10'
+  - url: https://learn.microsoft.com/sql/t-sql/statements/create-function-sql-data-warehouse?view=fabric
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-12-01'
+  found_today: 'Tracker preview table: "Scalar user-defined functions (UDFs) are now supported as a preview feature." linked to CREATE FUNCTION for Fabric Data Warehouse. develop-scalar-functions (2026-12-01) and how-to-inline-udf (2026-11-10) are unlabelled; the T-SQL reference (2026-12-01) says "External UDFs are a preview feature in Fabric Data Warehouse." The tracker is the only source that states a stage for scalar UDFs, so it settles it under the walk''s own evidence rule (article silent, tracker explicit). The T-SQL page could mean the preview applies to external UDFs only; medium confidence.'
+  decision: public-preview
+  decision_url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+  what_would_settle: If the owner reads the tracker line as external UDFs only, the row would need a stage statement on the native scalar UDF articles.
+- n: 25
+  lane: 4
+  topic: External data sharing stage
+  matrix_rows:
+  - ops-external-data-sharing
+  - ops-fabric-policy-external-data-sharing
+  matrix_stage_now:
+    ops-external-data-sharing: unconfirmed
+    ops-fabric-policy-external-data-sharing: public-preview
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-overview
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2025-06-10'
+  - url: https://learn.microsoft.com/fabric/governance/external-data-sharing-enable
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2024-11-19'
+  - url: https://learn.microsoft.com/fabric/admin/tenant-settings-index
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-08-28'
+  found_today: 'Overview, enable and manage articles have no stage label. tenant-settings-index (2026-08-28): "Users can accept a read-only link to data from another organization''s Fabric tenant. ... For more information about the security limitations of this preview feature, view the feature documentation." The sibling External data sharing setting has no preview wording. The tracker has no entry. Fabric policies (preview) lists an external data sharing policy type.'
+  decision: open
+  what_would_settle: A tracker entry or a stage banner on the overview. The tenant-setting wording is the only stage statement and it applies to the accept side.
+- n: 26
+  lane: 4
+  topic: Power BI Premium feature list stage labels versus matrix rows
+  matrix_rows:
+  - analytics-pbi-direct-lake-on-onelake
+  - analytics-pbi-direct-lake-on-sql-fallback
+  - dm-vnet-gateway
+  matrix_stage_now:
+    analytics-pbi-direct-lake-on-onelake: ga
+    analytics-pbi-direct-lake-on-sql-fallback: ga
+    dm-vnet-gateway: ga
+  sources_reread:
+  - url: https://learn.microsoft.com/fabric/enterprise/powerbi/service-premium-features
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2025-01-19'
+  - url: https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview
+    date_read: '2026-12-17'
+    http_status: 200
+    article_ms_date: '2026-11-25'
+  found_today: 'service-premium-features is dated 2025-01-19 and still shows Direct Lake (preview), Insights (preview) and Virtual network data gateway (preview). direct-lake-overview (2026-11-25) has no core label; it labels sub-features ("Yes (preview)" for calculated tables on Direct Lake on OneLake). Tracker preview table: "Autoscaling for Virtual Network Data Gateway (Preview)" and "Modern evaluation engine for VNet data gateways (Preview)", which are sub-features. No 2026 source states a core stage.'
+  decision: open
+  what_would_settle: A dated GA statement for Direct Lake and for the VNet data gateway. The 2025 feature table is stale on its face, but staleness does not state a stage.
+unconfirmed_185:
+- row: ops-terraform-provider
+  matrix_stage_now: unconfirmed
+  sources_today:
+  - https://learn.microsoft.com/fabric/cicd/cicd-overview
+  - https://learn.microsoft.com/fabric/fundamentals/understand-best-practices-fabric-cicd
+  - https://learn.microsoft.com/rest/api/fabric/articles/
+  date_read: '2026-12-17'
+  found_today: No Learn article states a stage. cicd-overview (2026-10-25), understand-best-practices-fabric-cicd (2026-05-28) and rest/api/fabric/articles (2025-02-03) describe the provider with no label; the tracker has no Terraform entry; release-plan/shared-experiences returns a script shell. The 2024 "Public preview" statement from a release plan could not be re-read.
+  outcome: 'unchanged: unconfirmed'
+- row: ops-extensibility-toolkit
+  matrix_stage_now: unconfirmed
+  sources_today:
+  - https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview
+  - https://learn.microsoft.com/fabric/fundamentals/whats-new
+  date_read: '2026-12-17'
+  found_today: extensibility-toolkit-overview has no stage banner and calls the toolkit "the modern evolution of the" Workload Development Kit; it describes publishing workloads to the Workload Hub. The tracker has no Extensibility Toolkit entry (its only "toolkit" items are the Notebook Toolkit (Preview) and an Eventstream "extensible connector framework"). docs/features/fabric-extensibility-toolkit.md:26 says GA March 2026 and no Learn source backs it.
+  outcome: 'unchanged: unconfirmed'
+- row: analytics-warehouse-scalar-udfs
+  matrix_stage_now: unconfirmed
+  sources_today:
+  - https://learn.microsoft.com/fabric/fundamentals/whats-new
+  - https://learn.microsoft.com/fabric/data-warehouse/develop-scalar-functions
+  - https://learn.microsoft.com/sql/t-sql/statements/create-function-sql-data-warehouse?view=fabric
+  date_read: '2026-12-17'
+  found_today: Tracker preview table still says "Scalar user-defined functions (UDFs) are now supported as a preview feature." The native scalar UDF articles are unlabelled; the T-SQL CREATE FUNCTION reference labels only external UDFs as preview.
+  outcome: 'proposed: unconfirmed -> public-preview (the tracker states the stage; medium confidence, see conflict 24)'
+- row: ops-external-data-sharing
+  matrix_stage_now: unconfirmed
+  sources_today:
+  - https://learn.microsoft.com/fabric/governance/external-data-sharing-overview
+  - https://learn.microsoft.com/fabric/admin/tenant-settings-index
+  date_read: '2026-12-17'
+  found_today: 'Overview, enable, manage: no stage label (dated 2025-06-10, 2024-11-19, 2024-11-19). tenant-settings-index calls the accept setting a "preview feature". No tracker entry.'
+  outcome: 'unchanged: unconfirmed'
+keyword_rows:
+- row: dm-dataflow-fast-copy
+  page_in_ownership_table: docs/features/dataflow-gen2.md
+  verdict: confirmed
+  evidence: docs/features/dataflow-gen2.md:89 lists Fast Copy, :755 gives the enable tip, :811 links the Learn article. Short, but on the capability.
+- row: dm-mirror-automatic-reseed
+  page_in_ownership_table: docs/features/mirroring.md
+  verdict: corrected
+  correct_page: none
+  evidence: docs/features/mirroring.md:217 and :412 mention a Snowflake DDL "reseed" only. No page text covers automatic reseed for Azure SQL Database, SQL Managed Instance or SQL Server.
+- row: dm-mirror-databricks-private-endpoint
+  page_in_ownership_table: docs/features/mirroring.md
+  verdict: corrected
+  correct_page: none
+  evidence: docs/features/mirroring.md:744 is a generic "Managed VNet ... Private endpoints" row; Azure Databricks appears at :50 without private endpoint or VNet data gateway wording.
+- row: dm-sqldb-backup-restore
+  page_in_ownership_table: docs/features/fabric-sql-database.md
+  verdict: corrected
+  correct_page: none
+  evidence: docs/features/fabric-sql-database.md has no backup or point-in-time restore text; the only hit near :593 is a key-rotation note.
+- row: dm-cosmosdb-search-vector-fulltext-hybrid
+  page_in_ownership_table: docs/features/cosmos-db-in-fabric.md
+  verdict: corrected
+  correct_page: none
+  evidence: docs/features/cosmos-db-in-fabric.md:27 names "built-in vector, full-text and hybrid search" in one clause; nothing else on the page covers it.
+- row: analytics-graphql-api
+  page_in_ownership_table: docs/features/api-for-graphql.md
+  verdict: confirmed
+  evidence: docs/features/api-for-graphql.md:6 and :24-:183 are a dedicated page for the GraphQL API item (overview, architecture, setup).
+- row: analytics-graphql-monitoring-logging
+  page_in_ownership_table: docs/features/api-for-graphql.md
+  verdict: corrected
+  correct_page: none
+  evidence: docs/features/api-for-graphql.md:1121 has one Audit Logging row; there is no monitoring dashboard or query logging text.
+- row: analytics-graphql-custom-authorization-udf
+  page_in_ownership_table: docs/features/api-for-graphql.md
+  verdict: corrected
+  correct_page: none
+  evidence: docs/features/api-for-graphql.md has no mention of user data functions or custom authorization (:1077 and :1089 are about Entra tokens and source-level RLS).
+- row: analytics-warehouse-granular-security
+  page_in_ownership_table: docs/best-practices/identity-rbac-patterns.md
+  verdict: corrected
+  correct_page: none
+  evidence: docs/best-practices/identity-rbac-patterns.md:49 and :83 cover RLS/CLS in general and :371 describes CLS; there is no Warehouse-specific section and no dynamic data masking text.
+- row: intel-mcp-fabric-local-server
+  page_in_ownership_table: docs/features/fabric-mcp.md
+  verdict: confirmed
+  evidence: docs/features/fabric-mcp.md:224-:228 has a "Local and self-hosted servers" section with the Fabric MCP Server (local) row.
+- row: intel-activator-power-automate-custom-actions
+  page_in_ownership_table: docs/features/data-activator.md
+  verdict: confirmed
+  evidence: docs/features/data-activator.md:110 (action types), :198 (trigger a Power Automate flow) and :594 (Power Automate integration link). Brief but on the capability.
+- row: intel-maps-ontology-layers
+  page_in_ownership_table: docs/features/maps-in-fabric.md
+  verdict: confirmed
+  evidence: docs/features/maps-in-fabric.md:30 and :41 mention ontology layers, but both list them as GA while the Learn articles label ontology layers preview (conflict 13). The page covers the capability and needs a stage fix.
+- row: intel-data-agent-runtime-standard-and-preview
+  page_in_ownership_table: docs/features/data-agents.md
+  verdict: confirmed
+  evidence: docs/features/data-agents.md:39 and :48 cover the preview runtime (topics, advanced NL2SQL, 1,000 rows) with a Learn link; standard runtime is implied, not described.
+- row: intel-data-agent-code-interpreter
+  page_in_ownership_table: docs/features/data-agents.md
+  verdict: corrected
+  correct_page: none
+  evidence: docs/features/data-agents.md:665-:669 mention a code interpreter only as Microsoft 365 Copilot visualisation; the "Add code interpreter" configuration article is not covered.
+- row: ops-onelake-file-level-soft-delete
+  page_in_ownership_table: docs/best-practices/fabric-dr-authoritative-answers.md
+  verdict: confirmed
+  evidence: docs/best-practices/fabric-dr-authoritative-answers.md:442-:452 explains OneLake soft delete versus DR and links the recover article at :482; the 1-365 day retention setting is not stated.
+- row: ops-deployment-pipelines-new-ui
+  page_in_ownership_table: docs/features/deployment-pipelines.md
+  verdict: confirmed
+  evidence: docs/features/deployment-pipelines.md:35 has a "Deployment pipelines new UI" row (Public preview) and :41 says it was verified 2026-12-04.
+- row: ops-workspace-cmk-eventhouse
+  page_in_ownership_table: docs/best-practices/customer-managed-keys.md
+  verdict: confirmed
+  evidence: docs/best-practices/customer-managed-keys.md:43 and :49 cover Eventhouse workspace CMK (Preview, 16 CU minimum, queries not encrypted), :58 how to operate it.
+- row: ops-power-bi-sensitivity-labels
+  page_in_ownership_table: docs/features/sensitivity-labels-information-protection.md
+  verdict: confirmed
+  evidence: docs/features/sensitivity-labels-information-protection.md:38 (labels follow data to exports), :55-:58 (programmatic labeling, downstream inheritance, inheritance upon creation).
+proposed_row_changes:
+- row: dm-copyjob-custom-capture-names
+  from: unconfirmed
+  to: ga
+  url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+  quote: SQL CDC custom capture names (Generally Available)
+  note: September 2026 GA table. The cdc-copy-job limitations text that says custom capture names are unsupported is stale (conflict set of lane 1 in gap-fill).
+- row: analytics-warehouse-scalar-udfs
+  from: unconfirmed
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+  quote: Scalar user-defined functions (UDFs) are now supported as a preview feature.
+  note: 'Medium confidence: the T-SQL reference labels only external UDFs as preview (conflict 24).'
+- row: analytics-lakehouse-maintenance-activity
+  from: unconfirmed
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/data-engineering/lakehouse-table-maintenance
+  quote: Lakehouse Maintenance activity (Preview)
+  note: Only explicit label; the activity article itself is silent (conflict 9).
+- row: dm-mirror-sharepoint-list
+  from: ga
+  to: ga
+  url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+  quote: SharePoint List mirroring (Generally available)
+  note: No stage change; this is the source that settles conflict 4 and should replace the Learn article as the cited basis.
+- row: ops-capacity-metrics-on-demand-compute-pages
+  from: ga
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/enterprise/metrics-app-on-demand-compute-page
+  quote: Understand the metrics app on-demand compute page (preview)
+  note: The On-demand Compute page is labelled preview; the two On-demand Compute for Spark pages (2025-03-24) carry no label. Split or restate the row as mixed.
+- row: intel-data-agent-topics-nl2sql-rows
+  from: public-preview
+  to: ga
+  url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+  quote: Data agent topics and schema object descriptions (Generally Available)
+  note: 'Split: topics and schema object descriptions GA; improved NL2SQL engine, templates and datetime awareness stay preview.'
+- row: dm-copyjob-cdc-azure-sql-sqlserver
+  from: ga
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database
+  quote: Change data capture from Azure SQL Database using copy job (Preview)
+  note: 'Split by source: Azure SQL Database only (conflict 5, medium confidence).'
+- row: dm-airflow-fabric-item-operators
+  from: ga
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-workspace-identity
+  quote: 'Workspace identity for Apache Airflow jobs has the following limitations during public preview:'
+  note: 'Split: workspace-identity authentication only.'
+- row: new:schema-aware-eventstreams
+  from: no row
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/schema-aware-eventstreams-overview
+  quote: Schema-aware eventstreams in Microsoft Fabric (preview)
+  note: Four articles (overview, create, preview data, classifier) and the schema-aware option on six source pages; no row exists.
+- row: new:eventstream-event-hubs-shortcuts
+  from: no row
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/event-hubs-shortcuts-overview
+  quote: Azure Event Hubs shortcuts to eventstreams are in preview.
+  note: Four articles (overview, create, manage, troubleshoot); no row exists.
+- row: new:block-unblock-fabric-apps
+  from: no row
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/governance/block-unblock-fabric-apps
+  quote: Block and unblock Fabric apps (preview)
+  note: OneLake catalog governance article, dated 2026-10-15; no row exists.
+- row: new:copilot-credits-workspaces
+  from: no row
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/enterprise/copilot-credits-workspaces
+  quote: Changing the workspace type for a Copilot Credits workspace is irreversible during preview.
+  note: Dated 2026-11-19; no row exists.
+- row: new:data-wrangler-ai-functions
+  from: no row
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/data-science/data-wrangler-ai
+  quote: Apply AI Functions in Data Wrangler (preview)
+  note: Sub-feature of intel-ds-data-wrangler (ga).
+- row: new:ml-git-deployment-pipelines
+  from: no row
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/data-science/machine-learning-artifacts-git-deployment-pipelines
+  quote: Git integration and deployment pipelines for machine learning experiments and models (preview)
+  note: Dated 2026-09-02; no row exists.
+- row: new:ml-experiments-models-monitoring
+  from: no row
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/data-science/monitor-machine-learning-experiments-models
+  quote: Monitor machine learning experiments and models in Microsoft Fabric (Preview)
+  note: Dated 2026-02-11; no row exists.
+- row: new:synapseml-foundry-tools-byok
+  from: no row
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/data-science/ai-services/ai-services-in-synapseml-bring-your-own-key
+  quote: This integration is in public preview.
+  note: Dated 2026-01-16; no row exists.
+- row: new:semantic-link-spark-native-connector
+  from: no row
+  to: deprecated
+  url: https://learn.microsoft.com/fabric/data-science/read-write-power-bi-spark
+  quote: The Spark native connector for Semantic Link is in deprecation mode as of October 2025
+  note: The article gives a full retirement date after this phrase (not captured here); no row exists.
+- row: new:data-agent-foundry-observability
+  from: no row
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/fundamentals/whats-new
+  quote: Observability for Fabric Data Agent in Microsoft Foundry (Preview)
+  note: Tracker entry; currently mapped to intel-data-agent-foundry-service (deprecated), which is the wrong row for it.
+- row: new:eventstream-fabric-events-sources
+  from: no row
+  to: unconfirmed
+  url: https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-source-fabric-job
+  quote: no stage label in article
+  note: Fabric job, OneLake and workspace-item events and Azure Blob Storage events sources have no row; none carries a label (workspace item events also names deprecated event types).
+- row: intel-eventstream-source-http-pagination
+  from: public-preview
+  to: public-preview
+  url: https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-source-http
+  quote: Add HTTP source to an eventstream (preview)
+  note: 'No stage change: the whole HTTP source is labelled preview, not just pagination, so the row title and scope should widen.'

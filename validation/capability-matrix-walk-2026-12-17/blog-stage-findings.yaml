@@ -1,0 +1,322 @@
+# Blog stage against matrix stage, 2026 monthly summary posts (read 2026-12-17).
+# Only headings matched directly to a row (not "covered by a broader row", not "unsure") with a stated stage are compared; the latest post wins.
+# agreeing_rows counts rows where the blog and the matrix state the same stage; those are not listed.
+agreeing_rows: 178
+compared_rows: 202
+findings_count:
+  blog-newer: 10
+  blog-older: 8
+  conflict: 6
+findings:
+- row: analytics-pbi-direct-lake-calculated-columns-tables
+  matrix_stage: public-preview
+  blog_stage: ga
+  first_seen: public-preview (Power BI April)
+  stage_history:
+  - public-preview (Power BI April)
+  - ga (Power BI December)
+  heading: Dynamic calculated columns and Direct Lake calculated columns (Generally Available)
+  post: Power BI December 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-december-2026-feature-summary/5452242
+  finding: blog-newer
+  other_headings:
+  - Direct Lake calculated columns and tables (Preview)
+  - User context aware calculated columns (Preview)
+  - Direct Lake Calculated Columns (Preview)
+- row: dm-apps-rayfin-backend
+  matrix_stage: public-preview
+  blog_stage: ga
+  first_seen: public-preview (Fabric June)
+  stage_history:
+  - public-preview (Fabric June)
+  - ga (Fabric November)
+  heading: Fabric Apps and Rayfin (Generally Available)
+  post: Fabric November 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-november-2026-feature-summary/5414311
+  finding: blog-newer
+  other_headings:
+  - 'Fabric Apps: a new way to build and run application backends with the Rayfin SDK (Preview)'
+- row: dm-copyjob-cdc-snowflake
+  matrix_stage: public-preview
+  blog_stage: ga
+  heading: CDC from read-only Snowflake databases in Copy job (Generally Available)
+  post: Fabric September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  finding: blog-newer
+- row: dm-copyjob-scd2
+  matrix_stage: public-preview
+  blog_stage: ga
+  first_seen: public-preview (Fabric June)
+  stage_history:
+  - public-preview (Fabric June)
+  - ga (Fabric September)
+  heading: SCD Type 2 in Copy job (Generally Available)
+  post: Fabric September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  finding: blog-newer
+  other_headings:
+  - Extended SCD Type 2 Support in Copy job for Fabric Warehouse (Preview)
+- row: dm-dataflow-ai-prompt-transform
+  matrix_stage: public-preview
+  blog_stage: ga
+  heading: AI-Powered Prompt Transform (Generally Available)
+  post: Fabric March 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-march-2026-feature-summary/5172245
+  finding: blog-newer
+- row: dm-dataflow-gen1-upgrade-wizard
+  matrix_stage: public-preview
+  blog_stage: ga
+  first_seen: public-preview (Fabric August)
+  stage_history:
+  - public-preview (Fabric August)
+  - ga (Fabric November)
+  heading: Upgrade Power BI Dataflows Gen1 to Dataflow Gen2 (CI/CD) with the Upgrade Wizard and API (Generally Available)
+  post: Fabric November 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-november-2026-feature-summary/5414311
+  finding: blog-newer
+  other_headings:
+  - Upgrade Dataflow Gen1 to Dataflow Gen2 (CI/CD) using the Upgrade Wizard (Preview)
+  - New enhancements for upgrading Power BI Dataflows Gen1 to Dataflows Gen2 (CI/CD) (Preview)
+- row: intel-activator-warehouse-sql-query-rules
+  matrix_stage: public-preview
+  blog_stage: ga
+  heading: Activator alerting for Data Warehouse (Generally Available)
+  post: Fabric November 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-november-2026-feature-summary/5414311
+  finding: blog-newer
+- row: intel-anomaly-detection-set-alerts
+  matrix_stage: public-preview
+  blog_stage: ga
+  heading: Set Alerts Directly from Anomaly Detector (Generally Available)
+  post: Fabric August 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-august-2026-feature-summary/5325824
+  finding: blog-newer
+- row: ops-connection-authentication-allowlist
+  matrix_stage: public-preview
+  blog_stage: ga
+  heading: 'Data connection policies: Authentication allowlist (Generally Available)'
+  post: Fabric September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  finding: blog-newer
+- row: ops-connection-tenant-allowlist
+  matrix_stage: public-preview
+  blog_stage: ga
+  heading: 'Data connection policies: Tenant allowlist (Generally Available)'
+  post: Fabric September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  finding: blog-newer
+- row: analytics-onelake-item-size-reporting
+  matrix_stage: ga
+  blog_stage: public-preview
+  heading: Understand your storage with OneLake item-size reporting (Preview)
+  post: Fabric June 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-june-2026-feature-summary/5190690
+  finding: blog-older
+- row: analytics-onelake-storage-tiers-lifecycle
+  matrix_stage: ga
+  blog_stage: public-preview
+  heading: Optimize your storage costs with OneLake storage tiers and lifecycle management (Preview)
+  post: Fabric June 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-june-2026-feature-summary/5190690
+  finding: blog-older
+- row: analytics-pbi-scorecard-hierarchies-heatmap-retired
+  matrix_stage: retired
+  blog_stage: deprecated
+  heading: Deprecation of Hierarchies in Power BI scorecards
+  post: Power BI February 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-february-2026-feature-summary/5173936
+  finding: blog-older
+- row: analytics-pbi-subscriptions-export
+  matrix_stage: public-preview
+  blog_stage: coming-soon
+  first_seen: public-preview (Power BI May)
+  stage_history:
+  - public-preview (Power BI May)
+  - coming-soon (Power BI September)
+  heading: Increased Export to Excel row limits (Coming early 2027)
+  post: Power BI September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-september-2026-feature-summary/5325831
+  finding: blog-older
+  other_headings:
+  - Subscriptions support for Power BI reports in org apps (Preview)
+- row: analytics-spark-environment-library-publish-modes
+  matrix_stage: ga
+  blog_stage: public-preview
+  heading: Installing libraries with Quick mode in Spark Environment (Preview)
+  post: Fabric March 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-march-2026-feature-summary/5172245
+  finding: blog-older
+- row: dm-database-hub
+  matrix_stage: ga
+  blog_stage: public-preview
+  heading: Database Hub (Preview)
+  post: Fabric September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  finding: blog-older
+- row: intel-business-events-publish-eventstream
+  matrix_stage: ga
+  blog_stage: public-preview
+  heading: Eventstream as a Business Events Publisher (Preview)
+  post: Fabric June 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-june-2026-feature-summary/5190690
+  finding: blog-older
+- row: intel-eventhouse-update-policies-accelerated-shortcuts
+  matrix_stage: ga
+  blog_stage: public-preview
+  first_seen: ga (Fabric July)
+  stage_history:
+  - ga (Fabric July)
+  - public-preview (Fabric September)
+  heading: Update Policy on Accelerated Shortcuts in Eventhouse (Preview)
+  post: Fabric September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  finding: blog-older
+  other_headings:
+  - Folders in Eventhouse tree (Generally Available)
+  - Eventhouse update policies now support referencing accelerated shortcuts in update policies (Generally Available)
+- row: analytics-pbi-mobile-fabric-apps
+  matrix_stage: unconfirmed
+  blog_stage: coming-soon
+  heading: Open Fabric Apps directly in Power BI Mobile (Coming soon)
+  post: Power BI November 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-november-2026-feature-summary/5414287
+  finding: conflict
+  finding_note: matrix stage is unconfirmed; the blog states coming-soon
+- row: analytics-warehouse-scalar-udfs
+  matrix_stage: unconfirmed
+  blog_stage: public-preview
+  heading: More ways to use scalar UDFs (Preview)
+  post: Fabric September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  finding: conflict
+  finding_note: matrix stage is unconfirmed; the blog states public-preview
+  other_headings:
+  - Scalar User‑Defined Functions - Procedural computation for analytical SQL (Preview)
+- row: dm-copyjob-custom-capture-names
+  matrix_stage: unconfirmed
+  blog_stage: ga
+  heading: Copy job supports SQL CDC custom capture instance names (Generally Available)
+  post: Fabric September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  finding: conflict
+  finding_note: matrix stage is unconfirmed; the blog states ga
+- row: intel-data-agent-topics-nl2sql-rows
+  matrix_stage: public-preview
+  blog_stage: ga
+  first_seen: public-preview (Fabric June)
+  stage_history:
+  - public-preview (Fabric June)
+  - ga (Fabric November)
+  heading: Advanced NL2SQL in Data Agents (Generally Available)
+  post: Fabric November 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-november-2026-feature-summary/5414311
+  finding: conflict
+  finding_note: the row bundles sub-features that the latest post states at different stages (ga, public-preview)
+  other_headings:
+  - Improved NL2SQL Engine (Preview)
+  - Scale Business Context with Topics in Fabric Data Agents (Preview)
+  - Fabric data agents now return up to 1000 rows (Preview)
+  - Add multiple topics for SQL sources in Data Agents (Preview)
+- row: intel-ds-ai-functions-notebooks
+  matrix_stage: unconfirmed
+  blog_stage: ga
+  heading: 'AI functions: new models, no package dependency, better usage stats (Generally Available)'
+  post: Fabric July 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-july-2026-feature-summary/5325823
+  finding: conflict
+  finding_note: matrix stage is unconfirmed; the blog states ga
+  other_headings:
+  - 'AI functions: New models, no package dependency, better usage stats (Generally Available)'
+- row: ops-extensibility-toolkit
+  matrix_stage: unconfirmed
+  blog_stage: ga
+  heading: Extensibility (Generally Available)
+  post: Fabric March 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-march-2026-feature-summary/5172245
+  finding: conflict
+  finding_note: matrix stage is unconfirmed; the blog states ga
+new_row_candidates:
+- heading: Python SDK for Microsoft Fabric REST API (Preview)
+  stage: public-preview
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-january-2026-feature-summary/5172360
+  post: Fabric January 2026 Feature Summary
+  proposed_row: ops-python-sdk-fabric-rest-api
+  note: Python SDK has its own install and calls; no SDK row exists
+  unsure: false
+- heading: Proactive statistics refresh
+  stage: none stated
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-january-2026-feature-summary/5172360
+  post: Fabric January 2026 Feature Summary
+  proposed_row: analytics-warehouse-statistics-proactive-incremental-refresh
+  note: proactive and incremental statistics refresh in Warehouse; no statistics row
+  unsure: false
+- heading: Fabric VS Code extension for browsing, editing item definitions, and MCP support
+  stage: none stated
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-february-2026-feature-summary/5172279
+  post: Fabric February 2026 Feature Summary
+  proposed_row: ops-fabric-vscode-extension-item-definitions
+  note: Fabric VS Code extension (not the Data Engineering one) with item definitions and MCP
+  unsure: false
+- heading: Integrate SAP data using Copy job with ABAP Add-On (Preview)
+  stage: public-preview
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-june-2026-feature-summary/5190690
+  post: Fabric June 2026 Feature Summary
+  proposed_row: dm-copyjob-sap-abap-addon
+  note: Copy job source through the SAP ABAP add-on; differs from the Datasphere outbound row
+  unsure: false
+- heading: The Fabric Spark Operations Skill — AI-Assisted Spark Diagnostics, Open Source (Preview)
+  stage: public-preview
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-july-2026-feature-summary/5325823
+  post: Fabric July 2026 Feature Summary
+  proposed_row: analytics-spark-operations-skill
+  note: open-source Spark operations skill; the matrix has Skills rows only for Warehouse and Eventhouse
+  unsure: false
+- heading: Lakehouse table health check (Generally Available)
+  stage: ga
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-july-2026-feature-summary/5325823
+  post: Fabric July 2026 Feature Summary
+  proposed_row: analytics-lakehouse-table-health-check
+  note: table health check in the Lakehouse; no row for it
+  unsure: false
+- heading: Dynamic thresholds in Activator (Generally Available)
+  stage: ga
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  post: Fabric September 2026 Feature Summary
+  proposed_row: intel-activator-dynamic-thresholds
+  note: no threshold row exists in the matrix
+  unsure: false
+- heading: File Data Ingestion with Materialized Lake Views in Microsoft Fabric (Preview)
+  stage: public-preview
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-november-2026-feature-summary/5414311
+  post: Fabric November 2026 Feature Summary
+  proposed_row: analytics-spark-mlv-file-data-ingestion
+  note: file ingestion through materialized lake views; matrix MLV rows do not cover it
+  unsure: true
+- heading: Smart Query Acceleration for Eventhouse (Preview)
+  stage: public-preview
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-november-2026-feature-summary/5414311
+  post: Fabric November 2026 Feature Summary
+  proposed_row: intel-eventhouse-smart-query-acceleration
+  note: Smart Query Acceleration is not the OneLake shortcut acceleration row; confirm against the Eventhouse docs
+  unsure: true
+- heading: Bring Viva Insights data to your analytics platform (Preview)
+  stage: public-preview
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-november-2026-feature-summary/5414311
+  post: Fabric November 2026 Feature Summary
+  proposed_row: dm-viva-insights-data-export
+  note: Viva Insights data into Fabric; no row found
+  unsure: true
+- heading: Version History in Power BI Desktop
+  stage: none stated
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-may-2026-feature-summary/5182174
+  post: Power BI May 2026 Feature Summary
+  proposed_row: analytics-pbi-desktop-version-history
+  note: Desktop version history; no row found
+  unsure: true
+- heading: New Desktop Bridge (Preview)
+  stage: public-preview
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-june-2026-feature-summary/5193264
+  post: Power BI June 2026 Feature Summary
+  proposed_row: analytics-pbi-desktop-bridge
+  note: heading only; behaviour of the Desktop Bridge is not confirmed
+  unsure: true

@@ -11,14 +11,14 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-Data_Management-blue?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Availability](https://img.shields.io/badge/Availability-GA_(Agents:_Preview)-green?style=for-the-badge)
+![Availability](https://img.shields.io/badge/Availability-GA_(Agents_and_Telemetry:_Preview)-green?style=for-the-badge)
 ![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-12-04` | **Version:** 2.0.0
+**Last Updated:** `2026-12-17` | **Version:** 2.0.0
 
 ---
 
@@ -27,17 +27,19 @@ type: feature
 
 ---
 
-## 🏷️ Availability (as of 2026-12-04)
+## 🏷️ Availability (as of 2026-12-17)
 
 The **Status** badge above is this page's authoring status. It is not product availability. Availability is per capability:
 
 | Capability | Availability | Official source | Verified | Restrictions |
 |------------|--------------|-----------------|----------|--------------|
-| Database Hub (Overview, Estate, Performance, saved/shared views, Create resource) | **GA** | [What is the Database Hub?](https://learn.microsoft.com/fabric/database/hub/overview) | 2026-12-04 | Free license, no capacity needed. Resource provider registration and per-engine setup required. Not supported: Cosmos DB in Fabric, mirrored databases in Fabric, Fabric Data Warehouse |
+| Database Hub (Overview, Estate, Performance, saved/shared views, Create resource) | **GA** | [What is the Database Hub?](https://learn.microsoft.com/fabric/database/hub/overview) | 2026-12-17 | Free license, no capacity needed. Resource provider registration and per-engine setup required. Not supported: Cosmos DB in Fabric, mirrored databases in Fabric, Fabric Data Warehouse |
 | Database Agents | **Public preview** | [What are Database Agents?](https://learn.microsoft.com/fabric/database/hub/database-agents) | 2026-12-04 | Azure SQL Database in Database Hub; PostgreSQL flexible server is a limited preview in VS Code only (approval required); manual response only |
-| Query performance telemetry through an ADX-compatible endpoint | **GA** | [Query performance monitoring telemetry](https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry) | 2026-12-04 | Microsoft SQL databases only; Azure SQL Database needs Enable Performance Monitoring; Elastic Pools, Managed Instance and SQL database in Fabric do not yet show on the Performance page |
+| Query performance telemetry through an ADX-compatible endpoint | **Public preview** (the article title ends "(preview)" and says "This feature is in preview") | [Query performance monitoring telemetry](https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry) | 2026-12-17 | Microsoft SQL databases only; Azure SQL Database needs Enable Performance Monitoring; Elastic Pools, Managed Instance and SQL database in Fabric do not yet show on the Performance page |
 
-> **Conflict note.** The SQL database in Fabric overview article still describes Database Hub as "currently a preview feature". The Database Hub overview and the November 2026 release notes are more specific and newer; this page follows them and treats the hub as GA.
+> **Corrected 2026-12-17.** This page listed query performance telemetry as GA. The Learn article is titled "Query performance monitoring telemetry (preview)", so the row now says public preview. The article that enables it, [Enable performance monitoring for Microsoft SQL](https://learn.microsoft.com/fabric/database/hub/add-sql), is also labelled preview in the matrix walk. Matrix row `dm-database-hub-telemetry-adx`.
+
+> **Conflict note on the hub itself.** The sources disagree. The Database Hub overview on Learn says "Database Hub is currently generally available, while Database Agents is in preview" (read 2026-12-17). The Fabric September 2026 feature summary has the heading "Database Hub (Preview)". The 2026 year-in-review post on the Fabric blog says the hub is generally available. The SQL database in Fabric overview article still describes the hub as "currently a preview feature". This page follows Learn's Database Hub overview and treats the hub as GA; confirm in your tenant before presenting it as GA.
 
 > **Sovereign / government clouds.** Commercial documentation does not establish Database Hub availability in GCC, GCC High or other sovereign clouds. Verify tenant and region availability on the [region availability](https://learn.microsoft.com/fabric/admin/region-availability) page before planning.
 
@@ -102,7 +104,7 @@ The Fabric portal, direct URL, Power BI, supported Azure entry points, VS Code (
 
 ## 📊 Performance Telemetry
 
-For supported resources, the hub exposes query performance monitoring telemetry through an Azure Data Explorer-compatible endpoint, usable from KQL queries, Power BI, dashboards and notebooks. Today this is available for Microsoft SQL databases only. Follow [Query performance monitoring telemetry](https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry) for connection and query instructions; this page does not reproduce endpoint details.
+For supported resources, the hub exposes query performance monitoring telemetry through an Azure Data Explorer-compatible endpoint, usable from KQL queries, Power BI, dashboards and notebooks. Today this is available for Microsoft SQL databases only, and Learn labels it public preview (read 2026-12-17). Follow [Query performance monitoring telemetry](https://learn.microsoft.com/fabric/database/hub/microsoft-sql-query-performance-monitoring-telemetry) for connection and query instructions; this page does not reproduce endpoint details.
 
 **Performance page coverage today:**
 

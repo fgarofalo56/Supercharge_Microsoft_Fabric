@@ -29,7 +29,7 @@ Use-case page: [Energy grid analytics](../../../../use-cases/energy-grid-analyti
 | `intel-realtime-dashboard-core` | Real-Time Dashboards: tiles, parameters, live refresh, create from queryset/Copilot | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-real-time-create) |
 | `intel-realtime-dashboard-visuals-kpi-timeseries` | Real-Time Dashboard visuals: KPI (GA), richer visuals (GA), time series (preview), AI custom visual builder (preview) | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-visuals-customize) |
 | `intel-realtime-dashboard-ontology-source` | Ontology as Real-Time Dashboard source | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-real-time-create) |
-| `intel-maps-core-eventhouse-lakehouse-layers` | Fabric Maps: map item, lakehouse/eventhouse/ontology layers, data-driven styling, tilesets | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps) |
+| `intel-maps-core-eventhouse-lakehouse-layers` | Fabric Maps: map item, lakehouse and eventhouse layers, data-driven styling, tilesets | **GA** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps) |
 | `intel-maps-external-feature-services-oap` | Fabric Maps: external feature services (preview), maps in Real-Time Dashboards (preview), workspace OAP for Maps (preview), Activator alerts from maps | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-activator-alerts) |
 | `intel-anomaly-detection-rti` | Anomaly detection in Real-Time Intelligence (no-code detector on Eventhouse tables) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection) |
 | `intel-anomaly-detection-set-alerts` | Set alerts from Anomaly Detector (Activator) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection) |
@@ -217,7 +217,7 @@ Each section states the mode, what to do, what you should observe and how to ver
 - **Expect**: Portal: a tile renders from ontology entities.
 - **Verify**: Entity count on the tile equals the ontology's Transformer count (5).
 
-#### `intel-maps-core-eventhouse-lakehouse-layers`: Fabric Maps: map item, lakehouse/eventhouse/ontology layers, data-driven styling, tilesets
+#### `intel-maps-core-eventhouse-lakehouse-layers`: Fabric Maps: map item, lakehouse and eventhouse layers, data-driven styling, tilesets
 
 - **Availability**: GA ([official article](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps))
 - **Mode**: Local simulation + portal

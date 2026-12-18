@@ -531,7 +531,7 @@ ORDER BY TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME;
 | **Statistics lag** | Lakehouse SQL endpoint statistics may be stale | Run `DBCC SHOW_STATISTICS` to check; auto-updates periodically |
 | **UDF limitations** | Not confirmed by any official article as of 2026-12-04 (the scalar-UDF article documents only that SCHEMABINDING requires same-database references); test before relying on this | Inline the logic or use views |
 | **Temp tables** | Local temp tables cannot be joined with cross-database references in all scenarios | Use CTEs instead |
-| **Preview caveats** | Cross-database queries are documented without a preview banner; scalar UDFs and some T-SQL features are preview or unconfirmed (see the T-SQL enhancements page) | Follow Fabric release notes |
+| **Preview caveats** | Cross-database queries are documented without a preview banner; scalar UDFs are preview, as are some T-SQL features (see the T-SQL enhancements page) | Follow Fabric release notes |
 
 ---
 

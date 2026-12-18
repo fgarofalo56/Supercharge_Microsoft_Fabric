@@ -18,7 +18,7 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-12-15` | **Release-tracker cutoff:** `2026-12-05` | **Version:** 1.2.0
+**Last Updated:** `2026-12-17` | **Release-tracker cutoff:** `2026-12-05` | **Version:** 1.3.0
 
 ---
 
@@ -30,9 +30,49 @@ This page tracks the **latest Microsoft Fabric releases that matter to this POC*
 
 ---
 
+## 🗓️ 2026-12-17: capability matrix follow-ups
+
+This entry records a documentation check of this repo, not a Microsoft release. The 2026 monthly feature summaries were compared with Microsoft Learn and the [capability coverage matrix](../validation/fabric-capability-coverage.yaml), which now holds 579 rows (18 added). Learn decides the stage when the two disagree. Nothing here was run in Fabric. Details are in the [audit](../validation/fabric-capability-audit.md#matrix-follow-ups-2026-12-17).
+
+### Stages that changed in this repo
+
+| Capability | Was | Now | Source (read 2026-12-17) |
+|---|---|---|---|
+| Copy job read-only CDC from Snowflake (`dm-copyjob-cdc-snowflake`) | Public preview | GA | Release tracker, September 2026 GA entry. The article title still says (Preview) and was last edited on 2026-09-10. [Learn](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
+| Copy job SCD Type 2 write method (`dm-copyjob-scd2`) | Public preview | GA | Release tracker, September 2026 GA entry. The article still says preview and was last edited on 2026-09-10. [Learn](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
+| Copy job: SQL CDC custom capture instance names (`dm-copyjob-custom-capture-names`) | Unconfirmed | GA | Release tracker, September 2026 GA entry, and the Azure SQL Database CDC article (2026-10-27). [Learn](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
+| Lakehouse maintenance pipeline activity (OPTIMIZE / VACUUM) (`analytics-lakehouse-maintenance-activity`) | Unconfirmed | GA | Release tracker, September 2026 GA entry. The (Preview) text in the table maintenance article was last edited on 2026-09-09. [Learn](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
+| Scalar user-defined functions in Warehouse and SQL analytics endpoint (Expression Block and Scalar UDF inlining) (`analytics-warehouse-scalar-udfs`) | Unconfirmed | Public preview | Release tracker preview table; Fabric July and September 2026 feature summaries. The T-SQL articles state no stage. [Learn](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
+| Data agent topics, schema object descriptions and NL2SQL on the standard runtime (`intel-data-agent-topics-nl2sql-rows`) | Public preview | GA | Data agent runtime article (2026-12-11) and the release tracker, December 2026. The preview-runtime features stay in their own preview row. [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-runtime) |
+| Capacity Metrics app On-demand Compute page (`ops-capacity-metrics-on-demand-compute-pages`) | GA | Public preview | The page's own article, titled (preview) (2026-11-06). The Spark pages are a separate ga row. [Learn](https://learn.microsoft.com/fabric/enterprise/metrics-app-on-demand-compute-page) |
+
+Two capabilities were split from a GA row because their own article says preview: Copy job CDC from [Azure SQL Database](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database) (SQL Managed Instance and SQL Server stay GA) and [workspace identity sign-in for Airflow jobs](https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-workspace-identity).
+
+### Announced as GA in a blog post, still preview on Learn
+
+| Capability | Post | Learn on 2026-12-17 |
+|---|---|---|
+| Direct Lake calculated columns and tables | Power BI December 2026 | [Preview](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
+| Fabric Apps backend | Fabric November 2026 | [Preview in the release tracker](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
+| Dataflow Gen1 upgrade wizard | Fabric November 2026 | [Preview in the release tracker](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
+| Activator rules on warehouse SQL queries | Fabric November 2026 | [Preview](https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-create-activators) |
+| Dataflow Gen2 AI prompt transform | Fabric March 2026 | [Preview](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-migrate-from-dataflow-gen1) |
+| Alerts from Anomaly Detector | Fabric August 2026 | [The detector is preview](https://learn.microsoft.com/fabric/real-time-intelligence/anomaly-detection) |
+| Connection authentication and tenant allowlists | Fabric September 2026 | [Preview](https://aka.ms/fabric-authentication-allowlist) |
+
+This repo keeps the Learn stage for all of them.
+
+### New pages
+
+- [Eventhouse shortcuts and storage](eventhouse-shortcuts-and-storage.md)
+- [Semantic model Premium features](semantic-model-premium-features.md)
+- [Notebook and Spark features](notebook-and-spark-features.md)
+
+---
+
 ## 🗓️ 2026-12-15 — Capability matrix walk: stage corrections and open conflicts
 
-This entry records a documentation audit of this repo, not a Microsoft release. The [capability coverage matrix](../validation/fabric-capability-coverage.yaml) was walked against the Microsoft Learn tables of contents for the sections that had been only partly read. It now holds 561 rows (102 added), and 33 of its 38 source sections are fully enumerated. Nothing here was run in Fabric. Method, limits and the full conflict list are in the [audit](../validation/fabric-capability-audit.md#source-universe-walk-2026-12-15).
+This entry records a documentation audit of this repo, not a Microsoft release. The [capability coverage matrix](../validation/fabric-capability-coverage.yaml) was walked against the Microsoft Learn tables of contents for the sections that had been only partly read. It held 561 rows (102 added), and 33 of its 38 source sections are fully enumerated. Nothing here was run in Fabric. Method, limits and the full conflict list are in the [audit](../validation/fabric-capability-audit.md#source-universe-walk-2026-12-15).
 
 ### Stage corrections
 
@@ -45,6 +85,8 @@ This entry records a documentation audit of this repo, not a Microsoft release. 
 | Customer-managed keys in BYOK-capacity workspaces | Unconfirmed (grouped with Eventhouse CMK) | Public preview; Eventhouse CMK is now a separate GA row | [/fabric/security/workspace-customer-managed-keys](https://learn.microsoft.com/fabric/security/workspace-customer-managed-keys) |
 
 ### Conflicts re-checked and still open
+
+Update 2026-12-17: warehouse scalar UDFs are settled as public preview (see the entry above). The other three are still open.
 
 Each of these was re-read on 2026-12-15. Official sources still disagree or say nothing about stage, so the matrix keeps the row `unconfirmed` and this repo does not call the capability GA or preview. Confirm on Microsoft Learn before relying on any of them.
 
@@ -108,8 +150,8 @@ The September GA wave is large; these are the entries this POC covers. Walkthrou
 
 | Feature | Status | POC relevance |
 |---------|--------|---------------|
-| **Copy job CDC** (inserts, updates, deletes) | ✅ GA for Azure SQL and SQL Server sources | Distinct from watermark incremental copy. The Oracle, Snowflake and BigQuery CDC connectors are 🔵 Preview per their Learn articles (the tracker lists Snowflake read-only CDC and Oracle initial-load improvements as GA; the specific articles win). SQL CDC custom capture names are ⚠️ unconfirmed (the Learn articles contradict each other). Custom staging, audit columns and workspace monitoring are GA. See [Copy job CDC](copy-job-cdc.md) and the [Copy job CDC walkthrough](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md). |
-| **Copy job SCD Type 2** | 🔵 Preview | The release tracker lists it GA, but the Copy job CDC article still labels SCD Type 2 Preview and the matrix follows the article. Confirm on Learn before relying on it. |
+| **Copy job CDC** (inserts, updates, deletes) | ✅ GA for SQL Server, Azure SQL Managed Instance and Snowflake sources | Distinct from watermark incremental copy. The Azure SQL Database, Oracle and BigQuery CDC connectors are 🔵 Preview per their Learn articles. SQL CDC custom capture names, custom staging, audit columns and workspace monitoring are GA. See [Copy job CDC](copy-job-cdc.md) and the [Copy job CDC walkthrough](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md). |
+| **Copy job SCD Type 2** | ✅ GA | GA in the release tracker since September 2026. The Copy job CDC article still says preview; that text was last edited on 2026-09-10, before the announcement. |
 | **Copy job connectors** (PostgreSQL, multi-folder, SharePoint folders) | ✅ GA | Same [Copy job walkthrough](../tutorials/capability-refresh/data-movement/01-copy-job-incremental-cdc/README.md). |
 | **Materialized lake views** | ✅ GA | Refresh activity in pipelines and event-driven refresh remain 🔵 Preview. See [Materialized lake views](materialized-lake-views.md) and the [walkthrough](../tutorials/capability-refresh/analytics/04-materialized-lake-views/README.md). |
 | **Custom Live Pools** and high-concurrency Livy, JDBC, ODBC and ADO.NET drivers | ✅ GA (🔵 preview on Runtime 2.0) | Custom Live Pools are GA per the release tracker; the Runtime 2.0 article lists them as preview for Runtime 2.0 workloads. See the [Spark runtime and compute walkthrough](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md). |

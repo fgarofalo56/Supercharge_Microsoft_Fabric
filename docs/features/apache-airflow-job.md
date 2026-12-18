@@ -413,7 +413,7 @@ def cross_agency_quality_report(agency_results: list):
 | **Networking** | Private networks and virtual networks are not supported |
 | **Airflow version** | Fixed per job (Airflow 2.10.5, Python 3.12 at verification) |
 | **Workspace type** | Not available on Free or PPU workspaces; region list applies |
-| **Authentication** | Service principal documented for Fabric API calls; workspace identity not documented for this scenario |
+| **Authentication** | Service principal, or workspace identity (Public preview), see [workspace identity for Apache Airflow jobs](https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-workspace-identity) |
 | **Other limits** | Earlier revisions listed task, XCom and executor limits that are not in the official articles; check the concepts article for current limits |
 
 ---

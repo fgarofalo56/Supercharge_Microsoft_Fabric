@@ -32,7 +32,6 @@ This page isolates capabilities that Microsoft Learn describes as upcoming, plan
 
 | Capability | Availability | Why it is not available | Official source (verified 2026-12-04) |
 |---|---|---|---|
-| **Power BI Desktop for Apps** | **Roadmap** (listed in the November 2026 Power BI update as "Power BI Desktop for Apps (Preview)": "An upcoming Desktop experience lets you build interactive Fabric apps from a semantic model with AI-assisted authoring, direct text editing, a **Design** pane, and local preview.") | The description says "upcoming"; the monthly update introduces the item but does not state that it can be used yet. It overlaps the Fabric Apps (preview) work tracked by other lanes | [Power BI November 2026 update](https://learn.microsoft.com/power-bi/fundamentals/whats-new) |
 | **Extensibility Toolkit: item CRUD notification API and Fabric scheduler support** | **Roadmap** (Learn: "currently under development ... planned capabilities and may change before release") | The key concepts article marks both as under development. See the conflict note below | [Key concepts and features](https://learn.microsoft.com/fabric/extensibility-toolkit/key-concepts#item-crud-notification-api) |
 
 ### Conflict note: Extensibility Toolkit lifecycle notifications
