@@ -14,7 +14,7 @@ def test_use_case_depth() -> None:
     """Every substantive use case retains the agreed minimum depth."""
     pages = sorted((DOCS / "use-cases").glob("*.md"))
     pages = [page for page in pages if page.name != "index.md"]
-    assert len(pages) == 18
+    assert len(pages) == 19
     for page in pages:
         words = len(page.read_text(encoding="utf-8").split())
         assert words >= 5000, f"{page.name}: {words} words; expected at least 5000"

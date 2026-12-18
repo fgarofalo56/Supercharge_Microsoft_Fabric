@@ -174,6 +174,14 @@ Real-world analytics scenarios demonstrating Microsoft Fabric capabilities acros
 
     [:octicons-arrow-right-24: Retail analytics](retail-demand-forecasting.md)
 
+-   :material-database-sync:{ .lg .middle } __SAP Sales & Finance Migration__
+
+    ---
+
+    Rebuilding HANA calculation views on Fabric: currency conversion, GL hierarchy and a Direct Lake report.
+
+    [:octicons-arrow-right-24: SAP migration](sap-sales-finance-migration.md)
+
 -   :material-cellphone-link:{ .lg .middle } __Telecom Churn & Network__
 
     ---
