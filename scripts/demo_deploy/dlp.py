@@ -19,8 +19,10 @@ Security Number, with a policy tip and an alert and no restriction or blocking.
   workspace ids stops the run (exit code 5). Tip text and alert recipients of an
   existing rule are compared only when set under ``dlp:`` in the local config.
 * ``status`` runs only ``Get-DlpCompliancePolicy``, ``Get-DlpComplianceRule``, an
-  alert read when the module has one, and ``Search-UnifiedAuditLog``. No cmdlet
-  that changes anything is in its script.
+  alert read when the module has one, and, with ``--audit``,
+  ``Search-UnifiedAuditLog``. Each DLP rule match is printed with the item it was
+  on when the audit record names one. No cmdlet that changes anything is in its
+  script.
 
 Safety rules:
 
@@ -704,7 +706,14 @@ _STATUS_BODY = r"""
                 count = $ours.Count
                 tenant_count = $dlpRecords.Count
                 records = @($ours | Select-Object -First 20 | ForEach-Object {
-                    [ordered]@{ created = [string]$_.CreationDate; operation = [string]$_.Operations }
+                    $rec = $_
+                    # Name the matched item when AuditData is JSON (it is in the service).
+                    $item = ''
+                    try {
+                        $j = [string]$rec.AuditData | ConvertFrom-Json -ErrorAction Stop
+                        $item = [string](@($j.ItemName, $j.ArtifactName, $j.ObjectId) | Where-Object { $_ } | Select-Object -First 1)
+                    } catch { }
+                    [ordered]@{ created = [string]$rec.CreationDate; operation = [string]$rec.Operations; item = $item }
                 })
             }
         } catch {
@@ -1035,6 +1044,9 @@ def cmd_status(args: argparse.Namespace, runner: Runner | None = None) -> int:
         print(
             f"DLP rule matches: {found.get('count')} for this policy or workspace, {found.get('tenant_count')} in the tenant"
         )
+        for rec in found.get("records") or []:
+            item = rec.get("item") or "item not named in the record"
+            print(f"  {rec.get('created')} {rec.get('operation')}: {item}")
     return EXIT_OK
 
 

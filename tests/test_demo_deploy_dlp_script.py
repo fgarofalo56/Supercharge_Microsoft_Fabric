@@ -298,6 +298,8 @@ def test_status_finds_rule_matches_that_do_not_name_the_policy(tmp_path: Path) -
             },
             match | {"AuditData": f"workspace {WS}"},
             match | {"AuditData": f"workspace {OTHER_WS}"},
+            match
+            | {"AuditData": json.dumps({"WorkspaceId": WS, "ItemName": "over_model"})},
         ]
     }
     stubs.write_text(STUBS, encoding="utf-8")
@@ -309,6 +311,8 @@ def test_status_finds_rule_matches_that_do_not_name_the_policy(tmp_path: Path) -
     audit = json.loads(result.read_text(encoding="utf-8-sig"))["audit"]
     assert audit["count"] == 1
     found = audit["dlp_matches"]
-    assert (found["count"], found["tenant_count"]) == (1, 2)
+    assert (found["count"], found["tenant_count"]) == (2, 3)
     assert found["records"][0]["operation"] == "DlpRuleMatch"
+    # Plain-text AuditData names no item; JSON AuditData gives the item name.
+    assert [r["item"] for r in found["records"]] == ["", "over_model"]
     assert not calls.exists()
