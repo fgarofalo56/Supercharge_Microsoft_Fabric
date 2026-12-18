@@ -182,3 +182,25 @@ Required, for Item 4. The operator approved Purview writes and capacity resume a
 | 4 | in-progress | feat/demo-governance-automation | opus | status --audit 01:58Z 12-18: 4 DLPRuleMatch + 3 AlertTriggered for the policy; import copy deleted 02:01Z; page, #232 ticks, changelog in b477f84; 260 tests green; Snyk no new findings; hub publish pending | 2026-12-17 |
 
 ## Completion note (filled at ship)
+
+Shipped 2026-12-18 in PR #246 (closes #233 and #232). Items 1-3 merged into the integration branch; Item 4 ran on it, from b477f84 to 95ed086.
+
+### Evidence
+
+- AC1: `dlp plan` makes no network call (socket test in `tests/test_demo_deploy_dlp.py`); `apply` needs `--apply`, writes a snapshot first, and on 2026-12-17 reported no change against the live policy. The snapshot is under `temp/demo_deploy/state/governance` on the operator's machine only.
+- AC2: `dlp status` on 2026-12-17 and 2026-12-18 read one repo-created policy, "Demo - over-wide model detection (isolated workspace)", scoped to the isolated workspace only, with one rule.
+- AC3: no supported API sets endorsement. Read 2026-12-17: the Items "Update Item" request body has only displayName and description (https://learn.microsoft.com/rest/api/fabric/core/items/update-item), and the endorsement article documents portal steps only (https://learn.microsoft.com/fabric/fundamentals/endorsement-promote-certify). Endorsement stays a checklist line in `governance.py`.
+- AC4: hub cards show tags, sensitivity label and shareable state from `hub_catalog.py`; vitest, pytest, lint and build passed in Item 3 (336 vitest, 69 hub pytest).
+- AC5: the DLP recheck row on the governance page. After a pipeline run on 2026-12-17, `status --audit` found 4 DLPRuleMatch and 3 AlertTriggered records, all on `lh_bronze`, `lh_silver` and `lh_gold`. Neither semantic model matched, including an import-mode copy owned and refreshed by the operator's user. The copy was deleted on 2026-12-18. #232's boxes are ticked with notes.
+- AC6: the governance page and the `dlp.py` docstring describe the tool, plan-only default and endorsement decision.
+
+### Deviations
+
+- Item 4 changed `scripts/demo_deploy/dlp.py` and its test (the status run now names the matched item) to tell which items the DLP matches were on.
+- The DLP alerts and policy tips were not opened in the Purview portal: the browser available here is signed in to a different tenant. The evidence is the audit records.
+
+### Follow-ups
+
+- #255: DLP matched the lakehouses but neither semantic model.
+- #256: `dlp.py` plans a rewrite when a rule's AdvancedRule cannot be read (review finding, non-blocking).
+- Protection policies: not checked whether the Security & Compliance module supports them, because that needs the operator's sign-in. No issue opened.
