@@ -41,7 +41,7 @@ Measured on the deployed gold tables in the #236 review. "Trend grain" is the gr
 | federal-justice-analytics | one year | at least 3 years | |
 | small-business-lending-analytics | one year | at least 3 approval years | |
 | transportation-safety-analytics | two months | at least 12 months | |
-| casino | | (has a trend) | churn status, preferred game |
+| casino | | (has a trend) | churn status; preferred game: Slots at most 90% with at least three values (changed 2026-12-18: the synthetic floor, like a real one, is mostly slot play, and gold picks the channel with more gaming days) |
 | financial-fraud-detection | | (has a trend) | decision: "approved" at most 90%, every other decision present |
 | media-audience-analytics | sessions all 0 | at least 6 months | viewer segment; total sessions above 0 |
 | environmental-compliance-analytics | | at least 6 months | `industry_sector` filled; water-system rating |
