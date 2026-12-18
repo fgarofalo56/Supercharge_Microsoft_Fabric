@@ -275,6 +275,6 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 | 3 | merged | worktree-agent-a4763d9b86f389913 | sonnet | e17ca12 merged 453d5db; 7,243 words, ai_tells clean, doc contracts 23/24 (only gold-table check, needs Item 2); agent questions to reconcile with Item 2 fewshots | 2026-12-18 |
 | 4 | merged | worktree-agent-a5bbaf99229a79972 | sonnet | b1b0113 merged 6844d6b; lane: doc contracts 194 passed, ai_tells clean, mkdocs warns only on use-case link (merges after 3) | 2026-12-18 |
 | 5 | merged | worktree-agent-aded09888cfd73b5f | sonnet | 5e8cc93 merged 552c6cb; capability tests 276 passed on branch, 300 passed after merge; 587 rows (8 new: 3 ga, 5 unconfirmed/blocked) | 2026-12-18 |
-| 6 | in-progress | feat/sap-to-fabric-migration | opus | draft PR #258 open | 2026-12-18 |
+| 6 | blocked | feat/sap-to-fabric-migration | opus | Nav, tutorial card, notebook links, matrix use_case, agent questions done (0bdd22b); Snyk 0 issues; integrated gates green (unit 1609, demo_deploy 561, contracts 280, capability 276, ruff, mkdocs). Live deploy 18:34: bronze uploaded, pipeline Completed, then model step failed "no columns for gold tables: gold_sap_sales_revenue" (gold_sap_gl_pnl found). Next: check gold notebook run and SQL endpoint sync, fix, redeploy. Capacity paused 18:57 (F8, Paused). Left: hub card, CHANGELOG, live steps 3-7 | 2026-12-18 |
 
 ## Completion note (filled at ship)
