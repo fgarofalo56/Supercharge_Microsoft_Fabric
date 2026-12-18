@@ -952,3 +952,18 @@ On 2026-12-15 these rows were tied to a page because a keyword search found the 
 | `ops-deployment-pipelines-new-ui` | confirmed | The page has a row for it with the right stage |
 | `ops-workspace-cmk-eventhouse` | confirmed | Covered on the customer-managed keys page and the Eventhouse page |
 | `ops-power-bi-sensitivity-labels` | confirmed | The page covers labels, export and inheritance |
+
+## SAP rows (2026-12-18)
+
+PRP `sap-to-fabric-migration` (issue #257) added 8 SAP rows with no demo group. The demo tenant has no SAP system, so none can have a demo. The gap-row counts above are from 2026-12-17 and were not recounted. The tutorial and use case that cover these rows are added by the same PRP.
+
+| Row | Workload | Stage | Decision | Reason |
+|---|---|---|---|---|
+| `dm-connector-sap-hana-dataflow` | Data Factory | GA | none | Needs a SAP HANA system; covered in tutorial 58 |
+| `dm-connector-sap-hana-pipeline-copyjob` | Data Factory | unconfirmed | none | Stage unconfirmed, so no demo; needs a SAP HANA system and a gateway |
+| `dm-connector-sap-bw-dataflow` | Data Factory | GA | none | Needs a SAP BW system; covered in tutorial 58 |
+| `dm-connector-sap-table` | Data Factory | unconfirmed | none | Stage unconfirmed, so no demo; needs an SAP system and a gateway |
+| `dm-connector-sap-bw-open-hub` | Data Factory | unconfirmed | none | Stage unconfirmed, so no demo; needs a SAP BW system and a gateway |
+| `dm-open-mirroring-sap-partners` | Mirroring | unconfirmed | none | Stage unconfirmed, so no demo; third-party products |
+| `dm-sap-datasphere-outbound-shortcuts` | Data Factory | unconfirmed | none | Stage unconfirmed, so no demo; needs SAP Datasphere with Premium Outbound Integration |
+| `analytics-pbi-directquery-sap-hana` | Power BI | GA | none | Needs a SAP HANA system; the tutorial gives a portal checklist |
