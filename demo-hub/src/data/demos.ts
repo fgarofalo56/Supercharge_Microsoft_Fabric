@@ -843,8 +843,8 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_epa_air_quality_index, gold_epa_facility_risk, gold_epa_water_compliance, gold_epa_environmental_scorecard (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Avg Daily AQI, AQI Exceedance Days, Total Toxic Releases Lbs, Water Violations.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: EPA air quality, toxic release facility risk and drinking water compliance with a state environmental health scorecard.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which states have the worst average air quality?", answer: "Using the environmental scorecard data, for the most recent year available (2026), the states with the worst average air quality (highest avgaqi)..." },
-            { target: "Data Agent", text: "Which facilities have the largest toxic releases?", answer: "The facilities with the largest total toxic releases (in pounds) in the TRI facility risk data are: 1. Facility 778 – NC – 23,461.18 lbs (risk tier:..." },
+            { target: "Data Agent", text: "Which states have the worst average air quality?", answer: "Across all available daily county observations, the states with the worst average air quality (highest average daily AQI) are: 1. Washington (WA)..." },
+            { target: "Data Agent", text: "Which facilities have the largest toxic releases?", answer: "The largest reported toxic releases are from Facility 778 (TRI012876638) in NC, in the Primary Metals sector, at 23,461.18 lbs. It is followed by..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
