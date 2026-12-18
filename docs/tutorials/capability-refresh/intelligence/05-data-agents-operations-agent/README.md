@@ -32,7 +32,7 @@ Use-case page: [Commercial healthcare operations](../../../../use-cases/commerci
 | `intel-data-agent-copilot-studio-m365` | Data agent in Copilot Studio (GA) and Microsoft 365 Copilot | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-microsoft-copilot-studio-tool) |
 | `intel-data-agent-foundry-service` | Data agent in Azure AI Foundry Agent Service (and observability): retiring, not part of this walkthrough | **Deprecated** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-foundry) |
 | `intel-data-agent-mcp-and-visuals` | Data agent as MCP server (tasks GA), data agent visualizations (GA), source routing (GA) | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-mcp-server) |
-| `intel-data-agent-topics-nl2sql-rows` | Data agent topics, improved NL2SQL engine, 1,000-row results, runtime model upgrade, graph/ontology sources | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-science/concept-data-agent) |
+| `intel-data-agent-topics-nl2sql-rows` | Data agent topics, schema object descriptions and NL2SQL on the standard runtime (the 1,000-row limit and the graph source are Public preview) | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/data-agent-runtime) |
 | `intel-data-agent-alm-git-deployment` | Data agent ALM: diagnostics, Git integration and deployment pipelines | **GA** | [Learn](https://learn.microsoft.com/fabric/data-science/concept-data-agent) |
 | `intel-operations-agent-observability-investigation` | Fabric observability investigation (operations agent explains failed pipeline runs from Monitor hub) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/operations-agent/fabric-observability-investigation-overview) |
 
@@ -195,12 +195,12 @@ Each section states the mode, what to do, what you should observe and how to ver
 - **Expect**: Locally: only published agents are exposed over MCP. In the portal: an unpublished agent has no endpoint; the published one returns an answer and, for aggregate questions, a visualization.
 - **Verify**: run `local_validation.py` (Step A2) and see the PASS lines for: simulated: published-only MCP exposure; then record the portal observation in your run notes.
 
-#### `intel-data-agent-topics-nl2sql-rows`: Data agent topics, improved NL2SQL engine, 1,000-row results, runtime model upgrade, graph/ontology sources
+#### `intel-data-agent-topics-nl2sql-rows`: Data agent topics, schema object descriptions and NL2SQL on the standard runtime
 
-- **Availability**: **Public preview** ([official article](https://learn.microsoft.com/fabric/data-science/concept-data-agent))
+- **Availability**: **GA** ([official article](https://learn.microsoft.com/fabric/data-science/data-agent-runtime))
 - **Mode**: Local simulation plus portal
-- **Restrictions**: Grouped enhancement row; NL2GQL graph source is preview.
-- **Do**: Run the local result-cap and topic checks. In the portal, configure two topics (preview) and ask a question that returns more than 1,000 rows.
+- **Restrictions**: Topics apply to SQL sources only. The 1,000-row limit and the graph (NL2GQL) source are Public preview.
+- **Do**: Run the local result-cap and topic checks. In the portal, configure two topics and ask a question that returns more than 1,000 rows.
 - **Expect**: Locally: results above 1,000 rows are truncated and flagged; every topic maps only to configured sources. In the portal: the answer states the truncation; the graph source (NL2GQL) is preview and optional.
 - **Verify**: run `local_validation.py` (Step A2) and see the PASS lines for: simulated: 1,000-row cap and topics; then record the portal observation in your run notes.
 

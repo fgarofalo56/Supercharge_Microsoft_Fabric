@@ -41,19 +41,19 @@ The "Status" badge above is the page-authoring status, not product availability.
 | Nested CTEs | **Public preview** (surface-area article) | Standard and sequential CTEs are GA | [T-SQL surface area](https://learn.microsoft.com/fabric/data-warehouse/tsql-surface-area) |
 | `ALTER TABLE ... ALTER COLUMN` | **Public preview** | See [ALTER COLUMN](warehouse-alter-column.md) | [T-SQL surface area](https://learn.microsoft.com/fabric/data-warehouse/tsql-surface-area) |
 | `MERGE` | **GA** (surface-area article) | | [T-SQL surface area](https://learn.microsoft.com/fabric/data-warehouse/tsql-surface-area) |
-| T-SQL scalar user-defined functions | **Availability unconfirmed — official sources conflict (as of 2026-12-04)** | Not presented as runnable; see below | [Use scalar functions](https://learn.microsoft.com/fabric/data-warehouse/develop-scalar-functions) |
+| T-SQL scalar user-defined functions | **Public preview** (release tracker and the Fabric July and September 2026 feature summaries) | Not run in this repository; see below | [Use scalar functions](https://learn.microsoft.com/fabric/data-warehouse/develop-scalar-functions) |
 
 !!! warning "Sovereign clouds"
     Commercial-cloud documentation does not establish that any feature above is available in GCC, GCC High or FedRAMP boundaries. See [Fabric for US Government](fabric-us-government.md).
 
-### Scalar user-defined functions: availability unconfirmed — official sources conflict (as of 2026-12-04)
+### Scalar user-defined functions: public preview
 
-Two official statements disagree and no article states general availability:
+The stage comes from the release tracker and the Fabric July and September 2026 feature summaries. The reference articles carry no stage label:
 
 1. **What's new in Microsoft Fabric, "Features currently in preview" table:** scalar user-defined functions "are now supported as a preview feature".
 2. **Learn reference articles:** [Use scalar functions](https://learn.microsoft.com/fabric/data-warehouse/develop-scalar-functions), [Create scalar user-defined functions](https://learn.microsoft.com/fabric/data-warehouse/how-to-inline-udf) and the `CREATE FUNCTION` reference carry **no preview banner or stage word** for native T-SQL scalar UDFs. `CREATE FUNCTION` says only that "External UDFs are a preview feature in Fabric Data Warehouse", which implies native UDFs are not preview.
 
-This repository therefore labels the capability **unconfirmed** and does not present it as runnable. The constraints documented in the reference article, useful when the conflict resolves: `INLINE = AUTO` is the only `INLINE` value; `ENCRYPTION`, `EXECUTE AS` and `NATIVE_COMPILATION` are unsupported; a UDF must be inlineable to be used in a query over user tables (otherwise the error is `Scalar UDF execution is currently unavailable in this context`); nesting is limited to 4 levels when the body touches tables, views or inline TVFs, otherwise 32; data-changing statements, dynamic SQL, temp tables, stored-procedure calls and `TRY...CATCH` are not allowed in the body; the SQL analytics endpoint can create, alter and drop scalar functions but stays read-only for table data. Re-verify before any demo.
+This repository does not present the capability as runnable. The constraints documented in the reference article: `INLINE = AUTO` is the only `INLINE` value; `ENCRYPTION`, `EXECUTE AS` and `NATIVE_COMPILATION` are unsupported; a UDF must be inlineable to be used in a query over user tables (otherwise the error is `Scalar UDF execution is currently unavailable in this context`); nesting is limited to 4 levels when the body touches tables, views or inline TVFs, otherwise 32; data-changing statements, dynamic SQL, temp tables, stored-procedure calls and `TRY...CATCH` are not allowed in the body; the SQL analytics endpoint can create, alter and drop scalar functions but stays read-only for table data. Re-verify before any demo.
 
 ## 🔐 Prerequisites and permissions
 

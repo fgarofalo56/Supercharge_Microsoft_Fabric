@@ -399,6 +399,7 @@ Pages added by the December 2026 capability refresh. Availability is mixed on mo
 | [Data Factory Pipeline Orchestration](data-factory-pipeline-orchestration.md) | Mixed GA and preview |
 | [Dataflow Gen2 Migration & Upgrade](dataflow-gen2-migration-and-upgrade.md) | MDF transforms GA; Gen1 upgrade wizard preview |
 | [Eventhouse Ingestion & Security](eventhouse-ingestion-and-security.md) | Per-capability labels (includes GA July 2026 items) |
+| [Eventhouse Shortcuts & Storage](eventhouse-shortcuts-and-storage.md) | No stage stated on Learn for any row (no preview label) |
 | [Eventstream Connectors & Processing](eventstream-connectors-and-processing.md) | Per-capability labels from the supported-sources index |
 | [External Data Sharing](external-data-sharing.md) | Allow-external-sharing policy public preview; other rows per page |
 | [Fabric Apps (Rayfin SDK)](fabric-apps.md) | Public preview |
@@ -409,11 +410,13 @@ Pages added by the December 2026 capability refresh. Availability is mixed on mo
 | [Lakehouse Schemas, Transformations & Maintenance](lakehouse-schemas-transformations-maintenance.md) | Per-capability labels (GA and preview) |
 | [Mirrored Catalogs & Extended Mirroring](mirrored-catalogs-and-extended-capabilities.md) | Mixed GA and preview |
 | [Network Isolation, OAP & Keys](network-isolation-oap-and-keys.md) | Per-capability labels (GA rows cite the capability audit) |
-| [Notebook Agentic Tooling](notebook-agentic-tooling.md) | All preview |
+| [Notebook Agentic Tooling](notebook-agentic-tooling.md) | Preview, except the Data Engineering VS Code extension (no stage stated) |
+| [Notebook & Spark Features](notebook-and-spark-features.md) | Mostly public preview; T-SQL notebooks have no stage stated |
 | [OneLake Storage Tiers & Reporting](onelake-storage-tiers-and-reporting.md) | Storage tiers GA; other rows per page |
 | [Operations Agent](operations-agent.md) | Per-capability labels (includes preview items) |
 | [Public Sharing Exposure Controls](public-sharing-exposure-controls.md) | Per-capability labels from Microsoft Learn |
 | [Roadmap Watch List](roadmap-watchlist.md) | Roadmap only: not available |
+| [Semantic Model Premium Features](semantic-model-premium-features.md) | No stage stated on Learn for any row (no preview label) |
 | [Semantic Model Views & Descriptions](semantic-model-views-and-descriptions.md) | Mixed GA, preview and retirements |
 | [Sensitivity Labels & Information Protection](sensitivity-labels-information-protection.md) | Per-capability labels; licensing and preview status per page |
 | [Spark Compute & Drivers](spark-compute-and-drivers.md) | Runtime 2.0 GA; release channels public preview; other rows per page |

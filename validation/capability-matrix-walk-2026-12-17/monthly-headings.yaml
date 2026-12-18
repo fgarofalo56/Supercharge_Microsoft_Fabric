@@ -1,0 +1,2321 @@
+# Headings of the 2026 monthly summary posts, read in Chrome on 2026-12-17.
+# Headings only, not the body text. Event, third-party visual and closing
+# sections are left out. `stage` is what the heading itself says.
+- post: Fabric January 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-january-2026-feature-summary/5172360
+  headings_read: 39
+  capabilities:
+  - area: General
+    heading: Microsoft acquires Osmos to extend Fabric with agentic data engineering
+    stage: none stated
+  - area: Fabric Platform
+    heading: AI Auto-Summary for semantic models (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Parent-Child hierarchy in OneLake catalog
+    stage: none stated
+  - area: Fabric Platform
+    heading: Item Reference Variable Type (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Git integration – enhanced support for GitHub Enterprise Cloud with data residency
+    stage: none stated
+  - area: Fabric Platform
+    heading: Git integration – Commit to standalone branch
+    stage: none stated
+  - area: Fabric Platform
+    heading: Python SDK for Microsoft Fabric REST API (Preview)
+    stage: public-preview
+  - area: OneLake
+    heading: Granular APIs for OneLake security (Preview)
+    stage: public-preview
+  - area: OneLake
+    heading: OneLake security support for Mirrored item types
+    stage: none stated
+  - area: OneLake
+    heading: OneLake diagnostics immutable logs
+    stage: none stated
+  - area: Data Engineering
+    heading: High Concurrency mode for Lakehouse operations
+    stage: none stated
+  - area: Data Engineering
+    heading: Fabric connection inside Notebook (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Open and edit workspace’s Notebook inside VS Code
+    stage: none stated
+  - area: Data Engineering
+    heading: Create or replace semantics support for Materialized Lake View
+    stage: none stated
+  - area: Data Engineering
+    heading: Lineage enhancements in Materialized Lake views
+    stage: none stated
+  - area: Data Warehouse
+    heading: Proactive statistics refresh
+    stage: none stated
+  - area: Data Warehouse
+    heading: Incremental statistics refresh
+    stage: none stated
+  - area: Data Warehouse
+    heading: Result set caching (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: MERGE Transact-SQL (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: MQTT v3 support for the Eventstream MQTT Connector
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Real-Time Weather Connector for Eventstream (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Eventhouse accelerated OneLake shortcuts now support acceleration based on date-time columns
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Eventhouse accelerated OneLake shortcuts control data freshness latency
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Simplified KQL syntax for querying shortcuts in Eventhouse
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Copilot support for querying shortcuts in Eventhouse
+    stage: none stated
+  - area: Data Factory
+    heading: More connectors supported for incremental copy in Copy job
+    stage: none stated
+- post: Fabric February 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-february-2026-feature-summary/5172279
+  headings_read: 40
+  capabilities:
+  - area: Fabric Platform
+    heading: Workspace Apps now in the OneLake Catalog
+    stage: none stated
+  - area: Fabric Platform
+    heading: Streamlined item details
+    stage: none stated
+  - area: Fabric Platform
+    heading: Managing Fabric Identity limits within your tenant
+    stage: none stated
+  - area: Fabric Platform
+    heading: Horizontal Tab Display Settings
+    stage: none stated
+  - area: Data Engineering
+    heading: Enhanced notebook version history with multiple sources
+    stage: none stated
+  - area: Data Engineering
+    heading: Python notebooks add %run support
+    stage: none stated
+  - area: Data Engineering
+    heading: Full size mode in Fabric notebook
+    stage: none stated
+  - area: Data Engineering
+    heading: Announcing Private Link Support for Microsoft Fabric API for GraphQL
+    stage: none stated
+  - area: Data Engineering
+    heading: CI/CD for API for GraphQL (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Support for default arguments for Fabric user data functions
+    stage: none stated
+  - area: Data Engineering
+    heading: Microsoft ODBC Driver for Microsoft Fabric Data Engineering (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Customer Managed Key Encryption Support for Notebook Code
+    stage: none stated
+  - area: Data Science
+    heading: Semantic Link 0.13.0 is Live
+    stage: none stated
+  - area: Data Science
+    heading: Monitoring Real-Time Scoring Model Endpoints
+    stage: none stated
+  - area: Data Warehouse
+    heading: Export migration summary
+    stage: none stated
+  - area: Data Warehouse
+    heading: SQL Pool Insights
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Effortless Real-Time Data Connection
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Streaming real-time data from private networks into RTI with Eventstream connectors
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: 'Faster insights: real-time dashboard performance improvements'
+    stage: none stated
+  - area: Data Factory
+    heading: 'Recent data: Get back to your data faster (Preview)'
+    stage: public-preview
+  - area: Data Factory
+    heading: Improvements to the Fabric variable libraries integration in Dataflow Gen2
+    stage: none stated
+  - area: Data Factory
+    heading: Relative references with Fabric connectors in Dataflow Gen2
+    stage: none stated
+  - area: Data Factory
+    heading: Introducing Dataflow Gen2's just-in-time publishing mechanism
+    stage: none stated
+  - area: Data Factory
+    heading: Modern Evaluator for Dataflow Gen2 (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Incremental copy from Fabric Lakehouse now supports both CDF and watermark-based methods in Copy job
+    stage: none stated
+  - area: Data Factory
+    heading: SAP Datasphere outbound for Amazon S3 and Google cloud storage in Copy job
+    stage: none stated
+  - area: Data Factory
+    heading: Column Mapping in CDC for Copy Job
+    stage: none stated
+  - area: Data Factory
+    heading: Rowversion now supported as an incremental column in SQL database Copy job
+    stage: none stated
+  - area: Data Factory
+    heading: Copy job activity now supports Service Principal and Workspace identity authentication
+    stage: none stated
+  - area: Data Factory
+    heading: Parallel Read Support for Large CSV Dataset
+    stage: none stated
+  - area: Data Factory
+    heading: 'Adaptive Performance Tuning: Intelligent Optimization for Data Movement (Preview)'
+    stage: public-preview
+  - area: Other
+    heading: Fabric VS Code extension for browsing, editing item definitions, and MCP support
+    stage: none stated
+- post: Fabric March 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-march-2026-feature-summary/5172245
+  headings_read: 134
+  capabilities:
+  - area: Fabric Platform
+    heading: OneLake Catalog Govern for admins (Generally Available)
+    stage: ga
+  - area: Fabric Platform
+    heading: OneLake Catalog search API and MCP tool (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Workspace tags (Generally Available)
+    stage: ga
+  - area: Fabric Platform
+    heading: Data loss prevention policies for Fabric—Extending restrict access to structured data in OneLake (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Lakehouse Signals in IRM (Generally Available)
+    stage: ga
+  - area: Fabric Platform
+    heading: Quick policy for data theft for Fabric (Generally Available)
+    stage: ga
+  - area: Fabric Platform
+    heading: Insider Risk Management PAYG Usage Report (Generally Available)
+    stage: ga
+  - area: Fabric Platform
+    heading: Purview DSPM for AI for Fabric Copilots and data agents (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Branched workspace with Git integration (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Selective branching with Git integration (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Compare code changes with Git integration (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Connection reference item type in Variable Library (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Bulk import and export items definition APIs (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Fabric CLI v1.5—Power BI Scenarios, CI/CD Deployments, and DX Improvements
+    stage: none stated
+  - area: Fabric Platform
+    heading: CI/CD deployments from the CLI—deploy workspaces in One Command
+    stage: none stated
+  - area: Fabric Platform
+    heading: Fabric CLI as an Execution Layer for AI Agents
+    stage: none stated
+  - area: Fabric Platform
+    heading: 'Fabric Remote MCP Server: AI agents operate directly in your Fabric environment'
+    stage: none stated
+  - area: Fabric Platform
+    heading: Fabric MCP AI code assistants (Generally Available)
+    stage: ga
+  - area: Fabric Extensibility
+    heading: Extensibility (Generally Available)
+    stage: ga
+  - area: Fabric Extensibility
+    heading: CI/CD & remote support (Preview)
+    stage: public-preview
+  - area: Fabric Extensibility
+    heading: What's new in workload management
+    stage: none stated
+  - area: Fabric Extensibility
+    heading: 'Admin portal: centralized admin workload overview (Generally Available)'
+    stage: ga
+  - area: Fabric Extensibility
+    heading: Self-service workload publishing (Generally Available)
+    stage: ga
+  - area: OneLake
+    heading: Third-party support for OneLake security
+    stage: none stated
+  - area: OneLake
+    heading: OneLake file explorer (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Fabric Runtime 2.0 (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Custom Live Pools for Fabric Data Engineering
+    stage: none stated
+  - area: Data Engineering
+    heading: Job concurrency and queue monitoring experience for Fabric Data Engineering
+    stage: none stated
+  - area: Data Engineering
+    heading: Resource Profiles for Fabric Data Engineering
+    stage: none stated
+  - area: Data Engineering
+    heading: Installing libraries with Quick mode in Spark Environment (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Dynamic session sharing limit up to 50 for high concurrency
+    stage: none stated
+  - area: Data Engineering
+    heading: Data export settings for notebooks
+    stage: none stated
+  - area: Data Engineering
+    heading: Session starts insights into Fabric Data Engineering
+    stage: none stated
+  - area: Data Engineering
+    heading: Z-order and liquid clustering support in the Native Execution Engine
+    stage: none stated
+  - area: Data Engineering
+    heading: Copilot for data engineering and data science
+    stage: none stated
+  - area: Data Engineering
+    heading: Fabric notebook custom agent inside VS Code
+    stage: none stated
+  - area: Data Engineering
+    heading: Tenant switching inside Fabric Data Engineering VS Code extension
+    stage: none stated
+  - area: Data Engineering
+    heading: Enable new kernels inside Fabric Data Engineering VS Code extension
+    stage: none stated
+  - area: Data Engineering
+    heading: Support for multiple schedules in Fabric materialized lake views
+    stage: none stated
+  - area: Data Engineering
+    heading: PySpark support for Fabric materialized lake views (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Move data from source to Lakehouse in a few moves using Copy job
+    stage: none stated
+  - area: Data Engineering
+    heading: Notebook supports Lakehouses auto-binding in Git
+    stage: none stated
+  - area: Data Engineering
+    heading: Notebook Resources Folder Support in Git
+    stage: none stated
+  - area: Data Engineering
+    heading: Fabric notebook public APIs (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Improved Copilot completion for Fabric notebooks
+    stage: none stated
+  - area: Data Engineering
+    heading: Create files in the notebook resources folder
+    stage: none stated
+  - area: Data Science and AI
+    heading: Fabric data agents (Generally Available)
+    stage: ga
+  - area: Data Science and AI
+    heading: Advanced security and governance in data agents (Preview)
+    stage: public-preview
+  - area: Data Science and AI
+    heading: Data source enhancements for data agents (Preview)
+    stage: public-preview
+  - area: Data Science and AI
+    heading: Insider Risk Management PAYG Usage Report (Generally Available)
+    stage: ga
+  - area: Data Science and AI
+    heading: AutoML in Fabric (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: Fabric Data Warehouse recovery (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Alerts and actions
+    stage: none stated
+  - area: Data Warehouse
+    heading: Analyze unstructured text using T-SQL AI functions (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: ANY_VALUE aggregate
+    stage: none stated
+  - area: Data Warehouse
+    heading: Fabric warehouse custom SQL pools (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: SQL Audit Logs (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: COPY INTO and OPENROWSET support for OneLake sources (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: Outbound Access Protection (OAP) support for Warehouse (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: Full query text available in Query Insights
+    stage: none stated
+  - area: Data Warehouse
+    heading: Live connectivity in Migration Assistant for Fabric Data Warehouse (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Simplify data access with data sources (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Business Events in Microsoft Fabric (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Building event-driven, real-time applications on database changes with Fabric Eventstreams Deltaflow (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Real-time stream processing with Fabric Eventstreams and Spark notebooks (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Anomaly Detector full-item experience
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Operations agent playbook improvements and messages
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Live update for Real-Time Dashboards
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Eventstream SQL Operator (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Anomaly Detection as a source in Eventstream
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Data series colors for real-time dashboard visuals
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Use Copilot to create visuals in real-time dashboards (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: 'Instantly run and preview functions in Microsoft Fabric Eventhouse: no code required (Preview)'
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Workspace monitoring dashboard templates in Microsoft Fabric Eventhouse (Preview)
+    stage: public-preview
+  - area: Databases
+    heading: Database Hub in Fabric
+    stage: none stated
+  - area: Databases
+    heading: SQL database in Fabric
+    stage: none stated
+  - area: Databases
+    heading: Cosmos DB mirroring with Private Link and VNET
+    stage: none stated
+  - area: Data Factory—Copy Job
+    heading: Richer Change Data Capture (CDC) with Oracle, Fabric DW, and SCD Type 2
+    stage: none stated
+  - area: Data Factory—Copy Job
+    heading: Every row is traceable with built-in audit columns
+    stage: none stated
+  - area: Data Factory—Copy Job
+    heading: Workspace Monitoring for Faster, Scalable Troubleshooting
+    stage: none stated
+  - area: Data Factory—Copy Job
+    heading: Boost performance automatically with AutoPartitioning
+    stage: none stated
+  - area: Data Factory—Copy Job
+    heading: More flexible incremental copy with new watermark column types
+    stage: none stated
+  - area: Data Factory—Dataflow Gen2
+    heading: Preview-only steps (Generally Available)
+    stage: ga
+  - area: Data Factory—Dataflow Gen2
+    heading: Fabric Variable Library integration (Generally Available)
+    stage: ga
+  - area: Data Factory—Dataflow Gen2
+    heading: New data destinations
+    stage: none stated
+  - area: Data Factory—Dataflow Gen2
+    heading: Schema support in Fabric data destinations (Generally Available)
+    stage: ga
+  - area: Data Factory—Dataflow Gen2
+    heading: AI-Powered Prompt Transform (Generally Available)
+    stage: ga
+  - area: Data Factory—Dataflow Gen2
+    heading: Publish experience UX + performance improvements (parallelized query validations)
+    stage: none stated
+  - area: Data Factory—Dataflow Gen2
+    heading: 'Save As Improvements: Scheduled Refresh Policies and Public APIs'
+    stage: none stated
+  - area: Data Factory—Dataflow Gen2
+    heading: SharePoint site picker in Modern Get Data and Data destinations (Preview)
+    stage: public-preview
+  - area: Data Factory—Dataflow Gen2
+    heading: Diagnostics download (Preview)
+    stage: public-preview
+  - area: Data Factory—Dataflow Gen2
+    heading: Advanced Edit for destinations (Preview)
+    stage: public-preview
+  - area: Data Factory—Dataflow Gen2
+    heading: Data destination validations during publish (Preview)
+    stage: public-preview
+  - area: Data Factory—Dataflow Gen2
+    heading: Evaluate query API (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Data Factory MCP (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: IBM Netezza ODBC Driver (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Google BigQuery connector (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: QuickBooks Online connector retirement
+    stage: deprecated
+  - area: Data Factory
+    heading: Lakehouse Maintenance activity in Fabric Pipelines (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Refresh SQL endpoint activity in Fabric pipelines (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Generate Pipeline expressions with Copilot (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Workspace monitoring for Fabric Data Factory’s pipelines and Copy job (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Interval-based schedules
+    stage: none stated
+  - area: Data Factory
+    heading: New Airflow APIs
+    stage: none stated
+  - area: Data Factory
+    heading: New Airflow Operators
+    stage: none stated
+  - area: Data Factory
+    heading: PowerShell model for gateways (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Certificate and proxy support for VNet data gateway (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Virtual network data gateway supports up to nine instances
+    stage: none stated
+  - area: Data Factory
+    heading: SSIS Pipeline Activity (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Seamlessly upgrade Azure Data Factory and Synapse pipelines to Microsoft Fabric (Preview)
+    stage: public-preview
+  - area: Data Factory—Mirroring
+    heading: Mirroring for SAP (Generally Available)
+    stage: ga
+  - area: Data Factory—Mirroring
+    heading: Mirroring for Oracle databases (Generally Available)
+    stage: ga
+  - area: Data Factory—Mirroring
+    heading: Mirroring for Azure Database for MySQL (Preview)
+    stage: public-preview
+  - area: Data Factory—Mirroring
+    heading: Mirroring for SharePoint List (Preview)
+    stage: public-preview
+  - area: Data Factory—Mirroring
+    heading: 'Extended Capabilities in Mirroring: Change Delta Feed and Snowflake Mirroring Support for Views (Preview)'
+    stage: public-preview
+  - area: Data Factory—Mirroring
+    heading: Mirrored database now supports up to 1000 tables
+    stage: none stated
+- post: Fabric April 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-april-2026-feature-summary/5176490
+  headings_read: 31
+  capabilities:
+  - area: Fabric Platform
+    heading: Tabbed multitasking and object explorer update (Generally Available)
+    stage: ga
+  - area: Fabric Platform
+    heading: Create AI Auto-Description for Semantic Models (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Deprecating the Built-In Netezza ODBC Driver
+    stage: deprecated
+  - area: Data Engineering
+    heading: Retry policy support in notebook
+    stage: none stated
+  - area: Data Engineering
+    heading: Manage Fabric workspace item inside VS Code
+    stage: none stated
+  - area: Data Engineering
+    heading: Manage Environment item inside VS Code
+    stage: none stated
+  - area: Data Engineering
+    heading: Set default Lakehouse of notebook VS Code
+    stage: none stated
+  - area: Data Engineering
+    heading: Maven support in Fabric Environment (Preview)
+    stage: public-preview
+  - area: Data Science
+    heading: OAP support for ML experiments and models
+    stage: none stated
+  - area: Data Science
+    heading: Manage ML experiments and models across workspaces and platforms
+    stage: none stated
+  - area: Data Science
+    heading: 'Semantic Link (SemPy) 0.14.0: admin APIs and more'
+    stage: none stated
+  - area: Data Warehouse
+    heading: ALTER TABLE in explicit user transaction (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: COPY INTO support for JSONL files
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Stream Mirrored Database change feeds into Eventstreams (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Eventstream Observability with Workspace Monitoring (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Eventhouse remote MCP (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Eventhouse OneLake now supports schema evolution
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Configure and manage Activator rules directly in Eventstream (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Custom CA and mTLS support in Eventstream connectors (Preview)
+    stage: public-preview
+- post: Fabric June 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-june-2026-feature-summary/5190690
+  headings_read: 72
+  capabilities:
+  - area: Fabric Platform
+    heading: Fabric Git Integration – GitHub Enterprise Cloud with Data Residency (Generally Available)
+    stage: ga
+  - area: OneLake
+    heading: Optimize your storage costs with OneLake storage tiers and lifecycle management (Preview)
+    stage: public-preview
+  - area: OneLake
+    heading: Understand your storage with OneLake item-size reporting (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Extended Lineage for Materialized Lake Views
+    stage: none stated
+  - area: Data Engineering
+    heading: Define Authorizer User data functions for API for GraphQL (Preview)
+    stage: public-preview
+  - area: Data Science
+    heading: 'AI functions: New models, no package dependency, better usage stats (Generally Available)'
+    stage: ga
+  - area: Conversational Analytics
+    heading: Fabric data agents to support Service Principals (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Observability for Fabric Data Agent in Microsoft Foundry (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Data agents in Microsoft 365 Copilot (Generally Available)
+    stage: ga
+  - area: Conversational Analytics
+    heading: Creator Agent Release for SQL and Eventhouse Sources in Data agent (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Preview Runtime Opt-In
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Improved NL2SQL Engine (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Improved Data Agent Routing Across Sources
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Code Interpreter Tool (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: GPU-Accelerated Fabric Data Warehouse
+    stage: none stated
+  - area: Data Warehouse
+    heading: CI/CD Support for SQL analytics endpoint (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Pre & Postscripts for Fabric Warehouse Deployments (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: ALTER COLUMN (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Datawarehouse Monitor (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: New enhanced metadata sync in SQL analytics endpoint (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Configurable Retention in Fabric Warehouse (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Time Travel using SQL analytics endpoint (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Stream Mirrored Database change feeds into Eventstreams (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Real-Time Dashboards – Powered by AI, a new way to create visuals (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Time Series Visualization (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Share Copilot Exploration Insights
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Real-Time Dashboards Live Refresh (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Eventstream Observability through Workspace Monitoring (Preview)
+    stage: public-preview
+  - area: What's new in Business Events in Fabric
+    heading: 'Business Events in Fabric: Key Capabilities Overview'
+    stage: none stated
+  - area: What's new in Business Events in Fabric
+    heading: Eventstream as a Business Events Publisher (Preview)
+    stage: public-preview
+  - area: What's new in Business Events in Fabric
+    heading: Activator as a Business Events Publisher (Preview)
+    stage: public-preview
+  - area: What's new in Business Events in Fabric
+    heading: Analyze Business Events in Eventhouse and Real-Time Dashboards (Preview)
+    stage: public-preview
+  - area: What's new in Business Events in Fabric
+    heading: Business Events Capacity Consumption (Generally Available)
+    stage: ga
+  - area: What's new in Business Events in Fabric
+    heading: Enable Azure Blob Storage Events Without Compromising Your Tenant Private Links Policy
+    stage: none stated
+  - area: What's new in Business Events in Fabric
+    heading: Secure Azure and Fabric Event Flows Across Workspaces with Outbound Access Protection
+    stage: none stated
+  - area: What's new in Business Events in Fabric
+    heading: Secure the data transmission between your MQTT broker and Eventstream connector (Preview)
+    stage: public-preview
+  - area: What's new in Business Events in Fabric
+    heading: Extend IoThub source Eventstream connector with new capabilities (Preview)
+    stage: public-preview
+  - area: What's new in Business Events in Fabric
+    heading: Eventstream streaming connectors for Apache Kafka and Azure Service Bus (Generally Available)
+    stage: ga
+  - area: What's new in Business Events in Fabric
+    heading: Pagination support for Eventstream HTTP connector (Preview)
+    stage: public-preview
+  - area: Databases Apps
+    heading: 'Fabric Apps: a new way to build and run application backends with the Rayfin SDK (Preview)'
+    stage: public-preview
+  - area: Data Factory
+    heading: CDC with SQL estates in Copy job (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Extended SCD Type 2 Support in Copy job for Fabric Warehouse (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Extended Auto partition Support in Copy job for Oracle, Fabric Lakehouse and SAP Hana (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Edit Copy Job via JSON Payloads for Maximum Flexibility
+    stage: none stated
+  - area: Data Factory
+    heading: Integrate SAP data using Copy job with ABAP Add-On (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Business workflow management in Fabric Pipelines with a net-new Approval activity (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: New Refresh Materialized Lake View activity in Fabric Pipelines (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Refresh SQL Endpoint activity in Fabric Pipelines (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Modern Fabric Pipeline node experience now available (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Conditional activity retries in Data Factory pipelines (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Connection and Item Reference Support for Variable Libraries in Pipelines
+    stage: none stated
+  - area: Data Factory
+    heading: Variable Library support in Apache airflow job
+    stage: none stated
+  - area: Data Factory
+    heading: Workspace Identity authentication for SharePoint
+    stage: none stated
+  - area: Data Factory
+    heading: Snowflake now supports Secret-less Authentication using Microsoft Fabric Workspace Identity
+    stage: none stated
+  - area: Data Factory
+    heading: Google BigQuery V2 Connector
+    stage: none stated
+  - area: Data Factory
+    heading: Mirroring in Fabric advancing network security controls
+    stage: none stated
+- post: Fabric July 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-july-2026-feature-summary/5325823
+  headings_read: 41
+  capabilities:
+  - area: Fabric Platform
+    heading: Fabric-CICD tool v1.2.0 – new bulk publish mode (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Change Git branch with at least the contributor role (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Actionable recommended actions for data owners in the OneLake catalog
+    stage: none stated
+  - area: Data Engineering
+    heading: Microsoft Fabric Runtime 2.0 (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Fabric Runtime Release Channels (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: 'Spark Diagnostic Emitter: Spark 4.1 Runtime Support and New Log Ingestion API'
+    stage: none stated
+  - area: Data Engineering
+    heading: The Fabric Spark Operations Skill — AI-Assisted Spark Diagnostics, Open Source (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Faster Python UDFs, Scala UDFs, and complex data types in the native execution engine (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Efficient Scaledown with the remote shuffle manager (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Customer-managed key encryption for Spark shuffle data on disk (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Query your data instantly with the Lakehouse Query Explorer (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Analytics and Insights for Materialized lake views (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Introducing Event-Driven Refresh for Materialized Lake Views (Preview)
+    stage: public-preview
+  - area: Data Science
+    heading: 'AI functions: new models, no package dependency, better usage stats (Generally Available)'
+    stage: ga
+  - area: Data Warehouse
+    heading: Lakehouse table health check (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: Scalar User‑Defined Functions - Procedural computation for analytical SQL (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Usage-based resource estimations (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Improved tile error experience in Real-Time Dashboard (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Folders in Eventhouse tree (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Eventstream connector private network support (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Azure Event Hubs source in Eventstream now supports workspace identity authentication (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Custom CA and mTLS support in Eventstream streaming connectors (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Introducing the Oracle CDC connector for Eventstream (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Eventhouse update policies now support referencing accelerated shortcuts in update policies (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Shortcut Tables in Eventhouse Now Automatically Synchronize Schema Changes
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Investigator Insights in Operations Agent (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Anomaly Detector Configurations Pane
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Ingestion time stamp in Anomaly Detector (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Configuring Anomaly Detection without a Group by Column (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: 'Introducing Fabric Maps Tilesets: High-Performance Visualization for Large Geospatial Datasets (Generally Available)'
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Cross-domain intelligence with Azure Monitor data in Microsoft Fabric (Preview)
+    stage: public-preview
+- post: Fabric August 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-august-2026-feature-summary/5325824
+  headings_read: 56
+  capabilities:
+  - area: Fabric Platform
+    heading: KQL-Dashboard Embed in Fabric (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Git Integration – Workspace Relation API (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Git Integration and Deployment Pipeline – Item level permission restriction
+    stage: none stated
+  - area: OneLake
+    heading: Resource instance rules for OneLake (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Native Execution Engine performance improvements
+    stage: none stated
+  - area: Data Engineering
+    heading: Fabric Runtime 2.0 (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Enhanced Spark Properties Support in Notebook and Spark Job Definition
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Enhanced Data Agent Visualizations with Fabric Visuals
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Advanced DAX Generation for Semantic Models in Data Agents
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Data Agent orchestrator upgraded to GPT 5.1
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Example Query Usability Improvements in Data Agent
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Add Schema Descriptions for SQL Sources in Data Agent
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Data Agent is migrating from Assistants API to Responses API
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Fabric Data Agents in Microsoft Copilot Studio (Generally Available)
+    stage: ga
+  - area: Conversational Analytics
+    heading: 'Fabric data agents in Microsoft Foundry: Easier to connect, easier to trust'
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Add co-publishers for data agents in Microsoft 365 Copilot
+    stage: none stated
+  - area: Data Warehouse
+    heading: Identity columns with identity insert (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: CI/CD 2.0 with DacFx (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Simplify Fabric Warehouse deployments with Schema Compare in VS Code
+    stage: none stated
+  - area: Data Warehouse
+    heading: GPU Query Acceleration (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Metadata Sync supports Delta Checkpoint V2 (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: Secure data ingestion with COPY INTO and Workspace Identity (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: 'SQL Audit Logs: More Signal, Less Noise with Predicate Filtering (Generally Available)'
+    stage: ga
+  - area: Data Warehouse
+    heading: OneLake security improvements for SQL analytics endpoints (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Set Alerts Directly from Anomaly Detector (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Anomaly detector supports Eventhouse shortcut tables
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Operations Agent Activity Log
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Eventstream MQTT connector (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Reference data enrichment in Eventstream (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Eventstream observability in Workspace Monitoring re-enabled with per-Eventstream control (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Eventstream UI editor improvements (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Secure Azure Event Hubs Connections in Eventstream with Workspace Identity (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Schema Registry and Event SchemaSet Region Availability
+    stage: none stated
+  - area: Real-Time Intelligence
+    heading: Data-driven styling and UX improvements for Maps (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Workspace Outbound Access Protection (OAP) for Operations Agent (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Configure and manage Activator rules directly in Eventstream (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Introducing Hierarchical Navigation in Monitoring Hub for Fabric Pipelines
+    stage: none stated
+  - area: Data Factory
+    heading: Explore the modern Fabric Pipeline canvas (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Upgrade Dataflow Gen1 to Dataflow Gen2 (CI/CD) using the Upgrade Wizard (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Extended watermark support in Copy job
+    stage: none stated
+  - area: Data Factory
+    heading: Enable Change data feed during Lakehouse table creation in Copy job
+    stage: none stated
+  - area: Data Factory
+    heading: Amazon Redshift as new source in Copy job
+    stage: none stated
+  - area: Data Factory
+    heading: Copy job supports timestamps without time zone in Lakehouse
+    stage: none stated
+  - area: Data Factory
+    heading: Migration Assistant for SQL database in Fabric (Generally Available)
+    stage: ga
+- post: Fabric September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-september-2026-feature-summary/5325825
+  headings_read: 182
+  capabilities:
+  - area: Fabric Platform
+    heading: Policies in Fabric (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Fabric CI/CD - Deployment Plan (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Restrict access to sensitive data with data loss prevention policies (Generally Available)
+    stage: ga
+  - area: Fabric Platform
+    heading: Browse and explore objects in OneLake Catalog
+    stage: none stated
+  - area: Fabric Platform
+    heading: Discover tables and more with the improved OneLake Catalog Search API (Preview)
+    stage: public-preview
+  - area: Fabric Platform
+    heading: Find the right data faster with the new Global Search experience
+    stage: none stated
+  - area: Fabric Platform
+    heading: Fabric Core MCP Server (Generally Available)
+    stage: ga
+  - area: Git Integration
+    heading: Branch workspace admin profile (Preview)
+    stage: public-preview
+  - area: Git Integration
+    heading: Compare and commit changes (Generally Available)
+    stage: ga
+  - area: Git Integration
+    heading: File level commit (Preview)
+    stage: public-preview
+  - area: Git Integration
+    heading: Branch out with selective branching (Generally Available)
+    stage: ga
+  - area: Git Integration
+    heading: Branch workspace (Generally Available)
+    stage: ga
+  - area: Git Integration
+    heading: Bulk export / import API (Generally Available)
+    stage: ga
+  - area: OneLake
+    heading: OneLake Outbound Access Protection with external shortcuts (Generally Available)
+    stage: ga
+  - area: OneLake
+    heading: OneLake Table Read API (Preview)
+    stage: public-preview
+  - area: OneLake
+    heading: New OneLake security UX with Members and Data Tabs (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Custom Live Pools for Fabric Data Engineering (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Native JSON acceleration in the Native Execution Engine (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Delegated management of Custom Live Pools for workspace Members (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Notebook toolkit for agentic development support (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Integration with Codex/Claude Code in Fabric Data Engineering VS Code extension
+    stage: none stated
+  - area: Data Engineering
+    heading: Spark connector for SQL databases (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: High Concurrency Support for the Fabric Livy API (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: High-concurrency support in the Microsoft ADO.NET driver (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: High-concurrency mode for the Microsoft JDBC driver (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: High-concurrency support in the Microsoft ODBC driver (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: Resize columns in your Lakehouse Explorer table preview (Generally Available)
+    stage: ga
+  - area: Data Engineering
+    heading: 'Project Osmos: Data engineering in Microsoft Fabric (Preview)'
+    stage: public-preview
+  - area: Data Science
+    heading: Spark 4.1 Support for ML Endpoints (Preview)
+    stage: public-preview
+  - area: Data Science
+    heading: Tensor-Based Models on Endpoints (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Modernize Teradata Workloads Faster with Migration Assistant (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Fabric warehouse Custom SQL pools (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: SQL pools Statement Type classifier (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: Distributed Bitmap Filters (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: New analytical functions (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: T-SQL language enhancements (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Integration with Fabric User Data Functions (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: 'Automate Every Deployment with Confidence: Introducing Pre/Post Deployment Support (Preview)'
+    stage: public-preview
+  - area: Data Warehouse
+    heading: Automate Fabric Warehouse Lifecycle Management with Item definition support in CRUD APIs
+    stage: none stated
+  - area: Data Warehouse
+    heading: Diagnose warehouse workloads with the SQL DW operations skill (Generally Available)
+    stage: ga
+  - area: Data Warehouse
+    heading: More ways to use scalar UDFs (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Business Events (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Create richer visuals and denser layouts for smarter live monitoring (Generally Available)
+    stage: ga
+  - area: Real-Time Hub
+    heading: Manage all your Activator rules from Real-time hub (Preview)
+    stage: public-preview
+  - area: Real-Time Hub
+    heading: Learn to monitor streaming data in Real-time hub in minutes (Generally Available)
+    stage: ga
+  - area: Real-Time Hub
+    heading: Create capacity alerts quickly with ready-made templates (Generally Available)
+    stage: ga
+  - area: Real-Time Hub
+    heading: Capacity Overview Events in Real-time hub (Generally Available)
+    stage: ga
+  - area: Real-Time Hub
+    heading: Capacity Operation Events in Real-time hub (Preview)
+    stage: public-preview
+  - area: Real-Time Hub
+    heading: New Item Soft-Delete and Recovery Events in Real-time hub (Preview)
+    stage: public-preview
+  - area: Eventstreams
+    heading: Fabric Event Schemaset and Schema Registry (Generally Available)
+    stage: ga
+  - area: Eventstreams
+    heading: Schema-aware Fabric Eventstreams (Preview)
+    stage: public-preview
+  - area: Eventstreams
+    heading: Eventstream Custom Stream Connector (Preview)
+    stage: public-preview
+  - area: Eventstreams
+    heading: Expanding Connectivity with New Connector Releases in Eventstream
+    stage: none stated
+  - area: Eventstreams
+    heading: Workspace Private link for Eventstream (Preview)
+    stage: public-preview
+  - area: Eventstreams
+    heading: Workspace Monitoring Azure Stream Analytics Log Support for Eventstream
+    stage: none stated
+  - area: Real-Time Dashboard
+    heading: Copilot creation of Real-Time Dashboard (Preview)
+    stage: public-preview
+  - area: Real-Time Dashboard
+    heading: AI-native custom visual builder in Real-Time Dashboard (Preview)
+    stage: public-preview
+  - area: Real-Time Dashboard
+    heading: Real-Time Dashboards with Ontology as a source (Preview)
+    stage: public-preview
+  - area: Activator
+    heading: KQL/SQL query visibility in Activator UI (Generally Available)
+    stage: ga
+  - area: Activator
+    heading: Create and manage rules from OneLake catalog & Workspace (Preview)
+    stage: public-preview
+  - area: Activator
+    heading: Trigger Copy job as an action (Generally Available)
+    stage: ga
+  - area: Activator
+    heading: Trigger Dataflow as an action (Generally Available)
+    stage: ga
+  - area: Activator
+    heading: Trigger UDF as an action (Generally Available)
+    stage: ga
+  - area: Activator
+    heading: Stateful conditions in Activator for Event based triggers (Generally Available)
+    stage: ga
+  - area: Activator
+    heading: Dynamic thresholds in Activator (Generally Available)
+    stage: ga
+  - area: Eventhouse
+    heading: Large Messages support in Eventstream and Eventhouse (Preview)
+    stage: public-preview
+  - area: Eventhouse
+    heading: Granular Sharing for Shortcut Databases in Eventhouse (Generally Available)
+    stage: ga
+  - area: Eventhouse
+    heading: Update Policy on Accelerated Shortcuts in Eventhouse (Preview)
+    stage: public-preview
+  - area: Eventhouse
+    heading: Entity Diagram in Eventhouse (Generally Available)
+    stage: ga
+  - area: Eventhouse
+    heading: 'New Workspace Monitoring logs for Eventhouse: throttling events, sub-optimal size, and scale-out events (Preview)'
+    stage: public-preview
+  - area: Eventhouse
+    heading: Support for workspace outbound access protection (Generally Available)
+    stage: ga
+  - area: Eventhouse
+    heading: Workspace-level Private Link (Generally Available)
+    stage: ga
+  - area: Eventhouse
+    heading: Cluster-level Customer-Managed Key Support (Generally Available)
+    stage: ga
+  - area: Maps
+    heading: Connect to External Geospatial Services with Feature Service Support (Preview)
+    stage: public-preview
+  - area: Maps
+    heading: Bring Fabric Maps into Real-Time Dashboards (Preview)
+    stage: public-preview
+  - area: Maps
+    heading: Set alerts directly from table visuals in Fabric Real-Time Dashboards
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Fabric IQ MCP Server (Generally Available)
+    stage: ga
+  - area: Conversational Analytics
+    heading: Expansion of Fabric IQ to include answers from data agents and ontologies (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Visualizations in the Fabric Data Agent (Generally Available)
+    stage: ga
+  - area: Conversational Analytics
+    heading: Scale Business Context with Topics in Fabric Data Agents (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Model Upgrades on the Data Agent Runtime (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Ontology as Context Source (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Fabric data agents now return up to 1000 rows (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Monitor and improve data agents with user feedback in Microsoft 365 Copilot (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Microsoft Fabric data agent now supports Model Context Protocol tasks (Generally Available)
+    stage: ga
+  - area: Ontology
+    heading: Bring Power BI DAX measures into the Ontology
+    stage: none stated
+  - area: Ontology
+    heading: Add richer business context with metadata
+    stage: none stated
+  - area: Ontology
+    heading: Reuse common concepts with type hierarchies and inheritance
+    stage: none stated
+  - area: Ontology
+    heading: Capture business logic with natural-language rules
+    stage: none stated
+  - area: Ontology
+    heading: Reuse existing standards with RDF/OWL import and export
+    stage: none stated
+  - area: Ontology
+    heading: Build and query ontologies conversationally
+    stage: none stated
+  - area: Ontology
+    heading: Organize enterprise concepts with namespaces
+    stage: none stated
+  - area: Ontology
+    heading: Bind faster and query at source scale
+    stage: none stated
+  - area: Ontology
+    heading: Configurable Ontology graph experiences
+    stage: none stated
+  - area: Ontology
+    heading: Apply enterprise security and network controls
+    stage: none stated
+  - area: Ontology
+    heading: Manage change with built-in versioning
+    stage: none stated
+  - area: Ontology
+    heading: Simplified user experience and migration to new experience
+    stage: none stated
+  - area: Ontology
+    heading: Fabric Graph Updates for Flexible, Relationship-Heavy Analysis
+    stage: none stated
+  - area: Databases
+    heading: Database Hub (Preview)
+    stage: public-preview
+  - area: Databases
+    heading: Database agent (Preview)
+    stage: public-preview
+  - area: Databases
+    heading: Azure Cosmos DB Mirroring in Microsoft Fabric Now Supports Virtual Network Data Gateways
+    stage: none stated
+  - area: Databases
+    heading: Change Event Streaming for SQL database in Microsoft Fabric (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Pipelines
+    stage: none stated
+  - area: Data Factory
+    heading: Lakehouse maintenance activity (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Support for activity retry back-off logic (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Support for pipeline-level dependencies with run conditions (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Richer pipeline monitoring in workspace monitoring (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Fabric Actions activity (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Business Actions activity (Preview)
+    stage: public-preview
+  - area: Mirroring
+    heading: Mirroring for Google Big Query (Generally Available)
+    stage: ga
+  - area: Mirroring
+    heading: Mirroring for SharePoint List (Generally Available)
+    stage: ga
+  - area: Mirroring
+    heading: Extended capabilities for Mirroring (Generally Available)
+    stage: ga
+  - area: Mirroring
+    heading: Mirroring Security Roles for Snowflake (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: Change data capture in Copy job (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: SCD Type 2 in Copy job (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Audit columns in Copy job (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Copy job integration with Eventstream as a source and destination (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: Copy job supports SQL CDC custom capture instance names (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Copy job integration with workspace monitoring (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Custom staging database and schema for CDC and SCD Type 2 in Copy job (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: CDC from read-only Snowflake databases in Copy job (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Oracle CDC initial-load improvements (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Azure Database for PostgreSQL connector for Copy job (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Multi-folder copy into separate destination tables (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Audit columns for Snowflake destinations (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: SharePoint folders as source and destination in Copy job (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Dataflow Gen2
+    stage: none stated
+  - area: Copy Job
+    heading: Optimized copy to Lakehouse (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: 'Offset transformation: offset a date, datetime or time column backwards or forward in time (Preview)'
+    stage: public-preview
+  - area: Copy Job
+    heading: Custom sort dialog (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: Now and today ribbon command
+    stage: none stated
+  - area: Copy Job
+    heading: Data visuals in Dataflows (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: 'My Queries: your personal library of queries (Generally Available)'
+    stage: ga
+  - area: Copy Job
+    heading: 'Shared queries: discover, share and consume queries with colleagues (Preview)'
+    stage: public-preview
+  - area: Copy Job
+    heading: New data destinations (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Dynamic expression editor for data destinations (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: Send email from Dataflow Gen2 (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: Dataflow diagnostics download (Generally Available)
+    stage: ga
+  - area: Copy Job
+    heading: Introducing Preview only step in Navigator
+    stage: none stated
+  - area: Copy Job
+    heading: Expanded support for the modern evaluator in Dataflow Gen2
+    stage: none stated
+  - area: Copy Job
+    heading: Refresh details in the Fabric Monitoring hub (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: Dynamic schema support for the Fabric Data Warehouse destination (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: Backup query results to a Lakehouse (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: 'Modern Get Data: browse Azure resources (Preview)'
+    stage: public-preview
+  - area: Copy Job
+    heading: New enhancements for upgrading Power BI Dataflows Gen1 to Dataflows Gen2 (CI/CD) (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: New enhancements for Mapping Data Flow Transforms in Dataflow Gen2 (Preview)
+    stage: public-preview
+  - area: Copy Job
+    heading: Upgrade to Fabric Data Factory with confidence
+    stage: none stated
+  - area: Copy Job
+    heading: Connection Governance
+    stage: none stated
+  - area: Copy Job
+    heading: 'Data connection policies: Authentication allowlist (Generally Available)'
+    stage: ga
+  - area: Copy Job
+    heading: 'Data connection policies: Tenant allowlist (Generally Available)'
+    stage: ga
+  - area: Copy Job
+    heading: Admin APIs for cloud connections (Generally Available)
+    stage: ga
+  - area: App Development
+    heading: Functions, Connectors and more with Fabric Apps (Preview)
+    stage: public-preview
+  - area: Coming Soon
+    heading: On-demand billing and Zero-provisioned (F0) Capacity (Preview)
+    stage: public-preview
+  - area: Coming Soon
+    heading: On-demand billing for Fabric Data Warehouse
+    stage: none stated
+  - area: Coming Soon
+    heading: Estimated graphical query plan
+    stage: none stated
+  - area: Coming Soon
+    heading: Data Warehouse in Workspace Monitoring
+    stage: none stated
+  - area: Coming Soon
+    heading: AI Insights in DW Monitor
+    stage: none stated
+- post: Fabric November 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-november-2026-feature-summary/5414311
+  headings_read: 59
+  capabilities:
+  - area: OneLake
+    heading: Preview versions of Domains REST APIs are no longer available
+    stage: none stated
+  - area: Data Engineering
+    heading: Access data with Power Query in Fabric notebooks (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Retrieve Fabric environment publishing logs through the public API (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Use JFrog Artifactory with Fabric environment items (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Optimal refresh for deletes and updates in Materialized Lake Views (Preview)
+    stage: public-preview
+  - area: Data Engineering
+    heading: Broader SQL clause support for optimal refresh in Materialized Lake Views
+    stage: none stated
+  - area: Data Engineering
+    heading: Email alerts for failures on Materialized Lake view runs
+    stage: none stated
+  - area: Data Engineering
+    heading: File Data Ingestion with Materialized Lake Views in Microsoft Fabric (Preview)
+    stage: public-preview
+  - area: Data Warehouse
+    heading: New Metadata Sync for SQL Analytics Endpoints with path to upgrade existing endpoints (Generally Available)
+    stage: ga
+  - area: Conversational Analytics
+    heading: Improved datetime reasoning for Advanced NL2SQL (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Add multiple topics for SQL sources in Data Agents (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Query Templates for SQL and Semantic Models (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Advanced NL2SQL in Data Agents (Generally Available)
+    stage: ga
+  - area: Conversational Analytics
+    heading: Advanced DAX in Data Agents (Generally Available)
+    stage: ga
+  - area: Conversational Analytics
+    heading: Configure Semantic Models in Data Agents (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Build with AI Supports Topics
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Build with AI Supports Semantic Model Configurations
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Get user feedback for a Fabric data agent in Microsoft Copilot (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Create a Rayfin App from Fabric data agent
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Improved citation experience for Fabric data agent in Microsoft Copilot
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Observe Fabric data agent in Application Insight and Foundry Observability platform
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Access the query as part of the traces for Fabric data agent in Microsoft Foundry
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Semantic Model Topics
+    stage: none stated
+  - area: Conversational Analytics
+    heading: Fabric Capability in Microsoft 365 Copilot Agent Builder (Generally Available)
+    stage: ga
+  - area: Conversational Analytics
+    heading: Fabric data agents now return up to 1000 rows under standard runtime (Preview)
+    stage: public-preview
+  - area: Conversational Analytics
+    heading: Fabric data agents in Microsoft Copilot Chat (Generally Available)
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Smart Query Acceleration for Eventhouse (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: Create Activator alerts from Fabric Maps (Preview)
+    stage: public-preview
+  - area: Real-Time Intelligence
+    heading: 'What''s new in Fabric Activator: More control and confidence (Generally Available)'
+    stage: ga
+  - area: Real-Time Intelligence
+    heading: Activator alerting for Data Warehouse (Generally Available)
+    stage: ga
+  - area: App development
+    heading: Fabric Apps and Rayfin (Generally Available)
+    stage: ga
+  - area: App development
+    heading: New centralized app governance in OneLake Governance hub
+    stage: none stated
+  - area: App development
+    heading: Support for new features including storage and PostgreSQL
+    stage: none stated
+  - area: App development
+    heading: Build Fabric-backed applications directly in Microsoft Copilot
+    stage: none stated
+  - area: App development
+    heading: Expanded app-building experiences with Power BI
+    stage: none stated
+  - area: Databases
+    heading: Fabric HorizonDB
+    stage: none stated
+  - area: Data Factory
+    heading: New Copilot experience in Dataflow Gen2 (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Browse SharePoint files and folders in Dataflow Gen2 (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: New Browse Azure experience in Dataflow Gen2 (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: Google BigQuery data destination and Amazon S3 connectivity in Dataflow Gen2 (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: HTML document builder and Send Email with HTML bodies in Dataflow Gen2 (Preview)
+    stage: public-preview
+  - area: Data Factory
+    heading: PostgreSQL data destination in Dataflow Gen2 (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Upgrade Power BI Dataflows Gen1 to Dataflow Gen2 (CI/CD) with the Upgrade Wizard and API (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Mapping Data Flow Transforms in Dataflow Gen2 (Generally Available)
+    stage: ga
+  - area: Data Factory
+    heading: Bring Viva Insights data to your analytics platform (Preview)
+    stage: public-preview
+- post: Power BI February 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-february-2026-feature-summary/5173936
+  headings_read: 28
+  capabilities:
+  - area: General
+    heading: Deprecation of Hierarchies in Power BI scorecards
+    stage: deprecated
+  - area: General
+    heading: Deprecation of SSRS, PBIRS and SSAS Management Packs in SCOM
+    stage: deprecated
+  - area: General
+    heading: Deprecation of legacy Import Excel & CSV experience in Power BI Service
+    stage: deprecated
+  - area: General
+    heading: Deprecation of the Simba Vertica ODBC driver
+    stage: deprecated
+  - area: Copilot and AI
+    heading: Expanded prompt input character limit
+    stage: none stated
+  - area: Reporting
+    heading: Filter or enter data in reports with Input slicer (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Paste selections into any report slicer
+    stage: none stated
+  - area: Reporting
+    heading: Card visual updates
+    stage: none stated
+  - area: Reporting
+    heading: Fonts compatible with non-Windows devices for Power BI reports
+    stage: none stated
+  - area: Reporting
+    heading: Preview visuals update
+    stage: none stated
+  - area: Reporting
+    heading: Conditional formatting dialog updates
+    stage: none stated
+  - area: Reporting
+    heading: Improved error dialogs in Power BI Desktop
+    stage: none stated
+  - area: Reporting
+    heading: Azure Maps visual updates
+    stage: none stated
+  - area: Reporting
+    heading: Fewer steps to insight in Power BI apps – a more conversational Copilot and app summaries
+    stage: none stated
+  - area: Reporting
+    heading: Org Apps now feature Persistent Report Filters and Reset Functionality (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: 'Reminder: update on column sizing in tables and matrices'
+    stage: none stated
+  - area: Modeling
+    heading: TABLEOF and NAMEOF DAX functions
+    stage: none stated
+  - area: Other
+    heading: Fabric Copilot capacity tenant setting default update
+    stage: none stated
+- post: Power BI March 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-march-2026-feature-summary/5173928
+  headings_read: 32
+  capabilities:
+  - area: General
+    heading: Deprecation of Old File Picker Experience in Power BI Desktop
+    stage: deprecated
+  - area: General
+    heading: QuickBooks Online Connector Retirement
+    stage: deprecated
+  - area: Copilot and AI
+    heading: Copilot pane user experience update
+    stage: none stated
+  - area: Copilot and AI
+    heading: Copilot feedback update
+    stage: none stated
+  - area: Reporting
+    heading: AI Narrative auto refresh
+    stage: none stated
+  - area: Reporting
+    heading: Translytical task flows (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Modern visual defaults and customizing theme improvements (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Custom totals (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Series label leader lines for line charts
+    stage: none stated
+  - area: Reporting
+    heading: Report theme updates
+    stage: none stated
+  - area: Reporting
+    heading: Input slicer now supports conditional formatting
+    stage: none stated
+  - area: Modeling
+    heading: Direct Lake in OneLake (Generally Available)
+    stage: ga
+  - area: Modeling
+    heading: TMDL View in web modeling (Preview)
+    stage: public-preview
+  - area: Modeling
+    heading: DAX user-defined functions (Preview)
+    stage: public-preview
+  - area: Data connectivity
+    heading: IBM Netezza ODBC Driver (Generally Available)
+    stage: ga
+- post: Power BI April 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-april-2026-feature-summary/5173904
+  headings_read: 24
+  capabilities:
+  - area: General
+    heading: Deprecation of Old File Picker Experience in Power BI Desktop
+    stage: deprecated
+  - area: General
+    heading: Deprecating the Built-In Netezza ODBC Driver
+    stage: deprecated
+  - area: Copilot and AI
+    heading: Copilot in Power BI mobile now offers expanded features
+    stage: none stated
+  - area: Reporting
+    heading: Modern visual defaults and customize theme improvements (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Fixed size layout for card, button slicer, and list slicer visuals
+    stage: none stated
+  - area: Reporting
+    heading: 'Card visual: Category interactivity and formatting updates'
+    stage: none stated
+  - area: Reporting
+    heading: 'Azure Maps visual: Map style picker sync'
+    stage: none stated
+  - area: Reporting
+    heading: Easily identify preview visuals in the Visualizations pane
+    stage: none stated
+  - area: Reporting
+    heading: Narrative Visual Default Type Update
+    stage: none stated
+  - area: Modeling
+    heading: Direct Lake calculated columns and tables (Preview)
+    stage: public-preview
+  - area: Modeling
+    heading: User context aware calculated columns (Preview)
+    stage: public-preview
+  - area: Modeling
+    heading: DAX user-defined functions (Preview)
+    stage: public-preview
+- post: Power BI May 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-may-2026-feature-summary/5182174
+  headings_read: 35
+  capabilities:
+  - area: Copilot and AI
+    heading: Explore Improvements
+    stage: none stated
+  - area: Copilot and AI
+    heading: Copilot summary shortcuts
+    stage: none stated
+  - area: Copilot and AI
+    heading: Copilot Narrative visual now supports embedding in customer applications (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Visual calculations and custom totals (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: 'Custom totals: None and Average (Generally Available)'
+    stage: ga
+  - area: Reporting
+    heading: Set as landing page (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Default format string locale for dates and numbers (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: 'Translytical task flows: optional parameters and default values (Generally Available)'
+    stage: ga
+  - area: Reporting
+    heading: Input slicer numeric column support (Generally available)
+    stage: ga
+  - area: Reporting
+    heading: Matrix auto-expand for embedded visuals and Explore (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Text box in Power BI reports list formatting improvements (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Azure maps formatting pane (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Modern visual defaults improvements (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Column fixed and default width for table and matrix (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Subscriptions support for Power BI reports in org apps (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Version History in Power BI Desktop
+    stage: none stated
+  - area: Modeling
+    heading: Faster access to Web Modeling for Semantic Model authors
+    stage: none stated
+  - area: Data connectivity
+    heading: New Get Data experience in Power BI Desktop (Preview)
+    stage: public-preview
+- post: Power BI June 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-june-2026-feature-summary/5193264
+  headings_read: 33
+  capabilities:
+  - area: Copilot and AI
+    heading: Fabric Apps for Semantic Models (Preview)
+    stage: public-preview
+  - area: Copilot and AI
+    heading: Copilot in Web Modeling (Preview)
+    stage: public-preview
+  - area: Copilot and AI
+    heading: 'AI-Powered Power BI reporting: From design to deployment with agent skills (Preview)'
+    stage: public-preview
+  - area: Copilot and AI
+    heading: Data answering available in Fabric Skills, Cowork & M365 Chat (Frontier)
+    stage: none stated
+  - area: Reporting
+    heading: Shape map (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Date picker for slicers (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Auto-expand options for matrix row and column headers (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: 'Scatter charts: Auto-fit markers'
+    stage: none stated
+  - area: Reporting
+    heading: Axis improvements for bar and column charts (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Card visual image hover state options (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Slicer visual selection icon color formatting (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Matrix and table fixed width conditional formatting (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Azure map selections on by default (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Tooltip options for Power BI visuals (Generally Available)
+    stage: ga
+  - area: Modeling
+    heading: DAX user-defined functions (Generally Available)
+    stage: ga
+  - area: Modeling
+    heading: DAX query view results grid with filtering and sorting (Generally Available)
+    stage: ga
+  - area: Developers + API’s
+    heading: Power BI Enhanced Report Format (PBIR) Default-On update
+    stage: none stated
+  - area: Developers + API’s
+    heading: New Desktop Bridge (Preview)
+    stage: public-preview
+  - area: Other
+    heading: 'Power BI in Teams: Power BI tabs are now supported in private and shared channels'
+    stage: none stated
+- post: Power BI July 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-july-2026-feature-summary/5303533
+  headings_read: 32
+  capabilities:
+  - area: General
+    heading: Deprecation of Old File Picker experience in Power BI Desktop
+    stage: deprecated
+  - area: Reporting
+    heading: Update your report defaults and use color palettes with the modern visual defaults (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Conditional formatting for line charts and legends (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Report page tab navigation improvements (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Simplified title spacing for visuals
+    stage: none stated
+  - area: Reporting
+    heading: Visuals calculations LOOKUP function now supports INFERRED mode for associated columns
+    stage: none stated
+  - area: Reporting
+    heading: Org apps with audiences (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Bookmarks support for reports in org apps
+    stage: none stated
+  - area: Reporting
+    heading: Storytelling (PowerPoint embed) support for reports and visuals in org apps
+    stage: none stated
+  - area: Reporting
+    heading: CRUD APIs (REST) for org apps and audiences
+    stage: none stated
+  - area: Reporting
+    heading: CRUD APIs (REST) for paginated reports
+    stage: none stated
+  - area: Modeling
+    heading: Measure descriptions in line with triple-slash (///) comments
+    stage: none stated
+  - area: Modeling
+    heading: Model Options now available in Power BI Service
+    stage: none stated
+  - area: Modeling
+    heading: 'New: The semantic model settings pane becomes the default (Preview)'
+    stage: public-preview
+  - area: Modeling
+    heading: TMDL View on the Web
+    stage: none stated
+  - area: Mobile
+    heading: Org app audiences are now in mobile apps
+    stage: none stated
+- post: Power BI August 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-august-2026-feature-summary/5348434
+  headings_read: 41
+  capabilities:
+  - area: General
+    heading: Deprecation of Old File Picker experience in Power BI Desktop
+    stage: deprecated
+  - area: Copilot and AI
+    heading: Updates to required semantic model permissions for Fabric Apps
+    stage: none stated
+  - area: Copilot and AI
+    heading: Copilot Summary and Copilot Narrative can now read visuals hidden behind bookmarks
+    stage: none stated
+  - area: Reporting
+    heading: Modern visual defaults and customize themes formatting panes (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Date picker for Slicer visual (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Center value for donut chart (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Comments support for reports in org apps
+    stage: none stated
+  - area: Reporting
+    heading: 'Matrix: Expand and collapse for column headers (Generally Available)'
+    stage: ga
+  - area: Reporting
+    heading: 'Matrix: Set the default freeze state for row headers in the format pane'
+    stage: none stated
+  - area: Reporting
+    heading: OneLake file URLS for report visuals and maps (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Outer padding for bar, column, line, ribbon, and waterfall charts in formatting pane (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Azure map reference layer shape-matching improvements (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Azure map loads filtered selection and autozoom (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Slicer visual dropdown border color, open icon, and hierarchy expand and collapse icon colors in formatting pane (Generally Available)
+    stage: ga
+  - area: Modeling
+    heading: More control over Semantic Model refresh in Power BI Service
+    stage: none stated
+  - area: Modeling
+    heading: Convert Direct Lake Tables to Import Storage Mode in Web Modeling (Preview)
+    stage: public-preview
+  - area: Modeling
+    heading: Direct Lake Calculated Columns (Preview)
+    stage: public-preview
+  - area: Data connectivity
+    heading: Accessibility, Dark Mode, and Usability Upgrades
+    stage: none stated
+  - area: Mobile
+    heading: Rotate view in the mobile report footer
+    stage: none stated
+  - area: Mobile
+    heading: Export data to Excel in the Power BI mobile app
+    stage: none stated
+  - area: Embedded Analytics
+    heading: Enhancements to Power BI Embedding in SharePoint Online
+    stage: none stated
+  - area: Developers + API’s
+    heading: Faster PBIP development with instant reloads and VS Code integration
+    stage: none stated
+- post: Power BI September 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-september-2026-feature-summary/5325831
+  headings_read: 56
+  capabilities:
+  - area: General
+    heading: Deprecation of Old File Picker experience in Power BI Desktop
+    stage: deprecated
+  - area: Copilot and AI
+    heading: Power BI Agentic Experiences (Generally Available)
+    stage: ga
+  - area: Copilot and AI
+    heading: Microsoft 365 Copilot is coming to Power BI (Preview)
+    stage: public-preview
+  - area: Copilot and AI
+    heading: Power BI data answers in Microsoft Copilot Chat (Generally Available)
+    stage: ga
+  - area: Copilot and AI
+    heading: Fabric IQ Plugin in Microsoft 365 Copilot Cowork (Generally Available)
+    stage: ga
+  - area: Copilot and AI
+    heading: Build Fabric Apps more easily in GitHub Copilot App (Preview)
+    stage: public-preview
+  - area: Copilot and AI
+    heading: Enhanced Report Consumption Copilot with Fabric IQ
+    stage: none stated
+  - area: Copilot and AI
+    heading: New control for Copilot access to semantic models
+    stage: none stated
+  - area: Copilot and AI
+    heading: Remote Power BI Authoring MCP Server (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: New Report Ribbon on the web (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Live Visual Sharing in Outlook on the web (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: More control and context in Power BI Home (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Set and reset column widths in table and matrix (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Visual calculations for small multiples (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Design ribbon for Power BI reports (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Slider color options for Slicer visual (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Translytical task flows show user date function (UDF) information in button action (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Format pane headers stay visible as you scroll (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Pick the axis initial scroll position (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Azure Maps geocoding improvements (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: On-object interaction improvements (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Support for Fabric Apps in Org apps (Coming Soon)
+    stage: coming-soon
+  - area: Reporting
+    heading: Changes to Power BI subscription email delivery
+    stage: none stated
+  - area: Reporting
+    heading: Increased Export to Excel row limits (Coming early 2027)
+    stage: coming-soon
+  - area: Reporting
+    heading: Value selection in Narrative visual
+    stage: none stated
+  - area: Modeling
+    heading: Create and edit DirectQuery semantic models in the Power BI service
+    stage: none stated
+  - area: Modeling
+    heading: Approximate Distinct Count comes to Import and Direct Lake (Preview)
+    stage: public-preview
+  - area: Modeling
+    heading: Accelerate text searches in your semantic models with String Indexing (Preview)
+    stage: public-preview
+  - area: Modeling
+    heading: Introducing Full-Text Search in Power BI Semantic Models (Preview)
+    stage: public-preview
+  - area: Data connectivity
+    heading: New Power Query editor (Preview)
+    stage: public-preview
+  - area: Data connectivity
+    heading: Microsoft Outlook Mail connector (Preview)
+    stage: public-preview
+  - area: Data connectivity
+    heading: More flexible Data Privacy Firewall query patterns in Power BI Desktop (Preview)
+    stage: public-preview
+  - area: Mobile
+    heading: Mobile page indicator (Generally Available)
+    stage: ga
+  - area: Mobile
+    heading: Contact details in Info drawer (Generally Available)
+    stage: ga
+  - area: Developers and APIs
+    heading: Power BI Projects (PBIP) (Generally Available)
+    stage: ga
+  - area: Developers and APIs
+    heading: New Purge Data option for Fabric APIs
+    stage: none stated
+  - area: Other
+    heading: Data updated and sensitivity fields of Power BI report in Microsoft Teams preview card (Coming Soon)
+    stage: coming-soon
+  - area: Other
+    heading: Artifact info header for Power BI tabs in Microsoft Teams (Generally Available)
+    stage: ga
+- post: Power BI October 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-october-2026-feature-summary/5374650
+  headings_read: 13
+  capabilities:
+  - area: Copilot and AI
+    heading: Create Power BI reports with custom visuals using skills for Fabric (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Gantt chart (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: List slicer with dropdown option (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Chart plot area background color (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Auto-expand hierarchy axis with field parameter support (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Personal bookmarks keep column widths (Generally Available)
+    stage: ga
+  - area: Semantic models
+    heading: More accurate surge protection with semantic models
+    stage: none stated
+- post: Power BI November 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-november-2026-feature-summary/5414287
+  headings_read: 43
+  capabilities:
+  - area: General
+    heading: Retiring standalone Power BI Copilot experiences in favor of Microsoft Copilot (Preview)
+    stage: public-preview
+  - area: General
+    heading: Retiring app-scoped Copilot (Preview) in Power BI workspace apps
+    stage: public-preview
+  - area: General
+    heading: Power BI Desktop for Apps (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Power BI Integration with OneDrive and SharePoint (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Card visual trend charts
+    stage: none stated
+  - area: Reporting
+    heading: Add to style presets (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: List slicer with multi-line selection box and dropdown (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Gantt chart updates (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Table and matrix filtering from action buttons within visual title (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Slicer mode (date picker, dropdown, list) can be set using custom theme (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Default slicer mode for dates is now “date picker” (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Icons visibility improvements for high contrast mode (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Blank reports in the web communicate better next steps (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Azure Maps support for sovereign clouds (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Plot area background color and transparency (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Drag and drop navigation ordering in Org Apps
+    stage: none stated
+  - area: Reporting
+    heading: Multi-tasking support for Org Apps
+    stage: none stated
+  - area: Reporting
+    heading: Convert existing Org Apps to use audiences
+    stage: none stated
+  - area: Reporting
+    heading: Apps page updates coming soon; now available in Fabric
+    stage: coming-soon
+  - area: Modeling
+    heading: Semantic views (Preview)
+    stage: public-preview
+  - area: Modeling
+    heading: M parameter support for Direct Lake on OneLake models (Preview)
+    stage: public-preview
+  - area: Data connectivity
+    heading: Switch Power Query experiences from Get Data (Preview)
+    stage: public-preview
+  - area: Power BI Mobile
+    heading: Open Fabric Apps directly in Power BI Mobile (Coming soon)
+    stage: coming-soon
+  - area: Embedded Analytics
+    heading: Embed workspace apps in SharePoint Online (Coming soon)
+    stage: coming-soon
+- post: Power BI December 2026 Feature Summary
+  url: https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-december-2026-feature-summary/5452242
+  headings_read: 48
+  capabilities:
+  - area: General
+    heading: Q&A virtual analyst retiring in January 2027
+    stage: deprecated
+  - area: General
+    heading: Plan for the retirement of R and Python visuals in May 2027
+    stage: deprecated
+  - area: Copilot and AI
+    heading: Public REST API support for Copilot access to semantic models
+    stage: none stated
+  - area: Copilot and AI
+    heading: Improvements in Report Consumption Copilot with Fabric IQ
+    stage: none stated
+  - area: Fabric Data Engineering
+    heading: Fabric Spark Workspace Monitoring (Preview)
+    stage: public-preview
+  - area: Fabric Data Science
+    heading: Serve PyTorch and TensorFlow models with Fabric ML endpoints (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Paginated report web authoring (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Workspace outbound access protection for paginated reports
+    stage: none stated
+  - area: Reporting
+    heading: Drag and drop to publish reports in Workspaces (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Reorder report pages without dragging (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Select multiple items at once with shift-click (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Gantt to include reference lines, more categories, data label updates, and built-in style presets (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Background option for reference line labels (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Filter action buttons for other core visuals (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Matrix +/- icon options to align with text (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Rounded and snipped corners for bars and columns (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Sort action button for table visual (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Total and subtotal position options for matrix visual (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Style visual titles with a “large title” theme text style (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Update visual style presets more easily (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: On-object Interaction Improvements (Preview)
+    stage: public-preview
+  - area: Reporting
+    heading: Turn sticky headers on or off in the formatting pane (Generally Available)
+    stage: ga
+  - area: Reporting
+    heading: Choose how category labels appear in card visual (Generally Available)
+    stage: ga
+  - area: Modeling
+    heading: Dynamic calculated columns and Direct Lake calculated columns (Generally Available)
+    stage: ga
+  - area: Data connectivity
+    heading: Improved performance in the new query editor (Preview)
+    stage: public-preview
+  - area: Data connectivity
+    heading: New Power Query UI – Closing feature gaps
+    stage: none stated
+  - area: Mobile
+    heading: Power BI mobile app gets a new look on iOS and iPadOS (Generally Available)
+    stage: ga
+  - area: Embedded Analytics
+    heading: Embed org apps in SharePoint Online (Coming Soon)
+    stage: coming-soon
+  - area: Developers and APIs
+    heading: TMDL view on the web (Generally Available)
+    stage: ga
+  - area: Developers and APIs
+    heading: CI/CD for Reports (Generally Available)
+    stage: ga
+  - area: Developers and APIs
+    heading: Agentic Analytics Launcher from Power BI Desktop with VS Coder
+    stage: none stated

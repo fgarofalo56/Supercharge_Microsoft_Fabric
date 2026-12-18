@@ -32,13 +32,14 @@ The **Status** badge above is this page's authoring status, not product availabi
 | Capability | Availability | Official source | Restrictions |
 |------------|--------------|-----------------|--------------|
 | Copy job: full copy and watermark incremental copy | **GA** | [What is Copy job?](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) | Watermark columns: ROWVERSION, datetime, date, integer, string read as datetime. Reset to full copy per job or per table |
-| CDC: Azure SQL DB, Azure SQL MI, SQL Server | **GA** | [CDC in copy job](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) | Net change capture only; mixing CDC and non-CDC tables falls back to watermark for all tables |
+| CDC: Azure SQL MI, SQL Server | **GA** | [CDC in copy job](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job) | Net change capture only; mixing CDC and non-CDC tables falls back to watermark for all tables |
+| CDC: Azure SQL Database | **Public preview** | [CDC from Azure SQL Database](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database) | The article title says (Preview) and it was updated on 2026-10-27, after the release tracker listed Copy job CDC as GA in September 2026, so the article decides |
 | CDC: Oracle | **Public preview** | [CDC from Oracle](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-oracle) | Documented as Preview in the connector article (the release tracker lists Oracle initial-load improvements as GA). SCD Type 2 not supported |
-| CDC: Snowflake | **Public preview** | [CDC from Snowflake](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake) | The tutorial title reads "(Preview)"; the September 2026 release notes list read-only Snowflake CDC as GA, and the specific article wins. Change tracking retention must exceed the schedule interval |
+| CDC: Snowflake | **GA** (release tracker, September 2026) | [CDC from Snowflake](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-snowflake) | The article title still reads (Preview); it was last edited on 2026-09-10, before the GA entry. Change tracking retention must exceed the schedule interval |
 | CDC: Google BigQuery | **Public preview** | [CDC from BigQuery](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-bigquery) | Listed as a CDC source in the connector table, but the dedicated tutorial is titled "(Preview)". Earlier matrix inference of GA from the absence of a label is superseded by that title. Change history retention must exceed the schedule interval |
 | CDC: SAP Datasphere Outbound | **GA** | [SAP Datasphere tutorial](https://learn.microsoft.com/fabric/data-factory/copy-job-tutorial-sap-datasphere) | Replication flow must use Group Delta = None, Parquet, load type Initial and Delta; SAP Datasphere Premium Outbound licensing; sources only (ADLS Gen2, S3, GCS) |
-| SCD Type 2 write method | **Public preview** | [CDC in copy job: SCD Type 2](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job#scd-type-2-historical-tracking-preview) | Source conflict: the article header and note say Preview; the September 2026 release notes list "Copy job SCD Type 2 (Generally Available)". This page follows the article banner. Not for Oracle CDC or user-created destination schemas; adds `Valid_From`, `Valid_To`, `Is_Current` and soft-deletes |
-| Custom capture instance names (SQL Server, Azure SQL DB/MI) | **Availability unconfirmed — official sources conflict (as of 2026-12-04)** | [CDC in copy job: Known limitations](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job#known-limitations); [Azure SQL CDC tutorial](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database) | Not runnable until resolved. See the quoted statements below |
+| SCD Type 2 write method | **GA** (release tracker, September 2026) | [CDC in copy job: SCD Type 2](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job#scd-type-2-historical-tracking-preview) | The CDC article still labels it (Preview); that text was last edited on 2026-09-10. Not for Oracle CDC or user-created destination schemas; adds `Valid_From`, `Valid_To`, `Is_Current` and soft-deletes |
+| Custom capture instance names (SQL Server, Azure SQL DB/MI) | **GA** (release tracker, September 2026) | [CDC in copy job: Known limitations](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job#known-limitations); [Azure SQL CDC tutorial](https://learn.microsoft.com/fabric/data-factory/cdc-copy-job-azure-sql-database) | The CDC article's limitation line is stale: the Azure SQL tutorial (updated 2026-10-27) and the release tracker say custom capture instances are supported |
 | Audit columns | **GA** | [Audit columns in Copy job](https://learn.microsoft.com/fabric/data-factory/audit-columns-copy-job) | Appends extraction time, source file path, workspace/job/run IDs, incremental window bounds, custom values |
 | Custom Copy job staging | **GA** (per release notes) | [Release notes, September 2026](https://learn.microsoft.com/fabric/fundamentals/whats-new) | Evidence is the tracker entry; the dedicated article was not independently re-fetched |
 | Change data feed on destination | **GA** | [What is Copy job?: Change data feed](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job#change-data-feed) | Only Lakehouse tables Copy job creates; **Enable CDF on destination** in Write settings |
@@ -48,13 +49,6 @@ The **Status** badge above is this page's authoring status, not product availabi
 | Upsert to Delta tables with the Lakehouse connector | **Public preview** | [Lakehouse connector](https://learn.microsoft.com/fabric/data-factory/connector-lakehouse-copy-activity) | Merge on the Lakehouse destination carries the connector's preview label |
 | New connectors: multi-folder, SharePoint folder, PostgreSQL | **GA** | [Copy job connectors](https://learn.microsoft.com/fabric/data-factory/copy-job-connectors) | PostgreSQL: full and watermark incremental only |
 | Operations: multiple schedules, event triggers (via pipeline Copy job activity), on-premises or VNet gateway hosting, Git/CI-CD and Variable library | **GA** | [What is Copy job?](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job) | See the operations section below |
-
-**Custom capture names — the two conflicting statements:**
-
-- CDC in copy job, Known limitations: "Custom capture instances aren't supported; only the default capture instance is supported."
-- Azure SQL CDC tutorial note, and the September 2026 release notes entry "SQL CDC custom capture names (Generally Available)": Copy job supports choosing a custom capture instance under **Advanced settings > Read settings**.
-
-Until Microsoft corrects one of the articles this page treats the capability as unconfirmed and gives no runnable steps for it.
 
 Commercial documentation does not establish GCC, GCC High or FedRAMP availability; Copy job follows [Fabric regional availability](https://learn.microsoft.com/fabric/admin/region-availability).
 
@@ -402,7 +396,7 @@ flowchart LR
     end
     subgraph Dest["Destination"]
         M["SCD Type 1 merge (default)"]
-        H["SCD Type 2 history (Preview)"]
+        H["SCD Type 2 history"]
     end
     TBL --> FULL
     LOG --> INC
@@ -448,7 +442,7 @@ The authoritative lists are the [Copy job connectors](https://learn.microsoft.co
 
 ### CDC sources and destinations (log-based or source-native CDC)
 
-| Connector | CDC source | CDC destination | SCD Type 2 write (Preview) |
+| Connector | CDC source | CDC destination | SCD Type 2 write |
 |-----------|:---------:|:--------------:|:-------------------------:|
 | Azure SQL Database | Yes | Yes | Yes |
 | Azure SQL Managed Instance | Yes | Yes | Yes |
@@ -809,7 +803,7 @@ Documented in [What is Copy job?](https://learn.microsoft.com/fabric/data-factor
 
 | Area | What to know |
 |------|--------------|
-| **Update methods** | Append (default), Merge (key columns default to the primary key), Overwrite, SCD Type 2 (Preview, CDC only). Storage destinations write new files and replace same-name files |
+| **Update methods** | Append (default), Merge (key columns default to the primary key), Overwrite, SCD Type 2 (CDC only). Storage destinations write new files and replace same-name files |
 | **Subset copy** | Use a database query to copy a region, top N rows, or to cast a column (for example numeric `varchar` to integer) so it can serve as the watermark |
 | **Audit columns** | Enable to add extraction time, source file path, workspace, job and run IDs, incremental window bounds and custom values to each destination row |
 | **Change data feed** | In **Write settings** select **Enable CDF on destination**; applies to Lakehouse tables Copy job creates |
@@ -830,8 +824,8 @@ Limits below come from the official [CDC in copy job](https://learn.microsoft.co
 |-----------|---------|
 | **Mixed CDC and non-CDC tables** | If a job selects both CDC-enabled and non-CDC tables, Copy job treats **all** tables as watermark-based incremental copy |
 | **Net change capture only** | Full change capture is "coming later" per the official article |
-| **Custom capture instances** | The CDC limitations list says only the default capture instance is supported. See the unconfirmed row above; do not rely on custom capture names |
-| **SCD Type 2** | Preview. Not supported for Oracle CDC sources or when the destination schema was created by the user |
+| **Custom capture instances** | Supported for SQL Server, Azure SQL DB and Azure SQL MI; choose the instance under Advanced settings > Read settings |
+| **SCD Type 2** | Not supported for Oracle CDC sources or when the destination schema was created by the user |
 | **Change data feed** | The CDF toggle applies only to Lakehouse tables Copy job creates; CDF state on existing Lakehouse tables cannot be detected automatically |
 | **Schema changes** | With column mapping, new source columns are ignored and a deleted or renamed mapped column fails the run. Without mapping, new columns are not synced and deleted columns stop syncing without removing destination data. Type changes must remain castable |
 | **PostgreSQL** | Full and watermark incremental copy only (no CDC) |

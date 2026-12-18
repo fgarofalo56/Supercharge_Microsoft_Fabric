@@ -17,7 +17,7 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-12-04` | **Version:** 1.1.0
+**Last Updated:** `2026-12-17` | **Version:** 1.2.0
 
 ---
 
@@ -34,6 +34,28 @@ The "Status" badge above is the page-authoring status, not product availability.
 **Verified 2026-12-04.** The page shows Python-level retry (with a third-party retry library) and pipeline-level retry. Microsoft's own documented mechanism is the **Retry Policy** on the **Optimization** tab of the job definition settings (portal) for streaming resilience, plus checkpointing in OneLake; use those first. The page does not previously state that the job runs Runtime 1.3 (Spark 3.5) or Runtime 2.0 (Spark 4.1) depending on the item's environment, nor the custom live pool limitation; both are now stated here. Commercial documentation does not establish GCC or FedRAMP availability; the GCC High article lists Spark job definitions as available.
 
 **Walkthrough:** [Hands-on walkthrough](../tutorials/capability-refresh/analytics/02-spark-runtime-compute-performance/README.md) (created by a later lane).
+
+## ✅ Availability and Verification (2026-12-17)
+
+> The row below was read on Microsoft Learn on 2026-12-17. The table above (verified 2026-12-04) was not re-read in this pass and keeps its dates.
+
+| Capability | Stage | Date read | Official source | Restrictions |
+|---|---|---|---|---|
+| Spark job definition Git integration | **Public preview** ("This feature is in preview") | 2026-12-17 | [Spark job definition Git integration](https://learn.microsoft.com/fabric/data-engineering/spark-job-definition-source-control) | Azure DevOps is the repository the article names; Java and Scala `.jar` files are not committed; cross-workspace environments are not supported. Matrix row `analytics-spark-sjd-git-integration` |
+
+The January to December 2026 feature summaries in `validation/capability-matrix-walk-2026-12-17/monthly-headings.yaml` have no heading for this capability, so Learn is the only source for its stage.
+
+### Git integration for Spark job definitions
+
+With a workspace connected to a repository (see [Get started with Git integration](https://learn.microsoft.com/fabric/cicd/git-integration/git-get-started)), a Spark job definition appears in the Source control panel and can be committed, synced and deployed across workspaces like other items. For PySpark and SparkR the main definition file and the reference file are part of the commit, so the Git history tracks changes to the source code in them.
+
+Each item gets a folder named `<item name>SparkJobDefinition`. Do not rename it, because Fabric uses the name to track the item. The folder holds a `main` subfolder, a `reference` subfolder, a `SparkJobDefinitionV1.json` metadata file and a `.platform` file; leave the last two alone.
+
+What does not travel through Git:
+
+- A Java or Scala job uploaded as a `.jar` has no main or reference file in the commit.
+- The attached environment stays attached after a sync, but an environment in a different workspace is not supported. Attach a new environment by hand or fall back to the workspace default.
+- The default lakehouse ID is kept as it was. After a sync into a new workspace, point the job at the new lakehouse item (see [Lakehouse Git integration](https://learn.microsoft.com/fabric/data-engineering/lakehouse-git-deployment-pipelines)).
 
 ## Overview
 
