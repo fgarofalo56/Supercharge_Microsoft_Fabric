@@ -143,3 +143,37 @@ class TestDOIGenerator:
         assert "_source" in record, "Missing '_source' metadata column"
         assert "_batch_id" in record, "Missing '_batch_id' metadata column"
         assert record["_source"] == "DOIGenerator"
+
+
+class TestDOIHistoryWindow:
+    """Earthquake times cover whole calendar months on long windows."""
+
+    @staticmethod
+    def _generator(days, seed=7):
+        from datetime import datetime, timedelta
+
+        from generators.federal.doi_generator import DOIGenerator
+
+        end = datetime(2026, 12, 17, 9, 30)
+        return DOIGenerator(
+            seed=seed, start_date=end - timedelta(days=days), end_date=end
+        )
+
+    def test_long_window_gives_whole_months(self):
+        gen = self._generator(425)
+        months = {
+            str(gen.generate_record(domain="earthquake")["time"])[:7]
+            for _ in range(3000)
+        }
+        assert len(months) >= 12
+        assert min(months) == "2025-11"
+        assert max(months) == "2026-11"
+
+    def test_short_window_keeps_its_range(self):
+        gen = self._generator(30)
+        times = [
+            str(gen.generate_record(domain="earthquake")["time"])[:10]
+            for _ in range(500)
+        ]
+        assert min(times) >= "2026-11-17"
+        assert max(times) <= "2026-12-17"

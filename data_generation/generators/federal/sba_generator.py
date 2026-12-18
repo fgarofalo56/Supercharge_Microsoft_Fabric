@@ -210,6 +210,20 @@ LENDER_WEIGHTS: list[float] = [
     0.01,
 ]
 
+# How likely each lender's loans are to default, relative to the program rate.
+# Without this every lender averages out at the same default rate once the
+# history is long, so no lender reaches the PREFERRED or WATCH tier in gold.
+LENDER_DEFAULT_FACTOR: dict[str, float] = {
+    "Castlewick Bank, National Association": 0.45,
+    "Tarrowgate Bank": 0.45,
+    "Ferrowick National Bank": 0.45,
+    "First National Bank of Varrowton": 0.45,
+    "Larkhollow Bank": 2.0,
+    "Kestrelmoor Small Business Finance, LLC": 2.0,
+    "Rivenmoor Lending, LLC": 2.0,
+}
+BAD_LOAN_STATUSES = ("CHARGED_OFF", "DEFAULTED")
+
 BUSINESS_TYPES = [
     "SOLE_PROPRIETORSHIP",
     "LLC",
@@ -306,6 +320,14 @@ class SBAGenerator(BaseGenerator):
             start_date: Earliest approval date for generated loans.
             end_date: Latest approval date for generated loans.
         """
+        if (
+            start_date is not None
+            and end_date is not None
+            and end_date - start_date >= timedelta(days=365)
+        ):
+            # Multi-year window: begin on 1 January so the first approval
+            # year is whole and gold tables grouped by year have no stub year.
+            start_date = datetime(start_date.year, 1, 1)
         super().__init__(seed=seed, start_date=start_date, end_date=end_date)
 
         self._schema = {
@@ -356,9 +378,8 @@ class SBAGenerator(BaseGenerator):
         loan_amount = self._generate_loan_amount(domain)
         approval_dt = self.random_datetime()
         approval_date_str = approval_dt.strftime("%Y-%m-%d")
-        loan_status = self.weighted_choice(
-            cfg["loan_status_choices"], cfg["loan_status_weights"]
-        )
+        lender_name = self.weighted_choice(LENDERS, LENDER_WEIGHTS)
+        loan_status = self._lender_status(cfg, lender_name)
         naics_code = str(self.rng.choice(NAICS_LIST))
         borrower_state = self.weighted_choice(US_STATES, STATE_WEIGHTS)
 
@@ -379,7 +400,7 @@ class SBAGenerator(BaseGenerator):
             "naics_code": naics_code,
             "naics_description": NAICS_CODES[naics_code],
             "jobs_retained": self._generate_jobs_retained(),
-            "lender_name": self.weighted_choice(LENDERS, LENDER_WEIGHTS),
+            "lender_name": lender_name,
             "sba_office": None,
             "loan_status": loan_status,
             "forgiveness_amount": None,
@@ -427,6 +448,30 @@ class SBAGenerator(BaseGenerator):
     # ------------------------------------------------------------------
     # Private helpers
     # ------------------------------------------------------------------
+
+    def _lender_status(self, cfg: dict[str, Any], lender: str) -> str:
+        """Pick a loan status, scaling the program's default share by the lender's factor."""
+        choices = cfg["loan_status_choices"]
+        weights = cfg["loan_status_weights"]
+        bad = [
+            (c, w)
+            for c, w in zip(choices, weights, strict=True)
+            if c in BAD_LOAN_STATUSES
+        ]
+        good = [
+            (c, w)
+            for c, w in zip(choices, weights, strict=True)
+            if c not in BAD_LOAN_STATUSES
+        ]
+        if not bad or not good:
+            return str(self.weighted_choice(choices, weights))
+        p_bad = sum(w for _, w in bad) / sum(weights)
+        p = min(0.95, p_bad * LENDER_DEFAULT_FACTOR.get(lender, 1.0))
+        pick = bad if self.rng.random() < p else good
+        total = sum(w for _, w in pick)
+        return str(
+            self.weighted_choice([c for c, _ in pick], [w / total for _, w in pick])
+        )
 
     def _generate_loan_amount(self, domain: str) -> float:
         """Return a realistic loan amount for the given program domain."""

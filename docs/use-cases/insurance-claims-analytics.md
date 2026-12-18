@@ -115,7 +115,7 @@ Raw data is ingested as-is with `_ingested_at` timestamp and `_source_file` meta
 |-------|---------|-------|
 | `gold_insurance_loss_triangles` | Actuarial loss development triangles | Accident quarter x development quarter x LOB x state |
 | `gold_insurance_fraud_scores` | Fraud probability scores with feature vectors | Per claim |
-| `gold_insurance_loss_ratios` | Loss ratio by LOB, state, agent, quarter | Aggregated |
+| `gold_insurance_loss_ratios` | Loss ratio by LOB, state, agent, quarter | Aggregated; carries `accident_quarter_start` for the overview trend (the demo loads 880 days, about ten accident quarters) |
 | `gold_insurance_kpis` | Executive dashboard metrics | Daily/monthly |
 | NAIC Schedule P extract (suggested extension, not built) | NAIC statutory schedule P data | Annual statement format |
 

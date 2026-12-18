@@ -116,7 +116,9 @@ def count_rows_sql(server: str, database: str, tables: list[str]) -> dict[str, i
 def _is_state_column(name: str) -> bool:
     """State columns get a geography category so map visuals geocode them."""
     n = name.lower()
-    return n in ("state", "primary_state") or n.endswith("_state")
+    return n in ("state", "primary_state", "state_code", "state_name") or n.endswith(
+        "_state"
+    )
 
 
 def _table_tmdl(uc: UseCase, table: str, columns: list[tuple[str, str]]) -> str:

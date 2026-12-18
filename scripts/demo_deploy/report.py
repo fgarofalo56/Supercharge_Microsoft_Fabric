@@ -326,6 +326,165 @@ def _top_n_filter(ctx: _Ctx, col_ref: str, measure: str, n: int) -> dict[str, An
     }
 
 
+_STATE_CODES = [
+    "AL",
+    "AK",
+    "AZ",
+    "AR",
+    "CA",
+    "CO",
+    "CT",
+    "DE",
+    "DC",
+    "FL",
+    "GA",
+    "HI",
+    "ID",
+    "IL",
+    "IN",
+    "IA",
+    "KS",
+    "KY",
+    "LA",
+    "ME",
+    "MD",
+    "MA",
+    "MI",
+    "MN",
+    "MS",
+    "MO",
+    "MT",
+    "NE",
+    "NV",
+    "NH",
+    "NJ",
+    "NM",
+    "NY",
+    "NC",
+    "ND",
+    "OH",
+    "OK",
+    "OR",
+    "PA",
+    "RI",
+    "SC",
+    "SD",
+    "TN",
+    "TX",
+    "UT",
+    "VT",
+    "VA",
+    "WA",
+    "WV",
+    "WI",
+    "WY",
+]
+_STATE_NAMES = [
+    "Alabama",
+    "Alaska",
+    "Arizona",
+    "Arkansas",
+    "California",
+    "Colorado",
+    "Connecticut",
+    "Delaware",
+    "District of Columbia",
+    "Florida",
+    "Georgia",
+    "Hawaii",
+    "Idaho",
+    "Illinois",
+    "Indiana",
+    "Iowa",
+    "Kansas",
+    "Kentucky",
+    "Louisiana",
+    "Maine",
+    "Maryland",
+    "Massachusetts",
+    "Michigan",
+    "Minnesota",
+    "Mississippi",
+    "Missouri",
+    "Montana",
+    "Nebraska",
+    "Nevada",
+    "New Hampshire",
+    "New Jersey",
+    "New Mexico",
+    "New York",
+    "North Carolina",
+    "North Dakota",
+    "Ohio",
+    "Oklahoma",
+    "Oregon",
+    "Pennsylvania",
+    "Rhode Island",
+    "South Carolina",
+    "South Dakota",
+    "Tennessee",
+    "Texas",
+    "Utah",
+    "Vermont",
+    "Virginia",
+    "Washington",
+    "West Virginia",
+    "Wisconsin",
+    "Wyoming",
+]
+# 50 states + DC, as two-letter codes and as full names (a column holds one or the other).
+STATE_VALUES: tuple[str, ...] = (*_STATE_CODES, *_STATE_NAMES)
+
+
+def _states_filter(col_ref: str, *, territories: bool) -> dict[str, Any]:
+    """Visual-level categorical filter on the state column.
+
+    ``territories=False`` keeps only the 50 states and DC (``In``). ``True`` keeps
+    everything else (``Not In`` the same list), so unexpected codes show up in the
+    territory visual and nothing is silently hidden.
+    """
+    ct, cp = split_column(col_ref)
+    cond: dict[str, Any] = {
+        "In": {
+            "Expressions": [
+                {
+                    "Column": {
+                        "Expression": {"SourceRef": {"Source": "c"}},
+                        "Property": cp,
+                    }
+                }
+            ],
+            "Values": [[_lit(v)["expr"]] for v in STATE_VALUES],
+        }
+    }
+    if territories:
+        cond = {"Not": {"Expression": cond}}
+    return {
+        "name": ("territories_" if territories else "states_")
+        + re.sub(r"\W", "_", cp)[:40],
+        "field": _field("Column", ct, cp),
+        "type": "Categorical",
+        "filter": {
+            "Version": 2,
+            "From": [{"Name": "c", "Entity": ct, "Type": 0}],
+            "Where": [{"Condition": cond}],
+        },
+        "howCreated": "User",
+    }
+
+
+def _state_scope_filters(spec: VisualSpec) -> list[dict[str, Any]]:
+    p = spec.params
+    col = p.get("location") or p.get("x")
+    if not col:
+        return []
+    if p.get("states_only"):
+        return [_states_filter(col, territories=False)]
+    if p.get("territories_only"):
+        return [_states_filter(col, territories=True)]
+    return []
+
+
 def _color_scale_objects(ctx: _Ctx, measures: list[str]) -> list[dict[str, Any]]:
     """Gradient background formatting for the given measure columns."""
     out = []
@@ -388,7 +547,7 @@ def _build_one(
     t = spec.type
     pos = _box(spec.grid)
     objects: dict[str, Any] = {}
-    filters: list[dict[str, Any]] = []
+    filters: list[dict[str, Any]] = _state_scope_filters(spec)
     roles: dict[str, list[dict[str, Any]]] = {}
     sort: list[dict[str, Any]] | None = None
     vtype = t

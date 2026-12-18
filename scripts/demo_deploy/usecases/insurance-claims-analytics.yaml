@@ -1,6 +1,7 @@
 id: insurance-claims-analytics
 title: Insurance Claims Analytics
 description: P&C claims loss ratios, claim fraud scoring and closure KPIs.
+history_days: 880
 generators:
   - {key: insurance, records: 5000}
 uploads:
@@ -69,13 +70,14 @@ report:
   pages:
     - name: overview
       title: "Commercial lines carry the largest incurred losses"
-      subtitle: "Incurred and paid losses and severity by line of business and state, one accident quarter (synthetic)"
+      subtitle: "Incurred and paid losses and severity by line of business and state across accident quarters (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Incurred Losses", "Paid Losses", "Claim Count", "Paid Ratio"], grid: [0, 0, 12, 2]}
-        - {type: column, title: "Losses by line of business", x: gold_insurance_loss_ratios.line_of_business, y: ["Incurred Losses", "Paid Losses"], grid: [0, 2, 8, 5]}
-        - {type: filled_map, title: "Incurred losses by state", location: gold_insurance_loss_ratios.state, value: "Incurred Losses", grid: [8, 2, 4, 5]}
-        - {type: bar, title: "Paid ratio by line of business", x: gold_insurance_loss_ratios.line_of_business, y: ["Paid Ratio"], grid: [0, 7, 6, 5]}
-        - {type: bar, title: "Commercial has the highest severity", x: gold_insurance_loss_ratios.line_of_business, y: ["Avg Claim Severity"], grid: [6, 7, 6, 5]}
+        - {type: line, title: "Average claim severity by accident quarter", x: gold_insurance_loss_ratios.accident_quarter_start, y: ["Avg Claim Severity"], grid: [0, 2, 6, 5]}
+        - {type: column, title: "Losses by line of business", x: gold_insurance_loss_ratios.line_of_business, y: ["Incurred Losses", "Paid Losses"], grid: [6, 2, 6, 5]}
+        - {type: filled_map, title: "Incurred losses by state", location: gold_insurance_loss_ratios.state, value: "Incurred Losses", grid: [0, 7, 4, 5]}
+        - {type: bar, title: "Paid ratio by line of business", x: gold_insurance_loss_ratios.line_of_business, y: ["Paid Ratio"], grid: [4, 7, 4, 5]}
+        - {type: bar, title: "Commercial has the highest severity", x: gold_insurance_loss_ratios.line_of_business, y: ["Avg Claim Severity"], grid: [8, 7, 4, 5]}
     - name: why
       title: "Commercial claims carry the highest average fraud score"
       subtitle: "Average fraud score by line of business and loss type, plus incurred losses by state"
@@ -86,7 +88,7 @@ report:
         - {type: bar, title: "Fraud score by loss type", x: gold_insurance_fraud_scores.loss_type, y: ["Avg Fraud Score"], top_n: 10, grid: [6, 6, 6, 6]}
     - name: closure
       title: "Closure rate and report lag are similar across lines of business"
-      subtitle: "Closure rate and average report lag by line of business for the single accident quarter loaded"
+      subtitle: "Closure rate and average report lag by line of business across the accident quarters loaded"
       visuals:
         - {type: column, title: "Closure rate by line of business", x: gold_insurance_kpis.line_of_business, y: ["Closure Rate"], grid: [0, 0, 6, 6]}
         - {type: bar, title: "Average report lag by line of business", x: gold_insurance_kpis.line_of_business, y: ["Avg Report Lag Days"], grid: [6, 0, 6, 6]}

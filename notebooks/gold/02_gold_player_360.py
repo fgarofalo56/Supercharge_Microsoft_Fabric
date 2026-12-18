@@ -36,6 +36,7 @@ from pyspark.sql.functions import (
     avg,
     coalesce,
     col,
+    concat,
     count,
     countDistinct,
     current_date,
@@ -48,6 +49,7 @@ from pyspark.sql.functions import (
     lit,
     max,
     min,
+    regexp_extract,
     sum,
     to_date,
     when,
@@ -74,6 +76,16 @@ def _get_arg(name: str, default=None):
             return mssparkutils.notebook.getArgument(name, default)
         except Exception:
             return os.environ.get(name.upper(), default)
+
+
+def _canonical_player_id(column):
+    """Map 'PLY-000123' and 'P123' to 'P123'.
+
+    The profile and slot feeds key players as P<n>; the table-game and cage feeds use
+    PLY-<n> with zero padding. Joining on the raw strings left every player with no
+    table or cage activity.
+    """
+    return concat(lit("P"), regexp_extract(column, r"(\d+)$", 1).cast("int").cast("string"))
 
 
 def _notebook_exit(status: str) -> None:
@@ -187,6 +199,7 @@ if spark.catalog.tableExists("lh_silver.silver_table_enriched"):
               else lit(0).cast("decimal(10,2)"))
     df_table_activity = spark.table("lh_silver.silver_table_enriched") \
         .filter(col("player_id").isNotNull()) \
+        .withColumn("player_id", _canonical_player_id(col("player_id"))) \
         .groupBy("player_id") \
         .agg(
             sum("bet_amount").alias("table_buy_in"),
@@ -220,6 +233,7 @@ else:
 
 if spark.catalog.tableExists(financial_table):
     df_financial = spark.table(financial_table) \
+        .withColumn("player_id", _canonical_player_id(col("player_id"))) \
         .groupBy("player_id") \
         .agg(
             count("*").alias("total_transactions"),
@@ -362,23 +376,32 @@ df_scored = df_metrics \
 
 # COMMAND ----------
 
+# Recency bands in days. The demo's activity feeds cover about 30 days, and an active
+# player visits every few days, so a band wider than that never separates anyone. The
+# old 14/30/60/90-day bands put every player with activity in Active or Low. A player
+# with no activity in the window is lapsed.
+CHURN_ACTIVE_DAYS = 2
+CHURN_LOW_DAYS = 5
+CHURN_MEDIUM_DAYS = 10
+CHURN_MEDIUM_HIGH_DAYS = 20
+
 df_churn = df_scored \
     .withColumn(
         "churn_risk",
-        when(col("days_since_visit") > 90, "High")
-        .when(col("days_since_visit") > 60, "Medium-High")
-        .when(col("days_since_visit") > 30, "Medium")
-        .when(col("days_since_visit") > 14, "Low")
+        when(col("days_since_visit").isNull(), "High")
+        .when(col("days_since_visit") > CHURN_MEDIUM_HIGH_DAYS, "High")
+        .when(col("days_since_visit") > CHURN_MEDIUM_DAYS, "Medium-High")
+        .when(col("days_since_visit") > CHURN_LOW_DAYS, "Medium")
+        .when(col("days_since_visit") > CHURN_ACTIVE_DAYS, "Low")
         .otherwise("Active")
     ) \
     .withColumn(
         "churn_risk_score",  # 0-100 scale
         when(col("days_since_visit").isNull(), lit(100))
-        .when(col("days_since_visit") > 180, lit(95))
-        .when(col("days_since_visit") > 90, lit(80))
-        .when(col("days_since_visit") > 60, lit(60))
-        .when(col("days_since_visit") > 30, lit(40))
-        .when(col("days_since_visit") > 14, lit(20))
+        .when(col("days_since_visit") > CHURN_MEDIUM_HIGH_DAYS, lit(80))
+        .when(col("days_since_visit") > CHURN_MEDIUM_DAYS, lit(60))
+        .when(col("days_since_visit") > CHURN_LOW_DAYS, lit(40))
+        .when(col("days_since_visit") > CHURN_ACTIVE_DAYS, lit(20))
         .otherwise(lit(5))
     )
 
@@ -405,9 +428,12 @@ df_segmented = df_churn \
     ) \
     .withColumn(
         "preferred_game_type",
-        when(coalesce(col("slot_coin_in"), lit(0)) > coalesce(col("table_buy_in"), lit(0)), "Slots")
-        .when(coalesce(col("table_buy_in"), lit(0)) > coalesce(col("slot_coin_in"), lit(0)), "Tables")
-        .otherwise("Mixed/Unknown")
+        # Compare gaming days per channel: coin-in and buy-in are not on one scale.
+        when(coalesce(col("total_visits"), lit(0)) == 0,
+             when(col("last_visit").isNull(), "No Activity").otherwise("Cage Only"))
+        .when(coalesce(col("slot_visit_days"), lit(0)) > coalesce(col("table_visit_days"), lit(0)), "Slots")
+        .when(coalesce(col("table_visit_days"), lit(0)) > coalesce(col("slot_visit_days"), lit(0)), "Tables")
+        .otherwise("Mixed")
     )
 
 # COMMAND ----------

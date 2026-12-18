@@ -1,6 +1,6 @@
 # Report titles: Casino Floor Analytics
 
-Checked on 2026-12-16 against the deployed semantic model (`casino_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-18 against the deployed semantic model (`casino_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: High Limit brings in the most slot win; baccarat loses money
 
@@ -21,21 +21,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_slot_performance'[business_date], "Net Win", [Ne
 ```
 
 ```text
-2026-11-16T00:00:00 | 5.51e+06
-2026-11-17T00:00:00 | 2.006e+07
-2026-11-18T00:00:00 | 1.749e+07
-2026-11-19T00:00:00 | 2.219e+07
-2026-11-20T00:00:00 | 1.594e+07
-2026-11-21T00:00:00 | 1.455e+07
-2026-11-22T00:00:00 | 1.735e+07
-2026-11-23T00:00:00 | 1.47e+07
-2026-11-24T00:00:00 | 2.393e+07
-2026-11-25T00:00:00 | 2.316e+07
-2026-11-26T00:00:00 | 1.449e+07
-2026-11-27T00:00:00 | 2.385e+07
-2026-11-28T00:00:00 | 2.292e+07
-2026-11-29T00:00:00 | 2.062e+07
-... 31 rows, last: 2026-12-16T00:00:00 | 1.6e+07
+2026-11-17T00:00:00 | 2.896e+06
+2026-11-18T00:00:00 | 2.179e+07
+2026-11-19T00:00:00 | 1.578e+07
+2026-11-20T00:00:00 | 2.26e+07
+2026-11-21T00:00:00 | 1.645e+07
+2026-11-22T00:00:00 | 1.381e+07
+2026-11-23T00:00:00 | 1.743e+07
+2026-11-24T00:00:00 | 1.492e+07
+2026-11-25T00:00:00 | 2.436e+07
+2026-11-26T00:00:00 | 2.271e+07
+2026-11-27T00:00:00 | 1.463e+07
+2026-11-28T00:00:00 | 2.376e+07
+2026-11-29T00:00:00 | 2.269e+07
+2026-11-30T00:00:00 | 2.011e+07
+... 31 rows, last: 2026-12-17T00:00:00 | 1.834e+07
 ```
 
 ### Hold by machine manufacturer
@@ -68,7 +68,7 @@ Vip | 7.128e+07
 Penny | 5.68e+07
 ```
 
-### Baccarat and craps lost money
+### Table win by game type
 
 ```dax
 EVALUATE SUMMARIZECOLUMNS('gold_table_analytics'[game_type], "Table Win", [Table Win]) ORDER BY [Table Win] DESC
@@ -92,7 +92,7 @@ EVALUATE ROW("Players", [Players], "High Value Players", [High Value Players], "
 ```
 
 ```text
-10000 | 327 | 53.23
+10000 | 5255 | 212.6
 ```
 
 ### Players by loyalty tier
@@ -102,11 +102,11 @@ EVALUATE SUMMARIZECOLUMNS('gold_player_360'[loyalty_tier], "Players", [Players])
 ```
 
 ```text
-Bronze | 4056
-Silver | 2963
-Gold | 1797
-Platinum | 887
-Diamond | 297
+Bronze | 3939
+Silver | 3010
+Gold | 1803
+Platinum | 926
+Diamond | 322
 ```
 
 ### Diamond players score highest
@@ -116,24 +116,22 @@ EVALUATE SUMMARIZECOLUMNS('gold_player_360'[loyalty_tier], "Avg Player Value Sco
 ```
 
 ```text
-Diamond | 201.4
-Platinum | 151.8
-Gold | 101
-Silver | 51.27
-Bronze | 1.104
+Diamond | 359.7
+Platinum | 309
+Gold | 258.9
+Silver | 209.3
+Bronze | 159.4
 ```
 
-### Most common: minimal activity
+### Players by segment
 
 ```dax
 EVALUATE SUMMARIZECOLUMNS('gold_player_360'[player_segment], "Players", [Players]) ORDER BY [Players] DESC
 ```
 
 ```text
-Minimal Activity | 4024
-Low Value | 2936
-Medium Value | 2713
-High Value | 327
+High Value | 5255
+Medium Value | 4745
 ```
 
 ### Loyalty tier by player segment
@@ -143,16 +141,57 @@ EVALUATE SUMMARIZECOLUMNS('gold_player_360'[loyalty_tier], 'gold_player_360'[pla
 ```
 
 ```text
-Silver | High Value | 6
-Platinum | High Value | 12
-Gold | High Value | 12
-Diamond | High Value | 297
-Silver | Medium Value | 21
-Platinum | Medium Value | 875
-Gold | Medium Value | 1785
-Bronze | Medium Value | 32
-Silver | Low Value | 2936
-Bronze | Minimal Activity | 4024
+Silver | High Value | 2176
+Platinum | High Value | 926
+Gold | High Value | 1802
+Bronze | High Value | 29
+Diamond | High Value | 322
+Silver | Medium Value | 834
+Gold | Medium Value | 1
+Bronze | Medium Value | 3910
+```
+
+## Page: Where players live
+
+### Players by state
+
+```dax
+EVALUATE SUMMARIZECOLUMNS('gold_player_360'[state], FILTER(VALUES('gold_player_360'[state]), 'gold_player_360'[state] IN {"AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"}), "Players", [Players]) ORDER BY [Players] DESC
+```
+
+```text
+NH | 210
+ME | 193
+NC | 185
+NJ | 185
+KS | 184
+FL | 180
+NV | 178
+MO | 178
+WA | 177
+UT | 176
+RI | 176
+MS | 175
+OR | 174
+IL | 174
+... 51 rows, last: NY | 147
+```
+
+### Territories and other codes
+
+```dax
+EVALUATE SUMMARIZECOLUMNS('gold_player_360'[state], FILTER(VALUES('gold_player_360'[state]), NOT 'gold_player_360'[state] IN {"AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"}), "Players", [Players]) ORDER BY [Players] DESC
+```
+
+```text
+FM | 197
+AS | 188
+PW | 186
+PR | 181
+MP | 172
+GU | 165
+VI | 165
+MH | 157
 ```
 
 ## Page: What drives slot results and player value
@@ -164,10 +203,8 @@ EVALUATE ADDCOLUMNS(VALUES('gold_player_360'[player_segment]), "n", CALCULATE(CO
 ```
 
 ```text
-Minimal Activity | 4024
-Low Value | 2936
-Medium Value | 2713
-High Value | 327
+High Value | 5255
+Medium Value | 4745
 ```
 
 ### Hold by zone and machine type

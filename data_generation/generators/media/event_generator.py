@@ -22,6 +22,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any
 
+import numpy as np
+
 from data_generation.generators.base_generator import BaseGenerator
 
 # ---------------------------------------------------------------------------
@@ -87,6 +89,11 @@ class MediaEventGenerator(BaseGenerator):
         # Pre-generate catalog and user pools for referential consistency
         self._catalog = self._build_catalog()
         self._users = self._build_user_pool()
+        # Viewing activity is heavy-tailed: a few viewers watch a lot, most watch
+        # a little. A uniform pick gave every viewer the same rate, so the gold
+        # engagement segments collapsed into one value.
+        weights = self.rng.lognormal(0.0, 1.2, size=self.user_pool_size)
+        self._user_cdf = np.cumsum(weights / weights.sum())
 
         self._schema = {
             "event_id": "STRING",
@@ -207,7 +214,8 @@ class MediaEventGenerator(BaseGenerator):
 
     def generate_record(self) -> dict[str, Any]:
         """Generate a single playback event."""
-        user = self._users[int(self.rng.integers(0, self.user_pool_size))]
+        user_idx = int(np.searchsorted(self._user_cdf, self.rng.random()))
+        user = self._users[min(user_idx, self.user_pool_size - 1)]
         content = self._catalog[int(self.rng.integers(0, self.catalog_size))]
 
         # COPPA: child profiles can only access kids/G/PG content

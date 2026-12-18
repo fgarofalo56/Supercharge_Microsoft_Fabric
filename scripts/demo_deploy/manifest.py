@@ -31,6 +31,7 @@ class Generator:
     key: str
     records: int
     flag: str | None = None  # explicit CLI flag, e.g. "--slots"; else --dataset
+    history_days: int | None = None  # overrides the use case's history_days
 
 
 @dataclass
@@ -144,6 +145,7 @@ class UseCase:
     report: ReportSpec | None = None  # optional multi-page report spec
     governance: GovernanceSpec | None = None  # optional governance block
     hub: bool = True  # False keeps the use case out of hub profiles
+    history_days: int | None = None  # generate.py --days; None keeps its default (30)
 
     @property
     def workspace_name(self) -> str:
@@ -165,6 +167,8 @@ _CATEGORY_OPTIONAL: dict[str, str] = {
     "top_n": "int",
     "sort": "sort",
 }
+# Visual-level state filters; only meaningful where one column holds a US state.
+_STATE_SCOPE: dict[str, str] = {"states_only": "bool", "territories_only": "bool"}
 _CATEGORY_TYPES = (
     "line",
     "area",
@@ -181,12 +185,18 @@ _CATEGORY_TYPES = (
 VISUAL_TYPES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
     "kpi_row": ({"measures": "ms"}, {}),
     "card": ({"measure": "m"}, {}),
-    **{t: ({"x": "c", "y": "ms"}, _CATEGORY_OPTIONAL) for t in _CATEGORY_TYPES},
+    **{
+        t: (
+            {"x": "c", "y": "ms"},
+            {**_CATEGORY_OPTIONAL, **(_STATE_SCOPE if t in ("bar", "column") else {})},
+        )
+        for t in _CATEGORY_TYPES
+    },
     "combo": ({"x": "c", "columns": "ms", "lines": "ms"}, {"legend": "c"}),
     "scatter": ({"details": "c", "x": "m", "y": "m"}, {"size": "m", "legend": "c"}),
     "gauge": ({"value": "m"}, {"target": "m", "min": "numm", "max": "numm"}),
-    "filled_map": ({"location": "c", "value": "m"}, {"tooltips": "ms"}),
-    "map": ({"location": "c", "value": "m"}, {"tooltips": "ms"}),
+    "filled_map": ({"location": "c", "value": "m"}, {"tooltips": "ms", **_STATE_SCOPE}),
+    "map": ({"location": "c", "value": "m"}, {"tooltips": "ms", **_STATE_SCOPE}),
     "decomposition_tree": ({"analyze": "m", "explain_by": "cs"}, {}),
     "key_influencers": ({"target": "mc", "explain_by": "cs"}, {}),
     "table": ({"columns": "mcs"}, {"data_bars": "ms", "color_scale": "ms"}),
@@ -246,6 +256,10 @@ def _check_param(
         return either(val)
     if kind == "mcs":
         return listed(val, either)
+    if kind == "bool":
+        if not isinstance(val, bool):
+            raise ManifestError(f"{where}: expected true or false, got {val!r}")
+        return val
     if kind == "int":
         if not isinstance(val, int) or isinstance(val, bool) or val <= 0:
             raise ManifestError(f"{where}: expected a positive int, got {val!r}")
@@ -281,6 +295,16 @@ def _parse_visual(
         )
     where = f"{where}[{vtype}]"
     required, optional = VISUAL_TYPES[vtype]
+    for key in _STATE_SCOPE:
+        if key in raw and key not in optional:
+            raise ManifestError(
+                f"{where}: '{key}' only applies to filled_map, map, bar and column "
+                f"visuals (they filter one state column), not '{vtype}'"
+            )
+    if raw.get("states_only") is True and raw.get("territories_only") is True:
+        raise ManifestError(
+            f"{where}: states_only and territories_only are mutually exclusive"
+        )
     extra = set(raw) - {"type", "grid", "title", *required, *optional}
     if extra:
         raise ManifestError(f"{where}: unknown keys {sorted(extra)}")
@@ -499,6 +523,14 @@ def _parse_governance(data: Any, where: str, gold: list[str]) -> GovernanceSpec:
     return spec
 
 
+def _history_days(v: Any, where: str) -> int | None:
+    if v is None:
+        return None
+    if not isinstance(v, int) or isinstance(v, bool) or v <= 0:
+        raise ManifestError(f"{where}: history_days must be a positive int, got {v!r}")
+    return v
+
+
 def _need(data: dict[str, Any], key: str, where: str) -> Any:
     if key not in data or data[key] in (None, "", []):
         raise ManifestError(f"{where}: missing required field '{key}'")
@@ -523,7 +555,8 @@ def parse(data: Any, source: str = "manifest") -> UseCase:
                 f"{where}: records for '{key}' ({records:,}) exceed "
                 f"MAX_FACT_ROWS ({MAX_FACT_ROWS:,})"
             )
-        generators.append(Generator(key, records, g.get("flag")))
+        gdays = _history_days(g.get("history_days"), f"{where}.generators[{key}]")
+        generators.append(Generator(key, records, g.get("flag"), gdays))
 
     uploads = []
     for u in _need(data, "uploads", where):
@@ -625,6 +658,7 @@ def parse(data: Any, source: str = "manifest") -> UseCase:
         report=report,
         governance=governance,
         hub=hub,
+        history_days=_history_days(data.get("history_days"), where),
     )
 
 

@@ -1,6 +1,6 @@
 # Report titles: Insurance Claims Analytics
 
-Checked on 2026-12-16 against the deployed semantic model (`insurance-claims-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-18 against the deployed semantic model (`insurance-claims-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Commercial lines carry the largest incurred losses
 
@@ -11,7 +11,26 @@ EVALUATE ROW("Incurred Losses", [Incurred Losses], "Paid Losses", [Paid Losses],
 ```
 
 ```text
-6.585e+08 | 2.974e+08 | 5000 | 0.4516
+7.009e+08 | 3.118e+08 | 5000 | 0.4448
+```
+
+### Average claim severity by accident quarter
+
+```dax
+EVALUATE SUMMARIZECOLUMNS('gold_insurance_loss_ratios'[accident_quarter_start], "Avg Claim Severity", [Avg Claim Severity]) ORDER BY 'gold_insurance_loss_ratios'[accident_quarter_start]
+```
+
+```text
+2024-07-01T00:00:00 | 1.416e+05
+2024-10-01T00:00:00 | 1.531e+05
+2025-01-01T00:00:00 | 1.498e+05
+2025-04-01T00:00:00 | 1.285e+05
+2025-07-01T00:00:00 | 1.339e+05
+2025-10-01T00:00:00 | 1.23e+05
+2026-01-01T00:00:00 | 1.548e+05
+2026-04-01T00:00:00 | 1.32e+05
+2026-07-01T00:00:00 | 1.414e+05
+2026-10-01T00:00:00 | 1.442e+05
 ```
 
 ### Losses by line of business
@@ -21,10 +40,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_loss_ratios'[line_of_business], "Incur
 ```
 
 ```text
-commercial | 2.947e+08 | 1.36e+08
-home | 1.893e+08 | 8.347e+07
-auto | 1.029e+08 | 4.567e+07
-workers_comp | 7.169e+07 | 3.225e+07
+commercial | 3.423e+08 | 1.522e+08
+home | 2.009e+08 | 8.975e+07
+auto | 9.593e+07 | 4.224e+07
+workers_comp | 6.175e+07 | 2.761e+07
 ```
 
 ### Incurred losses by state
@@ -34,21 +53,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_loss_ratios'[state], "v", [Incurred Lo
 ```
 
 ```text
-PA | 3.47e+07
-GA | 3.433e+07
-IN | 2.905e+07
-NY | 2.823e+07
-TX | 2.741e+07
-AL | 2.549e+07
-UT | 2.456e+07
-MI | 2.418e+07
-MD | 2.386e+07
-SC | 2.366e+07
-NJ | 2.32e+07
-OH | 2.311e+07
-VA | 2.277e+07
-CA | 2.241e+07
-... 30 rows, last: NC | 1.176e+07
+PA | 3.881e+07
+TX | 3.611e+07
+NJ | 3.473e+07
+MN | 3.023e+07
+MI | 2.845e+07
+CT | 2.786e+07
+WA | 2.77e+07
+OH | 2.737e+07
+NY | 2.707e+07
+LA | 2.55e+07
+MO | 2.495e+07
+UT | 2.479e+07
+SC | 2.401e+07
+IN | 2.321e+07
+... 30 rows, last: WI | 1.363e+07
 ```
 
 ### Paid ratio by line of business
@@ -58,10 +77,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_loss_ratios'[line_of_business], "Paid 
 ```
 
 ```text
-commercial | 0.4616
-workers_comp | 0.4499
-auto | 0.4439
-home | 0.441
+workers_comp | 0.4471
+home | 0.4468
+commercial | 0.4445
+auto | 0.4403
 ```
 
 ### Commercial has the highest severity
@@ -71,10 +90,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_loss_ratios'[line_of_business], "Avg C
 ```
 
 ```text
-commercial | 3.318e+05
-home | 1.615e+05
-workers_comp | 8.414e+04
-auto | 4.928e+04
+commercial | 3.199e+05
+home | 1.637e+05
+workers_comp | 8.041e+04
+auto | 4.958e+04
 ```
 
 ## Page: Commercial claims carry the highest average fraud score
@@ -86,21 +105,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_loss_ratios'[state], 'gold_insurance_l
 ```
 
 ```text
-CT | auto | 3.445e+06
-CT | home | 7.062e+06
-CT | workers_comp | 3.212e+06
-CT | commercial | 7.455e+06
-CO | auto | 3.055e+06
-CO | home | 5.491e+06
-CO | workers_comp | 1.856e+06
-CO | commercial | 2.986e+06
-CA | auto | 3.477e+06
-CA | home | 1.248e+07
-CA | workers_comp | 2.846e+06
-CA | commercial | 3.607e+06
-AZ | auto | 3.106e+06
-AZ | home | 3.99e+06
-... 120 rows, last: SC | commercial | 1.164e+07
+CT | auto | 4.368e+06
+CT | home | 3.887e+06
+CT | workers_comp | 1.655e+06
+CT | commercial | 1.795e+07
+CO | auto | 3.829e+06
+CO | home | 4.288e+06
+CO | workers_comp | 1.672e+06
+CO | commercial | 7.949e+06
+CA | auto | 2.662e+06
+CA | home | 5.48e+06
+CA | workers_comp | 1.422e+06
+CA | commercial | 6.516e+06
+AZ | auto | 5.01e+06
+AZ | home | 4.909e+06
+... 120 rows, last: SC | commercial | 1.381e+07
 ```
 
 ### Commercial has the top fraud score
@@ -110,10 +129,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_fraud_scores'[line_of_business], "Avg 
 ```
 
 ```text
-commercial | 31.33
-home | 28.6
-workers_comp | 21.58
-auto | 13.23
+commercial | 31.5
+home | 28.48
+workers_comp | 20.13
+auto | 13.52
 ```
 
 ### Fraud score by loss type
@@ -123,21 +142,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_fraud_scores'[loss_type], "Avg Fraud S
 ```
 
 ```text
-business_interruption | 31.84
-product_liability | 31.7
-cyber | 31.23
-general_liability | 31.13
-professional_liability | 30.3
-fire | 29.63
-other_structural | 29.53
-wind_hail | 29
-water_damage | 28.17
-theft | 27.91
-liability | 27.25
-fracture | 22.5
-laceration | 22.45
-repetitive_stress | 22.22
-... 23 rows, last: comprehensive | 12.05
+cyber | 32.27
+business_interruption | 31.96
+professional_liability | 31.44
+general_liability | 31.16
+product_liability | 30.75
+fire | 29.07
+theft | 28.67
+liability | 28.61
+other_structural | 28.25
+wind_hail | 28.24
+water_damage | 28.02
+slip_fall | 21.75
+fracture | 21.38
+strain_sprain | 20.45
+... 23 rows, last: collision | 12.67
 ```
 
 ## Page: Closure rate and report lag are similar across lines of business
@@ -149,10 +168,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_kpis'[line_of_business], "Closure Rate
 ```
 
 ```text
-home | 0.4189
-auto | 0.4133
-workers_comp | 0.4038
-commercial | 0.384
+workers_comp | 0.4167
+home | 0.4042
+auto | 0.3959
+commercial | 0.3832
 ```
 
 ### Average report lag by line of business
@@ -162,10 +181,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_kpis'[line_of_business], "Avg Report L
 ```
 
 ```text
-auto | 7.562
-workers_comp | 7.491
-home | 7.425
-commercial | 7.193
+workers_comp | 7.891
+commercial | 7.575
+home | 7.38
+auto | 7.35
 ```
 
 ### Closure rate and report lag by line of business
@@ -175,10 +194,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_insurance_kpis'[line_of_business], "Closure Rate
 ```
 
 ```text
-auto | 0.4133 | 7.562
-home | 0.4189 | 7.425
-workers_comp | 0.4038 | 7.491
-commercial | 0.384 | 7.193
+auto | 0.3959 | 7.35
+home | 0.4042 | 7.38
+workers_comp | 0.4167 | 7.891
+commercial | 0.3832 | 7.575
 ```
 
 ## Page: Claim review worklist

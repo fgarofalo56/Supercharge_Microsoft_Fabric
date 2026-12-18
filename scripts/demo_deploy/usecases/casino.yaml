@@ -144,7 +144,7 @@ report:
         - {type: line, title: "Net win by business date", x: gold_slot_performance.business_date, y: ["Net Win"], grid: [0, 2, 6, 5]}
         - {type: bar, title: "Hold by machine manufacturer", x: gold_slot_performance.manufacturer, y: ["Hold %"], grid: [6, 2, 6, 5]}
         - {type: bar, title: "High Limit has the highest net win", x: gold_slot_performance.zone, y: ["Net Win"], grid: [0, 7, 6, 5]}
-        - {type: column, title: "Baccarat and craps lost money", x: gold_table_analytics.game_type, y: ["Table Win"], grid: [6, 7, 6, 5]}
+        - {type: column, title: "Table win by game type", x: gold_table_analytics.game_type, y: ["Table Win"], grid: [6, 7, 6, 5]}
     - name: players
       title: "Player value rises with loyalty tier"
       subtitle: "Player counts and average value score by loyalty tier and segment"
@@ -152,8 +152,14 @@ report:
         - {type: kpi_row, measures: ["Players", "High Value Players", "Avg Player Value Score"], grid: [0, 0, 12, 2]}
         - {type: donut, title: "Players by loyalty tier", x: gold_player_360.loyalty_tier, y: ["Players"], grid: [0, 2, 4, 5]}
         - {type: bar, title: "Diamond players score highest", x: gold_player_360.loyalty_tier, y: ["Avg Player Value Score"], grid: [4, 2, 4, 5]}
-        - {type: bar, title: "Most common: minimal activity", x: gold_player_360.player_segment, y: ["Players"], grid: [8, 2, 4, 5]}
+        - {type: bar, title: "Players by segment", x: gold_player_360.player_segment, y: ["Players"], grid: [8, 2, 4, 5]}
         - {type: matrix, title: "Loyalty tier by player segment", rows: [gold_player_360.loyalty_tier], columns: [gold_player_360.player_segment], values: ["Players"], color_scale: ["Players"], grid: [0, 7, 12, 5]}
+    - name: geography
+      title: "Where players live"
+      subtitle: "Player count by home state; territories and other codes are in the bar beside the map"
+      visuals:
+        - {type: filled_map, title: "Players by state", location: gold_player_360.state, value: "Players", states_only: true, grid: [0, 0, 8, 7]}
+        - {type: bar, title: "Territories and other codes", x: gold_player_360.state, y: ["Players"], territories_only: true, grid: [8, 0, 4, 7]}
     - name: why
       title: "What drives slot results and player value"
       subtitle: "Net win broken down by machine attributes, and key influencers on the player segment"

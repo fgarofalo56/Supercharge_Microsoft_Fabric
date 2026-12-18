@@ -162,8 +162,8 @@ The platform generates approximately 2 billion playback events daily across web,
 |--------|------|-------------|
 | user_id | STRING | Pseudonymized user identifier |
 | segment | STRING | power, casual, at_risk, dormant |
-| watch_hours_30d | DOUBLE | Last 30 days viewing |
-| sessions_30d | INT | Session count last 30 days |
+| watch_hours_30d | DOUBLE | Watch hours per 30 days, averaged over the loaded history |
+| sessions_30d | DOUBLE | Sessions per 30 days, averaged over the loaded history |
 | genres_watched | INT | Genre diversity |
 | avg_completion | DOUBLE | Average completion rate |
 | days_since_last | INT | Days since last session |
@@ -172,10 +172,14 @@ The platform generates approximately 2 billion playback events daily across web,
 | cohort_month | DATE | Signup cohort |
 
 **Segment Definitions:**
-- **Power:** 20+ hours/month, 15+ sessions, completion > 70%
-- **Casual:** 5-20 hours/month, 5-15 sessions
-- **At-Risk:** < 5 hours/month declining, or 14+ days inactive
-- **Dormant:** 30+ days since last session
+Rates are per 30 days, averaged over the span of the loaded history (the demo loads 210 days). Recency is measured from the latest session in the data.
+
+- **Dormant:** 30+ days since the viewer's last session
+- **Power:** 2.5+ sessions and 1+ watch hours per 30 days, completion of 40% or more
+- **At-Risk:** under 1 session per 30 days, or 14+ days inactive
+- **Casual:** everyone else
+
+The demo also builds `gold_viewing_monthly` (one row per calendar month: sessions, viewers, watch hours and sessions per day). The overview trend plots sessions per day, so the partial first and last months do not read as a drop.
 
 ---
 

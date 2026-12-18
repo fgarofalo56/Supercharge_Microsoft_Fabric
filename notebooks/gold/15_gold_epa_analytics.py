@@ -95,7 +95,9 @@ from pyspark.sql.functions import (
     expr,
     filter,
     first,
+    greatest,
     lag,
+    least,
     lit,
     max,
     min,
@@ -444,6 +446,7 @@ df_water_base = df_water.select(
     "source_type",
     "pws_type",
     "sample_count",
+    "peak_mcl_ratio",
 )
 
 # Violation aggregation by water system
@@ -496,6 +499,7 @@ df_water_compliance = df_water_base.alias("w") \
         col("w.source_type"),
         col("w.pws_type"),
         coalesce(col("w.sample_count"), lit(0)).alias("total_samples"),
+        coalesce(col("w.peak_mcl_ratio"), lit(0.0)).alias("peak_mcl_ratio"),
         coalesce(col("v.violation_count"), lit(0)).alias("violation_count"),
         coalesce(col("v.critical_violations"), lit(0)).alias("critical_violations"),
         coalesce(col("v.major_violations"), lit(0)).alias("major_violations"),
@@ -530,6 +534,9 @@ df_water_scored = df_water_compliance \
     .withColumn("compliance_score",
         round(
             lit(100) -
+            # Headroom: a system whose peak sample sits above 20% of its limit loses up to 80
+            # points, so systems with no violation still separate into tiers.
+            (greatest(least(col("peak_mcl_ratio"), lit(1.0)) - lit(0.2), lit(0.0)) * 100) -
             (col("critical_violations") * 10) -
             (col("major_violations") * 5) -
             (col("minor_violations") * 1) +

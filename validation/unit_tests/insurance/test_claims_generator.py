@@ -212,3 +212,25 @@ class TestReproducibility:
         gen2 = InsuranceClaimsGenerator(seed=99, num_policies=20, num_adjusters=5)
         assert gen1.policies == gen2.policies
         assert gen1.adjusters == gen2.adjusters
+
+
+class TestHistoryWindow:
+    """The demo loads 880 days so the gold table holds at least eight accident quarters."""
+
+    def test_880_day_window_covers_eight_quarters(self) -> None:
+        end = datetime(2026, 12, 17)
+        gen = InsuranceClaimsGenerator(
+            seed=7,
+            num_policies=200,
+            num_adjusters=10,
+            start_date=datetime(2024, 7, 20),
+            end_date=end,
+        )
+        df = gen.generate(2000, show_progress=False)
+        keys = [
+            (int(d[:4]), (int(d[5:7]) - 1) // 3)
+            for d in df["loss_dt"].astype(str).str[:10]
+        ]
+        per_quarter = {k: keys.count(k) for k in set(keys)}
+        assert len(per_quarter) >= 8
+        assert min(per_quarter.values()) >= 100, "no near-empty accident quarter"

@@ -638,6 +638,14 @@ class DOJGenerator(BaseGenerator):
             start_date: Earliest date for generated records.
             end_date: Latest date for generated records.
         """
+        if (
+            start_date is not None
+            and end_date is not None
+            and end_date - start_date >= timedelta(days=365)
+        ):
+            # Multi-year window: begin on 1 January so the first calendar
+            # year is whole and gold tables grouped by year have no stub year.
+            start_date = datetime(start_date.year, 1, 1)
         super().__init__(seed=seed, start_date=start_date, end_date=end_date)
 
         self._schema = {

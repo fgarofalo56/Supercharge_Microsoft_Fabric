@@ -891,6 +891,8 @@ df_gold = df_gold \
     .withColumn("_gold_processed_at", current_timestamp())
 ```
 
+These bands suit a year or more of visits. The repository notebook `notebooks/gold/02_gold_player_360.py` uses 2, 5, 10 and 20 days, because the demo data covers about 30 days and wider bands would put every player in the first two.
+
 > **⚠️ Warning:** Player value scores and risk indicators should be reviewed by marketing and compliance teams before use in campaigns.
 
 ```python

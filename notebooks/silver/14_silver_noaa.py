@@ -883,9 +883,9 @@ print(f"Wrote records to {TARGET_CLIMATE} (total: {climate_silver_count:,})")
 # COMMAND ----------
 
 STATION_STATE = {
-    "KJFK": "NY", "KLAX": "CA", "KORD": "IL", "KATL": "GA", "KDFW": "TX", "KDEN": "CO",
-    "KPHX": "AZ", "KSEA": "WA", "KMIA": "FL", "KBOS": "MA", "KLAS": "NV", "KMSP": "MN",
-    "KIAH": "TX", "KSLC": "UT", "KPIT": "PA", "KDTW": "MI", "KSTL": "MO", "KMCO": "FL",
+    "XHRB": "NY", "XSLV": "CA", "XMLC": "IL", "XPDR": "GA", "XCLB": "TX", "XHGT": "CO",
+    "XSDW": "AZ", "XTVN": "WA", "XPLM": "FL", "XGRL": "MA", "XDSR": "NV", "XLKD": "MN",
+    "XBYT": "TX", "XSLT": "UT", "XRVF": "PA", "XWRN": "MI", "XCRS": "MO", "XOKH": "FL",
 }
 station_state_expr = create_map([lit(x) for pair in STATION_STATE.items() for x in pair])
 

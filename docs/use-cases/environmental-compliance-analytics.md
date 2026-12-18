@@ -350,13 +350,13 @@ The repository ships one Bronze, one Silver and one Gold notebook for EPA. Toget
 | Bronze | `bronze_epa_water_systems` | SDWIS | Public water system reference data |
 | Bronze | `bronze_epa_water_violations` | SDWIS | Raw drinking water violation records |
 | Silver | `silver_epa_air_quality` | `bronze_epa_air_quality` | AQI validated to 0-500 with category mapping, standard parameter names and state codes normalised to USPS abbreviations |
-| Silver | `silver_epa_toxic_releases` | `bronze_epa_toxic_releases` | Releases with CAS number validation, chemical name standardisation and a check that the total equals the sum of the media releases |
+| Silver | `silver_epa_toxic_releases` | `bronze_epa_toxic_releases` | Releases with CAS number validation, chemical name standardisation and a check that the total equals the sum of the media releases. The generator emits no NAICS code, so this notebook gives each facility one of six industries (chemical, petroleum and coal, primary metals, utilities, food, paper) by a hash of its TRI id, and fills `industry_sector` from it |
 | Silver | `silver_epa_water_quality` | `bronze_epa_water_quality` | Contaminant and MCL validation for water samples |
 | Silver | `silver_epa_water_systems` | `bronze_epa_water_systems` | Validated public water system reference data |
 | Silver | `silver_epa_water_violations` | `bronze_epa_water_violations` | Validated violation records |
 | Gold | `gold_epa_air_quality_index` | `silver_epa_air_quality` | Daily county-level AQI with peak AQI, dominant pollutant, per-pollutant AQI, exceedance flag and 30-day rolling average |
 | Gold | `gold_epa_facility_risk` | `silver_epa_toxic_releases` | One row per TRI facility: release totals, chemical and carcinogen counts, air, water and land percentages, year-over-year trend, release rank and a HIGH, MEDIUM or LOW `risk_tier` |
-| Gold | `gold_epa_water_compliance` | `silver_epa_water_systems`, `silver_epa_water_violations` | Public water system violation counts and rates, critical violations, `compliance_score` and `compliance_tier` |
+| Gold | `gold_epa_water_compliance` | `silver_epa_water_systems`, `silver_epa_water_violations` | Public water system violation counts and rates, critical violations, `compliance_score` and `compliance_tier`. The score subtracts for violations and for headroom: a system whose peak sample sits above 20% of its limit loses up to 80 points, so systems without a violation still fall into different tiers |
 | Gold | `gold_epa_environmental_scorecard` | the three Gold sections above | State and year `environmental_health_index` and `health_tier` combining AQI, toxic releases and water violation rate |
 
 ECHO enforcement records, GHGRP greenhouse gas reports, AQS monitor metadata and census-tract environmental justice indices are not ingested by any notebook. The methodology sections above that rely on them are **suggested extensions**, and the PySpark and SQL samples in them read illustrative `example_` tables.
