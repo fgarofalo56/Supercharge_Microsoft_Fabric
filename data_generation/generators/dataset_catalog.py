@@ -111,6 +111,21 @@ DATASET_STEMS: dict[str, list[str]] = {
         "bronze_pbi_activity_events",
         "bronze_pbi_capacity_timepoints",
     ],
+    # SAP ECC / S/4HANA shaped sales and finance tables (PRP sap-to-fabric-migration)
+    "sap_erp": [
+        "bronze_sap_t001",
+        "bronze_sap_tvko",
+        "bronze_sap_mara",
+        "bronze_sap_kna1",
+        "bronze_sap_vbak",
+        "bronze_sap_vbap",
+        "bronze_sap_vbrk",
+        "bronze_sap_vbrp",
+        "bronze_sap_bkpf",
+        "bronze_sap_bseg",
+        "bronze_sap_tcurr",
+        "bronze_sap_gl_hierarchy",
+    ],
     # needs env VA_FACILITIES_CSV (real facility list); never invents facilities
     "va_access": ["bronze_va_facilities", "bronze_va_access_metrics"],
 }
@@ -144,6 +159,7 @@ DEFAULT_COUNTS: dict[str, int] = {
     "program_portfolio": 12,
     "pbi_activity": 50_000,
     "va_access": 100,
+    "sap_erp": 40_000,  # sales-order items (~40k billing items, ~120k BSEG lines over 24 months)
 }
 
 # VA Mission Showcase keys are auto-registered by generators/va/ (see its __init__);
