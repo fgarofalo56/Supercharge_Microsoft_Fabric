@@ -625,7 +625,8 @@ Availability labels follow the most specific Microsoft Learn article on 2026-12-
 | Data agent in Copilot Studio and Microsoft 365 Copilot | GA | Needs an M365 Copilot license and a published agent. An older Learn page still says preview; the newer "add as a tool" page and the release notes prevail. |
 | Data agent as MCP server, visualizations, source routing | GA | A published agent is required for MCP. |
 | Data agent ALM (diagnostics, Git, deployment pipelines) | GA | No separate stage statement in the article. |
-| Python SDK and evaluation, service principal authentication, Foundry Agent Service, topics, improved NL2SQL, 1,000-row results | Public preview | Service principal calls need the Fabric APIs tenant setting; one data agent per Foundry agent. |
+| Data agent topics, schema object descriptions and NL2SQL on the standard runtime | GA | Topics apply to SQL sources only. |
+| Python SDK and evaluation, service principal authentication, Foundry Agent Service, 1,000-row results | Public preview | Service principal calls need the Fabric APIs tenant setting; one data agent per Foundry agent. |
 
 **Walkthrough.** [Data agents and the operations agent](../tutorials/capability-refresh/intelligence/05-data-agents-operations-agent/README.md). Feature references: [Operations agent](../features/operations-agent.md) and [Data agents](../features/data-agents.md).
 

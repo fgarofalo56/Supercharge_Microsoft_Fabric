@@ -11,13 +11,13 @@ type: feature
 
 ![Category](https://img.shields.io/badge/Category-API-teal?style=for-the-badge)
 ![Status](https://img.shields.io/badge/Status-Complete-success?style=for-the-badge)
-![Last Updated](https://img.shields.io/badge/Updated-April_2026-blue?style=for-the-badge)
+![Last Updated](https://img.shields.io/badge/Updated-December_2026-blue?style=for-the-badge)
 
 </div>
 
 ---
 
-**Last Updated:** `2026-04-13` | **Version:** 1.0.0
+**Last Updated:** `2026-12-17` | **Version:** 1.1.0
 
 ---
 
@@ -91,6 +91,33 @@ flowchart TB
 ```
 
 > 📝 **Note**: API for GraphQL is distinct from Azure API Management (APIM). It is a Fabric-native item that runs within the Fabric service boundary. For enterprise API gateway features (rate limiting policies, caching, developer portal, subscription management), you can place APIM in front of the Fabric GraphQL endpoint.
+
+---
+
+## ✅ Availability and Verification (2026-12-17)
+
+> The **Status** badge above describes authoring progress only. Stage labels below come from Microsoft Learn, read on 2026-12-17. Commercial documentation does not establish GCC, GCC High or FedRAMP availability for these capabilities.
+
+| Capability | Stage | Date read | Official source | Restrictions |
+|---|---|---|---|---|
+| API for GraphQL (the item, schema generation, editor, relationships) | No stage stated | 2026-12-17 | [What is Microsoft Fabric API for GraphQL?](https://learn.microsoft.com/fabric/data-engineering/api-graphql-overview) | The overview carries no preview label. The matrix records `ga` on that basis only (row `analytics-graphql-api`); read it as an absence of a preview label. Every exposed table or view needs a primary key |
+| Monitoring dashboard and request logging | **Public preview** | 2026-12-17 | [GraphQL monitoring dashboard and logging (preview)](https://learn.microsoft.com/fabric/data-engineering/graphql-monitor-log) | Needs workspace monitoring and an eventhouse; enabled per API; metrics and logs cost extra capacity; 30 days of retention. Matrix row `analytics-graphql-monitoring-logging` |
+| Custom authorization with user data functions (authorizer UDF) | **Public preview** | 2026-12-17 | [Custom authorization with user data functions for a GraphQL API (Preview)](https://learn.microsoft.com/fabric/data-engineering/api-graphql-authorizer-function) | OAuth connection only; no guest (B2B) users; function and API in the same region; not supported with Private Link and blocked public access; changes take up to 15 minutes. Matrix row `analytics-graphql-custom-authorization-udf` |
+
+**Conflicts between sources.**
+
+- The overview article lists "Performance monitoring: Built-in dashboard and request logging" among its features without a stage, while the monitoring article is titled "(preview)" and says "This feature is in preview". This page follows the monitoring article.
+- The Fabric blog heading list collected for the matrix walk has "CI/CD for API for GraphQL (Generally Available)" and "Define Authorizer User data functions for API for GraphQL (Preview)". The second matches Learn. The CI/CD section below relies on the first; Learn's overview states no stage for CI/CD.
+
+**Corrections on 2026-12-17.** The limits section gave a 16 MB response limit and 15 levels of query depth; the Learn [limits article](https://learn.microsoft.com/fabric/data-engineering/api-graphql-limits) says 64 MB and 10 levels. The page said mirrored databases accept mutations; Learn says data sources reached through a SQL analytics endpoint, including mirrored databases, are read-only.
+
+### Monitoring and logging
+
+Turn on workspace monitoring first, then open the API settings, choose Monitoring (preview) and switch on Metrics, Logging or both. Metrics feed the API dashboard (health status, success rate, requests per second, latency). Logging feeds the API requests list (request ID, operation type, duration, response size, status). The audit log row in the security section covers Fabric audit events, which is a different source from this per-API telemetry.
+
+### Custom authorization with a user data function
+
+An authorizer function runs before the GraphQL request executes. It receives a `request` dictionary with `tokenClaims`, `query` and `variables`, and returns `isAuthorized` plus optional `roles` (required when RBAC is on; only the first matching role applies). To use it, create the function, add a user data function connection with OAuth, then enable Authorization (Preview) in the API settings and pick the function. A request fails when `isAuthorized` is false. It adds to the Entra ID and source-level security described in the security section and does not replace them.
 
 ---
 
@@ -1102,10 +1129,10 @@ ON dbo.gaming_sessions;
 | Rate Limit | Details |
 |-----------|---------|
 | **Per-User** | 100 requests per minute (default) |
-| **Per-Workspace** | 1,000 requests per minute (default) |
-| **Payload Size** | Maximum 256 KB per request |
-| **Response Size** | Maximum 16 MB per response |
-| **Query Depth** | Maximum 15 levels of nesting |
+| **Per-Workspace** | 1,000 requests per minute (default); not stated on the Learn limits article, confirm in your tenant |
+| **Payload Size** | Maximum 256 KB per request; not stated on the Learn limits article, confirm in your tenant |
+| **Response Size** | Maximum 64 MB per response |
+| **Query Depth** | Maximum 10 levels of nesting (Learn limits article, read 2026-12-17) |
 | **Query Complexity** | Computed based on field count and relationships |
 
 > ⚠️ **Warning**: For public-facing APIs with high traffic, place Azure API Management (APIM) in front of the Fabric GraphQL endpoint. APIM provides advanced rate limiting, response caching, subscription key management, and a developer portal. The Fabric-native rate limits are designed for internal and moderate-traffic scenarios.
@@ -1131,15 +1158,15 @@ ON dbo.gaming_sessions;
 | Limitation | Details | Workaround |
 |-----------|---------|-----------|
 | **Data Source Types** | SQL Database, Lakehouse (SQL endpoint), Warehouse, Mirrored Database only | For Eventhouse (KQL) data, create a Lakehouse shortcut or view |
-| **Mutations** | Supported for SQL Database and Mirrored Database only (not Lakehouse/Warehouse) | Use Data Factory or direct SQL for writes to Lakehouse |
+| **Mutations** | Learn says sources reached through a SQL analytics endpoint (such as lakehouses and mirrored databases) are read-only; mutations are for SQL database sources | Use Data Factory or direct SQL for writes to Lakehouse |
 | **Subscriptions** | GraphQL subscriptions (real-time push) not supported | Use Eventstream + SignalR for real-time client updates |
 | **File Uploads** | Binary file uploads not supported via GraphQL | Use OneLake REST API for file operations |
 | **Custom Scalars** | Limited custom scalar type support | Use String with application-level parsing |
 | **Batch Operations** | No native batch mutation support (bulk insert/update) | Use stored procedure-backed custom resolvers |
 | **Schema Federation** | Cannot federate schemas across multiple GraphQL API items | Consolidate into a single API item or use APIM composition |
 | **Offline Support** | No built-in offline/cache synchronization | Implement client-side caching (Apollo Client, Relay) |
-| **Query Depth** | Maximum 15 levels of relationship nesting | Flatten deeply nested data into views |
-| **Response Size** | Maximum 16 MB per response | Use pagination and limit field selection |
+| **Query Depth** | Maximum 10 levels of nesting | Flatten deeply nested data into views |
+| **Response Size** | Maximum 64 MB per response | Use pagination and limit field selection |
 
 ### Data Source Considerations
 
@@ -1148,7 +1175,7 @@ ON dbo.gaming_sessions;
 | **SQL Database** | ✅ | ✅ | ✅ (FK-based) | Near real-time |
 | **Lakehouse** | ✅ | ❌ | ✅ (configured) | Batch refresh |
 | **Warehouse** | ✅ | ❌ | ✅ (configured) | Batch refresh |
-| **Mirrored Database** | ✅ | ✅ | ✅ (FK-based) | Near real-time |
+| **Mirrored Database** | ✅ | ❌ (SQL analytics endpoint, read-only per Learn) | ✅ (FK-based) | Near real-time |
 | **Eventhouse (KQL)** | ❌ | ❌ | N/A | N/A |
 
 ### When to Use Alternative Approaches

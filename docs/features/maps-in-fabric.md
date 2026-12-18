@@ -27,7 +27,8 @@ type: feature
 
 | Capability | Stage | Official source | Restrictions |
 |---|---|---|---|
-| Fabric Maps: map item, lakehouse, eventhouse and ontology layers, data-driven styling, tilesets, imagery layers | **GA** (July and August 2026 for tilesets and styling) | [About Fabric Maps](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps) | Tenant setting for Azure Maps services; billed in CU (MapProcessing and MapServices meters). The RTI tutorial intro may still mention a maps preview setting; that boilerplate is stale |
+| Fabric Maps: map item, lakehouse and eventhouse layers, data-driven styling, tilesets, imagery layers | **GA** (July and August 2026 for tilesets and styling) | [About Fabric Maps](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-maps) | Tenant setting for Azure Maps services; billed in CU (MapProcessing and MapServices meters). The RTI tutorial intro may still mention a maps preview setting; that boilerplate is stale |
+| Ontology layers | **Public preview** | [About ontology layers](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-ontology-layers) | Preview terms |
 | Activator alerts from maps | See Learn page | [Maps and Activator alerts](https://learn.microsoft.com/fabric/real-time-intelligence/map/about-activator-alerts) | Eventhouse layers only |
 | Maps in Real-Time Dashboards | Public preview | same | Preview terms |
 | External feature services; workspace outbound access protection for Maps | Public preview | same | Preview terms |
@@ -38,7 +39,7 @@ Hands-on walkthrough: [Activator, dashboards and maps](../tutorials/capability-r
 
 ## 🎯 Overview
 
-Fabric Maps is a generally available native geospatial **map item** in Real-Time Intelligence (lakehouse, eventhouse and ontology layers, data-driven styling, tilesets, imagery layers). Map tiles inside Real-Time Dashboards are a separate, preview capability (see the table above). Unlike external mapping integrations (such as ArcGIS in Tutorial 21), Fabric Maps is built into Real-Time Intelligence and billed on Fabric capacity (the Azure Maps services tenant setting applies), so it needs no separate mapping licence.
+Fabric Maps is a generally available native geospatial **map item** in Real-Time Intelligence (lakehouse and eventhouse layers, data-driven styling, tilesets, imagery layers). Ontology layers are in public preview. Map tiles inside Real-Time Dashboards are a separate, preview capability (see the table above). Unlike external mapping integrations (such as ArcGIS in Tutorial 21), Fabric Maps is built into Real-Time Intelligence and billed on Fabric capacity (the Azure Maps services tenant setting applies), so it needs no separate mapping licence.
 
 Maps in Fabric renders geospatial data from Eventhouse KQL databases as interactive map visuals -- point maps, heat maps, bubble maps, and cluster maps -- with real-time data refresh. Combined with KQL's geospatial functions (`geo_point_in_polygon`, `geo_distance_2points`, `geo_point_to_geohash`), analysts can build location-aware dashboards that update as events stream in.
 

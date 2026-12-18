@@ -20,10 +20,10 @@ Nine grouped, reproducible demos for the capacity, governance, security, network
 
 | # | Group | Matrix rows (preview) | Walkthrough | Test plan |
 |---|---|---|---|---|
-| 01 | Capacity, surge protection, autoscale billing and cost | 17 (4) | [README](01-capacity-surge-cost/README.md) | [TEST_PLAN](01-capacity-surge-cost/TEST_PLAN.md) |
-| 02 | Governance, catalog, policies, labels and connections | 28 (7) | [README](02-governance-catalog-policies/README.md) | [TEST_PLAN](02-governance-catalog-policies/TEST_PLAN.md) |
+| 01 | Capacity, surge protection, autoscale billing and cost | 17 (5) | [README](01-capacity-surge-cost/README.md) | [TEST_PLAN](01-capacity-surge-cost/TEST_PLAN.md) |
+| 02 | Governance, catalog, policies, labels and connections | 28 (9) | [README](02-governance-catalog-policies/README.md) | [TEST_PLAN](02-governance-catalog-policies/TEST_PLAN.md) |
 | 03 | OneLake data security and access control | 7 (1) | [README](03-onelake-data-security/README.md) | [TEST_PLAN](03-onelake-data-security/TEST_PLAN.md) |
-| 04 | Private links, outbound access protection, managed endpoints and keys | 22 (6) | [README](04-network-isolation-and-keys/README.md) | [TEST_PLAN](04-network-isolation-and-keys/TEST_PLAN.md) |
+| 04 | Private links, outbound access protection, managed endpoints and keys | 22 (5) | [README](04-network-isolation-and-keys/README.md) | [TEST_PLAN](04-network-isolation-and-keys/TEST_PLAN.md) |
 | 05 | Workspace monitoring, audit logs and diagnostics | 11 (7) | [README](05-monitoring-and-audit/README.md) | [TEST_PLAN](05-monitoring-and-audit/TEST_PLAN.md) |
 | 06 | Git, deployment pipelines, plans, variable libraries, fabric-cicd and APIs | 14 (7) | [README](06-devops-lifecycle/README.md) | [TEST_PLAN](06-devops-lifecycle/TEST_PLAN.md) |
 | 07 | Extensibility toolkit and user data functions | 3 (1) | [README](07-extensibility-and-udf/README.md) | [TEST_PLAN](07-extensibility-and-udf/TEST_PLAN.md) |

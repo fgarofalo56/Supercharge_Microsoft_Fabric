@@ -27,6 +27,13 @@ Auto-generated documentation for Bicep modules.
 - @description('The workspace admin members configured')
 - @description('Power BI portal entry point. Navigate here to assign a workspace to this capacity.')
 
+## common
+
+### cloud-endpoints.bicep
+
+**Parameters:**
+- @description('Private DNS zone names per cloud, keyed by environment().name. Empty string = not documented for that cloud.')
+
 ## databricks
 
 ### databricks-workspace.bicep
@@ -113,6 +120,8 @@ Auto-generated documentation for Bicep modules.
 - param tags object = {}
 - @description('Enable automatic cluster stop after inactivity. Disable for production workloads.')
 - param enableAutoStop bool = false
+- @description('Private DNS zone name for the cluster private endpoint. Leave empty to use the per-cloud map in common/cloud-endpoints.bicep. REQUIRED in Azure US Government (GCC High): Microsoft Learn documents no Azure Data Explorer private DNS zone there, so confirm the zone for your cloud and pass it explicitly.')
+- param kustoPrivateDnsZoneName string = ''
 - @description('The resource ID of the Azure Data Explorer cluster (Eventhouse backing resource)')
 - @description('The KQL query endpoint URI')
 - @description('The KQL data ingestion endpoint URI')
@@ -274,7 +283,7 @@ Auto-generated documentation for Bicep modules.
 - param capacityReservationLevel int = 100
 - @description('Workspace-level retention in days. Compliance floors: FedRAMP=1095, HIPAA/NIGC-MICS=2190.')
 - param retentionInDays int = 90
-- @description('Daily ingestion cap in GB. Use -1 for unlimited (no cap). Recommended: cap non-prod environments to control cost.')
+- @description('Daily ingestion cap in GB. Use -1 for unlimited (no cap). Recommended: cap non-prod environments to control cost. Max 1000 GB/day when capped.')
 - param dailyQuotaGb int = -1
 - @description('Per-table retention overrides. Each item: { tableName, retentionInDays, totalRetentionInDays }. totalRetentionInDays >= retentionInDays and supports up to 4383 days for archive tier.')
 - param tableRetentionOverrides array = []
@@ -313,7 +322,7 @@ Auto-generated documentation for Bicep modules.
 - param retentionInDays int = 90
 - @description('When true, disables public network access (for FedRAMP, HIPAA, private-network deployments).')
 - param enablePrivateEndpoints bool = false
-- @description('Daily ingestion cap in GB. Set 0 for unlimited.')
+- @description('Daily ingestion cap in GB. Set 0 for unlimited. Max 1000 GB/day.')
 - param dailyQuotaGb int = 10
 - @description('Tags to apply to resources')
 - param tags object = {}
@@ -339,7 +348,7 @@ Auto-generated documentation for Bicep modules.
 - param privateLinkServiceId string
 - @description('Private Link sub-resource group IDs (e.g., [\'vault\'], [\'account\'], [\'cluster\'], [\'namespace\'], [\'dfs\'])')
 - param groupIds array
-- @description('Private DNS zone names to create and link (e.g., [\'privatelink.vaultcore.azure.net\'])')
+- @description('Private DNS zone names to create and link; at least one, so a cloud with no resolved zone fails validation instead of deploying a DNS-less endpoint (e.g.,[\'privatelink.vaultcore.azure.net\'])')
 - param dnsZoneNames array
 - @description('The resource ID of the private endpoint')
 - @description('The resource IDs of the created Private DNS Zones')

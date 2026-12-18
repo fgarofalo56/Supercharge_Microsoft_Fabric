@@ -5,10 +5,16 @@ on:
     paths:
       - 'infra/**/*.bicep'
       - 'infra/**/*.bicepparam'
+      - 'docs/bicep-modules.md'
+      - 'scripts/generate-bicep-docs.sh'
+      - '.github/workflows/validate-bicep.yml'
   pull_request:
     paths:
       - 'infra/**/*.bicep'
       - 'infra/**/*.bicepparam'
+      - 'docs/bicep-modules.md'
+      - 'scripts/generate-bicep-docs.sh'
+      - '.github/workflows/validate-bicep.yml'
   workflow_dispatch:
 
 jobs:
@@ -129,43 +135,11 @@ jobs:
           Write-Output "All ARM-TTK tests passed"
 
   documentation:
-    name: Generate Documentation
+    name: Check Module Documentation
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Generate Module Documentation
-        run: |
-          echo "# Bicep Modules" > docs/bicep-modules.md
-          echo "" >> docs/bicep-modules.md
-          echo "Auto-generated documentation for Bicep modules." >> docs/bicep-modules.md
-          echo "" >> docs/bicep-modules.md
-
-          for dir in infra/modules/*/; do
-            MODULE_NAME=$(basename "$dir")
-            echo "## $MODULE_NAME" >> docs/bicep-modules.md
-            echo "" >> docs/bicep-modules.md
-
-            for file in "$dir"*.bicep; do
-              if [ -f "$file" ]; then
-                FILENAME=$(basename "$file")
-                echo "### $FILENAME" >> docs/bicep-modules.md
-                echo "" >> docs/bicep-modules.md
-
-                # Extract parameters
-                echo "**Parameters:**" >> docs/bicep-modules.md
-                grep -E "^@description|^param " "$file" | while read -r line; do
-                  echo "- $line" >> docs/bicep-modules.md
-                done
-                echo "" >> docs/bicep-modules.md
-              fi
-            done
-          done
-
-      - name: Commit Documentation
-        uses: stefanzweifel/git-auto-commit-action@v7
-        with:
-          commit_message: "docs: Update Bicep module documentation [skip ci]"
-          file_pattern: docs/bicep-modules.md
+      - name: Check docs/bicep-modules.md is current
+        run: bash scripts/generate-bicep-docs.sh --check

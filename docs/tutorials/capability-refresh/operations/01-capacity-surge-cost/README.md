@@ -3,7 +3,7 @@
 !!! warning "Not executed in Fabric (as of 2026-12-04)"
     Nothing on this page has been run against a Fabric tenant. The local steps run a **simulation** in plain Python; the portal steps and the cloud smoke test are **manual** and unverified until someone with an approved sandbox executes them and records the result.
 
-> **Bundle:** [Operations](../index.md) | **Rows covered:** 17 (4 public preview) | **Verified against official docs:** 2026-12-04 | **Execution evidence:** not-executed-in-fabric
+> **Bundle:** [Operations](../index.md) | **Rows covered:** 17 (5 public preview) | **Verified against official docs:** 2026-12-04 | **Execution evidence:** not-executed-in-fabric
 
 ---
 
@@ -31,7 +31,7 @@ Surge protection is a per-workspace CU cap over a rolling 24 hours (workspace le
 | `ops-on-demand-billing-f0` | On-demand billing for Fabric (F0 capacity, billing categories, spend limits) | Public preview | [Learn](https://learn.microsoft.com/fabric/enterprise/on-demand-billing) |
 | `ops-capacity-management-govern` | Capacity management in OneLake catalog Govern (pause, resize, reassign, settings) | GA | [Learn](https://learn.microsoft.com/fabric/governance/onelake-catalog-manage-settings) |
 | `ops-capacity-metrics-preview-report` | Fabric Capacity Metrics app preview report (Health, Compute, Workspace Detail, Storage) | Public preview | [Learn](https://learn.microsoft.com/fabric/enterprise/metrics-app) |
-| `ops-capacity-metrics-on-demand-compute-pages` | Capacity Metrics app On-demand Compute and On-demand Compute for Spark pages | GA | [Learn](https://learn.microsoft.com/fabric/enterprise/metrics-app) |
+| `ops-capacity-metrics-on-demand-compute-pages` | Capacity Metrics app On-demand Compute page | Public preview | [Learn](https://learn.microsoft.com/fabric/enterprise/metrics-app-on-demand-compute-page) |
 | `ops-capacity-alert-templates` | Capacity alert templates | GA | [Learn](https://learn.microsoft.com/fabric/fundamentals/whats-new) |
 | `ops-capacity-skus-and-licenses` | Capacity SKUs, workspace types and per-user licenses (F2-F8192, Trial, P retirement) | GA | [Learn](https://learn.microsoft.com/fabric/enterprise/licenses) |
 | `ops-fabric-region-availability` | Fabric region availability (Power BI-only regions and per-region unavailable features) | GA | [Learn](https://learn.microsoft.com/fabric/admin/region-availability) |
@@ -312,9 +312,9 @@ Start from an approved sandbox workspace `<workspace-name>` on capacity `<capaci
 
 **Verification:** local: not simulated; Step A2 prints `PORTAL ops-capacity-metrics-preview-report`. Portal: tick **P-12** in the [test plan](TEST_PLAN.md#2-portal-manual-validation).
 
-### P-13. Capacity Metrics app On-demand Compute and On-demand Compute for Spark pages (`ops-capacity-metrics-on-demand-compute-pages`)
+### P-13. Capacity Metrics app On-demand Compute page (`ops-capacity-metrics-on-demand-compute-pages`)
 
-**Availability:** GA, verified 2026-12-04 ([official article](https://learn.microsoft.com/fabric/enterprise/metrics-app)). **Execution:** not executed in Fabric. **Minimum role:** Capacity admin.
+**Availability:** Public preview, verified 2026-12-17 ([official article](https://learn.microsoft.com/fabric/enterprise/metrics-app-on-demand-compute-page)). Label every result as preview. **Execution:** not executed in Fabric. **Minimum role:** Capacity admin.
 
 **Documented restrictions:** Part of the default report; tracks 24-hour rolling usage against on-demand billing limits. Meaningful only when on-demand billing (preview) is enabled
 

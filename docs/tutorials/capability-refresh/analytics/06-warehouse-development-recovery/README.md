@@ -32,7 +32,7 @@ Labels come from the capability matrix (`docs/validation/fabric-capability-cover
 | `analytics-warehouse-dropped-warehouse-recovery` | GA | Portal | Needs the Item Recovery tenant setting. |
 | `analytics-warehouse-alter-column` | Public preview | Local+Portal | Public preview; warehouse only; see the restriction table on the feature page for allowed changes. |
 | `analytics-warehouse-ai-functions` | Public preview | Docs only unless the tenant is approved for preview | Public preview; needs AI prerequisites. |
-| `analytics-warehouse-tsql-enhancements-qualify` | Public preview | Local+Portal | Preview per the matrix; the feature page labels the stage unconfirmed, so treat as preview. Scalar user-defined functions are UNCONFIRMED and are not run in this demo. |
+| `analytics-warehouse-tsql-enhancements-qualify` | Public preview | Local+Portal | Preview per the matrix; the feature page labels the stage unconfirmed, so treat as preview. Scalar user-defined functions are Public preview and are not run in this demo. |
 | `analytics-warehouse-identity-columns` | GA | Local+Portal | `bigint` only; no seed or increment; cannot be added to an existing table; values unique but not ordered or gap-free. |
 | `analytics-warehouse-copy-into-workspace-identity` | GA | Portal | Needs a workspace identity with access to the source. |
 | `analytics-warehouse-bulk-copy-api` | Public preview | Docs only unless the tenant is approved for preview | Public preview; Entra authentication only; warehouse only. |
@@ -236,7 +236,7 @@ Every capability row has one section: what it is, how to verify it, and what you
 
 ### `analytics-warehouse-tsql-enhancements-qualify`
 
-- **Availability:** Public preview. **Mode:** Local+Portal. Preview per the matrix; the feature page labels the stage unconfirmed, so treat as preview. Scalar user-defined functions are UNCONFIRMED and are not run in this demo.
+- **Availability:** Public preview. **Mode:** Local+Portal. Preview per the matrix; the feature page labels the stage unconfirmed, so treat as preview. Scalar user-defined functions are Public preview and are not run in this demo.
 - **What:** `QUALIFY` filters window-function results without a subquery.
 - **Verify:** Local: latest row per player via pandas. Portal: step 7.
 - **Expect:** 149 rows (one per distinct player in the fixture).

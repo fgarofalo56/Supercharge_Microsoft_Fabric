@@ -453,6 +453,7 @@ nav:
         - Data Factory Pipeline Orchestration: features/data-factory-pipeline-orchestration.md
         - Dataflow Gen2 Migration & Upgrade: features/dataflow-gen2-migration-and-upgrade.md
         - Eventhouse Ingestion & Security: features/eventhouse-ingestion-and-security.md
+        - Eventhouse Shortcuts & Storage: features/eventhouse-shortcuts-and-storage.md
         - Eventstream Connectors & Processing: features/eventstream-connectors-and-processing.md
         - External Data Sharing: features/external-data-sharing.md
         - Fabric Apps (Rayfin SDK): features/fabric-apps.md
@@ -464,10 +465,12 @@ nav:
         - Mirrored Catalogs & Extended Mirroring: features/mirrored-catalogs-and-extended-capabilities.md
         - Network Isolation, OAP & Keys: features/network-isolation-oap-and-keys.md
         - Notebook Agentic Tooling: features/notebook-agentic-tooling.md
+        - Notebook & Spark Features: features/notebook-and-spark-features.md
         - OneLake Storage Tiers & Reporting: features/onelake-storage-tiers-and-reporting.md
         - Operations Agent: features/operations-agent.md
         - Public Sharing Exposure Controls: features/public-sharing-exposure-controls.md
         - Roadmap Watch List: features/roadmap-watchlist.md
+        - Semantic Model Premium Features: features/semantic-model-premium-features.md
         - Semantic Model Views & Descriptions: features/semantic-model-views-and-descriptions.md
         - Sensitivity Labels & Information Protection: features/sensitivity-labels-information-protection.md
         - Spark Compute & Drivers: features/spark-compute-and-drivers.md
