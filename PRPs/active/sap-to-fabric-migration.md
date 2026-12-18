@@ -272,7 +272,7 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 | 1 | in-progress | worktree (implementer) | sonnet | dispatched | 2026-12-18 |
 | 2 | todo | | | | |
 | 3 | todo | | | | |
-| 4 | in-progress | worktree (implementer) | sonnet | dispatched | 2026-12-18 |
+| 4 | verifying | worktree-agent-a5bbaf99229a79972 | sonnet | b1b0113; lane: doc contracts 194 passed, ai_tells clean, mkdocs warns only on use-case link (merges after 3) | 2026-12-18 |
 | 5 | in-progress | worktree (implementer) | sonnet | dispatched | 2026-12-18 |
 | 6 | todo | | | | |
 
