@@ -43,7 +43,12 @@ ALLOWED: dict[str, str] = {
 }
 
 # (path, term) -> reason. One name in one file, where the file as a whole is scanned.
-ALLOWED_TERMS: dict[tuple[str, str], str] = {}
+ALLOWED_TERMS: dict[tuple[str, str], str] = {
+    ("validation/report_titles/veteran-access-explorer.md", "Kayenta"): (
+        "Kayenta VA Clinic is a real site from the public VA facilities list; the VA"
+        " access demo keeps real facility names and labels every metric synthetic"
+    ),
+}
 
 # Files waiting for a re-measure or a fix. Empty since the 2026-12-16 redeploy.
 PENDING: tuple[str, ...] = ()
