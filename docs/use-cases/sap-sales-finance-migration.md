@@ -466,12 +466,13 @@ The deployment publishes a Data Agent over the two gold tables. It answers quest
 
 The questions it is built for are the ones the old views were asked every month.
 
-- Which sales organization billed the most in the target currency, and in which material group?
-- How much of the change in euro-region revenue came from the exchange rate?
-- What is operating profit for company code 3000, and what is it made of?
-- How did ordered value compare with billed value last quarter?
+- Which material group had the highest billed revenue in USD over the last 12 months, and what share of the total was it? (The Demo Hub card asks this one.)
+- How much did exchange rates add to or take from billed revenue by sales org?
+- What is the profit and loss by gross margin and operating expenses?
+- Which company code has the best operating margin?
+- How do orders compare with billing by month for the latest six months?
 
-The agent can only be as good as the tables beneath it. It reads gold_sap_sales_revenue and gold_sap_gl_pnl and nothing else, so a question about payment terms or credit limits has no answer, and the agent should say so. The deployment checks the agent by asking it a question through its endpoint and reading the answer in full, not by checking that the call succeeded.
+The agent can only be as good as the tables beneath it. It reads gold_sap_sales_revenue, gold_sap_gl_pnl and the small gold_sap_company lookup of company codes and nothing else, so a question about payment terms or credit limits has no answer, and the agent should say so. The deployment checks the agent by asking it a question through its endpoint and reading the answer in full, not by checking that the call succeeded.
 
 One point is easy to miss: the agent inherits the signs. Because the gold P&L has revenue positive and costs negative, "total costs" is a negative number. The example questions show wording that gives a sensible answer, such as stating costs as an amount and noting the sign convention.
 

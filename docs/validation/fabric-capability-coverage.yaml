@@ -14087,7 +14087,7 @@ capabilities:
   action_reason: 'No demo: the demo tenant has no SAP system. Covered by tutorial 58 and the SAP use case added by PRP sap-to-fabric-migration; see the decision table in fabric-capability-ownership.md.'
   owner_item: []
   demo_group: null
-  use_case: 'new: docs/use-cases/sap-sales-finance-migration.md (added by PRP sap-to-fabric-migration)'
+  use_case: docs/use-cases/sap-sales-finance-migration.md
   walkthrough: null
   authoring_disposition: no-demo-by-design
   execution_evidence: not-executed-in-fabric
@@ -14107,7 +14107,7 @@ capabilities:
   action_reason: 'Learn states no release stage for the SAP HANA pipeline and Copy job connector as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a release stage on that Learn page or in the Fabric release plan.'
   owner_item: []
   demo_group: null
-  use_case: 'new: docs/use-cases/sap-sales-finance-migration.md (added by PRP sap-to-fabric-migration)'
+  use_case: docs/use-cases/sap-sales-finance-migration.md
   walkthrough: null
   authoring_disposition: blocked-no-demo
   execution_evidence: not-executed-in-fabric
@@ -14127,7 +14127,7 @@ capabilities:
   action_reason: 'No demo: the demo tenant has no SAP system. Covered by tutorial 58 and the SAP use case added by PRP sap-to-fabric-migration; see the decision table in fabric-capability-ownership.md.'
   owner_item: []
   demo_group: null
-  use_case: 'new: docs/use-cases/sap-sales-finance-migration.md (added by PRP sap-to-fabric-migration)'
+  use_case: docs/use-cases/sap-sales-finance-migration.md
   walkthrough: null
   authoring_disposition: no-demo-by-design
   execution_evidence: not-executed-in-fabric
@@ -14147,7 +14147,7 @@ capabilities:
   action_reason: 'Learn states no release stage for the SAP Table connectors as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a release stage on that Learn page or in the Fabric release plan.'
   owner_item: []
   demo_group: null
-  use_case: 'new: docs/use-cases/sap-sales-finance-migration.md (added by PRP sap-to-fabric-migration)'
+  use_case: docs/use-cases/sap-sales-finance-migration.md
   walkthrough: null
   authoring_disposition: blocked-no-demo
   execution_evidence: not-executed-in-fabric
@@ -14167,7 +14167,7 @@ capabilities:
   action_reason: 'Learn states no release stage for the SAP BW Open Hub connectors as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a release stage on that Learn page or in the Fabric release plan.'
   owner_item: []
   demo_group: null
-  use_case: 'new: docs/use-cases/sap-sales-finance-migration.md (added by PRP sap-to-fabric-migration)'
+  use_case: docs/use-cases/sap-sales-finance-migration.md
   walkthrough: null
   authoring_disposition: blocked-no-demo
   execution_evidence: not-executed-in-fabric
@@ -14187,7 +14187,7 @@ capabilities:
   action_reason: 'Learn states no release stage for Open Mirroring partner products as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a stage for the partner programme on Learn or in the Fabric release plan.'
   owner_item: []
   demo_group: null
-  use_case: 'new: docs/use-cases/sap-sales-finance-migration.md (added by PRP sap-to-fabric-migration)'
+  use_case: docs/use-cases/sap-sales-finance-migration.md
   walkthrough: null
   authoring_disposition: blocked-no-demo
   execution_evidence: not-executed-in-fabric
@@ -14207,7 +14207,7 @@ capabilities:
   action_reason: 'Learn states no release stage for this path as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a release stage on that Learn page or in the Fabric release plan.'
   owner_item: []
   demo_group: null
-  use_case: 'new: docs/use-cases/sap-sales-finance-migration.md (added by PRP sap-to-fabric-migration)'
+  use_case: docs/use-cases/sap-sales-finance-migration.md
   walkthrough: null
   authoring_disposition: blocked-no-demo
   execution_evidence: not-executed-in-fabric
@@ -14227,7 +14227,7 @@ capabilities:
   action_reason: 'No demo: the demo tenant has no SAP system. Covered by tutorial 58 and the SAP use case added by PRP sap-to-fabric-migration; see the decision table in fabric-capability-ownership.md.'
   owner_item: []
   demo_group: null
-  use_case: 'new: docs/use-cases/sap-sales-finance-migration.md (added by PRP sap-to-fabric-migration)'
+  use_case: docs/use-cases/sap-sales-finance-migration.md
   walkthrough: null
   authoring_disposition: no-demo-by-design
   execution_evidence: not-executed-in-fabric

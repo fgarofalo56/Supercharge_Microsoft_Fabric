@@ -25,6 +25,7 @@
 
 # MAGIC ## Related Docs
 # MAGIC
+# MAGIC - `docs/tutorials/58-sap-to-fabric/README.md`
 # MAGIC - `docs/best-practices/migration-patterns.md`
 # MAGIC
 # COMMAND ----------

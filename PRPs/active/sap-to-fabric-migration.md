@@ -263,6 +263,7 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 - Item 1 writes twelve bronze files, not ten. The PRP lists twelve tables (t001, tvko, mara, kna1, vbak, vbap, vbrk, vbrp, bkpf, bseg, tcurr, gl_hierarchy), so AC6's "ten" is read as twelve.
 - Merge order is 1, 5, 2, 3, 4. Item 4 links the use-case page and the `91_*` notebooks, so it merges after Items 2 and 3 to keep every push green.
 - The orchestrator checked SAP statuses once (the Learn MCP server was down, so a fetch agent read the pages) and handed them to Items 4 and 5 with pre-assigned row ids. Rule: a stage counts only where a Learn page states it. A missing "(preview)" marker is not read as GA. Existing rows keep their recorded stage unless something contradicts it.
+- Item 6 also aligned the use-case page's Data Agent questions with the manifest fewshots (orchestrator integration fix).
 - Item 5 writes `use_case` on new rows with the `new:` prefix. Item 6 points them at `docs/use-cases/sap-sales-finance-migration.md` after Item 3 merges, so Item 6 gains `docs/validation/fabric-capability-coverage.yaml` (`use_case` fields only).
 
 ## Execution state
@@ -270,9 +271,9 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | worktree-agent-a31cdc1387f8666d5 | sonnet | cb93c1f merged 70c40bc; sap tests 14 passed, unit_tests 1585 passed, ruff clean; mypy 3.11 not runnable locally (numpy 2.5.2 stubs), CI gate. Probe: top group ZPUMPS 27%, 25 months, 39,271 VBRP, 125,034 BSEG | 2026-12-18 |
-| 2 | in-progress | worktree (implementer) | sonnet | dispatched | 2026-12-18 |
-| 3 | verifying | worktree-agent-a4763d9b86f389913 | sonnet | e17ca12; 7,243 words, ai_tells clean, doc contracts 23/24 (only gold-table check, needs Item 2); agent questions to reconcile with Item 2 fewshots | 2026-12-18 |
-| 4 | verifying | worktree-agent-a5bbaf99229a79972 | sonnet | b1b0113; lane: doc contracts 194 passed, ai_tells clean, mkdocs warns only on use-case link (merges after 3) | 2026-12-18 |
+| 2 | merged | worktree-agent-ae5d832f90ece3d87 | sonnet | f711eb5 merged fced732; sap tests 25 passed, demo_deploy 561, contracts 280; local-run PASSED (count 40000: top group ZPUMPS 26.97%, P&L recon max diff 0.00 at L1-3, FX effect -4.45M USD, op profit 69.2M on 404.8M) | 2026-12-18 |
+| 3 | merged | worktree-agent-a4763d9b86f389913 | sonnet | e17ca12 merged 453d5db; 7,243 words, ai_tells clean, doc contracts 23/24 (only gold-table check, needs Item 2); agent questions to reconcile with Item 2 fewshots | 2026-12-18 |
+| 4 | merged | worktree-agent-a5bbaf99229a79972 | sonnet | b1b0113 merged 6844d6b; lane: doc contracts 194 passed, ai_tells clean, mkdocs warns only on use-case link (merges after 3) | 2026-12-18 |
 | 5 | merged | worktree-agent-aded09888cfd73b5f | sonnet | 5e8cc93 merged 552c6cb; capability tests 276 passed on branch, 300 passed after merge; 587 rows (8 new: 3 ga, 5 unconfirmed/blocked) | 2026-12-18 |
 | 6 | in-progress | feat/sap-to-fabric-migration | opus | draft PR #258 open | 2026-12-18 |
 
