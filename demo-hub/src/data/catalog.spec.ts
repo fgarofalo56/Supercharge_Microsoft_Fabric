@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { appLink, catalogPrefix, catalogTenant, findWorkspace, itemLink, workspaceLink, type Catalog } from "./catalog";
+import { appLink, catalogPrefix, catalogTenant, findWorkspace, itemLink, workspaceGovernance, workspaceLink, type Catalog } from "./catalog";
 import { buildVaItemRecords, vaItemMeta } from "./va-items";
 import { connectorConfigured } from "@/lib/connector-config";
 
@@ -48,6 +48,26 @@ describe("catalog link helpers", () => {
         expect(workspaceLink("Nope", test)).toBeNull();
         expect(appLink("prescriber-explorer", test)).toBeNull();
         expect(appLink("x", { ...test, apps: { x: "https://example.test/app" } })).toBe("https://example.test/app");
+    });
+});
+
+describe("workspaceGovernance", () => {
+    const ws = test.workspaces[0];
+    it("is null for old catalogs, a missing workspace and empty data", () => {
+        expect(workspaceGovernance(ws)).toBeNull();
+        expect(workspaceGovernance(undefined)).toBeNull();
+        expect(workspaceGovernance({ ...ws, governance: null })).toBeNull();
+        expect(workspaceGovernance({ ...ws, governance: { tags: [], label: null, shareable: true } })).toBeNull();
+    });
+
+    it("passes through present and partial (label null) governance", () => {
+        expect(workspaceGovernance({ ...ws, governance: { tags: ["demo"], label: "Public", shareable: true } })).toEqual({ tags: ["demo"], label: "Public", shareable: true });
+        expect(workspaceGovernance({ ...ws, governance: { tags: ["demo"], label: null, shareable: false } })).toEqual({ tags: ["demo"], label: null, shareable: false });
+    });
+
+    it("keeps an unknown sharing state as null (absent or null in the data)", () => {
+        expect(workspaceGovernance({ ...ws, governance: { tags: ["demo"], label: null, shareable: null } })?.shareable).toBeNull();
+        expect(workspaceGovernance({ ...ws, governance: { tags: ["demo"], label: null } })?.shareable).toBeNull();
     });
 });
 

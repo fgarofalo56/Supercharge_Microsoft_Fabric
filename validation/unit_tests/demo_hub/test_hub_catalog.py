@@ -123,3 +123,154 @@ def test_catalog_records_prefix(monkeypatch: Any, tmp_path: Path) -> None:
     cat = hc.build_catalog(st)
     assert cat["prefix"] == "Hub Verify - "
     assert [w["name"] for w in cat["workspaces"]] == ["Hub Verify - A"]
+
+
+# ---------------------------------------------------------------- governance fields
+LABEL_ID = "11111111-2222-3333-4444-555555555555"
+TAG_ID = "66666666-7777-8888-9999-000000000000"
+
+
+def _gov_setup(monkeypatch: Any, label_id: str | None, tags: bool = True) -> Any:
+    """A real manifest, its target items live (with tags), a label read back."""
+    from scripts.demo_deploy import governance as gov
+    from scripts.demo_deploy import manifest as mf
+
+    uc = mf.load_by_id("public-health-safe-sharing")
+    live = []
+    for n, t in enumerate(gov.targets(uc)):
+        item = _item(t.type, t.name, f"item-{n}")
+        if tags:
+            item["tags"] = [{"id": TAG_ID, "displayName": "synthetic-data"}]  # type: ignore[assignment]
+        live.append(item)
+
+    def call(method: str, path: str, *a: Any, **k: Any) -> tuple[int, dict, Any]:
+        body: dict[str, Any] = {}
+        if label_id:
+            body = {"sensitivityLabel": {"id": label_id}}
+        return 200, {}, body
+
+    monkeypatch.setattr(hc.f, "call", call)
+    return uc, live
+
+
+def test_governance_present_names_only(monkeypatch: Any) -> None:
+    from scripts.demo_deploy import governance as gov
+
+    uc, live = _gov_setup(monkeypatch, LABEL_ID)
+    cfg = gov.resolve(uc)
+    gv = hc.governance_for(
+        uc.workspace_name, WS1, live, [uc], "", {LABEL_ID: cfg.label}
+    )
+    assert gv == {
+        "tags": ["synthetic-data"],
+        "label": cfg.label,
+        "shareable": True,  # manifest public_shareable AND live label matches
+    }
+    assert LABEL_ID not in json.dumps(gv) and TAG_ID not in json.dumps(gv)
+
+
+def test_governance_partial_label_unknown_is_not_shareable(monkeypatch: Any) -> None:
+    uc, live = _gov_setup(monkeypatch, LABEL_ID)
+    gv = hc.governance_for(uc.workspace_name, WS1, live, [uc], "", {})
+    assert gv == {"tags": ["synthetic-data"], "label": None, "shareable": False}
+
+
+def test_governance_tags_without_a_label_read_back_is_unknown(
+    monkeypatch: Any,
+) -> None:
+    uc, live = _gov_setup(monkeypatch, None)  # tags on the items, no label read
+    gv = hc.governance_for(uc.workspace_name, WS1, live, [uc], "", {LABEL_ID: "x"})
+    assert gv == {"tags": ["synthetic-data"], "label": None, "shareable": None}
+
+
+def test_governance_shareable_needs_every_item_labelled(monkeypatch: Any) -> None:
+    from scripts.demo_deploy import governance as gov
+
+    uc, live = _gov_setup(monkeypatch, LABEL_ID)
+    cfg = gov.resolve(uc)
+    non_lake = [it for it in live if it["type"] != "Lakehouse"]
+    assert len(non_lake) >= 2
+    unlabelled = non_lake[0]["id"]
+
+    def call(method: str, path: str, *a: Any, **k: Any) -> tuple[int, dict, Any]:
+        if path.endswith("/" + unlabelled):
+            return 200, {}, {}  # this item carries no label
+        return 200, {}, {"sensitivityLabel": {"id": LABEL_ID}}
+
+    monkeypatch.setattr(hc.f, "call", call)
+    gv = hc.governance_for(
+        uc.workspace_name, WS1, live, [uc], "", {LABEL_ID: cfg.label}
+    )
+    assert gv is not None
+    assert gv["shareable"] is False and gv["label"] is None
+
+
+def test_governance_absent_when_nothing_applied(monkeypatch: Any) -> None:
+    uc, live = _gov_setup(monkeypatch, None, tags=False)
+    assert hc.governance_for(uc.workspace_name, WS1, live, [uc], "", {}) is None
+
+
+def test_governance_absent_without_manifest(monkeypatch: Any) -> None:
+    uc, live = _gov_setup(monkeypatch, LABEL_ID)
+    assert hc.governance_for("Demo - A", WS1, live, [uc], "", {LABEL_ID: "x"}) is None
+
+
+def test_build_catalog_governance_key_only_when_known(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    from scripts.demo_deploy import governance as gov
+    from scripts.demo_deploy import manifest as mf
+
+    uc = mf.load_by_id("public-health-safe-sharing")
+    st = DeployState(tmp_path / "s.json")
+    st.record_workspace("Demo - A", WS1, "usecase", "usecase:a")
+    st.record_workspace(uc.workspace_name, WS_PRIVATE, "usecase", "usecase:p")
+    live = {
+        WS1: [_item("Lakehouse", "lh", "i1")],
+        WS_PRIVATE: [_item("Lakehouse", "lh", "i2")],  # nothing governed on it
+    }
+    _patch(monkeypatch, live)
+    monkeypatch.setattr(mf, "load_all", lambda: [uc])
+    monkeypatch.setattr(gov, "load_local", lambda: gov.LocalConfig())
+    cat = hc.build_catalog(st)
+    assert all("governance" not in w for w in cat["workspaces"])
+
+
+def test_build_catalog_survives_governance_failure(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    from scripts.demo_deploy import manifest as mf
+
+    st = DeployState(tmp_path / "s.json")
+    st.record_workspace("Demo - A", WS1, "usecase", "usecase:a")
+    _patch(monkeypatch, {WS1: [_item("Lakehouse", "lh", "i1")]})
+
+    def boom() -> list[Any]:
+        raise RuntimeError("no manifests")
+
+    monkeypatch.setattr(mf, "load_all", boom)
+    assert len(hc.build_catalog(st)["workspaces"]) == 1
+
+
+def test_build_catalog_adds_governance_for_governed_workspace(
+    monkeypatch: Any, tmp_path: Path
+) -> None:
+    from scripts.demo_deploy import governance as gov
+    from scripts.demo_deploy import manifest as mf
+
+    uc, live = _gov_setup(monkeypatch, LABEL_ID)
+    label = gov.resolve(uc).label
+    st = DeployState(tmp_path / "s.json")
+    st.record_workspace("Demo - A", WS1, "usecase", "usecase:a")
+    st.record_workspace(uc.workspace_name, WS_PRIVATE, "usecase", "usecase:p")
+    monkeypatch.setattr(hc.f, "token", lambda *a, **k: _jwt({"tid": TID}))
+    monkeypatch.setattr(
+        hc.f, "items", lambda ws, typ=None: live if ws == WS_PRIVATE else []
+    )
+    monkeypatch.setattr(mf, "load_all", lambda: [uc])
+    local = gov.LocalConfig(label_ids={label: LABEL_ID})
+    monkeypatch.setattr(gov, "load_local", lambda: local)
+    by_name = {w["name"]: w for w in hc.build_catalog(st)["workspaces"]}
+    assert "governance" not in by_name["Demo - A"]  # no manifest for it
+    assert by_name[uc.workspace_name]["governance"]["label"] == label
+    assert LABEL_ID not in json.dumps(by_name[uc.workspace_name]["governance"])

@@ -8,9 +8,7 @@ _none_
 
 ## Backlog
 
-| PRP | Priority | Order | Depends on | Blockers | Models | Review |
-|---|---|---|---|---|---|---|
-| [demo-governance-automation](backlog/demo-governance-automation.md) | P2 | 2 | - | - | opus / sonnet | required |
+_none_
 
 ## Blocked
 
@@ -21,6 +19,7 @@ _none_
 | PRP | Shipped | PR |
 |---|---|---|
 | [demo-data-depth-and-maps](shipped/demo-data-depth-and-maps.md) | 2026-12-18 | #247 |
+| [demo-governance-automation](shipped/demo-governance-automation.md) | 2026-12-18 | #246 |
 | [capability-matrix-followups](shipped/capability-matrix-followups.md) | 2026-12-17 | #248 |
 | [fictional-demo-entities](shipped/fictional-demo-entities.md) | 2026-12-16 | #240 |
 | [use-case-report-upgrade](shipped/use-case-report-upgrade.md) | 2026-12-16 | #236 |

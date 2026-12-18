@@ -1,6 +1,6 @@
 ---
 name: demo-governance-automation
-status: backlog
+status: shipped
 priority: P2
 order: 2
 depends_on: []
@@ -10,8 +10,12 @@ implementer_model: sonnet
 created: 2026-12-17
 issues: [233, 232]
 execution: session
+started: 2026-12-17
+branch: feat/demo-governance-automation
 max_lanes: 3
 allow_parallel: true
+shipped: 2026-12-18
+pr: 246
 ---
 
 # PRP: Governance automation for the demos, governance state in the hub, and the DLP evidence
@@ -20,12 +24,12 @@ allow_parallel: true
 PRP `fabric-governance-safe-sharing` (PR #231) automated tags, descriptions, roles and sensitivity labels for the demo workspaces, but left three steps manual: endorsement is printed as a portal step, the one DLP policy was created by hand, and the Demo Hub does not show a demo's governance state (#233). Its live DLP proof is also incomplete: the policy tip appeared on the lakehouses, but no Purview alert and no tip on the Direct Lake semantic model were seen (#232). This PRP adds a DLP tool that plans by default and can apply the demo policy through Security & Compliance PowerShell, confirms that endorsement has no supported API and keeps it as a checklist step, shows tags, label and shareability on each hub card, and settles the two open DLP results with live checks. The audience is the operator, who runs the demos, and the people the hub shows them to.
 
 ## Acceptance criteria
-- [ ] **AC1. DLP is plan-by-default code.** `python -m scripts.demo_deploy.dlp plan` prints the policy and rule it would create or change for the demo workspace and makes no network call; a test proves no socket is opened. `apply` needs an explicit flag, writes a rollback snapshot of the existing policy and rule first, and is idempotent: applied to the policy that exists today ("Demo - over-wide model detection (isolated workspace)"), it reports no change or only the differences it then makes. A `status` subcommand reads the policy, rule, alerts and audit records without changing anything.
-- [ ] **AC2. The tenant keeps one demo DLP policy.** After the live run, Purview has exactly one DLP policy created by this repo, scoped to the isolated workspace only, matching the plan.
-- [ ] **AC3. Endorsement is settled.** The completion note cites the Learn page read on or after 2026-12-17 that shows whether a supported API for promoting or certifying Fabric items exists. If none exists, `plan` and `apply` keep the portal checklist line and the docs say why. If one exists, `apply` uses it, with plan-by-default and a test.
-- [ ] **AC4. Hub cards show governance state.** Each demo card in the Demo Hub shows its tags, its sensitivity label and whether it is shareable, from `hub_catalog.py` output. A demo with no governance data shows nothing rather than a wrong value. Vitest and pytest cover the new fields, and `npm run lint`, `npm test` and `npm run build` pass in `demo-hub/`.
-- [ ] **AC5. The DLP evidence is settled.** The DLP row under "Live evidence" in `docs/use-cases/governance/public-health-safe-sharing.md` (line 132 on 2026-12-17) states what the checks found: whether a Purview alert and audit records now exist, and whether an import-mode copy of the semantic model gets a policy tip when the Direct Lake model does not. #232's checklist is ticked or each open box says why.
-- [ ] **AC6. Docs match the code.** The governance page and the module docstring of `scripts/demo_deploy/dlp.py` describe the DLP tool, its plan-only default and the endorsement decision.
+- [x] **AC1. DLP is plan-by-default code.** `python -m scripts.demo_deploy.dlp plan` prints the policy and rule it would create or change for the demo workspace and makes no network call; a test proves no socket is opened. `apply` needs an explicit flag, writes a rollback snapshot of the existing policy and rule first, and is idempotent: applied to the policy that exists today ("Demo - over-wide model detection (isolated workspace)"), it reports no change or only the differences it then makes. A `status` subcommand reads the policy, rule, alerts and audit records without changing anything.
+- [x] **AC2. The tenant keeps one demo DLP policy.** After the live run, Purview has exactly one DLP policy created by this repo, scoped to the isolated workspace only, matching the plan.
+- [x] **AC3. Endorsement is settled.** The completion note cites the Learn page read on or after 2026-12-17 that shows whether a supported API for promoting or certifying Fabric items exists. If none exists, `plan` and `apply` keep the portal checklist line and the docs say why. If one exists, `apply` uses it, with plan-by-default and a test.
+- [x] **AC4. Hub cards show governance state.** Each demo card in the Demo Hub shows its tags, its sensitivity label and whether it is shareable, from `hub_catalog.py` output. A demo with no governance data shows nothing rather than a wrong value. Vitest and pytest cover the new fields, and `npm run lint`, `npm test` and `npm run build` pass in `demo-hub/`.
+- [x] **AC5. The DLP evidence is settled.** The DLP row under "Live evidence" in `docs/use-cases/governance/public-health-safe-sharing.md` (line 132 on 2026-12-17) states what the checks found: whether a Purview alert and audit records now exist, and whether an import-mode copy of the semantic model gets a policy tip when the Direct Lake model does not. #232's checklist is ticked or each open box says why.
+- [x] **AC6. Docs match the code.** The governance page and the module docstring of `scripts/demo_deploy/dlp.py` describe the DLP tool, its plan-only default and the endorsement decision.
 
 ## Clarifications (decided)
 Answered by the operator on 2026-12-17.
@@ -158,10 +162,10 @@ Required, for Item 4. The operator approved Purview writes and capacity resume a
 **CI parity.** `run-tests.yml` runs the `test_demo_deploy_*` glob, ruff and mypy over `scripts/demo_deploy/`. `demo-hub-ci.yml` runs lint, test and build. Neither runs PowerShell or Purview, so AC1's live half and AC2 are proven in the Evidence column.
 
 ## Close-out checklist
-- [ ] Capacity state `Paused` confirmed
-- [ ] Exactly one repo-created DLP policy in Purview, recorded with its scope
-- [ ] The import-mode copy deleted, or the reason it stays recorded
-- [ ] PR closes #233 and #232 (or #232 stays open with what is still pending)
+- [x] Capacity state `Paused` confirmed
+- [x] Exactly one repo-created DLP policy in Purview, recorded with its scope
+- [x] The import-mode copy deleted, or the reason it stays recorded
+- [x] PR closes #233 and #232 (or #232 stays open with what is still pending)
 - [ ] Follow-up issue for protection policies if the PowerShell module supports them
 
 ## Definition of Ready check
@@ -174,9 +178,33 @@ Required, for Item 4. The operator approved Purview writes and capacity resume a
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | | | |
-| 2 | todo | | | | |
-| 3 | todo | | | | |
-| 4 | todo | | | | |
+| 1 | merged | item-1 | sonnet | 541 deployer tests; independent review found 1 blocker, fixed in 4600e4f, confirmation pass CONFIRMED 2026-12-17 | 2026-12-17 |
+| 2 | merged | item-2 | sonnet | no API: Update Item takes only displayName and description (Learn, read 2026-12-17); governance tests green; merged as 4e3f38e | 2026-12-17 |
+| 3 | merged | item-3 | sonnet | 475 deployer, 69 hub pytest, 336 vitest, lint, build, mypy green; review APPROVE; merged as e77fca0; two non-blocking wording fixes go into the Item 1 rework | 2026-12-17 |
+| 4 | merged | feat/demo-governance-automation | opus | status --audit 12-18: 4 DLPRuleMatch + 3 AlertTriggered, all on lakehouses; import copy deleted; page, #232 ticks, changelog; 260 tests; catalog governance for 17 workspaces in the private hub, published 12-18; capacity Paused | 2026-12-18 |
 
 ## Completion note (filled at ship)
+
+Shipped 2026-12-18 in PR #246 (closes #233 and #232). Items 1-3 merged into the integration branch; Item 4 ran on it, from b477f84 to 95ed086.
+
+### Evidence
+
+- AC1: `dlp plan` makes no network call (socket test in `tests/test_demo_deploy_dlp.py`); `apply` needs `--apply`, writes a snapshot first, and on 2026-12-17 reported no change against the live policy. The snapshot is under `temp/demo_deploy/state/governance` on the operator's machine only.
+- AC2: `dlp status` on 2026-12-17 and 2026-12-18 read one repo-created policy, "Demo - over-wide model detection (isolated workspace)", scoped to the isolated workspace only, with one rule.
+- AC3: no supported API sets endorsement. Read 2026-12-17: the Items "Update Item" request body has only displayName and description (https://learn.microsoft.com/rest/api/fabric/core/items/update-item), and the endorsement article documents portal steps only (https://learn.microsoft.com/fabric/fundamentals/endorsement-promote-certify). Endorsement stays a checklist line in `governance.py`.
+- AC4: hub cards show tags, sensitivity label and shareable state from `hub_catalog.py`; vitest, pytest, lint and build passed in Item 3 (336 vitest, 69 hub pytest).
+- AC5: the DLP recheck row on the governance page. After a pipeline run on 2026-12-17, `status --audit` found 4 DLPRuleMatch and 3 AlertTriggered records, all on `lh_bronze`, `lh_silver` and `lh_gold`. Neither semantic model matched, including an import-mode copy owned and refreshed by the operator's user. The copy was deleted on 2026-12-18. #232's boxes are ticked with notes.
+- AC6: the governance page and the `dlp.py` docstring describe the tool, plan-only default and endorsement decision.
+
+### Deviations
+
+- Item 4 changed `scripts/demo_deploy/dlp.py` and its test (the status run now names the matched item) to tell which items the DLP matches were on.
+- The DLP alerts and policy tips were not opened in the Purview portal: the browser available here is signed in to a different tenant. The evidence is the audit records.
+
+### Follow-ups
+
+- #255: DLP matched the lakehouses but neither semantic model.
+- #256: `dlp.py` plans a rewrite when a rule's AdvancedRule cannot be read (review finding, non-blocking).
+- Protection policies: not checked whether the Security & Compliance module supports them, because that needs the operator's sign-in. No issue opened.
+
+Private hub (live smoke step 5): `python -m scripts.demo_deploy catalog` read governance back for 18 of 19 deployed workspaces (tags only; no workspace has a sensitivity label yet). The 17 that match the private catalog got their governance block, the hub was synced with the public code and published with `rayfin up` on 2026-12-18 (status success). The card was not viewed in a browser: the hub's sign-in needs the operator's demo-tenant account. Capacity resumed for the publish and paused again (F8, Paused).
