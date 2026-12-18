@@ -1,6 +1,6 @@
 ---
 name: demo-data-depth-and-maps
-status: active
+status: shipped
 priority: P1
 order: 1
 depends_on: []
@@ -14,6 +14,8 @@ started: 2026-12-17
 branch: feat/demo-data-depth-and-maps
 max_lanes: 4
 allow_parallel: true
+shipped: 2026-12-18
+pr: 247
 ---
 
 # PRP: Demo data with enough history and spread, state maps, and invented weather stations
@@ -22,14 +24,14 @@ allow_parallel: true
 The live review for #236 found that ten of the 22 use-case overviews have no trend line and several demos have almost nothing to explore. Insurance has one accident quarter. Antitrust, federal justice and small business lending have one year. Transportation has two months. In casino, 9,999 of 10,000 players share one churn status. Fraud decisions are almost all "approved". Media sessions are all zero. Environmental sectors are empty. Energy losses add up to about $6 (#239). Six reports also have a US state column but show bars instead of a map (#238), and the weather demo still puts invented readings on real airport stations (#242). This PRP gives the affected demos enough periods and spread to analyse, puts state maps on the six reports, renames the weather stations, and redeploys and re-measures the live demos. The audience is the people the demos are shown to, through the reports, the Data Agents and the Demo Hub.
 
 ## Acceptance criteria
-- [ ] **AC1. Each demo has enough history.** Every demo in the target table has at least the stated number of periods at its trend grain in its gold tables, measured live after redeploy. Its overview has a trend visual on that grain.
-- [ ] **AC2. Main categories are spread out.** For each field in the target table, the top value holds at most 70% of rows and the field has at least three distinct values, unless the table records a different bound and why. Energy estimated loss is a plausible dollar total (at least $10,000 across flagged meter-days).
-- [ ] **AC3. The cause is recorded per demo.** The completion note says, per demo, whether the thin data came from the 30-day default window, the generator's distribution, a gold notebook threshold or how dates were assigned, with the file and line that was changed.
-- [ ] **AC4. State columns are recognised.** `_is_state_column` accepts `state_code` and `state_name`, and a unit test covers both plus a negative case.
-- [ ] **AC5. Six reports have a map or a recorded reason.** casino, veteran-access-explorer, small-business-lending-analytics, federal-justice-analytics, transportation-safety-analytics and agricultural-analytics each have a filled map that shows only the 50 states and DC, with the territory rows (PR, GU, VI, AS, MP, FM, PW, MH and similar) in a bar or table beside it. A report whose data has no usable state column records the reason in the completion note.
-- [ ] **AC6. The weather stations are invented.** `noaa_generator.py` emits only invented station names and identifiers that pass the same checks Item 0 of `fictional-demo-entities` used. The `noaa_generator.py` entry in `ALLOWED` and the Seattle-Tacoma entry in `ALLOWED_TERMS` are removed from `tests/test_demo_deploy_fictional_names.py`, and the guard passes.
-- [ ] **AC7. The pipelines still run.** `local-run` passes for every changed use case.
-- [ ] **AC8. The live demos are redeployed and re-measured.** Every changed use case is deployed and `validate` is green. Each query in `validation/report_titles/<id>.md` is run again and its values replaced, and every title that states a finding is still true. Every exported report page has been reviewed for empty visuals, flat trends and clipped labels. The Demo Hub answers in `demo-hub/src/data/demos.ts` for these demos hold values from the new deployment. The capacity is paused at the end.
+- [x] **AC1. Each demo has enough history.** Every demo in the target table has at least the stated number of periods at its trend grain in its gold tables, measured live after redeploy. Its overview has a trend visual on that grain.
+- [x] **AC2. Main categories are spread out.** For each field in the target table, the top value holds at most 70% of rows and the field has at least three distinct values, unless the table records a different bound and why. Energy estimated loss is a plausible dollar total (at least $10,000 across flagged meter-days).
+- [x] **AC3. The cause is recorded per demo.** The completion note says, per demo, whether the thin data came from the 30-day default window, the generator's distribution, a gold notebook threshold or how dates were assigned, with the file and line that was changed.
+- [x] **AC4. State columns are recognised.** `_is_state_column` accepts `state_code` and `state_name`, and a unit test covers both plus a negative case.
+- [x] **AC5. Six reports have a map or a recorded reason.** casino, veteran-access-explorer, small-business-lending-analytics, federal-justice-analytics, transportation-safety-analytics and agricultural-analytics each have a filled map that shows only the 50 states and DC, with the territory rows (PR, GU, VI, AS, MP, FM, PW, MH and similar) in a bar or table beside it. A report whose data has no usable state column records the reason in the completion note.
+- [x] **AC6. The weather stations are invented.** `noaa_generator.py` emits only invented station names and identifiers that pass the same checks Item 0 of `fictional-demo-entities` used. The `noaa_generator.py` entry in `ALLOWED` and the Seattle-Tacoma entry in `ALLOWED_TERMS` are removed from `tests/test_demo_deploy_fictional_names.py`, and the guard passes.
+- [x] **AC7. The pipelines still run.** `local-run` passes for every changed use case.
+- [x] **AC8. The live demos are redeployed and re-measured.** Every changed use case is deployed and `validate` is green. Each query in `validation/report_titles/<id>.md` is run again and its values replaced, and every title that states a finding is still true. Every exported report page has been reviewed for empty visuals, flat trends and clipped labels. The Demo Hub answers in `demo-hub/src/data/demos.ts` for these demos hold values from the new deployment. The capacity is paused at the end.
 
 ### Target table
 Measured on the deployed gold tables in the #236 review. "Trend grain" is the grain of the overview's trend visual. Lanes may change a bound with a recorded reason.
@@ -327,11 +329,11 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 **Constants mirrored by hand.** Station names and category lists may exist in both a generator and a notebook. The lane that changes one changes both.
 
 ## Close-out checklist
-- [ ] Capacity state `Paused` confirmed
-- [ ] The guard test has no NOAA exception left
-- [ ] PR closes #238, #239 and #242
-- [ ] Completion note has the per-demo cause (AC3) and any changed bound from the target table
-- [ ] Follow-up issue for any demo left thin, with the reason
+- [x] Capacity state `Paused` confirmed
+- [x] The guard test has no NOAA exception left
+- [x] PR closes #238, #239 and #242
+- [x] Completion note has the per-demo cause (AC3) and any changed bound from the target table
+- [x] Follow-up issue for any demo left thin, with the reason
 
 ## Definition of Ready check
 - [x] Every item has owned files declared
@@ -348,7 +350,7 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 | 3 | merged | item-3 | sonnet | local-run passed for all 3; 4 years each; federal tests 134, deployer tests 489 pass; ruff clean; mypy same one error as main; merged as d36e476 | 2026-12-17 |
 | 4 | merged | item-4 | sonnet | local-run passed for all 5; 13 months in transportation and natural resources; 18 invented stations; 491 deployer and 1,900 pytest pass, 1 Bicep test fails on files this branch does not touch; merged as db3b405 | 2026-12-17 |
 | 5 | merged | item-5 | sonnet | local-run passed for all 6; media sessions 0 to 812 and 4 segments; energy loss priced on peer daily kWh; ruff clean; merged as 24f8a96; live check of neutral titles in Item 6 | 2026-12-17 |
-| 6 | in-progress | feat/demo-data-depth-and-maps | opus | live run being prepared | 2026-12-17 |
+| 6 | merged | feat/demo-data-depth-and-maps | opus | all 16 use cases deploy, validate and export green 12-17/18; evidence re-measured; hub answers refreshed; CI fix 46799ea; private hub published 12-18; capacity Paused | 2026-12-18 |
 
 ## Completion note (filled at ship)
 
@@ -400,3 +402,5 @@ Every changed use case passed `deploy`, `validate` and `report_export --apply`. 
 
 - The full pytest run on this branch has one failure, `test_bicep_validation.py::test_resources_have_tags_parameter`, which predates this branch (#230) and touches no file here.
 - Agriculture shows Mississippi and Oklahoma at the top of some state rankings; production value ranks them above Iowa; the cause is not investigated (follow-up #254).
+
+Private hub: synced with the public hub (merge 50836b2 in the operator's local copy) and published with `rayfin up` on 2026-12-18 (status success). The page was not viewed in a browser: its sign-in needs the operator's demo-tenant account. Capacity resumed for the publish and paused again (F8, Paused).

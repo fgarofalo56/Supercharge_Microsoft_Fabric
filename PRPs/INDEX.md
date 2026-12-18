@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [demo-data-depth-and-maps](active/demo-data-depth-and-maps.md) | P1 | 5/6 (83%) | in-progress 1, merged 5 | opus / sonnet | none |
+_none_
 
 ## Backlog
 
@@ -22,6 +20,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [demo-data-depth-and-maps](shipped/demo-data-depth-and-maps.md) | 2026-12-18 | #247 |
 | [capability-matrix-followups](shipped/capability-matrix-followups.md) | 2026-12-17 | #248 |
 | [fictional-demo-entities](shipped/fictional-demo-entities.md) | 2026-12-16 | #240 |
 | [use-case-report-upgrade](shipped/use-case-report-upgrade.md) | 2026-12-16 | #236 |
