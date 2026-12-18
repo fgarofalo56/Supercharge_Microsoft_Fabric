@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [demo-governance-automation](active/demo-governance-automation.md) | P2 | 3/4 (75%) | in-progress 1, merged 3 | opus / sonnet | required |
+_none_
 
 ## Backlog
 
@@ -22,6 +20,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [demo-governance-automation](shipped/demo-governance-automation.md) | 2026-12-18 | #246 |
 | [capability-matrix-followups](shipped/capability-matrix-followups.md) | 2026-12-17 | #248 |
 | [fictional-demo-entities](shipped/fictional-demo-entities.md) | 2026-12-16 | #240 |
 | [use-case-report-upgrade](shipped/use-case-report-upgrade.md) | 2026-12-16 | #236 |
