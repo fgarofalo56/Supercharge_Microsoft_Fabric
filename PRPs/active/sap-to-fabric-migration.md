@@ -270,10 +270,10 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | worktree-agent-a31cdc1387f8666d5 | sonnet | cb93c1f merged 70c40bc; sap tests 14 passed, unit_tests 1585 passed, ruff clean; mypy 3.11 not runnable locally (numpy 2.5.2 stubs), CI gate. Probe: top group ZPUMPS 27%, 25 months, 39,271 VBRP, 125,034 BSEG | 2026-12-18 |
-| 2 | todo | | | | |
-| 3 | todo | | | | |
+| 2 | in-progress | worktree (implementer) | sonnet | dispatched | 2026-12-18 |
+| 3 | in-progress | worktree (implementer) | sonnet | dispatched | 2026-12-18 |
 | 4 | verifying | worktree-agent-a5bbaf99229a79972 | sonnet | b1b0113; lane: doc contracts 194 passed, ai_tells clean, mkdocs warns only on use-case link (merges after 3) | 2026-12-18 |
 | 5 | merged | worktree-agent-aded09888cfd73b5f | sonnet | 5e8cc93 merged 552c6cb; capability tests 276 passed on branch, 300 passed after merge; 587 rows (8 new: 3 ga, 5 unconfirmed/blocked) | 2026-12-18 |
-| 6 | todo | | | | |
+| 6 | in-progress | feat/sap-to-fabric-migration | opus | draft PR #258 open | 2026-12-18 |
 
 ## Completion note (filled at ship)

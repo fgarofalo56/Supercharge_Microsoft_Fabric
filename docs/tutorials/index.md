@@ -2,7 +2,7 @@
 title: Tutorials
 description: Step-by-step tutorials for Microsoft Fabric POC implementation
 hero: assets/heroes/tutorials.svg
-hero_alt: Step-by-step tutorials — 55 hands-on guides from bronze ingestion to MLOps
+hero_alt: Step-by-step tutorials — 59 hands-on guides from bronze ingestion to MLOps
 ---
 # Tutorials
 
@@ -454,6 +454,14 @@ Step-by-step paths to migrate **off** another data platform **onto** Microsoft F
     Translate PowerCenter mappings + IDMC to Fabric Data Factory + Dataflows + notebooks; PowerExchange CDC → Mirroring.
 
     [:octicons-arrow-right-24: Informatica migration](56-informatica-to-fabric/README.md)
+
+-   :material-swap-horizontal:{ .lg .middle } __58 — SAP → Fabric__
+
+    ---
+
+    Map HANA calculation-view objects to Fabric targets and rebuild two views on a deployable SAP sales and finance demo. DirectQuery to HANA covers the interim.
+
+    [:octicons-arrow-right-24: SAP migration](58-sap-to-fabric/README.md)
 
 -   :material-database-export:{ .lg .middle } __10 — Teradata → Fabric__
 
