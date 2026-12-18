@@ -19,7 +19,7 @@ Compliance:
 """
 
 import hashlib
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 import pandas as pd
@@ -66,6 +66,9 @@ class TransactionGenerator(BaseGenerator):
         end_date: End date for transactions.
         num_customers: Number of unique customers/accounts.
         fraud_rate: Base fraud rate (default 0.0015 = 0.15%).
+        spree_rate: Chance that a non-fraud transaction starts an unusual but
+            legitimate spree of rapid remote card-not-present purchases. These
+            give the scoring rules realistic false positives (default 0.03).
     """
 
     def __init__(
@@ -76,6 +79,7 @@ class TransactionGenerator(BaseGenerator):
         end_date: datetime | None = None,
         num_customers: int = 2000,
         fraud_rate: float = 0.0015,
+        spree_rate: float = 0.03,
     ):
         super().__init__(
             seed=seed, locale=locale, start_date=start_date, end_date=end_date
@@ -88,6 +92,8 @@ class TransactionGenerator(BaseGenerator):
 
         self.num_customers = num_customers
         self.fraud_rate = fraud_rate
+        self.spree_rate = spree_rate
+        self._queue: list[dict[str, Any]] = []
         self._customers = self._generate_customers()
         self._txn_counter = 0
 
@@ -137,9 +143,69 @@ class TransactionGenerator(BaseGenerator):
             )
         return customers
 
+    def _start_spree(self, customer: dict[str, Any], start: datetime) -> None:
+        """Queue follow-up transactions for an unusual but legitimate spree.
+
+        A cardholder travelling away from home makes several card-not-present
+        purchases within minutes at one remote location, often in categories the
+        scoring rules treat as higher risk. None of it is labelled fraud, so a
+        share of flagged transactions are false positives, as in a real bank.
+        """
+        lat = customer["home_lat"] + float(self.rng.uniform(10, 25))
+        lon = customer["home_lon"] + float(self.rng.uniform(10, 25))
+        categories = [
+            "high_risk",
+            "high_risk",
+            "online_shopping",
+            "financial",
+            "travel",
+        ]
+        when = start
+        for _ in range(int(self.rng.integers(6, 13))):
+            when = when + timedelta(seconds=int(self.rng.integers(30, 240)))
+            category = str(self.rng.choice(categories))
+            amount = round(
+                customer["avg_txn_amount"] * float(self.rng.uniform(1.5, 8.0)), 2
+            )
+            self._queue.append(
+                {
+                    "acct": customer,
+                    "when": when,
+                    "category": category,
+                    "mcc": str(self.rng.choice(MCC_CODES[category])),
+                    "amount": max(0.01, min(amount, 999999.99)),
+                    "lat": lat + float(self.rng.normal(0, 0.05)),
+                    "lon": lon + float(self.rng.normal(0, 0.05)),
+                }
+            )
+
+    def _spree_record(self) -> dict[str, Any]:
+        """Emit the next queued spree transaction."""
+        item = self._queue.pop(0)
+        customer = item["acct"]
+        return {
+            "txn_id": f"TXN-{self._txn_counter:012d}",
+            "txn_timestamp": item["when"].isoformat(),
+            "acct_id": customer["acct_id"],
+            "card_hash": customer["card_hash"],
+            "channel": "card_not_present",
+            "merchant_name": self.faker.company(),
+            "merchant_mcc": item["mcc"],
+            "mcc_category": item["category"],
+            "amount": item["amount"],
+            "currency": "USD",
+            "auth_code": f"{int(self.rng.integers(100000, 999999)):06d}",
+            "merchant_lat": round(item["lat"], 6),
+            "merchant_lon": round(item["lon"], 6),
+            "is_fraud": False,
+            "fraud_pattern": None,
+        }
+
     def generate_record(self) -> dict[str, Any]:
         """Generate a single financial transaction record."""
         self._txn_counter += 1
+        if self._queue:
+            return self._spree_record()
         customer = self._customers[int(self.rng.integers(0, self.num_customers))]
 
         # Select channel and MCC
@@ -189,9 +255,13 @@ class TransactionGenerator(BaseGenerator):
         # Auth code
         auth_code = f"{int(self.rng.integers(100000, 999999)):06d}"
 
+        txn_time = self.random_datetime()
+        if not is_fraud and float(self.rng.random()) < self.spree_rate:
+            self._start_spree(customer, txn_time)
+
         record = {
             "txn_id": f"TXN-{self._txn_counter:012d}",
-            "txn_timestamp": self.random_datetime().isoformat(),
+            "txn_timestamp": txn_time.isoformat(),
             "acct_id": customer["acct_id"],
             "card_hash": customer["card_hash"],
             "channel": channel,

@@ -1,6 +1,7 @@
 id: media-audience-analytics
 title: Media Audience Analytics
 description: Streaming content performance, viewer engagement segments and user-content affinity for recommendations.
+history_days: 210
 generators:
   - {key: media, records: 50000}
 uploads:
@@ -16,6 +17,7 @@ gold_tables:
   - gold_content_performance
   - gold_user_segments
   - gold_content_affinity
+  - gold_viewing_monthly
 measures:
   - {name: Total Watch Hours, table: gold_content_performance, expression: "SUM(gold_content_performance[total_watch_hours])", format: "#,0.0"}
   - {name: Total Sessions, table: gold_content_performance, expression: "SUM(gold_content_performance[total_sessions])", format: "#,0"}
@@ -25,6 +27,7 @@ measures:
   - {name: Avg Watch Hours 30d, table: gold_user_segments, expression: "AVERAGE(gold_user_segments[watch_hours_30d])", format: "0.0"}
   - {name: Avg Trending Score, table: gold_content_performance, expression: "AVERAGE(gold_content_performance[trending_score])", format: "#,0.0"}
   - {name: Avg Affinity Score, table: gold_content_affinity, expression: "AVERAGE(gold_content_affinity[affinity_score])", format: "#,0.0"}
+  - {name: Sessions per Day, table: gold_viewing_monthly, expression: "AVERAGE(gold_viewing_monthly[sessions_per_day])", format: "#,0.0"}
   - {name: Affinity Pairs, table: gold_content_affinity, expression: "COUNTROWS(gold_content_affinity)", format: "#,0"}
 relationships:
   - {from_table: gold_content_affinity, from_column: content_id, to_table: gold_content_performance, to_column: content_id}
@@ -71,14 +74,14 @@ report:
   theme: default
   pages:
     - name: overview
-      title: "Most viewers have a content diversity of two to four"
-      subtitle: "Watch hours, completion, churn probability and content diversity for the streaming catalog (synthetic)"
+      title: "Viewing by month, segment and content diversity"
+      subtitle: "Sessions per day by month, viewer segments, content diversity and top content for the streaming catalog (synthetic)"
       visuals:
-        - {type: kpi_row, measures: ["Total Watch Hours", "Active Users", "Avg Completion", "Avg Churn Probability"], grid: [0, 0, 12, 2]}
-        - {type: bar, title: "CTN-01091 has the most watch hours", x: gold_content_performance.content_id, y: ["Total Watch Hours"], top_n: 10, grid: [0, 2, 6, 5]}
-        - {type: column, title: "Viewers by content diversity", x: gold_user_segments.content_diversity, y: ["Active Users"], grid: [6, 2, 6, 5]}
-        - {type: scatter, title: "Watch hours against completion by content", details: gold_content_performance.content_id, x: "Total Watch Hours", y: "Avg Completion", grid: [0, 7, 6, 5]}
-        - {type: bar, title: "CTN-01692 has the top trending score", x: gold_content_performance.content_id, y: ["Avg Trending Score"], top_n: 10, grid: [6, 7, 6, 5]}
+        - {type: kpi_row, measures: ["Total Watch Hours", "Total Sessions", "Active Users", "Avg Completion"], grid: [0, 0, 12, 2]}
+        - {type: line, title: "Sessions per day by month", x: gold_viewing_monthly.session_month, y: ["Sessions per Day"], grid: [0, 2, 12, 4]}
+        - {type: bar, title: "Top 10 content by watch hours", x: gold_content_performance.content_id, y: ["Total Watch Hours"], top_n: 10, grid: [0, 6, 4, 6]}
+        - {type: column, title: "Viewers by content diversity", x: gold_user_segments.content_diversity, y: ["Active Users"], grid: [4, 6, 4, 6]}
+        - {type: column, title: "Viewers by segment", x: gold_user_segments.segment, y: ["Active Users"], grid: [8, 6, 4, 6]}
     - name: why
       title: "Viewers with higher content diversity watch more hours"
       subtitle: "Watch hours and churn probability broken down by content diversity, plan tier and segment"
@@ -88,10 +91,10 @@ report:
         - {type: column, title: "Watch hours by content diversity", x: gold_user_segments.content_diversity, y: ["Avg Watch Hours 30d"], grid: [0, 6, 6, 6]}
         - {type: column, title: "Churn by content diversity", x: gold_user_segments.content_diversity, y: ["Avg Churn Probability"], grid: [6, 6, 6, 6]}
     - name: affinity
-      title: "CTN-01891 has the highest average affinity score"
+      title: "Content affinity by plan tier and content diversity"
       subtitle: "Average affinity score by content, plan tier and content diversity, and viewer-content pairs by plan tier"
       visuals:
-        - {type: bar, title: "CTN-01891 has the top affinity score", x: gold_content_performance.content_id, y: ["Avg Affinity Score"], top_n: 10, grid: [0, 0, 6, 6]}
+        - {type: bar, title: "Top 10 content by affinity score", x: gold_content_performance.content_id, y: ["Avg Affinity Score"], top_n: 10, grid: [0, 0, 6, 6]}
         - {type: bar, title: "Viewer-content pairs by plan tier", x: gold_user_segments.plan_tier, y: ["Affinity Pairs"], grid: [6, 0, 6, 6]}
         - {type: matrix, title: "Affinity score by diversity and plan tier", rows: [gold_user_segments.content_diversity], columns: [gold_user_segments.plan_tier], values: ["Avg Affinity Score"], color_scale: ["Avg Affinity Score"], grid: [0, 6, 12, 6]}
     - name: worklist

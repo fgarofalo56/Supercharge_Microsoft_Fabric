@@ -6,6 +6,7 @@
 # MAGIC - **gold_content_performance:** Per-content engagement KPIs and trending scores
 # MAGIC - **gold_user_segments:** User engagement segments (power/casual/at-risk/dormant)
 # MAGIC - **gold_content_affinity:** User-genre affinity matrix for recommendations
+# MAGIC - **gold_viewing_monthly:** Sessions, viewers and watch hours per calendar month
 # MAGIC
 # MAGIC ## Compliance
 # MAGIC - COPPA: Child users excluded from behavioral segmentation; content-level only
@@ -125,10 +126,14 @@ print(f"Wrote {spark.table(GOLD_CONTENT).count():,} content records to {GOLD_CON
 # MAGIC ## Gold 2: User Engagement Segments
 # MAGIC
 # MAGIC Segment definitions:
-# MAGIC - **Power:** 20+ hours/month, 15+ sessions, completion > 70%
-# MAGIC - **Casual:** 5-20 hours/month, 5-15 sessions
-# MAGIC - **At-Risk:** < 5 hours/month or 14+ days inactive
-# MAGIC - **Dormant:** 30+ days since last session
+# MAGIC Rates are per 30 days, averaged over the span of the loaded history, and
+# MAGIC recency is measured from the latest session in the data (not from today), so
+# MAGIC the segments mean the same thing for a 30-day and a 7-month load.
+# MAGIC
+# MAGIC - **Dormant:** 30+ days since the viewer's last session
+# MAGIC - **Power:** 2.5+ sessions and 1+ watch hours per 30 days, completion >= 40%
+# MAGIC - **At-Risk:** under 1 session per 30 days, or 14+ days inactive
+# MAGIC - **Casual:** everyone else
 # MAGIC
 # MAGIC COPPA: child users (age_bucket = "child") are excluded from behavioral
 # MAGIC segmentation to comply with data minimization requirements.
@@ -140,13 +145,22 @@ df_adult = df_sessions.filter(col("age_bucket") != "child")
 
 # plan_tier is not a grouping column, so it is joined back below from the
 # most recent session rather than aggregated here.
+bounds = df_sessions.agg(
+    spark_min("session_start").cast("date").alias("first_day"),
+    spark_max("session_start").cast("date").alias("last_day"),
+).first()
+LATEST_DAY = bounds["last_day"]
+# Number of 30-day periods the loaded history spans (at least one)
+SPAN_PERIODS = max(1.0, (LATEST_DAY - bounds["first_day"]).days / 30.0)
+print(f"History {bounds['first_day']} -> {LATEST_DAY} = {SPAN_PERIODS:.1f} periods of 30 days")
+
 df_user_agg = df_adult.groupBy("user_id") \
     .agg(
-        (spark_sum("watch_duration_sec") / 3600.0).alias("watch_hours_30d"),
-        count("session_id").alias("sessions_30d"),
+        (spark_sum("watch_duration_sec") / 3600.0 / SPAN_PERIODS).alias("watch_hours_30d"),
+        (count("session_id") / SPAN_PERIODS).alias("sessions_30d"),
         countDistinct("content_id").alias("content_diversity"),
         avg("completion_pct").alias("avg_completion"),
-        datediff(current_date(), spark_max("session_start").cast("date")).alias("days_since_last"),
+        datediff(lit(LATEST_DAY), spark_max("session_start").cast("date")).alias("days_since_last"),
     )
 
 # Join back to get plan_tier (take the most recent session's tier)
@@ -166,13 +180,13 @@ df_segments = df_user_enriched \
     .withColumn("segment",
         when(col("days_since_last") >= 30, lit("dormant"))
         .when(
-            (col("watch_hours_30d") >= 20) &
-            (col("sessions_30d") >= 15) &
-            (col("avg_completion") >= 0.70),
+            (col("watch_hours_30d") >= 1.0) &
+            (col("sessions_30d") >= 2.5) &
+            (col("avg_completion") >= 0.40),
             lit("power")
         )
         .when(
-            (col("watch_hours_30d") < 5) | (col("days_since_last") >= 14),
+            (col("sessions_30d") < 1.0) | (col("days_since_last") >= 14),
             lit("at_risk")
         )
         .otherwise(lit("casual"))
@@ -249,6 +263,47 @@ print(f"Wrote {affinity_count:,} affinity records to {GOLD_AFFINITY}")
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Gold 4: Monthly Viewing Trend
+# MAGIC
+# MAGIC One row per calendar month. The first and last months of a load are usually
+# MAGIC partial, so `sessions_per_day` divides by the days of that month the history
+# MAGIC actually covers and the trend does not read as a drop at either end.
+
+# COMMAND ----------
+
+from pyspark.sql.functions import date_trunc, greatest, last_day, least, to_date
+
+GOLD_MONTHLY = _get_arg("GOLD_MONTHLY_TABLE", "lh_gold.gold_viewing_monthly")
+
+df_monthly = df_sessions \
+    .withColumn("session_month", to_date(date_trunc("month", col("session_start")))) \
+    .groupBy("session_month") \
+    .agg(
+        count("session_id").alias("total_sessions"),
+        countDistinct("user_id").alias("unique_viewers"),
+        (spark_sum("watch_duration_sec") / 3600.0).alias("watch_hours"),
+        avg("completion_pct").alias("avg_completion_pct"),
+    ) \
+    .withColumn("days_covered",
+        datediff(
+            least(last_day(col("session_month")), lit(LATEST_DAY)),
+            greatest(col("session_month"), lit(bounds["first_day"])),
+        ) + 1
+    ) \
+    .withColumn("sessions_per_day", col("total_sessions") / col("days_covered")) \
+    .withColumn("_gold_computed_at", current_timestamp())
+
+df_monthly.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .option("overwriteSchema", "true") \
+    .saveAsTable(GOLD_MONTHLY)
+
+print(f"Wrote {spark.table(GOLD_MONTHLY).count():,} months to {GOLD_MONTHLY}")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Summary
 # MAGIC
 # MAGIC | Table | Records | Description |
@@ -256,6 +311,7 @@ print(f"Wrote {affinity_count:,} affinity records to {GOLD_AFFINITY}")
 # MAGIC | gold_content_performance | {content} | Per-content KPIs + trending |
 # MAGIC | gold_user_segments | {segments} | Engagement segments + churn probability |
 # MAGIC | gold_content_affinity | {affinity} | User-content affinity for recommendations |
+# MAGIC | gold_viewing_monthly | {months} | Monthly sessions, viewers and watch hours |
 # MAGIC
 # MAGIC **COPPA Note:** Child profiles excluded from user segments and collaborative
 # MAGIC affinity. Kids content performance is tracked at the aggregate level only.

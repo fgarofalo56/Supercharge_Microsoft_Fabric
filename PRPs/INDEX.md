@@ -10,7 +10,6 @@ _none_
 
 | PRP | Priority | Order | Depends on | Blockers | Models | Review |
 |---|---|---|---|---|---|---|
-| [demo-data-depth-and-maps](backlog/demo-data-depth-and-maps.md) | P1 | 1 | - | - | opus / sonnet | none |
 | [demo-governance-automation](backlog/demo-governance-automation.md) | P2 | 2 | - | - | opus / sonnet | required |
 
 ## Blocked
@@ -21,6 +20,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [demo-data-depth-and-maps](shipped/demo-data-depth-and-maps.md) | 2026-12-18 | #247 |
 | [capability-matrix-followups](shipped/capability-matrix-followups.md) | 2026-12-17 | #248 |
 | [fictional-demo-entities](shipped/fictional-demo-entities.md) | 2026-12-16 | #240 |
 | [use-case-report-upgrade](shipped/use-case-report-upgrade.md) | 2026-12-16 | #236 |

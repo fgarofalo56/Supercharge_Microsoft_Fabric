@@ -1,6 +1,7 @@
 id: environmental-compliance-analytics
 title: Environmental Compliance Analytics
 description: EPA air quality, toxic release facility risk and drinking water compliance with a state environmental health scorecard.
+history_days: 425
 generators:
   - {key: epa, records: 10000}
 uploads:

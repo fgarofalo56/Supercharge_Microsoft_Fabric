@@ -521,6 +521,26 @@ class DOIGenerator(BaseGenerator):
     # Earthquake record builder
     # ─────────────────────────────────────────────────────────────────────────
 
+    def _event_time(self) -> datetime:
+        """Random event time; windows of 90+ days are trimmed to whole months.
+
+        A window that starts or ends mid-month leaves two part-months, and a
+        month-grain trend then reads as a collapse at the end. Short windows
+        (the 30-day default) keep the configured range.
+        """
+        start, end = self.start_date, self.end_date
+        if (end - start).days >= 90:
+            if start != datetime(start.year, start.month, 1):
+                start = datetime(
+                    start.year + (start.month == 12), start.month % 12 + 1, 1
+                )
+            month_start = datetime(end.year, end.month, 1)
+            if end > month_start:
+                end = month_start
+            if end <= start:
+                start, end = self.start_date, self.end_date
+        return self.random_datetime(start, end)
+
     def _generate_earthquake_record(self) -> dict[str, Any]:
         """Build a single USGS ComCat-style earthquake event record."""
         # ── core seismic parameters ──────────────────────────────────────────
@@ -545,7 +565,7 @@ class DOIGenerator(BaseGenerator):
             usgs_id = "us" + self.faker.hexify("^^^^^^^")
 
         # ── event time ───────────────────────────────────────────────────────
-        event_time = self.random_datetime()
+        event_time = self._event_time()
 
         # ── place description ────────────────────────────────────────────────
         dist_km = int(self.rng.integers(2, 100))

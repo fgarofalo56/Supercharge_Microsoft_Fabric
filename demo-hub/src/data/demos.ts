@@ -729,9 +729,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_usda_crop_summary, gold_usda_state_agriculture, gold_usda_food_safety_dashboard (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Crop Production, Average Yield, Production Value, Total Recalls.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: USDA crop production and yield, state agriculture profile and food safety recalls.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which commodities have the highest total production at the state level?", answer: "Across the dataset, the commodities with the highest total state‑level production (summing all states, by year) are: - Corn – #1 in many years (2016,..." },
-            { target: "Data Agent", text: "Which 10 states have the highest production value?", answer: "Based on the most recent year available (2025), the 10 U.S. states with the highest total agricultural production value in the dataset are: 1...." },
-            { target: "Data Agent", text: "How many food recalls were there by recall class?", answer: "From the USDA food safety dashboard data for 2026: - Class I: 239 recalls - Class II: 164 recalls - Class III: 39 recalls Total across all classes in..." },
+            { target: "Data Agent", text: "Which commodities have the highest total production at the state level?", answer: "Across all available years, summed at the STATE aggregation level, the highest-production commodities are: 1. Corn — 42,919,261,141.17 2. Soybeans —..." },
+            { target: "Data Agent", text: "Which 10 states have the highest production value?", answer: "For 2025, the 10 states with the highest agricultural production value are led by: 1. Mississippi — $28.90B 2. Oklahoma — $26.47B 3. Nebraska —..." },
+            { target: "Data Agent", text: "How many food recalls were there by recall class?", answer: "Across all available years: - Class I: 239 recalls - Class II: 164 recalls - Class III: 39 recalls Class I had the most recalls, while Class III had..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -752,9 +752,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_doj_antitrust_metrics (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Antitrust Cases, Merger Reviews, Challenged or Blocked Mergers, Total Penalties.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Merger review, market concentration (HHI), civil and criminal antitrust enforcement.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which industries have the most antitrust cases?", answer: "Across all fiscal years in the dataset, the industries with the most antitrust cases (by total number of cases) are: 1...." },
-            { target: "Data Agent", text: "Which industries have the highest post-merger market concentration?", answer: "The industries with the highest post‑merger market concentration (measured by avghhipost, averaged across all available fiscal years) are: 1...." },
-            { target: "Data Agent", text: "What are the total antitrust penalties by industry?", answer: "Here are the total antitrust penalties by industry, summed across all available fiscal years in the dataset: - Information / Media /..." },
+            { target: "Data Agent", text: "Which industries have the most antitrust cases?", answer: "Across the 4 available fiscal years, the industries with the most antitrust cases were: 1. Information/Media/Telecommunications — 127 cases 2...." },
+            { target: "Data Agent", text: "Which industries have the highest post-merger market concentration?", answer: "Across fiscal years 2023–2026, the industries with the highest average post-merger HHI were: 1. Transportation and Warehousing — 3,495.26 2...." },
+            { target: "Data Agent", text: "What are the total antitrust penalties by industry?", answer: "Total antitrust penalties across all fiscal years, ranked by industry: - Information/Media/Telecommunications: $865.53M - Manufacturing –..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -775,9 +775,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: dim_date, dim_machine, gold_slot_performance, gold_player_360, gold_compliance_reporting, gold_table_analytics, gold_financial_summary (built by 18 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 5 DAX measures, including Total Coin In, Net Win, Hold %, CTR Filed.", "The published Data Agent is grounded on those gold tables with 8 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Slot floor performance, financial flows, compliance filings, table games, player 360 and security for a casino.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "What is the total net win by zone?", answer: "Over the full period available in the data, the total slot net win by zone is: - High Limit: 107,486,547.19 - West: 97,970,140.39 - East:..." },
-            { target: "Data Agent", text: "Which 10 machines had the highest coin in?", answer: "Over the full period in the data, the 10 machines with the highest total coin-in are: 1. SLOT-0208 – 35,800,736.07 2. SLOT-0485 – 34,207,078.96 3...." },
-            { target: "Data Agent", text: "How many jackpots were paid and for how much?", answer: "Across the entire available period in the data: - Total jackpots paid: 3,978 - Total jackpot payout amount: $195,579,850" },
+            { target: "Data Agent", text: "What is the total net win by zone?", answer: "Total net win across all available dates, by zone: - High Limit: $107,486,547.19 - West: $97,970,140.39 - East: $93,990,822.84 - South..." },
+            { target: "Data Agent", text: "Which 10 machines had the highest coin in?", answer: "Across all available reporting dates, the highest coin-in machine was SLOT-0208 at $35,800,736.07. The next highest were: 1. SLOT-0485 —..." },
+            { target: "Data Agent", text: "How many jackpots were paid and for how much?", answer: "Across November 17–December 17, 2026, 3,978 jackpots were paid, totaling $195,579,850.00." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -797,9 +797,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_healthcare_kpis, gold_healthcare_readmission_risk (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Encounters, Avg Length of Stay, Readmission Rate, High Risk Encounters.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Hospital admissions KPIs, length of stay, readmission risk and case mix from synthetic encounters.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which 10 DRGs have the most encounters and what is their average length of stay?", answer: "Here are the 10 DRGs with the most encounters in the dataset and their average length of stay (LOS). The data period in this extract runs from..." },
-            { target: "Data Agent", text: "How many readmissions and what readmission rate does each payer have?", answer: "Here are 30-day readmissions by payer for the full period covered in the dataset: - TRICARE - Encounters: 216 - Readmissions: 40 - Readmission rate:..." },
-            { target: "Data Agent", text: "How many encounters are in each readmission risk tier?", answer: "Using all available data in the readmission risk table, the encounter counts by risk tier are: - HIGH risk: 244 encounters - MEDIUM risk: 1,686..." },
+            { target: "Data Agent", text: "Which 10 DRGs have the most encounters and what is their average length of stay?", answer: "Top 10 DRGs by encounters in the available data: 1. DRG 194 — 228 encounters; average LOS 5.33 days 2. DRG 641 — 220; 4.73 days 3. DRG 190 — 216..." },
+            { target: "Data Agent", text: "How many readmissions and what readmission rate does each payer have?", answer: "Across all available admission dates: - Commercial: 237 readmissions; 15.59% readmission rate - Medicaid: 142; 15.06% - Medicare: 269; 14.88%..." },
+            { target: "Data Agent", text: "How many encounters are in each readmission risk tier?", answer: "Encounter counts by readmission risk tier: - LOW: 3,075 encounters - MEDIUM: 1,678 encounters - HIGH: 247 encounters LOW is the largest tier and HIGH..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -820,9 +820,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_grid_reliability, gold_energy_forecasts, gold_revenue_protection (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total kWh, Peak Demand MW, District Outages, Estimated Revenue Loss.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Smart meter load, IEEE 1366 reliability indices and revenue protection.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "What is the total energy delivered by district?", answer: "Here’s the total energy delivered by district, summed over the available period 2026‑11‑01 to 2026‑12‑01: - EAST: 9,918.77 kWh - WEST: 7,940.62 kWh -..." },
-            { target: "Data Agent", text: "Which days had the highest peak demand?", answer: "The highest forecasted daily peak demand in the dataset is 0.48 MW. - Date: 2026-11-03 - District: NORTH - Peak demand: 0.48 MW No other day in the..." },
-            { target: "Data Agent", text: "What is the average SAIDI by district?", answer: "Here is the average SAIDI by district (treating each day equally, district-level only): - CENTRAL: 1.071 - EAST: 1.131 - WEST: 1.233 - NORTH: 1.364 -..." },
+            { target: "Data Agent", text: "What is the total energy delivered by district?", answer: "Across all available forecast dates, total energy delivered was: - EAST: 10,807.21 kWh - WEST: 7,422.41 kWh - SOUTH: 7,030.07 kWh - NORTH: 6,784.19..." },
+            { target: "Data Agent", text: "Which days had the highest peak demand?", answer: "The highest aggregate forecast peak demand was 1.49 MW on December 1, 2026. Next-highest days were: - November 20, 2026: 1.48 MW - November 29, 2026..." },
+            { target: "Data Agent", text: "What is the average SAIDI by district?", answer: "Average SAIDI across all available periods (district-level records only) is highest in SOUTH (2.10) and lowest in CENTRAL (1.14): - SOUTH: 2.10..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -843,8 +843,8 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_epa_air_quality_index, gold_epa_facility_risk, gold_epa_water_compliance, gold_epa_environmental_scorecard (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Avg Daily AQI, AQI Exceedance Days, Total Toxic Releases Lbs, Water Violations.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: EPA air quality, toxic release facility risk and drinking water compliance with a state environmental health scorecard.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which states have the worst average air quality?", answer: "Using the environmental scorecard data, for the most recent year available (2026), the states with the worst average air quality (highest avgaqi)..." },
-            { target: "Data Agent", text: "Which facilities have the largest toxic releases?", answer: "The facilities with the largest total toxic releases (in pounds) in the TRI facility risk data are: 1. Facility 778 – NC – 23,461.18 lbs (risk tier:..." },
+            { target: "Data Agent", text: "Which states have the worst average air quality?", answer: "Across all available daily county observations, the states with the worst average air quality (highest average daily AQI) are: 1. Washington (WA)..." },
+            { target: "Data Agent", text: "Which facilities have the largest toxic releases?", answer: "The largest reported toxic releases are from Facility 778 (TRI012876638) in NC, in the Primary Metals sector, at 23,461.18 lbs. It is followed by..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -865,8 +865,8 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_doj_crime_trends, gold_doj_sentencing_analytics, gold_doj_drug_enforcement (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Incidents, Total Arrests, Sentenced Cases, Drug Street Value.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: DOJ crime incidents, federal sentencing patterns and DEA drug enforcement.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which 10 states have the most reported incidents?", answer: "Using the most recent year available in the crime trends data (2026), the 10 states with the most reported incidents (across all offense categories)..." },
-            { target: "Data Agent", text: "What is the average clearance rate by offense category?", answer: "Using the crime trends data across all available years, the average clearance rates by offense category are: - Society offenses: 51.7% - Persons..." },
+            { target: "Data Agent", text: "Which 10 states have the most reported incidents?", answer: "Across all offense categories and reporting years 2023–2026, the 10 states with the most reported incidents are: 1. CA — 590 2. TX — 412 3. NY — 317..." },
+            { target: "Data Agent", text: "What is the average clearance rate by offense category?", answer: "Average clearance rates across all available reporting years and states: - Society: 48.94% - Property: 47.39% - Persons: 46.48% Society offenses have..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -887,8 +887,8 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_fraud_scores, gold_aml_alerts, gold_daily_fraud_summary (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Transactions Scored, Total Volume, Confirmed Fraud Loss, AML Alerts.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Card, ACH and wire fraud scoring with AML (CTR and structuring) alerts.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "How many transactions were declined or sent for step-up authentication?", answer: "Across the full period in the data (2026-11-01 10:29:48 to 2026-12-01 10:28:56): - Transactions with frauddecision = DECLINE or STEPUPAUTH: 1 - Total..." },
-            { target: "Data Agent", text: "Which channel has the highest average fraud score?", answer: "The channel with the highest average fraud score is cardnotpresent, with an average fraudscore of approximately 0.148 across all transactions." },
+            { target: "Data Agent", text: "How many transactions were declined or sent for step-up authentication?", answer: "There were 3,513 transactions requiring intervention: - 1,476 were declined - 2,037 were sent for step-up authentication Period covered: Nov 17, 2026..." },
+            { target: "Data Agent", text: "Which channel has the highest average fraud score?", answer: "card_not_present has the highest average fraud score at 0.2459 across all available transactions. This is well above wire (0.0993), ACH (0.0633), and..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -909,9 +909,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_insurance_loss_ratios, gold_insurance_fraud_scores, gold_insurance_kpis (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Incurred Losses, Paid Losses, Claim Count, High Risk Claims.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: P&C claims loss ratios, claim fraud scoring and closure KPIs.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "What are the incurred and paid losses by line of business?", answer: "Here are the incurred (reserves) and paid losses by line of business, summed across all available accident years and quarters in the dataset: - Auto..." },
-            { target: "Data Agent", text: "Which 10 claims have the highest fraud score?", answer: "Here are the 10 claims with the highest fraud scores in the available data: 1. Claim ID CLM-0D7364AF-7CD – Line: commercial – State: GA – Reserve:..." },
-            { target: "Data Agent", text: "What is the claim closure rate by line of business?", answer: "Claim closure rate by line of business (most recent period available in the KPI data): - Home: 41.9% - Auto: 41.3% - Workers’ compensation: 40.4% -..." },
+            { target: "Data Agent", text: "What are the incurred and paid losses by line of business?", answer: "Across accident periods 2024 Q3 through 2026 Q4: - Commercial: incurred losses $342.31M; paid losses $152.17M - Home: incurred losses $200.86M; paid..." },
+            { target: "Data Agent", text: "Which 10 claims have the highest fraud score?", answer: "- CLM-0D7364AF-7CD — 90 (commercial, SC; flagged) - CLM-C342FB95-914 — 75 (commercial, NY) - CLM-D1941B0E-179 — 75 (auto, AZ) - CLM-55148F5A-564 — 75..." },
+            { target: "Data Agent", text: "What is the claim closure rate by line of business?", answer: "Across all available accident periods, claim closure rates are: - Workers’ comp: 41.7% (320 closed of 768 claims) — highest - Home: 40.4% (496 of..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -955,9 +955,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_content_performance, gold_user_segments, gold_content_affinity (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Watch Hours, Total Sessions, Avg Completion, Active Users.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Streaming content performance, viewer engagement segments and user-content affinity for recommendations.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which content is trending right now?", answer: "Here’s what’s trending right now, based on the highest trendingscore in our content performance data (for the latest available trending period in..." },
-            { target: "Data Agent", text: "How many users are in each engagement segment?", answer: "Based on adult user profiles currently in goldusersegments: - atrisk: 4,169 users - casual: 48 users - dormant: 12 users No users are currently..." },
-            { target: "Data Agent", text: "What is the average watch time by plan tier?", answer: "Here’s the average user watch time over the last 30 days by plan tier, based on adult users in goldusersegments: - Free: 1.70 hours in 30 days (1,080..." },
+            { target: "Data Agent", text: "Which content is trending right now?", answer: "CTN-00231 is trending most strongly right now, with a trending score of 53.05. It has 22 sessions, 21 unique viewers, 24.40 watch hours, and 84.2%..." },
+            { target: "Data Agent", text: "How many users are in each engagement segment?", answer: "Engagement segments (adult users): - Dormant: 1,953 - At risk: 873 - Casual: 246 - Power: 113 Dormant is the largest segment, followed by at-risk." },
+            { target: "Data Agent", text: "What is the average watch time by plan tier?", answer: "Average watch time over the last 30 days (adult users): - Free: 0.344 hours - Premium: 0.331 hours - Basic: 0.329 hours Free-tier users had the..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -978,9 +978,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_doi_seismic_risk, gold_doi_water_resources, gold_doi_park_performance, gold_doi_natural_resources_dashboard (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Earthquakes, Significant Earthquakes, Avg Streamflow Cfs, Park Visitors.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: DOI seismic risk, USGS streamflow and national park visitation with a combined natural resources dashboard.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which regions had the most significant earthquakes?", answer: "Regions with the most significant earthquakes (magnitude 4.5+), summed across all available years in the dataset, are: 1. INTERNATIONAL – 448..." },
-            { target: "Data Agent", text: "Which states have the highest average streamflow?", answer: "Based on all available years in the water resources data, the states with the highest average streamflow (mean avgstreamflow across measurement..." },
-            { target: "Data Agent", text: "Which parks had the most visitors?", answer: "Across all available years (8 years reported through 2025), the most-visited parks were: 1. Mistwood Peaks – 34,826,273 visitors..." },
+            { target: "Data Agent", text: "Which regions had the most significant earthquakes?", answer: "Across 2025–2026, the regions with the most significant earthquakes were: 1. International — 443 significant events 2. West Coast — 291 3. Alaska —..." },
+            { target: "Data Agent", text: "Which states have the highest average streamflow?", answer: "Across the available 2025–2026 measurements, the states with the highest average streamflow are: 1. Washington — 398.83 cfs across 77 monitoring..." },
+            { target: "Data Agent", text: "Which parks had the most visitors?", answer: "Across all available years (2018–2025), the most-visited parks were: 1. Mistwood Peaks — 34,826,273 visitors 2. Gullhaven — 34,772,053 3. Stonebow —..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -1001,8 +1001,8 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_pharma_enrollment_study_summary, gold_pharma_enrollment_site_ranking, gold_pharma_safety_signals, gold_pharma_safety_sae_compliance (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Subjects, Dropout Rate, Adverse Events, Serious Adverse Events.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Trial enrollment, site performance and adverse-event safety signals from synthetic SDTM-style data.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which 10 adverse event terms are most common across all studies?", answer: "Across all synthetic studies and over the full period available in the safety dataset, the 10 most common adverse event terms (by total AE count)..." },
-            { target: "Data Agent", text: "Which studies have the highest dropout rate?", answer: "Across the full available period, the studies with the highest dropout rates are: 1) STUDY-0002 - Phase: Phase III - Therapeutic area: Respiratory -..." },
+            { target: "Data Agent", text: "Which 10 adverse event terms are most common across all studies?", answer: "Across all synthetic studies, the 10 most common adverse event terms are: 1. Fatigue — 122 events 2. Pruritus — 112 3. Hypertension — 110 4. Cough —..." },
+            { target: "Data Agent", text: "Which studies have the highest dropout rate?", answer: "The highest dropout-rate studies are: 1. STUDY-0031 — 41.18% (Infectious Disease, Phase II; 7 withdrawn) 2. STUDY-0002 — 37.50% (Respiratory, Phase..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -1045,9 +1045,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_sba_loan_portfolio, gold_sba_economic_impact, gold_sba_lender_scorecard (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Loans, Total Loan Amount, Jobs Retained, Charged Off Loans.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: SBA PPP and 7(a)/504 lending portfolio, state economic impact and lender scorecard.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "What is the total loan amount by program type?", answer: "Using all years and states in the loan portfolio data, the total loan amount by SBA program type is: - 504: $571,045,455.95 - 7A: $1,463,290,579.94 -..." },
-            { target: "Data Agent", text: "Which 10 states received the most lending volume?", answer: "Here are the 10 states with the highest total SBA lending volume in the dataset (aggregated across all available years): 1. California (CA):..." },
-            { target: "Data Agent", text: "Who are the top 10 lenders by number of loans originated?", answer: "The top SBA lender by loans originated is Halvorne National Bank with 473 loans, followed by Brightmere Bank, National Association (437)..." },
+            { target: "Data Agent", text: "What is the total loan amount by program type?", answer: "Across all available approval years: - 7A: $3.43B - PPP: $2.99B - 504: $1.46B 7A has the largest total loan amount, followed by PPP and then 504." },
+            { target: "Data Agent", text: "Which 10 states received the most lending volume?", answer: "Across all available approval years, the top 10 states by aggregated SBA lending volume are: 1. CA — $899.64M 2. NY — $489.55M 3. TX — $451.78M 4. FL..." },
+            { target: "Data Agent", text: "Who are the top 10 lenders by number of loans originated?", answer: "Top 10 lenders by total loans originated: 1. Halvorne National Bank — 1,186 loans 2. Brightmere Bank, National Association — 1,118 3. Castlewick..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -1090,9 +1090,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_dot_carrier_performance, gold_dot_safety_analytics, gold_dot_airport_metrics (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Total Flights, On-Time Rate, Cancelled Flights, Total Safety Incidents.", "The published Data Agent is grounded on those gold tables with 4 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Airline on-time performance, safety incidents and airport traffic from synthetic DOT/FAA data.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which carriers have the best on-time rate?", answer: "Across all available reporting periods (2 months each), the best average on-time rates were: 1. Cirravelle Airways (W0): 78.27%, 2. Solvanta Airlines (K0): 77.67%..." },
-            { target: "Data Agent", text: "Which 10 airports have the most bird strikes?", answer: "The 10 airports with the most bird strikes are: 1. Garrowmoor Intl (GOW) – 8 strikes; 16,022 operations..." },
-            { target: "Data Agent", text: "How have safety incidents trended by month?", answer: "Safety incidents increased over the available two-month period: - November 2026: 235 incidents - December 2026: 265 incidents..." },
+            { target: "Data Agent", text: "Which carriers have the best on-time rate?", answer: "Across all available 13 reporting months, the best average on-time rates were: 1. Mesquora Airlines (0S): 81.15% 2. Solvanta Airlines (K0): 80.57% 3...." },
+            { target: "Data Agent", text: "Which 10 airports have the most bird strikes?", answer: "The 10 airports with the most bird strikes in the available data are led by: 1. Jorvale Intl (JOV), NC — 8 bird strikes 2. Zephyr Point Intl (ZEP)..." },
+            { target: "Data Agent", text: "How have safety incidents trended by month?", answer: "Safety incidents fluctuated month to month rather than following a sustained upward or downward trend over the available period (Nov. 2025–Nov...." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -1136,9 +1136,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: gold_noaa_weather_summary, gold_noaa_storm_impact, gold_noaa_climate_trends, gold_noaa_severe_weather_risk (built by 3 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 4 DAX measures, including Avg Temperature F, Total Precipitation In, Storm Events, Total Storm Damage.", "The published Data Agent is grounded on those gold tables with 5 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: NOAA surface observations, storm impact, climate trends and county severe-weather risk across US stations.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "Which storm event types caused the most damage?", answer: "From the NOAA storm impact data (for year 2026 across all states), the storm event types causing the most total damage are: 1. HAIL — $17,547,908.80..." },
-            { target: "Data Agent", text: "What is the average temperature by station?", answer: "Here are the overall average temperatures by station (across all available dates in the dataset): - Seattle-Tacoma International Airport: 58.77 °F -..." },
-            { target: "Data Agent", text: "Which 5 states had the most storm events?", answer: "Based on the available storm events data (across all years in the dataset), the 5 states with the most storm events are: 1. Texas (TX) – 203 events..." },
+            { target: "Data Agent", text: "Which storm event types caused the most damage?", answer: "Across the available 2026 storm-impact data, the most damaging event types were: 1. Hail — $17.55M in damage across 487 events 2. Thunderstorm wind —..." },
+            { target: "Data Agent", text: "What is the average temperature by station?", answer: "Average daily temperature across the available 31 station-days per station ranges from 50.0°F to 59.3°F. - Warmest: Pedrowick Pines Weather Station..." },
+            { target: "Data Agent", text: "Which 5 states had the most storm events?", answer: "The five states with the most storm events are: 1. Texas (TX): 203 2. Oklahoma (OK): 179 3. Kansas (KS): 175 4. Florida (FL): 156 5. Alabama (AL)..." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -1241,7 +1241,7 @@ export const demos: Demo[] = [
             {
                 target: "Data agent",
                 text: "Which facilities have the longest new-patient wait times (synthetic)? Top 10",
-                answer: "Dodge City VA Clinic KS 47.05, Baton Rouge VA Clinic LA 46.95, Old Brownsville VA Clinic TX 46.75, Williamsport VA Clinic PA 46.45 and so on, labelled synthetic. Matches the lakehouse.",
+                answer: "Over May to December 2026: Oscar G. Johnson VA Medical Facility MI 48.06, Robert J. Dole VA Medical and Regional Office Center KS 47.94, McClellan VA Clinic CA 47.80, Sheridan VA Medical Center WY 47.63 and so on, labelled synthetic. Matches the lakehouse.",
             },
             {
                 target: "Data agent",
@@ -1251,7 +1251,7 @@ export const demos: Demo[] = [
             {
                 target: "Data agent",
                 text: "What is the monthly trend of the average access score (synthetic)?",
-                answer: "Nov 2026 49.15 and Dec 2026 49.11, essentially flat, flagged synthetic. Matches the lakehouse.",
+                answer: "May 2026 48.87, low 48.75 in June, high 48.99 in September, December 48.91: broadly stable near 49, flagged synthetic. Matches the lakehouse.",
             },
         ],
         buttons: [

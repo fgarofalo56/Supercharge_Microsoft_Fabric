@@ -179,3 +179,26 @@ def test_hub_key_is_a_strict_bool() -> None:
     raw["hub"] = "no"
     with pytest.raises(ManifestError, match="hub must be true or false"):
         parse(raw)
+
+
+def test_history_days_parses_per_use_case_and_generator() -> None:
+    raw = _raw()
+    assert parse(copy.deepcopy(raw), "t").history_days is None
+    raw["history_days"] = 365
+    raw["generators"][0]["history_days"] = 90
+    uc = parse(raw, "t")
+    assert uc.history_days == 365
+    assert uc.generators[0].history_days == 90
+    assert uc.generators[1].history_days is None
+
+
+@pytest.mark.parametrize("bad", [0, -5, "30", 1.5, True])
+def test_history_days_rejected(bad: object) -> None:
+    raw = _raw()
+    raw["history_days"] = bad
+    with pytest.raises(ManifestError, match="history_days"):
+        parse(raw, "t")
+    raw = _raw()
+    raw["generators"][0]["history_days"] = bad
+    with pytest.raises(ManifestError, match="history_days"):
+        parse(raw, "t")

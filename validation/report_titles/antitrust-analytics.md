@@ -1,6 +1,6 @@
 # Report titles: Antitrust Analytics
 
-Checked on 2026-12-15 against the deployed semantic model (`antitrust-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-17 against the deployed semantic model (`antitrust-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Information/Media leads antitrust cases and penalties
 
@@ -11,7 +11,7 @@ EVALUATE ROW("Total Antitrust Cases", [Total Antitrust Cases], "Merger Reviews",
 ```
 
 ```text
-400 | 212 | 144 | 2.519e+09
+1000 | 551 | 294 | 5.498e+09
 ```
 
 ### Information/Media leads on cases
@@ -21,21 +21,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_antitrust_metrics'[industry_name], "Total An
 ```
 
 ```text
-Information/Media/Telecommunications | 47
-Health Care and Social Assistance | 35
-Finance and Insurance | 34
-Utilities | 33
-Professional, Scientific, Technical Services | 30
-Manufacturing - Metals/Machinery/Electronics | 26
-Wholesale Trade | 26
-Manufacturing - Food/Beverage/Textile | 25
-Transportation and Warehousing | 25
-Manufacturing - Wood/Paper/Chemical/Plastics | 24
-Retail Trade - Motor Vehicle/Furniture/Electronics | 23
-Mining, Quarrying, and Oil/Gas Extraction | 21
-Accommodation and Food Services | 17
-Retail Trade - Sporting/General/Misc | 14
-... 16 rows, last: Real Estate | 8
+Information/Media/Telecommunications | 127
+Manufacturing - Metals/Machinery/Electronics | 80
+Manufacturing - Wood/Paper/Chemical/Plastics | 78
+Finance and Insurance | 77
+Manufacturing - Food/Beverage/Textile | 77
+Health Care and Social Assistance | 67
+Retail Trade - Motor Vehicle/Furniture/Electronics | 65
+Professional, Scientific, Technical Services | 64
+Wholesale Trade | 61
+Utilities | 58
+Accommodation and Food Services | 52
+Mining, Quarrying, and Oil/Gas Extraction | 47
+Transportation and Warehousing | 40
+Retail Trade - Sporting/General/Misc | 40
+... 16 rows, last: Real Estate | 33
 ```
 
 ### Information/Media leads on penalties
@@ -45,45 +45,34 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_antitrust_metrics'[industry_name], "Total Pe
 ```
 
 ```text
-Information/Media/Telecommunications | 3.589e+08
-Manufacturing - Wood/Paper/Chemical/Plastics | 3.221e+08
-Transportation and Warehousing | 3.13e+08
-Utilities | 2.714e+08
-Finance and Insurance | 2.677e+08
-Health Care and Social Assistance | 1.637e+08
-Mining, Quarrying, and Oil/Gas Extraction | 1.35e+08
-Manufacturing - Metals/Machinery/Electronics | 1.274e+08
-Administrative and Support/Waste Management | 1.001e+08
-Retail Trade - Sporting/General/Misc | 9.338e+07
-Wholesale Trade | 7.768e+07
-Professional, Scientific, Technical Services | 7.549e+07
-Manufacturing - Food/Beverage/Textile | 6.984e+07
-Retail Trade - Motor Vehicle/Furniture/Electronics | 6.572e+07
-... 16 rows, last: Accommodation and Food Services | 2.78e+07
+Information/Media/Telecommunications | 8.655e+08
+Manufacturing - Wood/Paper/Chemical/Plastics | 5.386e+08
+Finance and Insurance | 5.234e+08
+Manufacturing - Metals/Machinery/Electronics | 4.475e+08
+Manufacturing - Food/Beverage/Textile | 4.01e+08
+Retail Trade - Sporting/General/Misc | 3.34e+08
+Wholesale Trade | 3.182e+08
+Utilities | 3.023e+08
+Health Care and Social Assistance | 2.734e+08
+Accommodation and Food Services | 2.554e+08
+Real Estate | 2.441e+08
+Mining, Quarrying, and Oil/Gas Extraction | 2.289e+08
+Administrative and Support/Waste Management | 2.197e+08
+Transportation and Warehousing | 1.904e+08
+... 16 rows, last: Retail Trade - Motor Vehicle/Furniture/Electronics | 1.667e+08
 ```
 
-### Merger reviews by industry
+### Merger reviews by fiscal year (latest year to date)
 
 ```dax
-EVALUATE SUMMARIZECOLUMNS('gold_doj_antitrust_metrics'[industry_name], "Merger Reviews", [Merger Reviews]) ORDER BY [Merger Reviews] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_doj_antitrust_metrics'[fiscal_year], "Merger Reviews", [Merger Reviews]) ORDER BY 'gold_doj_antitrust_metrics'[fiscal_year]
 ```
 
 ```text
-Information/Media/Telecommunications | 23
-Finance and Insurance | 18
-Utilities | 17
-Wholesale Trade | 17
-Health Care and Social Assistance | 16
-Manufacturing - Metals/Machinery/Electronics | 15
-Manufacturing - Food/Beverage/Textile | 15
-Manufacturing - Wood/Paper/Chemical/Plastics | 14
-Professional, Scientific, Technical Services | 13
-Accommodation and Food Services | 11
-Mining, Quarrying, and Oil/Gas Extraction | 11
-Retail Trade - Motor Vehicle/Furniture/Electronics | 11
-Transportation and Warehousing | 10
-Administrative and Support/Waste Management | 8
-... 16 rows, last: Real Estate | 6
+2023 | 132
+2024 | 137
+2025 | 146
+2026 | 136
 ```
 
 ### Challenge rate by industry
@@ -93,21 +82,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_antitrust_metrics'[industry_name], "Challeng
 ```
 
 ```text
-Retail Trade - Motor Vehicle/Furniture/Electronics | 0.9091
-Transportation and Warehousing | 0.9
-Wholesale Trade | 0.8824
-Manufacturing - Wood/Paper/Chemical/Plastics | 0.8571
-Professional, Scientific, Technical Services | 0.7692
-Mining, Quarrying, and Oil/Gas Extraction | 0.7273
-Information/Media/Telecommunications | 0.6957
-Health Care and Social Assistance | 0.6875
-Manufacturing - Metals/Machinery/Electronics | 0.6667
-Utilities | 0.6471
-Administrative and Support/Waste Management | 0.625
-Finance and Insurance | 0.6111
-Accommodation and Food Services | 0.5455
-Manufacturing - Food/Beverage/Textile | 0.5333
-... 16 rows, last: Retail Trade - Sporting/General/Misc | 0.1429
+Administrative and Support/Waste Management | 0.6875
+Retail Trade - Sporting/General/Misc | 0.6842
+Health Care and Social Assistance | 0.6667
+Transportation and Warehousing | 0.6667
+Manufacturing - Food/Beverage/Textile | 0.6136
+Real Estate | 0.6087
+Utilities | 0.6053
+Mining, Quarrying, and Oil/Gas Extraction | 0.5909
+Manufacturing - Metals/Machinery/Electronics | 0.5227
+Manufacturing - Wood/Paper/Chemical/Plastics | 0.5227
+Information/Media/Telecommunications | 0.5
+Wholesale Trade | 0.48
+Professional, Scientific, Technical Services | 0.4595
+Accommodation and Food Services | 0.4545
+... 16 rows, last: Finance and Insurance | 0.3488
 ```
 
 ## Page: Market concentration and merger scrutiny
@@ -119,21 +108,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_antitrust_metrics'[industry_name], "x", [Avg
 ```
 
 ```text
-Retail Trade - Motor Vehicle/Furniture/Electronics | 3234 | 0.9091
-Transportation and Warehousing | 3082 | 0.9
-Wholesale Trade | 3285 | 0.8824
-Manufacturing - Wood/Paper/Chemical/Plastics | 3580 | 0.8571
-Professional, Scientific, Technical Services | 3051 | 0.7692
-Mining, Quarrying, and Oil/Gas Extraction | 3104 | 0.7273
-Information/Media/Telecommunications | 3520 | 0.6957
-Health Care and Social Assistance | 3333 | 0.6875
-Manufacturing - Metals/Machinery/Electronics | 3401 | 0.6667
-Utilities | 3445 | 0.6471
-Administrative and Support/Waste Management | 3663 | 0.625
-Finance and Insurance | 3234 | 0.6111
-Accommodation and Food Services | 2912 | 0.5455
-Manufacturing - Food/Beverage/Textile | 3412 | 0.5333
-... 16 rows, last: Retail Trade - Sporting/General/Misc | 3639 | 0.1429
+Administrative and Support/Waste Management | 3074 | 0.6875
+Retail Trade - Sporting/General/Misc | 2918 | 0.6842
+Health Care and Social Assistance | 3186 | 0.6667
+Transportation and Warehousing | 3495 | 0.6667
+Manufacturing - Food/Beverage/Textile | 3081 | 0.6136
+Real Estate | 3100 | 0.6087
+Utilities | 2689 | 0.6053
+Mining, Quarrying, and Oil/Gas Extraction | 3144 | 0.5909
+Manufacturing - Metals/Machinery/Electronics | 3176 | 0.5227
+Manufacturing - Wood/Paper/Chemical/Plastics | 3064 | 0.5227
+Information/Media/Telecommunications | 3088 | 0.5
+Wholesale Trade | 3107 | 0.48
+Professional, Scientific, Technical Services | 3347 | 0.4595
+Accommodation and Food Services | 3211 | 0.4545
+... 16 rows, last: Finance and Insurance | 3132 | 0.3488
 ```
 
 ### Highly concentrated share
@@ -143,21 +132,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_antitrust_metrics'[industry_name], "Highly C
 ```
 
 ```text
-Real Estate | 1
-Administrative and Support/Waste Management | 1
-Retail Trade - Motor Vehicle/Furniture/Electronics | 0.9091
-Utilities | 0.8824
-Manufacturing - Wood/Paper/Chemical/Plastics | 0.8571
-Retail Trade - Sporting/General/Misc | 0.8571
-Information/Media/Telecommunications | 0.8261
-Manufacturing - Food/Beverage/Textile | 0.8
-Manufacturing - Metals/Machinery/Electronics | 0.8
-Wholesale Trade | 0.7647
-Accommodation and Food Services | 0.7273
-Finance and Insurance | 0.6667
-Mining, Quarrying, and Oil/Gas Extraction | 0.6364
-Transportation and Warehousing | 0.6
-... 16 rows, last: Professional, Scientific, Technical Services | 0.5385
+Accommodation and Food Services | 0.8485
+Transportation and Warehousing | 0.8333
+Professional, Scientific, Technical Services | 0.7838
+Wholesale Trade | 0.76
+Manufacturing - Food/Beverage/Textile | 0.75
+Health Care and Social Assistance | 0.7436
+Real Estate | 0.7391
+Manufacturing - Wood/Paper/Chemical/Plastics | 0.7273
+Manufacturing - Metals/Machinery/Electronics | 0.7045
+Administrative and Support/Waste Management | 0.6875
+Retail Trade - Motor Vehicle/Furniture/Electronics | 0.6842
+Finance and Insurance | 0.6512
+Retail Trade - Sporting/General/Misc | 0.6316
+Information/Media/Telecommunications | 0.6029
+... 16 rows, last: Utilities | 0.5789
 ```
 
 ### Challenged or blocked mergers by industry
@@ -167,21 +156,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_antitrust_metrics'[industry_name], "Challeng
 ```
 
 ```text
-Information/Media/Telecommunications | 16
-Wholesale Trade | 15
-Manufacturing - Wood/Paper/Chemical/Plastics | 12
-Finance and Insurance | 11
-Utilities | 11
-Health Care and Social Assistance | 11
-Retail Trade - Motor Vehicle/Furniture/Electronics | 10
-Manufacturing - Metals/Machinery/Electronics | 10
-Professional, Scientific, Technical Services | 10
-Transportation and Warehousing | 9
-Manufacturing - Food/Beverage/Textile | 8
-Mining, Quarrying, and Oil/Gas Extraction | 8
-Accommodation and Food Services | 6
-Administrative and Support/Waste Management | 5
-... 16 rows, last: Retail Trade - Sporting/General/Misc | 1
+Information/Media/Telecommunications | 34
+Manufacturing - Food/Beverage/Textile | 27
+Health Care and Social Assistance | 26
+Utilities | 23
+Manufacturing - Metals/Machinery/Electronics | 23
+Manufacturing - Wood/Paper/Chemical/Plastics | 23
+Professional, Scientific, Technical Services | 17
+Retail Trade - Motor Vehicle/Furniture/Electronics | 16
+Accommodation and Food Services | 15
+Finance and Insurance | 15
+Real Estate | 14
+Mining, Quarrying, and Oil/Gas Extraction | 13
+Retail Trade - Sporting/General/Misc | 13
+Transportation and Warehousing | 12
+... 16 rows, last: Administrative and Support/Waste Management | 11
 ```
 
 ## Page: What sits behind penalties and merger scrutiny
@@ -193,21 +182,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_antitrust_metrics'[industry_name], "Merger R
 ```
 
 ```text
-Retail Trade - Motor Vehicle/Furniture/Electronics | 11 | 0.9091 | 6.572e+07
-Transportation and Warehousing | 10 | 0.9 | 3.13e+08
-Mining, Quarrying, and Oil/Gas Extraction | 11 | 0.7273 | 1.35e+08
-Real Estate | 6 | 0.1667 | 4.966e+07
-Information/Media/Telecommunications | 23 | 0.6957 | 3.589e+08
-Accommodation and Food Services | 11 | 0.5455 | 2.78e+07
-Finance and Insurance | 18 | 0.6111 | 2.677e+08
-Administrative and Support/Waste Management | 8 | 0.625 | 1.001e+08
-Health Care and Social Assistance | 16 | 0.6875 | 1.637e+08
-Wholesale Trade | 17 | 0.8824 | 7.768e+07
-Manufacturing - Food/Beverage/Textile | 15 | 0.5333 | 6.984e+07
-Manufacturing - Wood/Paper/Chemical/Plastics | 14 | 0.8571 | 3.221e+08
-Manufacturing - Metals/Machinery/Electronics | 15 | 0.6667 | 1.274e+08
-Utilities | 17 | 0.6471 | 2.714e+08
-... 16 rows, last: Professional, Scientific, Technical Services | 13 | 0.7692 | 7.549e+07
+Retail Trade - Motor Vehicle/Furniture/Electronics | 38 | 0.4211 | 1.667e+08
+Transportation and Warehousing | 18 | 0.6667 | 1.904e+08
+Mining, Quarrying, and Oil/Gas Extraction | 22 | 0.5909 | 2.289e+08
+Real Estate | 23 | 0.6087 | 2.441e+08
+Information/Media/Telecommunications | 68 | 0.5 | 8.655e+08
+Accommodation and Food Services | 33 | 0.4545 | 2.554e+08
+Finance and Insurance | 43 | 0.3488 | 5.234e+08
+Administrative and Support/Waste Management | 16 | 0.6875 | 2.197e+08
+Health Care and Social Assistance | 39 | 0.6667 | 2.734e+08
+Wholesale Trade | 25 | 0.48 | 3.182e+08
+Manufacturing - Food/Beverage/Textile | 44 | 0.6136 | 4.01e+08
+Manufacturing - Wood/Paper/Chemical/Plastics | 44 | 0.5227 | 5.386e+08
+Manufacturing - Metals/Machinery/Electronics | 44 | 0.5227 | 4.475e+08
+Utilities | 38 | 0.6053 | 3.023e+08
+... 16 rows, last: Professional, Scientific, Technical Services | 37 | 0.4595 | 1.887e+08
 ```
 
 ## Page: Industry worklist for merger review

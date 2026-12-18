@@ -197,9 +197,9 @@ Each transaction gets a composite fraud score (0-1):
 | Card-not-present | CNP channel | +0.10 |
 
 Decision logic:
-- Score >= 0.85 -> **DECLINE**
-- Score 0.50-0.84 -> **STEP-UP AUTH** (OTP, biometric)
-- Score < 0.50 -> **APPROVE**
+- Score >= 0.50 -> **DECLINE**
+- Score 0.30-0.49 -> **STEP-UP AUTH** (OTP, biometric)
+- Score < 0.30 -> **APPROVE**
 
 #### gold_aml_alerts
 

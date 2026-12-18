@@ -2,6 +2,7 @@
 id: transportation-safety-analytics
 title: Transportation Safety Analytics
 description: Airline on-time performance, safety incidents and airport traffic from synthetic DOT/FAA data.
+history_days: 425
 generators:
   - {key: dot_faa, records: 5000}
 uploads:
@@ -75,13 +76,13 @@ report:
   pages:
     - name: overview
       title: "Flight operations and airport traffic at a glance"
-      subtitle: "On-time performance, cancellations, safety incidents and traffic by carrier and airport (synthetic)"
+      subtitle: "Flights by month, on-time performance by carrier, and passengers by state and territory (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Total Flights", "On-Time Rate", "Cancelled Flights", "Total Safety Incidents"], grid: [0, 0, 12, 2]}
-        - {type: bar, title: "Passengers by FAA region", x: gold_dot_airport_metrics.faa_region, y: ["Airport Passengers"], grid: [0, 2, 6, 5]}
+        - {type: line, title: "Flights by month", x: gold_dot_carrier_performance.report_period, y: ["Total Flights"], grid: [0, 2, 6, 5]}
         - {type: bar, title: "On-time rate by carrier", x: gold_dot_carrier_performance.carrier_name_std, y: ["On-Time Rate"], grid: [6, 2, 6, 5]}
-        - {type: bar, title: "Passengers by airport", x: gold_dot_airport_metrics.airport_name, y: ["Airport Passengers"], top_n: 10, grid: [0, 7, 6, 5]}
-        - {type: bar, title: "Cancelled flights by carrier", x: gold_dot_carrier_performance.carrier_name_std, y: ["Cancelled Flights"], grid: [6, 7, 6, 5]}
+        - {type: filled_map, title: "Passengers by state", location: gold_dot_airport_metrics.state_code, value: "Airport Passengers", states_only: true, grid: [0, 7, 7, 5]}
+        - {type: bar, title: "Passengers in territories", x: gold_dot_airport_metrics.state_code, y: ["Airport Passengers"], territories_only: true, grid: [7, 7, 5, 5]}
     - name: why
       title: "What shapes carrier performance"
       subtitle: "Flights by performance tier, cancellations by carrier and period, and flight measures by carrier"

@@ -80,15 +80,15 @@ class TestNOAAGenerator:
             )
 
     def test_weather_station_format(self, noaa_generator):
-        """Weather station_id follows ICAO convention: starts with 'K' and is 4 characters."""
+        """Weather station_id is 4 characters and starts with 'X' (invented, not a real ICAO code)."""
         for _ in range(100):
             record = noaa_generator.generate_record(domain="weather")
             station_id = record["station_id"]
             assert len(station_id) == 4, (
                 f"Expected 4-character station ID, got '{station_id}'"
             )
-            assert station_id.startswith("K"), (
-                f"US ASOS station ID must start with 'K', got '{station_id}'"
+            assert station_id.startswith("X"), (
+                f"Invented station ID must start with 'X', got '{station_id}'"
             )
 
     def test_weather_quality_flag(self, noaa_generator):
@@ -165,3 +165,38 @@ class TestNOAAGenerator:
             assert "_ingested_at" in record, f"Missing _ingested_at in {domain} record"
             assert "_source" in record, f"Missing _source in {domain} record"
             assert "_batch_id" in record, f"Missing _batch_id in {domain} record"
+
+
+class TestNOAAInventedStations:
+    """Weather stations are invented: no real airport name or ICAO code."""
+
+    def test_station_codes_are_not_real_icao_form(self):
+        import re
+
+        from generators.federal.noaa_generator import STATIONS
+
+        assert len(STATIONS) == 18
+        for code, info in STATIONS.items():
+            assert re.fullmatch(r"X[A-Z]{3}", code), code
+            assert info["name"].endswith("Weather Station")
+
+    def test_station_names_are_unique(self):
+        from generators.federal.noaa_generator import STATIONS
+
+        names = [s["name"] for s in STATIONS.values()]
+        assert len(set(names)) == len(names)
+
+    def test_records_use_only_listed_stations(self, noaa_generator):
+        from generators.federal.noaa_generator import STATIONS
+
+        for _ in range(200):
+            record = noaa_generator.generate_record(domain="weather")
+            assert record["station_id"] in STATIONS
+            assert record["station_name"] == STATIONS[record["station_id"]]["name"]
+
+    def test_same_seed_same_stations(self):
+        from generators.federal.noaa_generator import NOAAGenerator
+
+        a = NOAAGenerator(seed=5).generate(40, show_progress=False)
+        b = NOAAGenerator(seed=5).generate(40, show_progress=False)
+        assert a["station_id"].tolist() == b["station_id"].tolist()

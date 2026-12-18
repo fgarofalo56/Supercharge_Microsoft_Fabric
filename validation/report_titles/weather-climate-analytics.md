@@ -1,6 +1,6 @@
 # Report titles: Weather and Climate Analytics
 
-Checked on 2026-12-16 against the deployed semantic model (`weather-climate-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-17 against the deployed semantic model (`weather-climate-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Thunderstorm wind is most frequent; hail does the most damage
 
@@ -11,7 +11,7 @@ EVALUATE ROW("Avg Temperature F", [Avg Temperature F], "Total Precipitation In",
 ```
 
 ```text
-55.08 | 55.22 | 2000 | 4.889e+07
+54.72 | 54.57 | 2000 | 4.889e+07
 ```
 
 ### Average temperature by date
@@ -21,21 +21,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_noaa_weather_summary'[date], "Avg Temperature F"
 ```
 
 ```text
-2026-11-01T00:00:00 | 61.72
-2026-11-02T00:00:00 | 50.66
-2026-11-03T00:00:00 | 56.87
-2026-11-04T00:00:00 | 52.06
-2026-11-05T00:00:00 | 54.82
-2026-11-06T00:00:00 | 56.67
-2026-11-07T00:00:00 | 53.71
-2026-11-08T00:00:00 | 55.44
-2026-11-09T00:00:00 | 61.59
-2026-11-10T00:00:00 | 58.89
-2026-11-11T00:00:00 | 53.44
-2026-11-12T00:00:00 | 53.8
-2026-11-13T00:00:00 | 51.81
-2026-11-14T00:00:00 | 49.14
-... 31 rows, last: 2026-12-01T00:00:00 | 56.86
+2026-11-17T00:00:00 | 67.82
+2026-11-18T00:00:00 | 50.16
+2026-11-19T00:00:00 | 53.01
+2026-11-20T00:00:00 | 55.38
+2026-11-21T00:00:00 | 50.73
+2026-11-22T00:00:00 | 53.69
+2026-11-23T00:00:00 | 55.68
+2026-11-24T00:00:00 | 55.85
+2026-11-25T00:00:00 | 56.13
+2026-11-26T00:00:00 | 60.45
+2026-11-27T00:00:00 | 54.28
+2026-11-28T00:00:00 | 52.29
+2026-11-29T00:00:00 | 56.66
+2026-11-30T00:00:00 | 49.8
+... 31 rows, last: 2026-12-17T00:00:00 | 56.39
 ```
 
 ### Storm damage by state
@@ -142,21 +142,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_noaa_climate_trends'[station_state], "Avg Annual
 ```
 
 ```text
-MO | 58.76
-WA | 58.76
-GA | 58.19
-PA | 57.4
-UT | 55.89
-NV | 55.84
-MI | 55.75
-AZ | 55.49
-FL | 55.45
-CA | 55.01
+GA | 59.32
+WA | 57.92
+MO | 56.92
+FL | 56.44
+CA | 56.09
+NV | 56.06
+PA | 55.85
+MI | 55
+AZ | 54.86
+UT | 54.06
 CO | 53.95
-NY | 53.46
-TX | 53.33
-MA | 52.98
-... 16 rows, last: MN | 50.68
+NY | 53.37
+MA | 53.07
+TX | 52.45
+... 16 rows, last: MN | 50.03
 ```
 
 ### Degree days by station state
@@ -166,21 +166,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_noaa_climate_trends'[station_state], "Heating De
 ```
 
 ```text
-TX | 817.7 | 93.9
-FL | 702.5 | 122.1
-MN | 455.8 | 40.6
-IL | 433.9 | 24.8
-CO | 409 | 77.4
-MA | 390.5 | 30
-NY | 367.5 | 9.7
-AZ | 365.5 | 70.8
-UT | 358 | 84.8
-MI | 356.2 | 78.8
-CA | 345.7 | 46
-PA | 334 | 98.4
-NV | 326.5 | 42.5
-WA | 303.8 | 116.7
-... 16 rows, last: GA | 270.2 | 59
+TX | 810.8 | 46.8
+FL | 600.9 | 104.4
+IL | 479.2 | 28.3
+MN | 478.9 | 44.7
+MI | 422.2 | 112.2
+CO | 409.9 | 67.3
+MA | 396.8 | 38.8
+NY | 361.9 | 13.1
+PA | 361.1 | 86.7
+NV | 348.7 | 80.5
+UT | 347.6 | 30.2
+MO | 345.9 | 111.5
+AZ | 343.8 | 39.6
+CA | 337.9 | 61.8
+... 16 rows, last: GA | 254.4 | 78.4
 ```
 
 ### Hot days by station state
@@ -190,21 +190,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_noaa_climate_trends'[station_state], "Hot Days",
 ```
 
 ```text
-CO | 2
-PA | 2
-FL | 2
-UT | 1
+MI | 2
+MO | 1
+CO | 1
 WA | 1
-AZ | 1
-MI | 1
-CA | 0
-NY | 0
-MO | 0
+GA | 1
+PA | 1
+NV | 1
+FL | 1
+IL | 0
 MA | 0
 TX | 0
-IL | 0
-GA | 0
-... 16 rows, last: NV | 0
+AZ | 0
+UT | 0
+MN | 0
+... 16 rows, last: NY | 0
 ```
 
 ### Climate measures by station state
@@ -214,21 +214,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_noaa_climate_trends'[station_state], "Avg Annual
 ```
 
 ```text
-IL | 51.36 | 24.8 | 0
-PA | 57.4 | 98.4 | 2
-MA | 52.98 | 30 | 0
-MI | 55.75 | 78.8 | 1
-CO | 53.95 | 77.4 | 2
-TX | 53.33 | 93.9 | 0
-FL | 55.45 | 122.1 | 2
-AZ | 55.49 | 70.8 | 1
-MO | 58.76 | 106.8 | 0
-UT | 55.89 | 84.8 | 1
-WA | 58.76 | 116.7 | 1
-GA | 58.19 | 59 | 0
-MN | 50.68 | 40.6 | 0
-NV | 55.84 | 42.5 | 0
-... 16 rows, last: NY | 53.46 | 9.7 | 0
+IL | 50.46 | 28.3 | 0
+PA | 55.85 | 86.7 | 1
+MA | 53.07 | 38.8 | 0
+MI | 55 | 112.2 | 2
+CO | 53.95 | 67.3 | 1
+TX | 52.45 | 46.8 | 0
+FL | 56.44 | 104.4 | 1
+AZ | 54.86 | 39.6 | 0
+MO | 56.92 | 111.5 | 1
+UT | 54.06 | 30.2 | 0
+WA | 57.92 | 103.4 | 1
+GA | 59.32 | 78.4 | 1
+MN | 50.03 | 44.7 | 0
+NV | 56.06 | 80.5 | 1
+... 16 rows, last: NY | 53.37 | 13.1 | 0
 ```
 
 ## Page: County worklist: severe weather risk
@@ -240,19 +240,19 @@ EVALUATE SUMMARIZECOLUMNS('gold_noaa_severe_weather_risk'[state], 'gold_noaa_sev
 ```
 
 ```text
+OH | LOW | 1
+SC | LOW | 1
+KS | LOW | 1
+OK | LOW | 2
+MO | LOW | 2
+AL | LOW | 1
+TX | LOW | 4
+LA | LOW | 1
+GA | LOW | 1
+NE | LOW | 1
+MS | LOW | 1
+IL | LOW | 1
+FL | LOW | 1
 OH | MINIMAL | 49
-TN | MINIMAL | 50
-SC | MINIMAL | 39
-IA | MINIMAL | 50
-NC | MINIMAL | 54
-KS | MINIMAL | 98
-OK | MINIMAL | 104
-CO | MINIMAL | 38
-MN | MINIMAL | 38
-MO | MINIMAL | 60
-AL | MINIMAL | 85
-TX | MINIMAL | 109
-IN | MINIMAL | 44
-LA | MINIMAL | 72
-... 33 rows, last: FL | LOW | 1
+... 33 rows, last: FL | MINIMAL | 89
 ```

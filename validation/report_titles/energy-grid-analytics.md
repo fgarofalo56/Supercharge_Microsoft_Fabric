@@ -1,17 +1,17 @@
 # Report titles: Energy Grid Analytics
 
-Checked on 2026-12-16 against the deployed semantic model (`energy-grid-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-17 against the deployed semantic model (`energy-grid-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: East delivers the most energy; South has the most outages
 
 ### Headline measures
 
 ```dax
-EVALUATE ROW("Total kWh", [Total kWh], "Peak Demand MW", [Peak Demand MW], "District Outages", [District Outages], "Flagged Meter Days", [Flagged Meter Days])
+EVALUATE ROW("Total kWh", [Total kWh], "Peak Demand MW", [Peak Demand MW], "Flagged Meter Days", [Flagged Meter Days], "Estimated Revenue Loss", [Estimated Revenue Loss])
 ```
 
 ```text
-3.537e+04 | 0.48 | 125 | 14672
+3.721e+04 | 0.52 | 594 | 1.981e+04
 ```
 
 ### Energy delivered by forecast date
@@ -21,21 +21,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_energy_forecasts'[forecast_date], "Total kWh", [
 ```
 
 ```text
-2026-11-01T00:00:00 | 462.9
-2026-11-02T00:00:00 | 1042
-2026-11-03T00:00:00 | 1437
-2026-11-04T00:00:00 | 985
-2026-11-05T00:00:00 | 1225
-2026-11-06T00:00:00 | 1187
-2026-11-07T00:00:00 | 1725
-2026-11-08T00:00:00 | 1129
-2026-11-09T00:00:00 | 921.6
-2026-11-10T00:00:00 | 1126
-2026-11-11T00:00:00 | 1156
-2026-11-12T00:00:00 | 1164
-2026-11-13T00:00:00 | 1075
-2026-11-14T00:00:00 | 1120
-... 31 rows, last: 2026-12-01T00:00:00 | 514
+2026-11-17T00:00:00 | 174.3
+2026-11-18T00:00:00 | 1032
+2026-11-19T00:00:00 | 1226
+2026-11-20T00:00:00 | 1547
+2026-11-21T00:00:00 | 1014
+2026-11-22T00:00:00 | 1086
+2026-11-23T00:00:00 | 1079
+2026-11-24T00:00:00 | 1245
+2026-11-25T00:00:00 | 1469
+2026-11-26T00:00:00 | 936.1
+2026-11-27T00:00:00 | 1206
+2026-11-28T00:00:00 | 1117
+2026-11-29T00:00:00 | 984.9
+2026-11-30T00:00:00 | 1148
+... 31 rows, last: 2026-12-17T00:00:00 | 756.1
 ```
 
 ### East delivers the most energy
@@ -45,11 +45,11 @@ EVALUATE SUMMARIZECOLUMNS('gold_energy_forecasts'[district], "Total kWh", [Total
 ```
 
 ```text
-EAST | 9919
-WEST | 7941
-NORTH | 6571
-SOUTH | 6439
-CENTRAL | 4504
+EAST | 1.081e+04
+WEST | 7422
+SOUTH | 7030
+NORTH | 6784
+CENTRAL | 5166
 ```
 
 ### South has the most outages
@@ -73,11 +73,11 @@ EVALUATE SUMMARIZECOLUMNS('gold_revenue_protection'[district], "Flagged Meter Da
 ```
 
 ```text
-WEST | 3260
-EAST | 3147
-NORTH | 2927
-SOUTH | 2744
-CENTRAL | 2594
+EAST | 141
+SOUTH | 122
+NORTH | 116
+CENTRAL | 108
+WEST | 107
 ```
 
 ## Page: South leads SAIDI and customer minutes interrupted
@@ -89,21 +89,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_grid_reliability'[period_start], "Avg Daily SAID
 ```
 
 ```text
-2026-11-01T00:00:00 | 1.268
-2026-11-02T00:00:00 | 1.802
-2026-11-03T00:00:00 | 2.52
-2026-11-04T00:00:00 | 2.424
-2026-11-05T00:00:00 | 0.746
-2026-11-06T00:00:00 | 0.2854
-2026-11-07T00:00:00 | 1.219
-2026-11-08T00:00:00 | 2.012
-2026-11-09T00:00:00 | 2.051
-2026-11-10T00:00:00 | 1.073
-2026-11-11T00:00:00 | 1.437
-2026-11-12T00:00:00 | 1.213
-2026-11-13T00:00:00 | 0.6912
-2026-11-14T00:00:00 | 3.022
-... 31 rows, last: 2026-12-01T00:00:00 | 1.992
+2026-11-18T00:00:00 | 2.143
+2026-11-19T00:00:00 | 2.785
+2026-11-20T00:00:00 | 1.447
+2026-11-21T00:00:00 | 1.382
+2026-11-22T00:00:00 | 0.2854
+2026-11-23T00:00:00 | 1.215
+2026-11-24T00:00:00 | 0.0511
+2026-11-25T00:00:00 | 3.264
+2026-11-26T00:00:00 | 1.172
+2026-11-27T00:00:00 | 0.6727
+2026-11-28T00:00:00 | 1.988
+2026-11-29T00:00:00 | 0.7904
+2026-11-30T00:00:00 | 2.793
+2026-12-01T00:00:00 | 0.5404
+... 30 rows, last: 2026-12-17T00:00:00 | 3.184
 ```
 
 ### South has the highest SAIDI
@@ -113,11 +113,11 @@ EVALUATE SUMMARIZECOLUMNS('gold_grid_reliability'[district], "Avg Daily SAIDI", 
 ```
 
 ```text
-SOUTH | 1.901
-NORTH | 1.364
+SOUTH | 2.101
+NORTH | 1.288
+EAST | 1.265
 WEST | 1.233
-EAST | 1.131
-CENTRAL | 1.071
+CENTRAL | 1.142
 ```
 
 ### South leads minutes interrupted
@@ -143,10 +143,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_revenue_protection'[rate_class], "Flagged Meter 
 ```
 
 ```text
-RESIDENTIAL | 10651
-SMALL_COMMERCIAL | 2385
-LARGE_COMMERCIAL | 1059
-INDUSTRIAL | 577
+RESIDENTIAL | 544
+SMALL_COMMERCIAL | 37
+LARGE_COMMERCIAL | 8
+INDUSTRIAL | 5
 ```
 
 ### Flagged meter-days by district and rate class
@@ -156,21 +156,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_revenue_protection'[district], 'gold_revenue_pro
 ```
 
 ```text
-SOUTH | INDUSTRIAL | 128
-EAST | INDUSTRIAL | 172
-CENTRAL | INDUSTRIAL | 54
-NORTH | INDUSTRIAL | 96
-WEST | INDUSTRIAL | 127
-SOUTH | LARGE_COMMERCIAL | 204
-EAST | LARGE_COMMERCIAL | 219
-CENTRAL | LARGE_COMMERCIAL | 202
-NORTH | LARGE_COMMERCIAL | 228
-WEST | LARGE_COMMERCIAL | 206
-SOUTH | SMALL_COMMERCIAL | 413
-EAST | SMALL_COMMERCIAL | 495
-CENTRAL | SMALL_COMMERCIAL | 464
-NORTH | SMALL_COMMERCIAL | 484
-... 20 rows, last: WEST | RESIDENTIAL | 2398
+SOUTH | INDUSTRIAL | 1
+EAST | INDUSTRIAL | 2
+NORTH | INDUSTRIAL | 1
+WEST | INDUSTRIAL | 1
+SOUTH | LARGE_COMMERCIAL | 1
+EAST | LARGE_COMMERCIAL | 3
+CENTRAL | LARGE_COMMERCIAL | 2
+NORTH | LARGE_COMMERCIAL | 2
+SOUTH | SMALL_COMMERCIAL | 3
+EAST | SMALL_COMMERCIAL | 11
+CENTRAL | SMALL_COMMERCIAL | 11
+NORTH | SMALL_COMMERCIAL | 6
+WEST | SMALL_COMMERCIAL | 6
+SOUTH | RESIDENTIAL | 117
+... 18 rows, last: WEST | RESIDENTIAL | 100
 ```
 
 ## Page: Revenue protection investigation worklist

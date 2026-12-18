@@ -142,14 +142,59 @@ report:
 
 Measures are referenced by name, columns as `table.column`. Keys per type:
 `kpi_row` measures; `card` measure; `line|area|column|bar|stacked_column|ribbon|waterfall|funnel|donut|treemap`
-x, y, [legend, small_multiples, top_n]; `combo` x, columns, lines; `scatter` details, x, y,
-[size, legend]; `gauge` value, [target, min, max]; `filled_map|map` (Azure Maps bubbles) location, value, [tooltips];
+x, y, [legend, small_multiples, top_n] (`bar` and `column` also take `states_only`, `territories_only`); `combo` x, columns, lines; `scatter` details, x, y,
+[size, legend]; `gauge` value, [target, min, max]; `filled_map|map` (Azure Maps bubbles) location, value, [tooltips, states_only, territories_only];
 `decomposition_tree` analyze, explain_by; `key_influencers` target, explain_by; `table` columns,
 [data_bars, color_scale]; `matrix` rows, values, [columns, color_scale]; `slicer` field,
 [style]; `text` text, [size]. Every visual takes `grid` and optional `title`.
 Accepted but currently ignored with a log warning: `small_multiples`, `data_bars`, slicer
-`style: tile` (PBIR shapes not verified). Columns named `state`, `primary_state` or `*_state`
-are tagged `StateOrProvince` in the model so maps geocode.
+`style: tile` (PBIR shapes not verified). Columns named `state`, `state_code`, `state_name`,
+`primary_state` or `*_state` are tagged `StateOrProvince` in the model so maps geocode.
+
+### History window (`history_days`)
+
+`generate.py` builds 30 days of history unless told otherwise, which leaves
+quarter-, year- and month-based demos with one period. Set `history_days` at the top
+level of the manifest to pass `--days <n>` to every generator command, or on a single
+`generators:` entry to override the top-level value for that generator. Absent means
+no `--days` argument and the command line is unchanged. The value must be a positive
+int. `deploy` and `local-run` both build their commands in `generate_commands`, so
+both honour it, in the dataset form (`--dataset <key> --records <n>`) and in the
+casino flag form (`--slots <n>`).
+
+```yaml
+history_days: 365
+generators:
+  - {key: doj, records: 2000}
+  - {key: sba, records: 2000, history_days: 730}   # this one overrides
+```
+
+### States-only map with a territory bar
+
+`states_only: true` on a `filled_map` or `map` adds a visual-level filter (In) so only
+the 50 states and DC are plotted. `territories_only: true` on a `bar`, `column`,
+`filled_map` or `map` adds the opposite filter (Not In, same list), so Puerto Rico,
+Guam, military codes and any unexpected value land in the territory visual instead of
+being hidden. The list holds both the two-letter codes and the full names, so it works
+whether the column holds `TX` or `Texas`. The two options are mutually exclusive, and
+any other visual type is rejected with a manifest error.
+
+Blanks: the In filter drops them from the map (a blank cannot be placed anyway). The
+Not In filter is expected to keep them, so they show as a `(Blank)` bar in the
+territory visual. This follows Power BI's usual filter behaviour and has not been
+checked in a live report. A `top_n` on the same bar is applied on top of the state
+filter.
+
+```yaml
+- {type: filled_map, title: "Claims by state", location: tbl.state_code, value: Claims,
+   states_only: true, grid: [0, 2, 8, 6]}
+- {type: bar, title: "Territories and other codes", x: tbl.state_code, y: [Claims],
+   territories_only: true, grid: [8, 2, 4, 6]}
+```
+
+Layout: give the map at least 7 of the 12 columns and 5 rows, and put the territory
+bar beside it (4 to 5 columns) on the same rows. A bar this narrow reads best with
+under 10 categories; add `top_n` if the column can hold many odd values.
 
 Capacity: build at `F64`; close out with `capacity.close_out()` which scales to
 `TARGET_SKU_AT_CLOSE` (`F16`).

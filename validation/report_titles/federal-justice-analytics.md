@@ -1,6 +1,6 @@
 # Report titles: Federal Justice Analytics
 
-Checked on 2026-12-16 against the deployed semantic model (`federal-justice-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-17 against the deployed semantic model (`federal-justice-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Property offenses account for the most reported incidents
 
@@ -11,7 +11,7 @@ EVALUATE ROW("Total Incidents", [Total Incidents], "Total Arrests", [Total Arres
 ```
 
 ```text
-2000 | 825 | 0.463 | 0.4125
+5000 | 2079 | 0.4782 | 0.4158
 ```
 
 ### Incidents and arrests by offense category
@@ -21,33 +21,22 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[offense_category], "Total Inci
 ```
 
 ```text
-Property | 1135 | 466
-Persons | 537 | 224
-Society | 328 | 135
+Property | 2895 | 1210
+Persons | 1306 | 547
+Society | 799 | 322
 ```
 
-### Incidents by state
+### Incidents by year (latest year to date)
 
 ```dax
-EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[state_code], "Total Incidents", [Total Incidents]) ORDER BY [Total Incidents] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[reporting_year], "Total Incidents", [Total Incidents]) ORDER BY 'gold_doj_crime_trends'[reporting_year]
 ```
 
 ```text
-CA | 234
-TX | 164
-NY | 135
-FL | 121
-OH | 76
-NC | 68
-IL | 68
-GA | 65
-PA | 64
-MI | 62
-NJ | 53
-MA | 43
-VA | 43
-CO | 42
-... 52 rows, last: WY | 2
+2023 | 1248
+2024 | 1248
+2025 | 1278
+2026 | 1226
 ```
 
 ### Clearance rate by offense category
@@ -57,9 +46,69 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[offense_category], "Clearance 
 ```
 
 ```text
-Society | 0.4848
-Property | 0.467
-Persons | 0.4413
+Property | 0.4836
+Society | 0.4718
+Persons | 0.4701
+```
+
+## Page: Where incidents are reported
+
+### Incidents by state
+
+```dax
+EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[state_code], FILTER(VALUES('gold_doj_crime_trends'[state_code]), 'gold_doj_crime_trends'[state_code] IN {"AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"}), "Total Incidents", [Total Incidents]) ORDER BY [Total Incidents] DESC
+```
+
+```text
+CA | 590
+TX | 412
+NY | 317
+FL | 293
+IL | 187
+OH | 180
+NC | 178
+PA | 174
+GA | 155
+MI | 148
+NJ | 141
+VA | 139
+TN | 116
+MA | 108
+... 51 rows, last: WY | 6
+```
+
+### Territories and other codes
+
+```dax
+EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[state_code], FILTER(VALUES('gold_doj_crime_trends'[state_code]), NOT 'gold_doj_crime_trends'[state_code] IN {"AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"}), "Total Incidents", [Total Incidents]) ORDER BY [Total Incidents] DESC
+```
+
+```text
+PR | 18
+```
+
+### Top 10 states by incidents
+
+```dax
+EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[state_code], "Total Incidents", [Total Incidents]) ORDER BY [Total Incidents] DESC
+```
+
+```text
+CA | 590
+TX | 412
+NY | 317
+FL | 293
+IL | 187
+OH | 180
+NC | 178
+PA | 174
+GA | 155
+MI | 148
+NJ | 141
+VA | 139
+TN | 116
+MA | 108
+... 52 rows, last: WY | 6
 ```
 
 ## Page: Low-risk tier incidents are cleared most often
@@ -71,9 +120,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[risk_tier], "Total Incidents",
 ```
 
 ```text
-MODERATE | 922
-LOW | 899
-HIGH | 179
+LOW | 2299
+MODERATE | 2193
+HIGH | 470
+CRITICAL | 38
 ```
 
 ### Clearance rate by offense category and risk tier
@@ -83,15 +133,18 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_crime_trends'[offense_category], 'gold_doj_c
 ```
 
 ```text
-Persons | LOW | 0.6061
-Property | LOW | 0.5417
-Society | LOW | 0.6203
-Persons | MODERATE | 0.4031
-Property | MODERATE | 0.4211
-Society | MODERATE | 0.4094
-Persons | HIGH | 0.1538
-Property | HIGH | 0.2143
-Society | HIGH | 0.2093
+Persons | LOW | 0.6296
+Property | LOW | 0.5739
+Society | LOW | 0.6619
+Persons | CRITICAL | 0.1071
+Property | CRITICAL | 0
+Society | CRITICAL | 0
+Persons | MODERATE | 0.412
+Property | MODERATE | 0.4286
+Society | MODERATE | 0.396
+Persons | HIGH | 0.1688
+Property | HIGH | 0.1939
+Society | HIGH | 0.1793
 ```
 
 ## Page: Sentence length and drug seizures
@@ -103,20 +156,20 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_sentencing_analytics'[offense_category], "Av
 ```
 
 ```text
-Sex Offenses | 96.95
-Child Pornography | 79.88
-Robbery | 76.06
-Drug Trafficking | 73.76
-Firearms | 70.96
-Racketeering/Extortion | 70.51
-Assault | 46.58
-Money Laundering | 44.68
-Fraud/Theft/Embezzlement | 41.92
-Other | 38.57
-Tax Offenses | 32.81
-Antitrust | 30.42
-Environmental/Wildlife | 22.38
-Immigration | 21.96
+Sex Offenses | 95.26
+Child Pornography | 77.73
+Racketeering/Extortion | 75.27
+Drug Trafficking | 74.47
+Robbery | 70.92
+Firearms | 69.78
+Assault | 42.69
+Money Laundering | 42.21
+Fraud/Theft/Embezzlement | 41.65
+Other | 39.78
+Antitrust | 33.19
+Tax Offenses | 30.33
+Immigration | 23.94
+Environmental/Wildlife | 22.8
 ```
 
 ### Average sentence length by district court
@@ -126,21 +179,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_sentencing_analytics'[district_court], "Avg 
 ```
 
 ```text
-NDIA | 75.24
-MT | 74.74
-WDWI | 69.5
-MDAL | 69.25
-EDNY | 68.56
-EDSC | 68.06
-OR | 67.47
-DMD | 65.89
-EDOK | 64.44
-EDVA | 64.38
-EDNY_MAG | 64.21
-SDIN | 64.1
-SC | 63.95
-EDTX | 63.86
-... 95 rows, last: EDIN | 40.35
+NDMS | 68.47
+NDIL_MAG | 65.61
+DC | 65.2
+NJ | 64.5
+MDNC | 64
+OR | 63.64
+NH | 62.89
+AK | 62.42
+WY | 62.36
+WDWI | 61.96
+MDTN | 61.58
+EDNY | 61.35
+MN | 61.31
+EDOK | 61.1
+... 95 rows, last: MA | 45.79
 ```
 
 ### Street value seized by drug type
@@ -150,13 +203,13 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_drug_enforcement'[drug_type], "Drug Street V
 ```
 
 ```text
-Cocaine | 2.538e+09
-Methamphetamine | 8.181e+08
-Fentanyl | 7.622e+08
-Cannabis | 4.942e+08
-Heroin | 3.467e+08
-Other | 3.454e+07
-MDMA | 1.366e+07
+Cocaine | 5.453e+09
+Fentanyl | 1.95e+09
+Methamphetamine | 1.877e+09
+Cannabis | 1.479e+09
+Heroin | 6.945e+08
+Other | 1.096e+08
+MDMA | 6.673e+07
 ```
 
 ### Street value seized by DEA region
@@ -166,21 +219,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_doj_drug_enforcement'[dea_region], "Drug Street 
 ```
 
 ```text
-New York | 5.542e+08
-Dallas | 4.972e+08
-Houston | 4.18e+08
-Detroit | 3.595e+08
-Miami | 2.88e+08
-Caribbean | 2.686e+08
-El Paso | 2.619e+08
-New Orleans | 2.61e+08
-San Francisco | 2.475e+08
-San Diego | 2.276e+08
-St. Louis | 2.245e+08
-Chicago | 2.192e+08
-Atlanta | 1.851e+08
-Los Angeles | 1.834e+08
-... 23 rows, last: Denver | 3.943e+07
+El Paso | 1.012e+09
+San Diego | 9.067e+08
+Dallas | 8.404e+08
+Atlanta | 7.825e+08
+Los Angeles | 7.335e+08
+New York | 7.154e+08
+Chicago | 6.053e+08
+Miami | 5.87e+08
+San Francisco | 5.376e+08
+Louisville | 5.219e+08
+Houston | 4.987e+08
+New Orleans | 4.606e+08
+Caribbean | 4.029e+08
+Detroit | 4.009e+08
+... 23 rows, last: Seattle | 1.52e+08
 ```
 
 ## Page: State and offense worklist: clearance and arrest rates

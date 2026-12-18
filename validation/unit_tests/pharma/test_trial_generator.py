@@ -132,3 +132,23 @@ class TestTrialGenerator:
             assert r1["status"] == r2["status"]
             assert r1["arm"] == r2["arm"]
             assert r1["age"] == r2["age"]
+
+
+class TestHistoryWindow:
+    """The demo loads 210 days so enrollment spans at least six calendar months."""
+
+    def test_enrollment_spans_six_months(self):
+        from datetime import datetime, timedelta
+
+        end = datetime(2026, 12, 17)
+        gen = TrialGenerator(
+            seed=11,
+            num_studies=10,
+            start_date=end - timedelta(days=210),
+            end_date=end,
+        )
+        months = {
+            gen.generate_record(domain="subject")["enrollment_dt"][:7]
+            for _ in range(600)
+        }
+        assert len(months) >= 6

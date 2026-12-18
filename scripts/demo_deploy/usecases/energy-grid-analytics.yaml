@@ -71,7 +71,7 @@ report:
       title: "East delivers the most energy; South has the most outages"
       subtitle: "Energy delivered, peak demand, district outages and flagged meter-days (synthetic)"
       visuals:
-        - {type: kpi_row, measures: ["Total kWh", "Peak Demand MW", "District Outages", "Flagged Meter Days"], grid: [0, 0, 12, 2]}
+        - {type: kpi_row, measures: ["Total kWh", "Peak Demand MW", "Flagged Meter Days", "Estimated Revenue Loss"], grid: [0, 0, 12, 2]}
         - {type: line, title: "Energy delivered by forecast date", x: gold_energy_forecasts.forecast_date, y: ["Total kWh"], grid: [0, 2, 6, 5]}
         - {type: bar, title: "East delivers the most energy", x: gold_energy_forecasts.district, y: ["Total kWh"], top_n: 10, grid: [6, 2, 6, 5]}
         - {type: bar, title: "South has the most outages", x: gold_grid_reliability.district, y: ["District Outages"], top_n: 10, grid: [0, 7, 6, 5]}

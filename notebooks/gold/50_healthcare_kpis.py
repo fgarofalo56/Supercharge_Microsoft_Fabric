@@ -47,6 +47,7 @@ from pyspark.sql.functions import (
     percentile_approx,
     round as spark_round,
     sum,
+    trunc,
     when,
 )
 
@@ -220,8 +221,9 @@ df_risk = df \
     .select(
         "encounter_id", "mrn_hash", "drg_code", "payer",
         "los_calc", "readmit_30d", "days_since_last_discharge",
-        "age", "disposition", "ed_to_admit_minutes",
+        "age", "disposition", "ed_to_admit_minutes", "admit_date",
     ) \
+    .withColumn("admit_month", trunc(col("admit_date"), "month")) \
     .withColumn("risk_score",
         (when(col("readmit_30d") == 1, lit(40)).otherwise(lit(0))) +
         (when(col("los_calc") > 7, lit(15)).otherwise(lit(0))) +

@@ -249,3 +249,49 @@ class TestDOJGeneratorGeneral:
         """_source metadata identifies DOJGenerator."""
         record = doj_generator.generate_record(domain="crime_stats")
         assert record["_source"] == "DOJGenerator"
+
+
+class TestDOJMultiYearWindow:
+    """A window of a year or more starts on 1 January and fills every year."""
+
+    def _gen(self):
+        from datetime import datetime
+
+        from generators.federal.doj_generator import DOJGenerator
+
+        return DOJGenerator(
+            seed=7,
+            start_date=datetime(2023, 8, 20),
+            end_date=datetime(2026, 12, 17),
+        )
+
+    def test_window_starts_on_first_of_january(self):
+        from datetime import datetime
+
+        assert self._gen().start_date == datetime(2023, 1, 1)
+
+    def test_short_window_is_unchanged(self):
+        from datetime import datetime
+
+        from generators.federal.doj_generator import DOJGenerator
+
+        start = datetime(2026, 12, 1)
+        gen = DOJGenerator(seed=7, start_date=start, end_date=datetime(2026, 12, 17))
+        assert gen.start_date == start
+
+    def test_every_year_has_records(self):
+        records = self._gen().generate_batch(count=800, domain="crime_stats")
+        counts: dict[int, int] = {}
+        for rec in records:
+            counts[rec["reporting_year"]] = counts.get(rec["reporting_year"], 0) + 1
+        assert sorted(counts) == [2023, 2024, 2025, 2026]
+        # Full years hold similar volumes; no stub first year.
+        assert min(counts[2023], counts[2024], counts[2025]) > 0.6 * max(
+            counts[2023], counts[2024], counts[2025]
+        )
+
+    def test_deterministic_per_seed(self):
+        first = self._gen().generate_batch(count=50, domain="antitrust")
+        second = self._gen().generate_batch(count=50, domain="antitrust")
+        assert [r["fiscal_year"] for r in first] == [r["fiscal_year"] for r in second]
+        assert [r["filing_date"] for r in first] == [r["filing_date"] for r in second]

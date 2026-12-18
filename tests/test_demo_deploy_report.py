@@ -400,3 +400,56 @@ def test_date_axis_column_is_not_value_sorted() -> None:
 def test_subtitle_size_shrinks_long_subtitles() -> None:
     assert report.subtitle_size("Short subtitle", 690) == 11
     assert report.subtitle_size("x" * 116, 690) < 11
+
+
+# ------------------------------------------------------------ state scope filters
+def _state_visual(extra: dict, vtype: str = "filled_map") -> dict[str, Any]:
+    params = dict(SAMPLES[vtype][0])
+    uc = _uc_with([{"type": vtype, "grid": G, **params, **extra}])
+    return next(v for v in _visuals(_files(uc)) if v["name"].startswith("v01_"))
+
+
+def _values(v: dict[str, Any]) -> list[str]:
+    cond = v["filterConfig"]["filters"][0]["filter"]["Where"][0]["Condition"]
+    inner = cond.get("Not", {}).get("Expression", cond)
+    return [row[0]["Literal"]["Value"] for row in inner["In"]["Values"]]
+
+
+def test_states_only_map_emits_in_filter() -> None:
+    v = _state_visual({"states_only": True})
+    flt = v["filterConfig"]["filters"][0]
+    assert flt["type"] == "Categorical"
+    assert flt["field"]["Column"]["Property"] == "zone"
+    cond = flt["filter"]["Where"][0]["Condition"]
+    assert "In" in cond and "Not" not in cond
+    vals = _values(v)
+    assert "'CA'" in vals and "'DC'" in vals and "'California'" in vals
+    assert "'PR'" not in vals and "'Puerto Rico'" not in vals
+    assert len(vals) == 102  # 51 codes + 51 names
+
+
+def test_territories_only_bar_emits_not_in_filter() -> None:
+    v = _state_visual({"territories_only": True}, "bar")
+    filters = v["filterConfig"]["filters"]
+    # the TopN filter from the sample stays; the state filter is added first
+    flt = filters[0]
+    assert "Not" in flt["filter"]["Where"][0]["Condition"]
+    assert any(f["type"] == "TopN" for f in filters)
+    assert _values(v) == _values(_state_visual({"states_only": True}))
+
+
+def test_state_filters_absent_by_default() -> None:
+    assert "filterConfig" not in _state_visual({})
+    assert "filterConfig" not in _state_visual({"states_only": False})
+
+
+def test_state_scope_options_rejected_where_meaningless() -> None:
+    for vtype in ("card", "table", "slicer", "line"):
+        for key in ("states_only", "territories_only"):
+            params = dict(SAMPLES[vtype][0])
+            with pytest.raises(ManifestError, match="only applies"):
+                _uc_with([{"type": vtype, "grid": G, **params, key: True}])
+    with pytest.raises(ManifestError, match="mutually exclusive"):
+        _state_visual({"states_only": True, "territories_only": True})
+    with pytest.raises(ManifestError, match="true or false"):
+        _state_visual({"states_only": "yes"})

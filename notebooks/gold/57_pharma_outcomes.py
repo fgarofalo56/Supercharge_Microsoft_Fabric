@@ -183,6 +183,25 @@ df_enrollment_curve = df_enrollment_curve.withColumn(
     "cumulative_enrolled", spark_sum("monthly_enrolled").over(w_cumulative),
 )
 
+# Month start as a date for a time axis, and the days of that month the loaded
+# history covers: the first and last months of a load are partial, so reports
+# divide by days_covered and the trend does not read as a drop at either end.
+from pyspark.sql.functions import greatest, last_day, least, make_date, to_date
+
+_enroll_bounds = df_dm.agg(
+    spark_min(to_date("enrollment_dt")).alias("first_day"),
+    spark_max(to_date("enrollment_dt")).alias("last_day"),
+).first()
+df_enrollment_curve = df_enrollment_curve \
+    .withColumn("enroll_month_start", make_date(col("enroll_year"), col("enroll_month"), lit(1))) \
+    .withColumn(
+        "days_covered",
+        datediff(
+            least(last_day(col("enroll_month_start")), lit(_enroll_bounds["last_day"])),
+            greatest(col("enroll_month_start"), lit(_enroll_bounds["first_day"])),
+        ) + 1,
+    )
+
 # COMMAND ----------
 
 # MAGIC %md

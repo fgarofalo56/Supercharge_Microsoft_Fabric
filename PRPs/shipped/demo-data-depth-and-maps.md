@@ -1,6 +1,6 @@
 ---
 name: demo-data-depth-and-maps
-status: backlog
+status: shipped
 priority: P1
 order: 1
 depends_on: []
@@ -10,8 +10,12 @@ implementer_model: sonnet
 created: 2026-12-17
 issues: [239, 238, 242]
 execution: session
+started: 2026-12-17
+branch: feat/demo-data-depth-and-maps
 max_lanes: 4
 allow_parallel: true
+shipped: 2026-12-18
+pr: 247
 ---
 
 # PRP: Demo data with enough history and spread, state maps, and invented weather stations
@@ -20,14 +24,14 @@ allow_parallel: true
 The live review for #236 found that ten of the 22 use-case overviews have no trend line and several demos have almost nothing to explore. Insurance has one accident quarter. Antitrust, federal justice and small business lending have one year. Transportation has two months. In casino, 9,999 of 10,000 players share one churn status. Fraud decisions are almost all "approved". Media sessions are all zero. Environmental sectors are empty. Energy losses add up to about $6 (#239). Six reports also have a US state column but show bars instead of a map (#238), and the weather demo still puts invented readings on real airport stations (#242). This PRP gives the affected demos enough periods and spread to analyse, puts state maps on the six reports, renames the weather stations, and redeploys and re-measures the live demos. The audience is the people the demos are shown to, through the reports, the Data Agents and the Demo Hub.
 
 ## Acceptance criteria
-- [ ] **AC1. Each demo has enough history.** Every demo in the target table has at least the stated number of periods at its trend grain in its gold tables, measured live after redeploy. Its overview has a trend visual on that grain.
-- [ ] **AC2. Main categories are spread out.** For each field in the target table, the top value holds at most 70% of rows and the field has at least three distinct values, unless the table records a different bound and why. Energy estimated loss is a plausible dollar total (at least $10,000 across flagged meter-days).
-- [ ] **AC3. The cause is recorded per demo.** The completion note says, per demo, whether the thin data came from the 30-day default window, the generator's distribution, a gold notebook threshold or how dates were assigned, with the file and line that was changed.
-- [ ] **AC4. State columns are recognised.** `_is_state_column` accepts `state_code` and `state_name`, and a unit test covers both plus a negative case.
-- [ ] **AC5. Six reports have a map or a recorded reason.** casino, veteran-access-explorer, small-business-lending-analytics, federal-justice-analytics, transportation-safety-analytics and agricultural-analytics each have a filled map that shows only the 50 states and DC, with the territory rows (PR, GU, VI, AS, MP, FM, PW, MH and similar) in a bar or table beside it. A report whose data has no usable state column records the reason in the completion note.
-- [ ] **AC6. The weather stations are invented.** `noaa_generator.py` emits only invented station names and identifiers that pass the same checks Item 0 of `fictional-demo-entities` used. The `noaa_generator.py` entry in `ALLOWED` and the Seattle-Tacoma entry in `ALLOWED_TERMS` are removed from `tests/test_demo_deploy_fictional_names.py`, and the guard passes.
-- [ ] **AC7. The pipelines still run.** `local-run` passes for every changed use case.
-- [ ] **AC8. The live demos are redeployed and re-measured.** Every changed use case is deployed and `validate` is green. Each query in `validation/report_titles/<id>.md` is run again and its values replaced, and every title that states a finding is still true. Every exported report page has been reviewed for empty visuals, flat trends and clipped labels. The Demo Hub answers in `demo-hub/src/data/demos.ts` for these demos hold values from the new deployment. The capacity is paused at the end.
+- [x] **AC1. Each demo has enough history.** Every demo in the target table has at least the stated number of periods at its trend grain in its gold tables, measured live after redeploy. Its overview has a trend visual on that grain.
+- [x] **AC2. Main categories are spread out.** For each field in the target table, the top value holds at most 70% of rows and the field has at least three distinct values, unless the table records a different bound and why. Energy estimated loss is a plausible dollar total (at least $10,000 across flagged meter-days).
+- [x] **AC3. The cause is recorded per demo.** The completion note says, per demo, whether the thin data came from the 30-day default window, the generator's distribution, a gold notebook threshold or how dates were assigned, with the file and line that was changed.
+- [x] **AC4. State columns are recognised.** `_is_state_column` accepts `state_code` and `state_name`, and a unit test covers both plus a negative case.
+- [x] **AC5. Six reports have a map or a recorded reason.** casino, veteran-access-explorer, small-business-lending-analytics, federal-justice-analytics, transportation-safety-analytics and agricultural-analytics each have a filled map that shows only the 50 states and DC, with the territory rows (PR, GU, VI, AS, MP, FM, PW, MH and similar) in a bar or table beside it. A report whose data has no usable state column records the reason in the completion note.
+- [x] **AC6. The weather stations are invented.** `noaa_generator.py` emits only invented station names and identifiers that pass the same checks Item 0 of `fictional-demo-entities` used. The `noaa_generator.py` entry in `ALLOWED` and the Seattle-Tacoma entry in `ALLOWED_TERMS` are removed from `tests/test_demo_deploy_fictional_names.py`, and the guard passes.
+- [x] **AC7. The pipelines still run.** `local-run` passes for every changed use case.
+- [x] **AC8. The live demos are redeployed and re-measured.** Every changed use case is deployed and `validate` is green. Each query in `validation/report_titles/<id>.md` is run again and its values replaced, and every title that states a finding is still true. Every exported report page has been reviewed for empty visuals, flat trends and clipped labels. The Demo Hub answers in `demo-hub/src/data/demos.ts` for these demos hold values from the new deployment. The capacity is paused at the end.
 
 ### Target table
 Measured on the deployed gold tables in the #236 review. "Trend grain" is the grain of the overview's trend visual. Lanes may change a bound with a recorded reason.
@@ -39,7 +43,7 @@ Measured on the deployed gold tables in the #236 review. "Trend grain" is the gr
 | federal-justice-analytics | one year | at least 3 years | |
 | small-business-lending-analytics | one year | at least 3 approval years | |
 | transportation-safety-analytics | two months | at least 12 months | |
-| casino | | (has a trend) | churn status, preferred game |
+| casino | | (has a trend) | churn status; preferred game: Slots at most 90% with at least three values (changed 2026-12-18: the synthetic floor, like a real one, is mostly slot play, and gold picks the channel with more gaming days) |
 | financial-fraud-detection | | (has a trend) | decision: "approved" at most 90%, every other decision present |
 | media-audience-analytics | sessions all 0 | at least 6 months | viewer segment; total sessions above 0 |
 | environmental-compliance-analytics | | at least 6 months | `industry_sector` filled; water-system rating |
@@ -325,11 +329,11 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 **Constants mirrored by hand.** Station names and category lists may exist in both a generator and a notebook. The lane that changes one changes both.
 
 ## Close-out checklist
-- [ ] Capacity state `Paused` confirmed
-- [ ] The guard test has no NOAA exception left
-- [ ] PR closes #238, #239 and #242
-- [ ] Completion note has the per-demo cause (AC3) and any changed bound from the target table
-- [ ] Follow-up issue for any demo left thin, with the reason
+- [x] Capacity state `Paused` confirmed
+- [x] The guard test has no NOAA exception left
+- [x] PR closes #238, #239 and #242
+- [x] Completion note has the per-demo cause (AC3) and any changed bound from the target table
+- [x] Follow-up issue for any demo left thin, with the reason
 
 ## Definition of Ready check
 - [x] Every item has owned files declared
@@ -341,11 +345,62 @@ If a deploy fails partway, leave the capacity running only while the fix is in p
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | todo | | | | |
-| 2 | todo | | | | |
-| 3 | todo | | | | |
-| 4 | todo | | | | |
-| 5 | todo | | | | |
-| 6 | todo | | | | |
+| 1 | merged | item-1 | sonnet | 489 deployer tests, ruff, mypy green; c85d7ad merged as 98e85bb | 2026-12-17 |
+| 2 | merged | item-2 | sonnet | casino churn 5 values, top 64.2% at 3,000 players; fraud 81.7/10.0/8.3 approve/step-up/decline; local-run passed (casino gold rerun after a Docker memory error); merged as c20aaed | 2026-12-17 |
+| 3 | merged | item-3 | sonnet | local-run passed for all 3; 4 years each; federal tests 134, deployer tests 489 pass; ruff clean; mypy same one error as main; merged as d36e476 | 2026-12-17 |
+| 4 | merged | item-4 | sonnet | local-run passed for all 5; 13 months in transportation and natural resources; 18 invented stations; 491 deployer and 1,900 pytest pass, 1 Bicep test fails on files this branch does not touch; merged as db3b405 | 2026-12-17 |
+| 5 | merged | item-5 | sonnet | local-run passed for all 6; media sessions 0 to 812 and 4 segments; energy loss priced on peer daily kWh; ruff clean; merged as 24f8a96; live check of neutral titles in Item 6 | 2026-12-17 |
+| 6 | merged | feat/demo-data-depth-and-maps | opus | all 16 use cases deploy, validate and export green 12-17/18; evidence re-measured; hub answers refreshed; CI fix 46799ea; private hub published 12-18; capacity Paused | 2026-12-18 |
 
 ## Completion note (filled at ship)
+
+Shipped 2026-12-18 in PR #247 (closes #239, #238, #242). Items 1-5 merged into the integration branch as 98e85bb, c20aaed, d36e476, db3b405 and 24f8a96. Item 6 ran on the integration branch itself: live redeploys on 2026-12-17 and 2026-12-18, evidence commits from 8e1afdb to 46799ea.
+
+### Live measurements (Item 6)
+
+Every changed use case passed `deploy`, `validate` and `report_export --apply`. Values are from the deployed gold tables and models.
+
+| Use case | Trend periods | Spread |
+|---|---|---|
+| antitrust-analytics | 4 fiscal years | |
+| federal-justice-analytics | 4 years | PR 18 in the territories bar |
+| small-business-lending-analytics | 4 approval years | lender tiers 10 STANDARD, 7 PREFERRED, 3 WATCH |
+| transportation-safety-analytics | 13 months | |
+| natural-resources-analytics | 13 months | International leads earthquakes (2,066) |
+| agricultural-analytics | (report only) | states-only map |
+| commercial-healthcare-operations | 8 months | high-risk share by disposition: Rehab 13.6%, SNF 12.1%, LTAC 9.9%, Home 3% |
+| pharma-clinical-trials | 8 months | Phase III 394 vs Phase II 379 |
+| media-audience-analytics | 8 months | sessions 17,032; dormant 61.3% of 4 segments |
+| energy-grid-analytics | (has a trend) | estimated loss $19,810 |
+| financial-fraud-detection | (has a trend) | APPROVE 82.4%, STEP_UP 10.2%, DECLINE 7.4% |
+| casino | 31 days | churn: Active 67.0% of 5 values; preferred game: Slots 87.7%, Tables 6.8%, Mixed 5.5% (bound changed to 90%, see the target table) |
+| veteran-access-explorer | 8 months | access score 48.75 to 48.99 (stable, labelled synthetic) |
+| environmental-compliance-analytics | 426 days of AQI | 6 industry sectors 16-17% each; water compliance tier top value 58.3% of 4 |
+| insurance-claims-analytics | 10 accident quarters | |
+| weather (NOAA) | | 18 invented stations live |
+
+### Cause per demo (AC3)
+
+- Antitrust, federal justice, SBA lending, insurance, transportation, natural resources, environment, healthcare, pharma, media and VA access: the 30-day default window. Each manifest now sets `history_days` (1095, 880, 425 or 210), read in `scripts/demo_deploy/manifest.py`. DOJ also starts a multi-year window on 1 January (`doj_generator.py:641`) so no year is a stub.
+- Healthcare, insurance and pharma also had no month or quarter column to trend on: `gold/50_healthcare_kpis.py` adds `admit_month`, `gold/52_insurance_predictions.py` adds `accident_quarter_start`, `gold/57_pharma_outcomes.py` a monthly table. Natural resources gets a monthly seismic table in `gold/16_gold_doi_analytics.py`.
+- Casino churn: the gold recency bands (14/30/60/90 days) were wider than the 30-day activity feed (`gold/02_gold_player_360.py:379`). Player ids were random over a million (`player_generator.py:108`), so under 1% matched activity; they are now sequential.
+- Fraud decisions: the gold thresholds 0.50/0.85 needed four signals at once (`gold/51_financial_fraud_scoring.py:67`, now 0.30/0.50).
+- Media sessions: `Column + Column` on strings returned NULL in `silver/58_media_sessions.py:141`, so every session id was null and the count 0. Segments were flat because the generator picked viewers uniformly (`media/event_generator.py:92`).
+- Environment: the generator emits no NAICS code, so `industry_sector` was null (`silver/15_silver_epa.py:214` assigns one of six by a hash of the TRI id); water tiers now use the peak result against its limit (`silver/15_silver_epa.py:870`).
+- Energy: the loss was priced on the few kWh a flagged meter reported (`gold/55_energy_grid_kpis.py:245`, now the rate class's peer-expected daily kWh).
+- Transportation state map: bronze set `state_code` to null (`bronze/08_bronze_dot_faa.py:284`, now `origin_state`).
+- SBA lender tiers: every lender had the same default mix (`sba_generator.py:213`, now a per-lender default factor).
+
+### Deviations
+
+- The casino preferred-game bound is at most 90% Slots, not 70%: a casino floor is mostly slot play, and gold picks the channel with more gaming days. Recorded in the target table.
+- The lending tier chart was retitled "Half the lenders are STANDARD" after the tiers spread.
+- `tests/test_demo_deploy_fictional_names.py` got one `ALLOWED_TERMS` entry: the real Kayenta VA Clinic in the VA access evidence. The VA demo keeps real facility names from the public list and labels every metric synthetic.
+- The VA access trend has 8 months but varies only between 48.75 and 48.99. The title does not claim a change, and the hub answer says it is stable.
+
+### Not done or not checked
+
+- The full pytest run on this branch has one failure, `test_bicep_validation.py::test_resources_have_tags_parameter`, which predates this branch (#230) and touches no file here.
+- Agriculture shows Mississippi and Oklahoma at the top of some state rankings; production value ranks them above Iowa; the cause is not investigated (follow-up #254).
+
+Private hub: synced with the public hub (merge 50836b2 in the operator's local copy) and published with `rayfin up` on 2026-12-18 (status success). The page was not viewed in a browser: its sign-in needs the operator's demo-tenant account. Capacity resumed for the publish and paused again (F8, Paused).

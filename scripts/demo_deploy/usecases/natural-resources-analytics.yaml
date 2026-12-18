@@ -1,6 +1,7 @@
 id: natural-resources-analytics
 title: Natural Resources Analytics
 description: DOI seismic risk, USGS streamflow and national park visitation with a combined natural resources dashboard.
+history_days: 425
 generators:
   - {key: doi, records: 5000}
 uploads:
@@ -17,11 +18,13 @@ notebooks:
     - notebooks/gold/16_gold_doi_analytics.py
 gold_tables:
   - gold_doi_seismic_risk
+  - gold_doi_seismic_monthly
   - gold_doi_water_resources
   - gold_doi_park_performance
   - gold_doi_natural_resources_dashboard
 measures:
   - {name: Earthquakes, table: gold_doi_seismic_risk, expression: "SUM(gold_doi_seismic_risk[total_earthquakes])", format: "#,0"}
+  - {name: Monthly Earthquakes, table: gold_doi_seismic_monthly, expression: "SUM(gold_doi_seismic_monthly[total_earthquakes])", format: "#,0"}
   - {name: Significant Earthquakes, table: gold_doi_seismic_risk, expression: "SUM(gold_doi_seismic_risk[significant_events])", format: "#,0"}
   - {name: Avg Streamflow Cfs, table: gold_doi_water_resources, expression: "AVERAGE(gold_doi_water_resources[avg_streamflow])", format: "#,0.0"}
   - {name: Park Visitors, table: gold_doi_park_performance, expression: "SUM(gold_doi_park_performance[total_visitors])", format: "#,0"}
@@ -37,7 +40,9 @@ agent:
     You answer questions about Department of the Interior natural resources data using the
     gold lakehouse tables: gold_doi_seismic_risk (USGS earthquakes by region and event_year:
     total_earthquakes, significant_events at magnitude 4.5 and above, max_magnitude,
-    tsunami_events, seismic_risk_tier), gold_doi_water_resources (USGS streamflow by
+    tsunami_events, seismic_risk_tier), gold_doi_seismic_monthly (earthquakes by region and
+    event_month, formatted yyyy-MM: total_earthquakes, significant_events, max_magnitude),
+    gold_doi_water_resources (USGS streamflow by
     site_state and measurement_year: avg_streamflow in cfs, monitoring_sites,
     drought_indicator), gold_doi_park_performance (national park visitation by park_name,
     region and visit_year: total_visitors, peak_month, yoy_change, growth_category) and
@@ -69,7 +74,7 @@ report:
       subtitle: "Earthquakes by region, park visitors by state and streamflow by state (synthetic)"
       visuals:
         - {type: kpi_row, measures: ["Earthquakes", "Significant Earthquakes", "Avg Streamflow Cfs", "Park Visitors"], grid: [0, 0, 12, 2]}
-        - {type: bar, title: "International leads earthquake counts", x: gold_doi_seismic_risk.region, y: ["Earthquakes", "Significant Earthquakes"], grid: [0, 2, 8, 5]}
+        - {type: line, title: "Earthquakes by month", x: gold_doi_seismic_monthly.event_month, y: ["Monthly Earthquakes"], grid: [0, 2, 8, 5]}
         - {type: filled_map, title: "Park visitors by state", location: gold_doi_park_performance.state, value: "Park Visitors", grid: [8, 2, 4, 5]}
         - {type: bar, title: "Park visitors by park", x: gold_doi_park_performance.park_name, y: ["Park Visitors"], grid: [0, 7, 6, 5]}
         - {type: bar, title: "Average streamflow by state", x: gold_doi_water_resources.site_state, y: ["Avg Streamflow Cfs"], top_n: 10, grid: [6, 7, 6, 5]}

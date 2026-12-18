@@ -1,6 +1,6 @@
 # Report titles: Transportation Safety Analytics
 
-Checked on 2026-12-16 against the deployed semantic model (`transportation-safety-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-17 against the deployed semantic model (`transportation-safety-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Flight operations and airport traffic at a glance
 
@@ -11,24 +11,29 @@ EVALUATE ROW("Total Flights", [Total Flights], "On-Time Rate", [On-Time Rate], "
 ```
 
 ```text
-5000 | 0.7362 | 271 | 500
+5000 | 0.7352 | 276 | 500
 ```
 
-### Passengers by FAA region
+### Flights by month
 
 ```dax
-EVALUATE SUMMARIZECOLUMNS('gold_dot_airport_metrics'[faa_region], "Airport Passengers", [Airport Passengers]) ORDER BY [Airport Passengers] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_dot_carrier_performance'[report_period], "Total Flights", [Total Flights]) ORDER BY 'gold_dot_carrier_performance'[report_period]
 ```
 
 ```text
-ASO | 5432251
-AEA | 4699542
-AWP | 4389535
-ANM | 3462109
-AGL | 2504554
-ASW | 2419818
-ANE | 900387
-ACE | 881096
+2025-11 | 400
+2025-12 | 394
+2026-01 | 407
+2026-02 | 363
+2026-03 | 376
+2026-04 | 396
+2026-05 | 429
+2026-06 | 337
+2026-07 | 355
+2026-08 | 418
+2026-09 | 376
+2026-10 | 369
+2026-11 | 380
 ```
 
 ### On-time rate by carrier
@@ -38,69 +43,56 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_carrier_performance'[carrier_name_std], "On-
 ```
 
 ```text
-Cirravelle Airways | 0.7822
-Solvanta Airlines | 0.7774
-Stratovale Airlines | 0.7723
-Mesquora Airlines | 0.7684
-Norvane Air Lines | 0.7434
-Fernhollow Air | 0.7426
-Altamere Airlines | 0.739
-Brightvane Airlines | 0.7368
-Quillwing Airlines | 0.7363
-Borealind Airlines | 0.7352
-Halcyra Airlines | 0.7309
-Kestrelane Airways | 0.7292
-Pinevault Airlines | 0.7291
-Corvantis Airlines | 0.7239
-... 20 rows, last: Wrenfield Air | 0.7056
+Solvanta Airlines | 0.7946
+Mesquora Airlines | 0.7935
+Larkwing Air | 0.7862
+Stratovale Airlines | 0.7778
+Tallowick Airlines | 0.7609
+Tidecrest Airlines | 0.7597
+Cirravelle Airways | 0.757
+Brightvane Airlines | 0.7473
+Pinevault Airlines | 0.7393
+Kestrelane Airways | 0.7365
+Quillwing Airlines | 0.7347
+Corvantis Airlines | 0.734
+Borealind Airlines | 0.7331
+Norvane Air Lines | 0.7324
+... 20 rows, last: Zephyrine Airways | 0.6953
 ```
 
-### Passengers by airport
+### Passengers by state
 
 ```dax
-EVALUATE SUMMARIZECOLUMNS('gold_dot_airport_metrics'[airport_name], "Airport Passengers", [Airport Passengers]) ORDER BY [Airport Passengers] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_dot_airport_metrics'[state_code], FILTER(VALUES('gold_dot_airport_metrics'[state_code]), 'gold_dot_airport_metrics'[state_code] IN {"AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"}), "Airport Passengers", [Airport Passengers]) ORDER BY [Airport Passengers] DESC
 ```
 
 ```text
-Yarrowgate Intl | 1019185
-Kestrel Bay Intl | 991891
-Dunmarrow Intl | 985123
-Wexcombe Intl | 937378
-Ravensmoor Intl | 900387
-Lundfallow Intl | 895919
-Oxenvale Intl | 892249
-Juniper Reach Intl | 881096
-Brackfenby Intl | 871078
-Jorvale Intl | 866834
-Kelsington Intl | 865788
-Pellinore Intl | 849061
-Selwick Intl | 839671
-Quillhaven Intl | 830121
-... 30 rows, last: Alderwyck Intl | 612596
+TX | 1955018
+FL | 1828911
+CA | 1442668
+MT | 1245775
+AL | 1136181
+WA | 1032533
+MN | 1012147
+MO | 928665
+TN | 921814
+NV | 920416
+GA | 902873
+NY | 902520
+MI | 871204
+MD | 853439
+... 25 rows, last: DC | 621818
 ```
 
-### Cancelled flights by carrier
+### Passengers in territories
 
 ```dax
-EVALUATE SUMMARIZECOLUMNS('gold_dot_carrier_performance'[carrier_name_std], "Cancelled Flights", [Cancelled Flights]) ORDER BY [Cancelled Flights] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_dot_airport_metrics'[state_code], FILTER(VALUES('gold_dot_airport_metrics'[state_code]), NOT 'gold_dot_airport_metrics'[state_code] IN {"AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"}), "Airport Passengers", [Airport Passengers]) ORDER BY [Airport Passengers] DESC
 ```
 
 ```text
-Norvane Air Lines | 45
-Altamere Airlines | 38
-Corvantis Airlines | 37
-Halcyra Airlines | 29
-Zephyrine Airways | 20
-Stratovale Airlines | 13
-Solvanta Airlines | 12
-Wrenfield Air | 10
-Pinevault Airlines | 9
-Tidecrest Airlines | 9
-Borealind Airlines | 7
-Larkwing Air | 7
-Kestrelane Airways | 6
-Mesquora Airlines | 6
-... 20 rows, last: Cirravelle Airways | 3
+GU | 929116
+PR | 509523
 ```
 
 ## Page: What shapes carrier performance
@@ -112,9 +104,10 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_carrier_performance'[performance_tier], "Tot
 ```
 
 ```text
-FAIR | 3011
-GOOD | 1893
-POOR | 96
+FAIR | 2003
+GOOD | 1581
+POOR | 827
+EXCELLENT | 589
 ```
 
 ### Flights, cancellations and on-time rate by carrier
@@ -124,21 +117,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_carrier_performance'[carrier_name_std], "Tot
 ```
 
 ```text
-Kestrelane Airways | 144 | 6 | 0.7292
-Brightvane Airlines | 95 | 4 | 0.7368
-Corvantis Airlines | 594 | 37 | 0.7239
-Borealind Airlines | 253 | 7 | 0.7352
-Zephyrine Airways | 330 | 20 | 0.7182
-Tallowick Airlines | 49 | 3 | 0.7143
-Stratovale Airlines | 202 | 13 | 0.7723
-Pinevault Airlines | 203 | 9 | 0.7291
-Mesquora Airlines | 95 | 6 | 0.7684
-Wrenfield Air | 180 | 10 | 0.7056
-Halcyra Airlines | 654 | 29 | 0.7309
-Dovermere Air | 111 | 4 | 0.7207
-Solvanta Airlines | 274 | 12 | 0.7774
-Fernhollow Air | 101 | 4 | 0.7426
-... 20 rows, last: Quillwing Airlines | 91 | 5 | 0.7363
+Kestrelane Airways | 148 | 8 | 0.7365
+Brightvane Airlines | 91 | 6 | 0.7473
+Corvantis Airlines | 594 | 37 | 0.734
+Borealind Airlines | 266 | 10 | 0.7331
+Zephyrine Airways | 338 | 21 | 0.6953
+Tallowick Airlines | 46 | 3 | 0.7609
+Stratovale Airlines | 198 | 12 | 0.7778
+Pinevault Airlines | 211 | 8 | 0.7393
+Mesquora Airlines | 92 | 5 | 0.7935
+Wrenfield Air | 161 | 7 | 0.7143
+Halcyra Airlines | 644 | 32 | 0.7283
+Dovermere Air | 134 | 3 | 0.709
+Solvanta Airlines | 258 | 13 | 0.7946
+Fernhollow Air | 93 | 4 | 0.7204
+... 20 rows, last: Quillwing Airlines | 98 | 8 | 0.7347
 ```
 
 ## Page: Safety incidents by FAA region and airport size
@@ -150,7 +143,7 @@ EVALUATE ROW("Total Safety Incidents", [Total Safety Incidents], "Critical Incid
 ```
 
 ```text
-500 | 27 | 60 | 151
+500 | 27 | 61 | 147
 ```
 
 ### Safety incidents by FAA region
@@ -160,14 +153,14 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_airport_metrics'[faa_region], "Airport Safet
 ```
 
 ```text
-ASO | 112
-AEA | 103
-AWP | 88
-ANM | 63
-ASW | 47
-AGL | 43
-ACE | 22
-ANE | 22
+ASO | 105
+AEA | 102
+AWP | 95
+ANM | 66
+ASW | 49
+AGL | 45
+ANE | 20
+ACE | 18
 ```
 
 ### Incidents and bird strikes by size
@@ -177,8 +170,8 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_airport_metrics'[airport_size_tier], "Airpor
 ```
 
 ```text
-LARGE_HUB | 347 | 110
-MEDIUM_HUB | 153 | 41
+LARGE_HUB | 341 | 105
+MEDIUM_HUB | 159 | 42
 ```
 
 ### Safety incidents by FAA region and airport size
@@ -188,19 +181,19 @@ EVALUATE SUMMARIZECOLUMNS('gold_dot_airport_metrics'[faa_region], 'gold_dot_airp
 ```
 
 ```text
-AEA | MEDIUM_HUB | 37
-ACE | MEDIUM_HUB | 22
-ANM | MEDIUM_HUB | 33
-AWP | MEDIUM_HUB | 19
-ASW | MEDIUM_HUB | 12
+AEA | MEDIUM_HUB | 34
+ACE | MEDIUM_HUB | 18
+ANM | MEDIUM_HUB | 37
+AWP | MEDIUM_HUB | 24
+ASW | MEDIUM_HUB | 16
 ASO | MEDIUM_HUB | 30
-AEA | LARGE_HUB | 66
-AGL | LARGE_HUB | 43
-ANM | LARGE_HUB | 30
-ANE | LARGE_HUB | 22
-AWP | LARGE_HUB | 69
-ASW | LARGE_HUB | 35
-ASO | LARGE_HUB | 82
+AEA | LARGE_HUB | 68
+AGL | LARGE_HUB | 45
+ANM | LARGE_HUB | 29
+ANE | LARGE_HUB | 20
+AWP | LARGE_HUB | 71
+ASW | LARGE_HUB | 33
+ASO | LARGE_HUB | 75
 ```
 
 ## Page: Airport safety worklist

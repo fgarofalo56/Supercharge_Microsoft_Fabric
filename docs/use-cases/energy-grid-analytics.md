@@ -275,9 +275,11 @@ The shipped table (`notebooks/gold/55_energy_grid_kpis.py`) is a daily district 
 | `meter_id` | STRING | Meter identifier |
 | `analysis_date` | DATE | Analysis date |
 | `theft_score` | DOUBLE | Theft probability (0-1) |
-| `anomaly_type` | STRING | Type of anomaly detected |
-| `estimated_loss_kwh` | DOUBLE | Estimated energy theft (kWh) |
-| `estimated_loss_usd` | DOUBLE | Estimated revenue loss ($) |
+| `anomaly_type` | STRING | METER_TAMPER, MISSING_READS or CONSUMPTION_ANOMALY |
+| `estimated_loss_kwh` | DOUBLE | Peer-expected daily kWh for the rate class x theft score x 30-day billing cycle |
+| `estimated_loss_usd` | DOUBLE | Estimated loss kWh x average tariff for the rate class |
+
+Only meter-days with a theft score of 0.2 or higher are written, so the row count is the flagged meter-day count. Readings are a sample of 15-minute intervals, so the loss is priced on the rate class's expected daily kWh, not on the few kWh a flagged meter reported.
 | `priority` | STRING | Investigation priority (HIGH/MEDIUM/LOW) |
 | `last_field_visit` | DATE | Last physical meter inspection |
 

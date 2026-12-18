@@ -1,6 +1,6 @@
 # Report titles: Agricultural Analytics
 
-Checked on 2026-12-15 against the deployed semantic model (`agricultural-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-17 against the deployed semantic model (`agricultural-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Corn leads planted area; beef leads food recalls
 
@@ -37,7 +37,7 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_state_agriculture'[year], "Production Value
 ### Production value by state
 
 ```dax
-EVALUATE SUMMARIZECOLUMNS('gold_usda_state_agriculture'[state_name], "Production Value", [Production Value]) ORDER BY [Production Value] DESC
+EVALUATE SUMMARIZECOLUMNS('gold_usda_state_agriculture'[state_name], FILTER(VALUES('gold_usda_state_agriculture'[state_name]), 'gold_usda_state_agriculture'[state_name] IN {"AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY", "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"}), "Production Value", [Production Value]) ORDER BY [Production Value] DESC
 ```
 
 ```text
@@ -153,21 +153,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_state_agriculture'[state_name], 'gold_usda_
 ```
 
 ```text
-NORTH DAKOTA | BARLEY | 0
-ALABAMA | BARLEY | 0
-KENTUCKY | BARLEY | 0
-ARIZONA | BARLEY | 0
-IOWA | BARLEY | 0
-OKLAHOMA | BARLEY | 1.76e+10
-TENNESSEE | BARLEY | 0
+TEXAS | HAY | 0
+SOUTH CAROLINA | HAY | 0
+WISCONSIN | HAY | 0
+PENNSYLVANIA | HAY | 0
+COLORADO | HAY | 3.747e+08
+MINNESOTA | HAY | 0
 SOUTH DAKOTA | CORN | 6.894e+08
 MISSISSIPPI | CORN | 1.252e+10
+NORTH CAROLINA | CORN | 0
 NORTH DAKOTA | CORN | 0
-KENTUCKY | CORN | 6.221e+09
 ARIZONA | CORN | 1.18e+10
+SOUTH CAROLINA | CORN | 0
 WISCONSIN | CORN | 0
 MISSOURI | CORN | 0
-... 120 rows, last: NEBRASKA | SORGHUM | 0
+... 120 rows, last: MINNESOTA | OATS | 0
 ```
 
 ## Page: Every high-risk recall is Class I

@@ -167,3 +167,18 @@ class TestReproducibility:
         r2 = gen2.generate_admission()
         # Very unlikely to match on all fields
         assert r1["mrn_hash"] != r2["mrn_hash"] or r1["drg_code"] != r2["drg_code"]
+
+
+class TestHistoryWindow:
+    """The demo loads 210 days so admissions span at least six calendar months."""
+
+    def test_admissions_span_six_months(self):
+        from datetime import datetime, timedelta
+
+        end = datetime(2026, 12, 17)
+        gen = HospitalOperationsGenerator(
+            seed=5, start_date=end - timedelta(days=210), end_date=end
+        )
+        df = gen.generate_admissions(600)
+        months = {str(v)[:7] for v in df["admit_dt"]}
+        assert len(months) >= 6

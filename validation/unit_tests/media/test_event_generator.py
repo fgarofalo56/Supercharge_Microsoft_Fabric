@@ -187,3 +187,37 @@ class TestReproducibility:
             assert c1["content_id"] == c2["content_id"]
             assert c1["genre"] == c2["genre"]
             assert c1["duration_min"] == c2["duration_min"]
+
+
+class TestViewingActivity:
+    """Viewing activity is heavy-tailed so engagement segments can differ."""
+
+    def test_activity_is_unequal_across_users(self):
+        gen = MediaEventGenerator(seed=3, catalog_size=50, user_pool_size=200)
+        events = gen.generate_batch(5000)
+        counts = sorted(
+            (
+                sum(1 for e in events if e["user_id"] == u)
+                for u in {e["user_id"] for e in events}
+            ),
+            reverse=True,
+        )
+        top_decile = sum(counts[: max(1, len(counts) // 10)])
+        # Uniform activity would put about 10% of events in the top decile of users.
+        assert top_decile / len(events) > 0.25
+        assert counts[-1] < counts[0] / 5
+
+    def test_events_span_a_seven_month_window(self):
+        from datetime import datetime, timedelta
+
+        end = datetime(2026, 12, 17)
+        gen = MediaEventGenerator(
+            seed=3,
+            catalog_size=50,
+            user_pool_size=200,
+            start_date=end - timedelta(days=210),
+            end_date=end,
+        )
+        events = gen.generate_batch(3000)
+        months = {e["event_timestamp"][:7] for e in events}
+        assert len(months) >= 7

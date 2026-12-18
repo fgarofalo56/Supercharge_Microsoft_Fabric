@@ -211,6 +211,21 @@ fips_expr = create_map([lit(x) for pair in FIPS_TO_USPS.items() for x in pair])
 # NAICS pattern for TRI facilities
 NAICS_PATTERN = r"^\d{2,6}$"
 
+# The generator emits no NAICS code, so each facility gets one of these six industries,
+# chosen by a hash of its TRI id (stable across runs). The sector name comes from the code.
+NAICS_SECTORS = [
+    ("325", "Chemical Manufacturing"),
+    ("324", "Petroleum and Coal Products"),
+    ("331", "Primary Metals"),
+    ("221", "Utilities"),
+    ("311", "Food Manufacturing"),
+    ("322", "Paper Manufacturing"),
+]
+naics_by_index_expr = create_map(
+    [lit(x) for i, (code, _) in enumerate(NAICS_SECTORS) for x in (i, code)])
+sector_by_naics_expr = create_map(
+    [lit(x) for code, name in NAICS_SECTORS for x in (code, name)])
+
 # Coordinate validation
 LAT_MIN, LAT_MAX = -90.0, 90.0
 LON_MIN, LON_MAX = -180.0, 180.0
@@ -466,7 +481,8 @@ df_tri_mapped = df_tri_bronze \
     .withColumn("state", col("state_code")) \
     .withColumn("chemical_name", col("chemical")) \
     .withColumn("cas_number", cas_expr[upper(trim(col("chemical")))]) \
-    .withColumn("naics_code", lit(None).cast("string")) \
+    .withColumn("naics_code",
+        naics_by_index_expr[F.pmod(F.crc32(col("tri_facility_id")), lit(len(NAICS_SECTORS))).cast("int")]) \
     .withColumn("fugitive_air_releases", lit(0.0)) \
     .withColumn("stack_air_releases", when(col("release_type") == "AIR", col("release_lbs")).otherwise(lit(0.0))) \
     .withColumn("water_releases", when(col("release_type") == "WATER", col("release_lbs")).otherwise(lit(0.0))) \
@@ -638,7 +654,7 @@ df_tri_silver = df_tri_dq \
     .withColumn("water_releases_lbs", col("water_releases_val")) \
     .withColumn("land_releases_lbs", col("land_releases_val")) \
     .withColumn("offsite_releases_lbs", col("underground_releases_val")) \
-    .withColumn("industry_sector", lit(None).cast("string")) \
+    .withColumn("industry_sector", sector_by_naics_expr[col("naics_code_clean")]) \
     .withColumn("county", lit(None).cast("string")) \
     .withColumn("_silver_timestamp", current_timestamp()) \
     .withColumn("_batch_id", lit(batch_id))
@@ -851,7 +867,12 @@ print(f"Wrote records to {TARGET_WATER} (total: {water_silver_count:,})")
 df_systems_bronze = spark.table(SOURCE_SYSTEMS)
 print(f"Bronze water system records: {df_systems_bronze.count():,}")
 
-df_sample_counts = spark.table(TARGET_WATER).groupBy("system_id").agg(F.count("*").alias("sample_count"))
+# peak_mcl_ratio: the highest sample result as a share of its limit (1.0 = at the limit).
+# Contaminants with a limit of zero have no ratio and count as 0.
+df_sample_counts = spark.table(TARGET_WATER).groupBy("system_id").agg(
+    F.count("*").alias("sample_count"),
+    F.max(when(col("mcl_value") > 0, col("measurement_value") / col("mcl_value"))).alias("peak_mcl_ratio"),
+)
 
 df_systems_silver = df_systems_bronze \
     .dropDuplicates(["system_id"]) \
@@ -862,12 +883,13 @@ df_systems_silver = df_systems_bronze \
     .withColumn("state", fips_expr[col("state_code")]) \
     .withColumn("county", lit(None).cast("string")) \
     .withColumn("sample_count", coalesce(col("sample_count"), lit(0))) \
+    .withColumn("peak_mcl_ratio", round(coalesce(col("peak_mcl_ratio"), lit(0.0)), 3)) \
     .withColumn("_silver_timestamp", current_timestamp()) \
     .withColumn("_batch_id", lit(batch_id))
 
 systems_columns = [
     "pwsid", "pws_name", "pws_type", "state", "county", "population_served", "source_type",
-    "sample_count", "_silver_timestamp", "_batch_id",
+    "sample_count", "peak_mcl_ratio", "_silver_timestamp", "_batch_id",
 ]
 
 df_systems_silver.select(systems_columns).write \
