@@ -775,9 +775,9 @@ export const demos: Demo[] = [
         statusNote: "Deployed from the repo manifest; Data Agent answered sample questions with data-backed results.",
         talkingPoints: ["Gold layer in lh_gold: dim_date, dim_machine, gold_slot_performance, gold_player_360, gold_compliance_reporting, gold_table_analytics, gold_financial_summary (built by 18 Bronze, Silver and Gold notebooks and one pipeline).", "Direct Lake semantic model with 5 DAX measures, including Total Coin In, Net Win, Hold %, CTR Filed.", "The published Data Agent is grounded on those gold tables with 8 curated example questions; it shows the SQL it ran.", "All data is synthetic, generated deterministically by the repo toolkit: Slot floor performance, financial flows, compliance filings, table games, player 360 and security for a casino.", "Use-case guide page and deploy commands are in the repo docs (see the Guide button)."],
         questions: [
-            { target: "Data Agent", text: "What is the total net win by zone?", answer: "Over the full period available in the data, the total slot net win by zone is: - High Limit: 107,486,547.19 - West: 97,970,140.39 - East:..." },
-            { target: "Data Agent", text: "Which 10 machines had the highest coin in?", answer: "Over the full period in the data, the 10 machines with the highest total coin-in are: 1. SLOT-0208 – 35,800,736.07 2. SLOT-0485 – 34,207,078.96 3...." },
-            { target: "Data Agent", text: "How many jackpots were paid and for how much?", answer: "Across the entire available period in the data: - Total jackpots paid: 3,978 - Total jackpot payout amount: $195,579,850" },
+            { target: "Data Agent", text: "What is the total net win by zone?", answer: "Total net win across all available dates, by zone: - High Limit: $107,486,547.19 - West: $97,970,140.39 - East: $93,990,822.84 - South..." },
+            { target: "Data Agent", text: "Which 10 machines had the highest coin in?", answer: "Across all available reporting dates, the highest coin-in machine was SLOT-0208 at $35,800,736.07. The next highest were: 1. SLOT-0485 —..." },
+            { target: "Data Agent", text: "How many jackpots were paid and for how much?", answer: "Across November 17–December 17, 2026, 3,978 jackpots were paid, totaling $195,579,850.00." },
         ],
         buttons: [
             { kind: "report", label: "Report", type: "Report", primary: true },
@@ -1241,7 +1241,7 @@ export const demos: Demo[] = [
             {
                 target: "Data agent",
                 text: "Which facilities have the longest new-patient wait times (synthetic)? Top 10",
-                answer: "Dodge City VA Clinic KS 47.05, Baton Rouge VA Clinic LA 46.95, Old Brownsville VA Clinic TX 46.75, Williamsport VA Clinic PA 46.45 and so on, labelled synthetic. Matches the lakehouse.",
+                answer: "Over May to December 2026: Oscar G. Johnson VA Medical Facility MI 48.06, Robert J. Dole VA Medical and Regional Office Center KS 47.94, McClellan VA Clinic CA 47.80, Sheridan VA Medical Center WY 47.63 and so on, labelled synthetic. Matches the lakehouse.",
             },
             {
                 target: "Data agent",
@@ -1251,7 +1251,7 @@ export const demos: Demo[] = [
             {
                 target: "Data agent",
                 text: "What is the monthly trend of the average access score (synthetic)?",
-                answer: "Nov 2026 49.15 and Dec 2026 49.11, essentially flat, flagged synthetic. Matches the lakehouse.",
+                answer: "May 2026 48.87, low 48.75 in June, high 48.99 in September, December 48.91: broadly stable near 49, flagged synthetic. Matches the lakehouse.",
             },
         ],
         buttons: [
