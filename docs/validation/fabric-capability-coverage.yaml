@@ -11735,7 +11735,7 @@ capabilities:
   owner_item:
   - 1
   demo_group: event-triggers-schema-checks
-  use_case: 'new: synthetic file, job and device events for trigger, rule and schema checks'
+  use_case: 'new: synthetic file, job and claim events for trigger, rule and schema checks'
   walkthrough: docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md
   authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
@@ -11870,7 +11870,7 @@ capabilities:
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'PRP capability-demo-groups Item 3 (#251, 2026-12-19): Demo group added; reseed needs all three conditions and the simulation covers two of three. Baseline: Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/features/mirroring.md mentions only a Snowflake reseed after DDL changes, not automatic reseed for Azure SQL Database, SQL Managed Instance or SQL Server. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/features/mirroring.md:217 mentions the term, but coverage of this capability in the page body was not verified.'
+  gap_detail: 'PRP capability-demo-groups Item 3 (#251, 2026-12-19): Demo group added; reseed needs all three conditions, and the simulation also shows mirrors that meet only two. Baseline: Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/features/mirroring.md mentions only a Snowflake reseed after DDL changes, not automatic reseed for Azure SQL Database, SQL Managed Instance or SQL Server. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/features/mirroring.md:217 mentions the term, but coverage of this capability in the page body was not verified.'
   action: add
   action_reason: 'Demo group recovery-windows (#251) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
   owner_item:
@@ -12846,7 +12846,7 @@ capabilities:
   owner_item:
   - 1
   demo_group: event-triggers-schema-checks
-  use_case: 'new: synthetic file, job and device events for trigger, rule and schema checks'
+  use_case: 'new: synthetic file, job and claim events for trigger, rule and schema checks'
   walkthrough: docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md
   authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
@@ -13909,7 +13909,7 @@ capabilities:
   owner_item:
   - 1
   demo_group: event-triggers-schema-checks
-  use_case: 'new: synthetic file, job and device events for trigger, rule and schema checks'
+  use_case: 'new: synthetic file, job and claim events for trigger, rule and schema checks'
   walkthrough: docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md
   authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
