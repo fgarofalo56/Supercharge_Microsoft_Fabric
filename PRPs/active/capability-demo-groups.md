@@ -295,7 +295,7 @@ These gates are independent, so run them at the same time. Baseline on 2026-12-1
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-19 |
+| 1 | merged | worktree-agent-a2c0c9b893310d25d | sonnet | 9 passed, ruff clean, Snyk 0; a79f1b7, merge 1225308 | 2026-12-19 |
 | 2 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-19 |
 | 3 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-19 |
 | 4 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-19 |
