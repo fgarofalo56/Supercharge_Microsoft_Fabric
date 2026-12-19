@@ -1,0 +1,521 @@
+{
+  "schema_version": 1,
+  "scenario": "A fictional regional benefits office has an incident. Every name below is made up.",
+  "read_on": "2026-12-19",
+  "incident_time": "2026-12-20T09:30:00+00:00",
+  "now": "2026-12-20T12:00:00+00:00",
+  "documented_limits": {
+    "sql_backup_retention_days": {
+      "min": 1,
+      "default": 7,
+      "max": 35
+    },
+    "workspace_retention_days": {
+      "min": 7,
+      "default": 7,
+      "max": 90
+    },
+    "my_workspace_retention_days": 30,
+    "item_retention_days": {
+      "min": 3,
+      "default": 3,
+      "max": 90
+    },
+    "mirror_threshold_example_percent": 70
+  },
+  "supported_item_types": [
+    {
+      "type": "API for GraphQL",
+      "preview": false
+    },
+    {
+      "type": "Copy job",
+      "preview": false
+    },
+    {
+      "type": "Cosmos database",
+      "preview": false
+    },
+    {
+      "type": "Data agent",
+      "preview": true
+    },
+    {
+      "type": "Data pipeline",
+      "preview": false
+    },
+    {
+      "type": "Environment",
+      "preview": false
+    },
+    {
+      "type": "Graph index",
+      "preview": true
+    },
+    {
+      "type": "Graph queryset",
+      "preview": true
+    },
+    {
+      "type": "Healthcare data solutions",
+      "preview": false
+    },
+    {
+      "type": "KQL queryset",
+      "preview": false
+    },
+    {
+      "type": "Lakehouse",
+      "preview": false
+    },
+    {
+      "type": "Map",
+      "preview": true
+    },
+    {
+      "type": "Mirrored Azure Databricks catalog",
+      "preview": false
+    },
+    {
+      "type": "Mirrored database",
+      "preview": false
+    },
+    {
+      "type": "Mirrored Snowflake",
+      "preview": false
+    },
+    {
+      "type": "ML experiment",
+      "preview": false
+    },
+    {
+      "type": "ML model",
+      "preview": false
+    },
+    {
+      "type": "Notebook",
+      "preview": false
+    },
+    {
+      "type": "Ontology",
+      "preview": true
+    },
+    {
+      "type": "Real-Time Dashboard",
+      "preview": false
+    },
+    {
+      "type": "Spark job definition",
+      "preview": false
+    },
+    {
+      "type": "SQL database",
+      "preview": true
+    },
+    {
+      "type": "User data function",
+      "preview": false
+    },
+    {
+      "type": "Variable library",
+      "preview": false
+    },
+    {
+      "type": "Warehouse",
+      "preview": false
+    },
+    {
+      "type": "Warehouse snapshot",
+      "preview": false
+    }
+  ],
+  "sql_databases": [
+    {
+      "id": "sqldb-claims-intake",
+      "case": "primary: bad batch at the incident, restore point 5 minutes before it",
+      "state": "live",
+      "retention_days": 7,
+      "created_at": "2026-10-21T12:00:00+00:00",
+      "first_log_backup_at": "2026-10-21T13:00:00+00:00",
+      "restore_point": "2026-12-20T09:25:00+00:00",
+      "offset_hours": null
+    },
+    {
+      "id": "sqldb-limit-1d-in",
+      "case": "retention 1 day(s), restore point 1 hour inside the limit",
+      "state": "live",
+      "retention_days": 1,
+      "created_at": "2026-10-21T12:00:00+00:00",
+      "first_log_backup_at": "2026-10-21T13:00:00+00:00",
+      "restore_point": "2026-12-19T13:00:00+00:00",
+      "offset_hours": -1
+    },
+    {
+      "id": "sqldb-limit-1d-out",
+      "case": "retention 1 day(s), restore point 1 hour outside the limit",
+      "state": "live",
+      "retention_days": 1,
+      "created_at": "2026-10-21T12:00:00+00:00",
+      "first_log_backup_at": "2026-10-21T13:00:00+00:00",
+      "restore_point": "2026-12-19T11:00:00+00:00",
+      "offset_hours": 1
+    },
+    {
+      "id": "sqldb-limit-7d-in",
+      "case": "retention 7 day(s), restore point 1 hour inside the limit",
+      "state": "live",
+      "retention_days": 7,
+      "created_at": "2026-10-21T12:00:00+00:00",
+      "first_log_backup_at": "2026-10-21T13:00:00+00:00",
+      "restore_point": "2026-12-13T13:00:00+00:00",
+      "offset_hours": -1
+    },
+    {
+      "id": "sqldb-limit-7d-out",
+      "case": "retention 7 day(s), restore point 1 hour outside the limit",
+      "state": "live",
+      "retention_days": 7,
+      "created_at": "2026-10-21T12:00:00+00:00",
+      "first_log_backup_at": "2026-10-21T13:00:00+00:00",
+      "restore_point": "2026-12-13T11:00:00+00:00",
+      "offset_hours": 1
+    },
+    {
+      "id": "sqldb-limit-35d-in",
+      "case": "retention 35 day(s), restore point 1 hour inside the limit",
+      "state": "live",
+      "retention_days": 35,
+      "created_at": "2026-10-21T12:00:00+00:00",
+      "first_log_backup_at": "2026-10-21T13:00:00+00:00",
+      "restore_point": "2026-11-15T13:00:00+00:00",
+      "offset_hours": -1
+    },
+    {
+      "id": "sqldb-limit-35d-out",
+      "case": "retention 35 day(s), restore point 1 hour outside the limit",
+      "state": "live",
+      "retention_days": 35,
+      "created_at": "2026-10-21T12:00:00+00:00",
+      "first_log_backup_at": "2026-10-21T13:00:00+00:00",
+      "restore_point": "2026-11-15T11:00:00+00:00",
+      "offset_hours": 1
+    },
+    {
+      "id": "sqldb-new-before-first-log",
+      "case": "restore point after creation but before the first log backup",
+      "state": "live",
+      "retention_days": 7,
+      "created_at": "2026-12-18T10:00:00+00:00",
+      "first_log_backup_at": "2026-12-18T10:45:00+00:00",
+      "restore_point": "2026-12-18T10:20:00+00:00",
+      "offset_hours": null
+    },
+    {
+      "id": "sqldb-deleted",
+      "case": "database deleted 2 days ago, backups inside the 7 day setting",
+      "state": "deleted",
+      "retention_days": 7,
+      "created_at": "2026-10-21T12:00:00+00:00",
+      "first_log_backup_at": "2026-10-21T13:00:00+00:00",
+      "restore_point": "2026-12-18T11:50:00+00:00",
+      "offset_hours": null
+    }
+  ],
+  "mirrors": [
+    {
+      "id": "mirror-azure-all-three",
+      "case": "Azure SQL Database, all three conditions",
+      "source": "azure-sql-database",
+      "autoreseed_enabled": null,
+      "log_used_percent": 82.5,
+      "threshold_percent": 70,
+      "log_reuse_wait_desc": "REPLICATION",
+      "is_data_lake_replication_enabled": 1
+    },
+    {
+      "id": "mirror-azure-log-below",
+      "case": "Azure SQL Database, log use under the threshold",
+      "source": "azure-sql-database",
+      "autoreseed_enabled": null,
+      "log_used_percent": 55.0,
+      "threshold_percent": 70,
+      "log_reuse_wait_desc": "REPLICATION",
+      "is_data_lake_replication_enabled": 1
+    },
+    {
+      "id": "mirror-azure-wait-other",
+      "case": "Azure SQL Database, log reuse wait is not REPLICATION",
+      "source": "azure-sql-database",
+      "autoreseed_enabled": null,
+      "log_used_percent": 82.5,
+      "threshold_percent": 70,
+      "log_reuse_wait_desc": "LOG_BACKUP",
+      "is_data_lake_replication_enabled": 1
+    },
+    {
+      "id": "mirror-azure-flag-off",
+      "case": "SQL Managed Instance, replication flag is 0 (another feature holds the log)",
+      "source": "azure-sql-managed-instance",
+      "autoreseed_enabled": null,
+      "log_used_percent": 82.5,
+      "threshold_percent": 70,
+      "log_reuse_wait_desc": "REPLICATION",
+      "is_data_lake_replication_enabled": 0
+    },
+    {
+      "id": "mirror-azure-log-equal",
+      "case": "Azure SQL Database, log use exactly at the threshold",
+      "source": "azure-sql-database",
+      "autoreseed_enabled": null,
+      "log_used_percent": 70.0,
+      "threshold_percent": 70,
+      "log_reuse_wait_desc": "REPLICATION",
+      "is_data_lake_replication_enabled": 1
+    },
+    {
+      "id": "mirror-sql2025-default",
+      "case": "SQL Server 2025, default setting (autoreseed not enabled), all three conditions",
+      "source": "sql-server-2025",
+      "autoreseed_enabled": false,
+      "log_used_percent": 82.5,
+      "threshold_percent": 70,
+      "log_reuse_wait_desc": "REPLICATION",
+      "is_data_lake_replication_enabled": 1
+    },
+    {
+      "id": "mirror-sql2025-enabled",
+      "case": "SQL Server 2025, autoreseed enabled, all three conditions",
+      "source": "sql-server-2025",
+      "autoreseed_enabled": true,
+      "log_used_percent": 82.5,
+      "threshold_percent": 70,
+      "log_reuse_wait_desc": "REPLICATION",
+      "is_data_lake_replication_enabled": 1
+    }
+  ],
+  "workspaces": [
+    {
+      "id": "ws-regional-planning",
+      "case": "primary: collaborative workspace deleted at the incident",
+      "kind": "collaborative",
+      "deleted_at": "2026-12-20T09:30:00+00:00",
+      "retention_setting_on": true,
+      "retention_days_current": 7,
+      "retention_days_at_deletion": 7,
+      "offset_hours": null
+    },
+    {
+      "id": "ws-limit-7d-in",
+      "case": "setting 7 days, deleted 1 hour inside the limit",
+      "kind": "collaborative",
+      "deleted_at": "2026-12-13T13:00:00+00:00",
+      "retention_setting_on": true,
+      "retention_days_current": 7,
+      "retention_days_at_deletion": 7,
+      "offset_hours": -1
+    },
+    {
+      "id": "ws-limit-7d-out",
+      "case": "setting 7 days, deleted 1 hour outside the limit",
+      "kind": "collaborative",
+      "deleted_at": "2026-12-13T11:00:00+00:00",
+      "retention_setting_on": true,
+      "retention_days_current": 7,
+      "retention_days_at_deletion": 7,
+      "offset_hours": 1
+    },
+    {
+      "id": "ws-limit-90d-in",
+      "case": "setting 90 days, deleted 1 hour inside the limit",
+      "kind": "collaborative",
+      "deleted_at": "2026-09-21T13:00:00+00:00",
+      "retention_setting_on": true,
+      "retention_days_current": 90,
+      "retention_days_at_deletion": 90,
+      "offset_hours": -1
+    },
+    {
+      "id": "ws-limit-90d-out",
+      "case": "setting 90 days, deleted 1 hour outside the limit",
+      "kind": "collaborative",
+      "deleted_at": "2026-09-21T11:00:00+00:00",
+      "retention_setting_on": true,
+      "retention_days_current": 90,
+      "retention_days_at_deletion": 90,
+      "offset_hours": 1
+    },
+    {
+      "id": "ws-setting-off",
+      "case": "setting off, deleted 6 days ago (7 day default applies)",
+      "kind": "collaborative",
+      "deleted_at": "2026-12-14T12:00:00+00:00",
+      "retention_setting_on": false,
+      "retention_days_current": null,
+      "retention_days_at_deletion": null,
+      "offset_hours": null
+    },
+    {
+      "id": "my-workspace-30d-in",
+      "case": "My workspace, deleted 1 hour inside 30 days (tenant setting 90 is ignored)",
+      "kind": "my-workspace",
+      "deleted_at": "2026-11-20T13:00:00+00:00",
+      "retention_setting_on": true,
+      "retention_days_current": 90,
+      "retention_days_at_deletion": 90,
+      "offset_hours": -1
+    },
+    {
+      "id": "my-workspace-30d-out",
+      "case": "My workspace, deleted 1 hour outside 30 days",
+      "kind": "my-workspace",
+      "deleted_at": "2026-11-20T11:00:00+00:00",
+      "retention_setting_on": true,
+      "retention_days_current": 90,
+      "retention_days_at_deletion": 90,
+      "offset_hours": 1
+    },
+    {
+      "id": "ws-shortened",
+      "case": "deleted 30 days ago under a 30 day setting; the setting is now 7",
+      "kind": "collaborative",
+      "deleted_at": "2026-11-20T12:00:00+00:00",
+      "retention_setting_on": true,
+      "retention_days_current": 7,
+      "retention_days_at_deletion": 30,
+      "offset_hours": null
+    },
+    {
+      "id": "ws-lengthened",
+      "case": "deleted 10 days ago under a 30 day setting; the setting is now 60",
+      "kind": "collaborative",
+      "deleted_at": "2026-12-10T12:00:00+00:00",
+      "retention_setting_on": true,
+      "retention_days_current": 60,
+      "retention_days_at_deletion": 30,
+      "offset_hours": null
+    }
+  ],
+  "items": [
+    {
+      "id": "item-intake-notebook",
+      "case": "primary: notebook deleted at the incident",
+      "item_type": "Notebook",
+      "deleted_at": "2026-12-20T09:30:00+00:00",
+      "retention_days": 3,
+      "caller_role": "Contributor",
+      "path": "recycle-bin",
+      "name_conflict": false,
+      "offset_hours": null
+    },
+    {
+      "id": "item-limit-3d-in",
+      "case": "3 day setting, deleted 1 hour inside the limit",
+      "item_type": "Lakehouse",
+      "deleted_at": "2026-12-17T13:00:00+00:00",
+      "retention_days": 3,
+      "caller_role": "Contributor",
+      "path": "recycle-bin",
+      "name_conflict": false,
+      "offset_hours": -1
+    },
+    {
+      "id": "item-limit-3d-out",
+      "case": "3 day setting, deleted 1 hour outside the limit",
+      "item_type": "Lakehouse",
+      "deleted_at": "2026-12-17T11:00:00+00:00",
+      "retention_days": 3,
+      "caller_role": "Contributor",
+      "path": "recycle-bin",
+      "name_conflict": false,
+      "offset_hours": 1
+    },
+    {
+      "id": "item-limit-90d-in",
+      "case": "90 day setting, deleted 1 hour inside the limit",
+      "item_type": "Warehouse",
+      "deleted_at": "2026-09-21T13:00:00+00:00",
+      "retention_days": 90,
+      "caller_role": "Member",
+      "path": "recycle-bin",
+      "name_conflict": false,
+      "offset_hours": -1
+    },
+    {
+      "id": "item-limit-90d-out",
+      "case": "90 day setting, deleted 1 hour outside the limit",
+      "item_type": "Warehouse",
+      "deleted_at": "2026-09-21T11:00:00+00:00",
+      "retention_days": 90,
+      "caller_role": "Member",
+      "path": "recycle-bin",
+      "name_conflict": false,
+      "offset_hours": 1
+    },
+    {
+      "id": "item-unsupported-type",
+      "case": "item type is not on the supported list",
+      "item_type": "Eventstream",
+      "deleted_at": "2026-12-20T10:00:00+00:00",
+      "retention_days": 3,
+      "caller_role": "Admin",
+      "path": "recycle-bin",
+      "name_conflict": false,
+      "offset_hours": null
+    },
+    {
+      "id": "item-name-conflict-bin",
+      "case": "an active item has the same name, restored from the recycle bin",
+      "item_type": "Notebook",
+      "deleted_at": "2026-12-19T12:00:00+00:00",
+      "retention_days": 3,
+      "caller_role": "Contributor",
+      "path": "recycle-bin",
+      "name_conflict": true,
+      "offset_hours": null
+    },
+    {
+      "id": "item-name-conflict-rest",
+      "case": "an active item has the same name, restored with the REST API",
+      "item_type": "Notebook",
+      "deleted_at": "2026-12-19T12:00:00+00:00",
+      "retention_days": 3,
+      "caller_role": "Contributor",
+      "path": "rest-api",
+      "name_conflict": true,
+      "offset_hours": null
+    },
+    {
+      "id": "item-viewer",
+      "case": "caller is a Workspace Viewer",
+      "item_type": "Lakehouse",
+      "deleted_at": "2026-12-19T12:00:00+00:00",
+      "retention_days": 3,
+      "caller_role": "Viewer",
+      "path": "recycle-bin",
+      "name_conflict": false,
+      "offset_hours": null
+    },
+    {
+      "id": "item-setting-off",
+      "case": "Item Recovery setting is off",
+      "item_type": "Lakehouse",
+      "deleted_at": "2026-12-19T12:00:00+00:00",
+      "retention_days": null,
+      "caller_role": "Admin",
+      "path": "recycle-bin",
+      "name_conflict": false,
+      "offset_hours": null
+    },
+    {
+      "id": "item-preview-type",
+      "case": "supported type labelled preview on the list",
+      "item_type": "Data agent",
+      "deleted_at": "2026-12-19T12:00:00+00:00",
+      "retention_days": 3,
+      "caller_role": "Contributor",
+      "path": "recycle-bin",
+      "name_conflict": false,
+      "offset_hours": null
+    }
+  ]
+}
