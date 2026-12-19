@@ -418,6 +418,50 @@ def validate_ownership_mentions(
     ]
 
 
+COUNT_FIELDS = (
+    ("by_availability", "availability"),
+    ("by_action", "action"),
+    ("by_gap", "gap"),
+    ("by_workload", "workload"),
+    ("by_authoring_disposition", "authoring_disposition"),
+)
+
+
+def validate_counts(data: dict[str, Any]) -> list[str]:
+    """Compare metadata.counts and the demo group row counts with a recount.
+
+    Keys that cannot be derived from the rows (``lane_inputs``, ``added_by_*``
+    and the like) are provenance and are not checked.
+    """
+    meta = data.get("metadata") or {}
+    rows = data.get("capabilities") or []
+    counts = meta.get("counts") or {}
+    problems: list[str] = []
+    if counts.get("rows") != len(rows):
+        problems.append(f"counts.rows is {counts.get('rows')!r}, recount is {len(rows)}")
+    for key, field in COUNT_FIELDS:
+        recount: dict[str, int] = {}
+        for row in rows:
+            recount[str(row.get(field))] = recount.get(str(row.get(field)), 0) + 1
+        if counts.get(key) != dict(sorted(recount.items())):
+            problems.append(
+                f"counts.{key} is {counts.get(key)!r}, recount is {dict(sorted(recount.items()))!r}"
+            )
+    per_group: dict[str, int] = {}
+    for row in rows:
+        if row.get("demo_group"):
+            per_group[row["demo_group"]] = per_group.get(row["demo_group"], 0) + 1
+    listed = {e.get("slug"): e.get("row_count") for e in meta.get("demo_groups") or []}
+    for slug, n in sorted(per_group.items()):
+        if slug not in listed:
+            problems.append(f"demo group {slug!r} has {n} row(s) but is not in metadata.demo_groups")
+        elif listed[slug] != n:
+            problems.append(f"demo group {slug!r} row_count is {listed[slug]!r}, recount is {n}")
+    for slug in sorted(set(listed) - set(per_group)):
+        problems.append(f"metadata.demo_groups lists {slug!r} but no row uses it")
+    return problems
+
+
 # --------------------------------------------------------------------------
 # Tests against the real matrix
 # --------------------------------------------------------------------------
@@ -490,6 +534,10 @@ def test_companion_documents_exist_and_are_non_empty() -> None:
         assert path.read_text(encoding="utf-8").strip(), (
             f"empty companion: {path.relative_to(ROOT)}"
         )
+
+
+def test_counts_equal_a_recount(data: dict[str, Any]) -> None:
+    _assert_clean(validate_counts(data))
 
 
 def test_ownership_mentions_every_demo_group(rows: list[dict[str, Any]]) -> None:
@@ -683,6 +731,33 @@ def test_negative_ownership_mentions() -> None:
     assert validate_ownership_mentions([row], "other text") == [
         "demo_group 'unlisted-group' not mentioned in ownership map"
     ]
+
+
+def test_negative_counts() -> None:
+    doc = {
+        "metadata": {
+            "counts": {
+                "rows": 1,
+                "by_availability": {"ga": 1},
+                "by_action": {"add": 1},
+                "by_gap": {"missing": 1},
+                "by_workload": {"Admin": 1},
+                "by_authoring_disposition": {"authored-demo-bundle": 1},
+            },
+            "demo_groups": [{"slug": "grp", "row_count": 1}],
+        },
+        "capabilities": [dict(good_row("c1"), demo_group="grp")],
+    }
+    assert validate_counts(doc) == []
+    doc["capabilities"].append(dict(good_row("c2"), demo_group="grp", gap="none"))
+    problems = "\n".join(validate_counts(doc))
+    assert "counts.rows is 1, recount is 2" in problems
+    assert "counts.by_gap is" in problems
+    assert "demo group 'grp' row_count is 1, recount is 2" in problems
+    doc["metadata"]["demo_groups"] = [{"slug": "other", "row_count": 0}]
+    problems = "\n".join(validate_counts(doc))
+    assert "demo group 'grp' has 2 row(s) but is not in metadata.demo_groups" in problems
+    assert "metadata.demo_groups lists 'other' but no row uses it" in problems
 
 
 def test_heading_slug_rule() -> None:
