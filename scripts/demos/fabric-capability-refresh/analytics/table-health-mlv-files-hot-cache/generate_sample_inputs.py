@@ -44,7 +44,7 @@ def write_files(out: Path) -> list[str]:
     names = []
     for name, header in FILES.items():
         with (folder / name).open("w", newline="", encoding="utf-8") as fh:
-            writer = csv.writer(fh, lineterminator="\n")
+            writer = csv.writer(fh, quoting=csv.QUOTE_ALL, lineterminator="\n")
             writer.writerow(header)
             for _ in range(ROWS_PER_FILE):
                 order_id += 1
