@@ -1,0 +1,303 @@
+{
+  "window_days": 7,
+  "percentile": 95,
+  "min_hot_floor": "1.00:00:00",
+  "cases": [
+    {
+      "name": "P95 inside the range",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "1.00:00:00",
+        "MaxHot": "30.00:00:00",
+        "Profile": "Performance"
+      },
+      "current_hot": null,
+      "daily_lookback_hours": [
+        [
+          6,
+          12,
+          24,
+          36,
+          72
+        ],
+        [
+          4,
+          10,
+          20,
+          48,
+          96
+        ],
+        [
+          8,
+          12,
+          30,
+          60,
+          120
+        ],
+        [
+          2,
+          6,
+          18,
+          40,
+          84
+        ],
+        [
+          12,
+          24,
+          36,
+          72,
+          168
+        ],
+        [
+          5,
+          9,
+          15,
+          30,
+          60
+        ],
+        [
+          10,
+          20,
+          40,
+          80,
+          144
+        ]
+      ],
+      "expect": {
+        "p95_hours": 144,
+        "hot": "6.00:00:00"
+      }
+    },
+    {
+      "name": "P95 above MaxHot",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "1.00:00:00",
+        "MaxHot": "4.00:00:00",
+        "Profile": "Performance"
+      },
+      "current_hot": null,
+      "daily_lookback_hours": [
+        [
+          6,
+          12,
+          24,
+          36,
+          72
+        ],
+        [
+          4,
+          10,
+          20,
+          48,
+          96
+        ],
+        [
+          8,
+          12,
+          30,
+          60,
+          120
+        ],
+        [
+          2,
+          6,
+          18,
+          40,
+          84
+        ],
+        [
+          12,
+          24,
+          36,
+          72,
+          168
+        ],
+        [
+          5,
+          9,
+          15,
+          30,
+          60
+        ],
+        [
+          10,
+          20,
+          40,
+          80,
+          144
+        ]
+      ],
+      "expect": {
+        "p95_hours": 144,
+        "hot": "4.00:00:00"
+      }
+    },
+    {
+      "name": "P95 below MinHot",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "10.00:00:00",
+        "MaxHot": "30.00:00:00",
+        "Profile": "Performance"
+      },
+      "current_hot": null,
+      "daily_lookback_hours": [
+        [
+          6,
+          12,
+          24,
+          36,
+          72
+        ],
+        [
+          4,
+          10,
+          20,
+          48,
+          96
+        ],
+        [
+          8,
+          12,
+          30,
+          60,
+          120
+        ],
+        [
+          2,
+          6,
+          18,
+          40,
+          84
+        ],
+        [
+          12,
+          24,
+          36,
+          72,
+          168
+        ],
+        [
+          5,
+          9,
+          15,
+          30,
+          60
+        ],
+        [
+          10,
+          20,
+          40,
+          80,
+          144
+        ]
+      ],
+      "expect": {
+        "p95_hours": 144,
+        "hot": "10.00:00:00"
+      }
+    },
+    {
+      "name": "no signal, Performance",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "1.00:00:00",
+        "MaxHot": "30.00:00:00",
+        "Profile": "Performance"
+      },
+      "current_hot": "5.00:00:00",
+      "daily_lookback_hours": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "expect": {
+        "p95_hours": null,
+        "hot": "5.00:00:00"
+      }
+    },
+    {
+      "name": "no signal, Cost",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "1.00:00:00",
+        "MaxHot": "30.00:00:00",
+        "Profile": "Cost"
+      },
+      "current_hot": "5.00:00:00",
+      "daily_lookback_hours": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "expect": {
+        "p95_hours": null,
+        "hot": "1.00:00:00"
+      }
+    }
+  ],
+  "invalid_policies": [
+    {
+      "name": "MaxHot missing",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "1.00:00:00"
+      },
+      "expect_problem_contains": "MaxHot is required"
+    },
+    {
+      "name": "MinHot missing",
+      "policy": {
+        "IsEnabled": true,
+        "MaxHot": "30.00:00:00"
+      },
+      "expect_problem_contains": "MinHot is required"
+    },
+    {
+      "name": "equal bounds",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "7.00:00:00",
+        "MaxHot": "7.00:00:00"
+      },
+      "expect_problem_contains": "static Hot period"
+    },
+    {
+      "name": "MinHot under one day",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "0.12:00:00",
+        "MaxHot": "30.00:00:00"
+      },
+      "expect_problem_contains": "at least one day"
+    },
+    {
+      "name": "MinHot above MaxHot",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "9.00:00:00",
+        "MaxHot": "3.00:00:00"
+      },
+      "expect_problem_contains": "less than or equal"
+    },
+    {
+      "name": "Hot specified",
+      "policy": {
+        "IsEnabled": true,
+        "MinHot": "1.00:00:00",
+        "MaxHot": "30.00:00:00",
+        "Hot": "3.00:00:00"
+      },
+      "expect_problem_contains": "do not specify Hot"
+    }
+  ]
+}
