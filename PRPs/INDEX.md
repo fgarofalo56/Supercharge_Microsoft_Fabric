@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [capability-demo-groups](active/capability-demo-groups.md) | P2 | 4/5 (80%) | in-progress 1, merged 4 | opus / sonnet | none |
+| [capability-demo-groups](active/capability-demo-groups.md) | P2 | 5/5 (100%) | merged 5 | opus / sonnet | none |
 
 ## Backlog
 
