@@ -1,9 +1,9 @@
 # Test plan: Analytics 09: Warehouse security, OPENROWSET and search
 
 !!! warning "Not executed in Fabric (as of 2026-12-19)"
-    The portal steps were not executed in Fabric. The local steps run a **simulation** in plain Python. The OneLake OPENROWSET part (P-02) is in **public preview**.
+    The portal steps were not executed in Fabric. The local steps run a simulation in plain Python. The OneLake OPENROWSET part (P-02) is in public preview.
 
-> **Bundle:** [Analytics](../index.md) | **Walkthrough:** [README](README.md) | **Rows:** 3
+> Bundle: [Analytics](../index.md) | Walkthrough: [README](README.md) | Rows: 3
 
 This plan keeps three kinds of evidence apart. Only section 1 is automated, and it is a local simulation.
 
@@ -34,22 +34,22 @@ A failed assertion prints `FAIL <row-id>: <reason>` and exits 1.
 
 Fabric portal, approved sandbox, lowest role that can perform each step. Tick each box only after observing the result, and record `observed differently` or `not offered in this tenant` rather than skipping. Steps are in the [README](README.md).
 
-- [ ] **P-01** `analytics-warehouse-granular-security`: two analysts see different rows; masks match the Learn examples; an analyst without a grant on `CardNumber` gets Msg 230 on `SELECT *`; the divide-by-zero query and the range query leak as described. Outcome: ____ (observed / observed differently / not offered)
-- [ ] **P-02** `analytics-warehouse-openrowset-onelake` (**public preview**): OPENROWSET reads the three files from a lakehouse `Files` folder; record the estimated types and what happens to the file with the extra column; the `WITH` query returns all rows. Outcome: ____ (observed / observed differently / not offered)
-- [ ] **P-03** `dm-cosmosdb-search-vector-fulltext-hybrid`: the three queries run; the order under `[2, 1]` differs from the default; record the stage shown on the hybrid search page that day. Outcome: ____ (observed / observed differently / not offered)
+- [ ] P-01 `analytics-warehouse-granular-security`: two analysts see different rows; masks match the Learn examples; an analyst without a grant on `CardNumber` gets Msg 230 on `SELECT *`; the divide-by-zero query and the range query leak as described. Outcome: ____ (observed / observed differently / not offered)
+- [ ] P-02 `analytics-warehouse-openrowset-onelake` (public preview): OPENROWSET reads the three files from a lakehouse `Files` folder; record the estimated types and what happens to the file with the extra column; the `WITH` query returns all rows. Outcome: ____ (observed / observed differently / not offered)
+- [ ] P-03 `dm-cosmosdb-search-vector-fulltext-hybrid`: the three queries run; the order under `[2, 1]` differs from the default; record the stage shown on the hybrid search page that day. Outcome: ____ (observed / observed differently / not offered)
 
-**Denied-access check (required).**
+Denied-access check (required).
 
 - [ ] A Viewer with no SELECT grant on the table is denied.
 - [ ] The analyst without a grant on `CardNumber` did not get access by any workaround, and no grant was added to make the test pass.
 
-**Rollback check.**
+Rollback check.
 
 - [ ] The security policy, function, mapping table, sandbox table, uploaded files and sandbox container were removed.
 
 ## 3. Cloud smoke test
 
-**Not executed in Fabric (as of 2026-12-19).** The script has no network call and no mutating operation. No result table is filled in for this section.
+Not executed in Fabric (as of 2026-12-19). The script has no network call and no mutating operation. No result table is filled in for this section.
 
 Prerequisites before anyone runs the portal steps: written approval (who, when, ticket) and `preflight.py` exiting 0.
 

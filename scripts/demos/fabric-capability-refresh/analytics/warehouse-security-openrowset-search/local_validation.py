@@ -151,7 +151,7 @@ def report_security(ctx: Ctx) -> list[str]:
     out = ["", "== 1. Row-level security, column-level security and masking (GA) =="]
     out.append("Query: SELECT " + ", ".join(SELECT_LIST) + " FROM sales.Accounts")
     for user in (NORTH, SOUTH, ADMIN):
-        _cols, shown = sec.select(user, rows, SELECT_LIST)
+        cols, shown = sec.select(user, rows, SELECT_LIST)
         out.append(
             f"-- {user} ({sec.USERS[user]['role']}, region '{sec.USERS[user]['region'] or 'any'}'); RiskBand shown is a seeded random(1, 5)"
         )
@@ -208,7 +208,7 @@ def report_openrowset(ctx: Ctx) -> list[str]:
     out += table(["column", "inferred type"], [list(p) for p in inferred])
     for name in opn.FILES:
         try:
-            names, rows, dropped = opn.read_with_schema(base / name, inferred)
+            _names, rows, dropped = opn.read_with_schema(base / name, inferred)
             note = (
                 f"; not returned (not in the inferred schema): {', '.join(dropped)}"
                 if dropped

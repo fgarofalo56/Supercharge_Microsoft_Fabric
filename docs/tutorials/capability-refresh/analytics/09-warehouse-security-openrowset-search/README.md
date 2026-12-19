@@ -1,9 +1,9 @@
 # Analytics 09: Warehouse security, OPENROWSET and search
 
 !!! warning "Not executed in Fabric (as of 2026-12-19)"
-    Nothing on this page was run in Fabric. The local steps run a **simulation** in plain Python over synthetic files. A pass there says the demo's rules are consistent. It does not show that Fabric behaves this way. One part of the group, reading OneLake paths with OPENROWSET, is in **public preview**.
+    Nothing on this page was run in Fabric. The local steps run a simulation in plain Python over synthetic files. A pass there says the demo's rules are consistent. It does not show that Fabric behaves this way. One part of the group, reading OneLake paths with OPENROWSET, is in public preview.
 
-> **Bundle:** [Analytics](../index.md) | **Rows covered:** 3 (1 public preview) | **Verified against official docs:** 2026-12-19 | **Execution evidence:** not-executed-in-fabric
+> Bundle: [Analytics](../index.md) | Rows covered: 3 (1 public preview) | Verified against official docs: 2026-12-19 | Execution evidence: not-executed-in-fabric
 
 ---
 
@@ -18,16 +18,16 @@ The group lets you read the result of each rule next to the rule, before you tou
 | Row id | Capability | Availability (2026-12-19) | Official source |
 |---|---|---|---|
 | `analytics-warehouse-granular-security` | Row-level security, column-level security and dynamic data masking in the warehouse | GA | [Row-level](https://learn.microsoft.com/fabric/data-warehouse/row-level-security), [column-level](https://learn.microsoft.com/fabric/data-warehouse/column-level-security), [masking](https://learn.microsoft.com/fabric/data-warehouse/dynamic-data-masking) |
-| `analytics-warehouse-openrowset-onelake` | OPENROWSET over files, including OneLake paths | **Public preview** for OneLake paths | [Learn](https://learn.microsoft.com/fabric/data-warehouse/browse-file-content-with-openrowset) |
+| `analytics-warehouse-openrowset-onelake` | OPENROWSET over files, including OneLake paths | Public preview for OneLake paths | [Learn](https://learn.microsoft.com/fabric/data-warehouse/browse-file-content-with-openrowset) |
 | `dm-cosmosdb-search-vector-fulltext-hybrid` | Cosmos DB in Fabric: vector, full-text and hybrid search | GA in the matrix; see the stage note in P-03 | [Full text](https://learn.microsoft.com/fabric/database/cosmos-db/full-text-indexing), [vector](https://learn.microsoft.com/fabric/database/cosmos-db/index-vector-data), [hybrid](https://learn.microsoft.com/fabric/database/cosmos-db/hybrid-search) |
 
 ## Prerequisites
 
 | Item | Requirement |
 |---|---|
-| Capacity / SKU | None for Part A. Part B needs a sandbox warehouse, a lakehouse and a Cosmos DB database in Fabric on a running capacity. |
+| Capacity / SKU | None for Part A. Part B needs a sandbox warehouse, plus a lakehouse and a Cosmos DB database in Fabric on a running capacity. |
 | Region | Any region that offers the three items. |
-| Permissions | Part A needs none. Part B needs the workspace Admin role to create the table, policy and masks, plus two test identities with Viewer access and the grants in P-01. Learn lists Administrator, Member and Contributor as roles that see unmasked data, so test the analysts as users without those roles. |
+| Permissions | Part A needs none. Part B needs the workspace Admin role to create the table, the policy and the masks, and two test identities with Viewer access and the grants in P-01. Learn says users in the Administrator, Member or Contributor roles see unmasked data, so test the analysts as users without those roles. |
 | Tenant settings | None changed by this demo. |
 | Local tools | Python 3.10 or later. The scripts use the standard library only. |
 
@@ -58,8 +58,8 @@ The query is `SELECT AccountID, Region, OwnerName, Email, Phone, CreditLimit, Op
 
 | Who | Rows | What the masked columns show |
 |---|---|---|
-| North analyst | accounts 1, 2 and 6 (region North) | `XXXX` for the owner, `mXXX@XXXX.com`, `5XXXXXXX`, `0` and `1900-01-01` |
-| South analyst, with UNMASK on Email | accounts 3, 4 and 7 (region South) | the same masks, except the e-mail address is clear |
+| North analyst | accounts 1, 2, 6 (region North) | `XXXX` for the owner, `mXXX@XXXX.com`, `5XXXXXXX`, `0` and `1900-01-01` |
+| South analyst, with UNMASK on Email | accounts 3, 4, 7 (region South) | the same masks, except the e-mail address is clear |
 | Workspace Admin | all eight rows | clear values |
 
 The masks equal the examples in the Learn article, and the script asserts each of them: `default()` gives `XXXX`, `0` and `1900-01-01`; `email()` gives `aXXX@XXXX.com`; `partial(1,"XXXXXXX",0)` turns `555.123.1234` into `5XXXXXXX`; `partial(5,"XXXXXXX",0)` gives `555.1XXXXXXX`. The `RiskBand` column uses `random(1, 5)`. The script asserts only that the value is between 1 and 5.
@@ -89,7 +89,7 @@ OneLake security works differently. It hides a column from a user who has no acc
 ### A2: OPENROWSET over drifting files (public preview on OneLake paths)
 
 !!! warning "Public preview"
-    Reading files from OneLake storage with OPENROWSET is in **public preview** (Learn, read 2026-12-19). Reading from Azure Blob Storage or Azure Data Lake Storage is not labelled as preview on the same page. The simulation output repeats this label.
+    Reading files from OneLake storage with OPENROWSET is in public preview (Learn, read 2026-12-19). Reading from Azure Blob Storage or Azure Data Lake Storage is not labelled as preview on the same page. The simulation output repeats this label.
 
 Three CSV files sit in a lakehouse. `sales_2026_03.csv` adds a `promo_code` column, and its `store_code` column changes from whole numbers (`101`) to codes (`N-204`).
 
@@ -162,11 +162,11 @@ Related pages: [Cosmos DB in Fabric](../../../../features/cosmos-db-in-fabric.md
 
 ### P-01. Warehouse granular security (`analytics-warehouse-granular-security`)
 
-**Availability:** GA, checked 2026-12-19. **Execution:** not executed in Fabric. **Minimum role:** workspace Admin to set up, then the two analyst identities.
+Availability: GA, checked 2026-12-19. Execution: not executed in Fabric. Minimum role: workspace Admin to set up, then the two analyst identities.
 
 Learn says the three features apply to the warehouse and the SQL analytics endpoint, that column-level security works only with Microsoft Entra authentication, and that Direct Lake queries on a warehouse fall back to DirectQuery so the rules apply.
 
-**Steps** (sandbox warehouse):
+Steps (sandbox warehouse):
 
 1. Create the table, the mapping table, the predicate function, the security policy and the grants. The simulation prints the same script as `tsql_setup()` in `security_rules.py`:
 
@@ -207,33 +207,33 @@ GRANT UNMASK ON sales.Accounts(Email) TO [sam.south@example.com];
 4. Run the query from A1 as each identity.
 5. Run `SELECT *` as an analyst without a grant on `CardNumber`.
 
-**Expected observations:** the same as A1. Learn does not give the random mask output, so only its range is comparable.
+Expected observations: the same as A1. Learn does not give the random mask output, so only its range is comparable.
 
-**Rollback:** drop the security policy, the function, the mapping table and the sandbox table.
+Rollback: drop the security policy, the function, the mapping table and the sandbox table.
 
 ### P-02. OPENROWSET over OneLake files (`analytics-warehouse-openrowset-onelake`)
 
-**Availability:** public preview for OneLake paths. **Execution:** not executed in Fabric. **Minimum role:** Contributor on the workspace.
+Availability: public preview for OneLake paths. Execution: not executed in Fabric. Minimum role: Contributor on the workspace.
 
-**Steps:**
+Steps:
 
 1. Generate the sample inputs and upload the three files from `openrowset/` to the `Files` section of a sandbox lakehouse.
 2. Run the first query from A2 without a `WITH` clause on each file. Run `sp_describe_first_result_set` on a `TOP 0` query to see the estimated types.
 3. Run the query with the `WITH` clause on the third file.
 
-**Expected observations:** the estimated types depend on how Fabric samples. The simulation's sample is an assumption, so note what Fabric reports and where it differs.
+Expected observations: the estimated types depend on how Fabric samples. The simulation's sample is an assumption, so note what Fabric reports and where it differs.
 
-**Rollback:** delete the uploaded files.
+Rollback: delete the uploaded files.
 
 ### P-03. Cosmos DB search (`dm-cosmosdb-search-vector-fulltext-hybrid`)
 
-**Availability:** GA in the matrix. **Stage note, read 2026-12-19:** the full-text article states that full text search is generally available. The vector and hybrid articles show no stage label, and neither does the RRF reference. A search index listed the hybrid title with "(Preview)". The article title reads "Hybrid Search in Cosmos DB Database - Microsoft Fabric", without a label. The full-text article marks multi-language support and fuzzy search as early preview. For the stage of hybrid search, treat Learn as not stating it, and confirm it with Microsoft before you quote a stage. The RRF reference also says the function needs enrollment in the Azure Cosmos DB NoSQL full text and vector search features. It does not say whether that applies to Cosmos DB in Fabric. **Execution:** not executed in Fabric.
+Availability: GA in the matrix. Stage note, read 2026-12-19: the full-text article states that full text search is generally available. The vector and hybrid articles show no stage label, and neither does the RRF reference. A search index listed the hybrid title with "(Preview)". The article title reads "Hybrid Search in Cosmos DB Database - Microsoft Fabric", without a label. The full-text article marks multi-language support and fuzzy search as early preview. For the stage of hybrid search, treat Learn as not stating it, and confirm it with Microsoft before you quote a stage. The RRF reference also says the function needs enrollment in the Azure Cosmos DB NoSQL full text and vector search features. It does not say whether that applies to Cosmos DB in Fabric. Execution: not executed in Fabric.
 
-**Steps:** create a container with a full-text index on `/text` and a vector index on `/vector`, load `search_documents.jsonl`, and run the three queries printed in A3 (vector only, full text only, and RRF with and without `[2, 1]`).
+Steps: create a container with a full-text index on `/text` and a vector index on `/vector`, load `search_documents.jsonl`, and run the three queries printed in A3 (vector only, full text only, and RRF with and without `[2, 1]`).
 
-**Expected observations:** the order of documents under the two weightings differs, as in A3. Fabric's exact order may differ because the simulation's scoring is an assumption.
+Expected observations: the order of documents under the two weightings differs, as in A3. Fabric's exact order may differ because the simulation's scoring is an assumption.
 
-**Rollback:** delete the container.
+Rollback: delete the container.
 
 ---
 
