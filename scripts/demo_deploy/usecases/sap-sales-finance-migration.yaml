@@ -139,7 +139,7 @@ report:
       visuals:
         - {type: slicer, field: gold_sap_company.company_name, style: dropdown, grid: [0, 0, 12, 2]}
         - {type: kpi_row, measures: ["Revenue PnL", "Gross Margin", "PnL Amount", "Operating Margin Pct"], grid: [0, 2, 12, 2]}
-        - {type: matrix, title: "Profit and loss by hierarchy level", rows: [gold_sap_gl_pnl.level1_text, gold_sap_gl_pnl.level2_text, gold_sap_gl_pnl.level3_text, gold_sap_gl_pnl.gl_account], columns: [gold_sap_company.company_name], values: ["PnL Amount"], grid: [0, 4, 7, 8]}
+        - {type: matrix, title: "Profit and loss by hierarchy level", rows: [gold_sap_gl_pnl.level2_text, gold_sap_gl_pnl.level3_text, gold_sap_gl_pnl.gl_account], values: ["PnL Amount"], grid: [0, 4, 7, 8]}
         - {type: column, title: "Operating profit by company code", x: gold_sap_gl_pnl.company_code, y: ["PnL Amount"], grid: [7, 4, 5, 4]}
         - {type: bar, title: "Gross margin share by company", x: gold_sap_gl_pnl.company_code, y: ["Gross Margin Pct"], grid: [7, 8, 5, 4]}
     - name: orders

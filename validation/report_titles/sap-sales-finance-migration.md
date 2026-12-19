@@ -1,6 +1,8 @@
 # Report titles: SAP Sales and Finance Migration
 
-Measured on 2026-12-18 from a local run (`python -m scripts.demo_deploy local-run sap-sales-finance-migration --count 40000 --keep`, synthetic data, 25 months from 2024-12 to 2026-12, target currency USD). The values below were computed over the local `lh_gold` Delta tables. The DAX is what the visual plots on the deployed semantic model, so rerun it after the live deploy and compare. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Measured on 2026-12-18 from a local run (`python -m scripts.demo_deploy local-run sap-sales-finance-migration --count 40000 --keep`, synthetic data, 25 months from 2024-12 to 2026-12, target currency USD). The values below were computed over the local `lh_gold` Delta tables. The DAX is what the visual plots on the deployed semantic model.
+
+Re-measured live on 2026-12-18 (deploy at about 21:05 EST on an F8 capacity): every DAX query below was run through `executeQueries` on the deployed model, and the SQL through the gold SQL endpoint. Every live value equals the local value at the precision shown, so every page title holds. The live check is under "Live check" at the end. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 The first month (2024-12) and the last (2026-12) are partial: the generator starts on the run date minus 730 days and ends on the run date, and billing follows an order by 0 to 30 days.
 
@@ -199,3 +201,19 @@ Runner-up ZVALVES is 3.482e+07 (17.4%). Whole-history share is 26.97%, so both w
 - Currency effect on billed revenue, target minus constant currency: -4,447,279.19 USD.
 
 Slicers, tables and matrices carry no finding, so they have no query here.
+
+## Live check (2026-12-18)
+
+Deployed with `python -m scripts.demo_deploy deploy sap-sales-finance-migration` and checked with `validate`: pipeline Completed, 1,304 gold rows, model refresh Completed, DAX smoke 1 row, report and Data Agent present.
+
+- Headline measures: billed 404,843,172.99, ordered 413,563,225.21, currency effect -4,447,279.19, quantity 1,636,442. ZPUMPS is 26.97% of billed revenue and sales org 1010 is 40.05%.
+- Currency effect: JPY -4,421,509.57, EUR -198,724.40, GBP +172,954.78, USD 0. The lowest month is 2026-09 at -717,474.85.
+- P&L: revenue 404,843,172.88, gross margin 157,588,554.30, operating profit 69,230,849.13, operating margin 17.10%. Gross margin by company code is 38.90%, 38.92%, 38.96% and 38.97%.
+- Orders against billing: the gap is 8,720,052.22 (2.15% of billing), and the first and last months hold 7,580,791.63 of it (87%).
+- Hub question on live gold: ZPUMPS 54,147,208.98, a 27.07% share of the last 12 months; runner-up ZVALVES 17.41%.
+- AC6 spread on live gold: 4 company codes, 4 sales orgs, 4 document currencies, 25 months (2024-12 to 2026-12), 7 material groups, top material group 26.97%.
+- AC7 on live tables: `gold_sap_gl_pnl` was compared with the sign-flipped `bronze_sap_bseg` lines (joined to `bronze_sap_bkpf` for the posting month and to `silver_sap_gl_hierarchy` for the levels) per company code and month. Level 1: 100 cells, level 2: 200, level 3: 600; no unmatched cell, and the largest difference is about 1e-8 (float rounding). The per-company totals in local currency match to the cent.
+
+The Data Agent was asked three questions through its MCP endpoint, and every figure matches the queries above. Hub question: ZPUMPS, $54.15M of $199.99M, 27.07%. Currency effect by sales org: 1010 $0, 2010 -$198.7K, 3010 +$173.0K, 4010 -$4.42M. Best operating margin: company code 3000 at 17.56%, ahead of 1000 at 17.22%.
+
+Report review (`report_export --apply`, four pages): no empty visual, no clipped slicer, and every title is true. The P&L matrix first opened collapsed to a single "Operating profit" row, with company columns running past the visual's edge. Its rows now start at level 2 with no columns (the company slicer filters it), so it opens on Gross margin 157,588,554, Operating expenses -88,357,705 and Total 69,230,849, and expands to level 3 and GL accounts. The report was redeployed with `--report-only` and the page re-exported.

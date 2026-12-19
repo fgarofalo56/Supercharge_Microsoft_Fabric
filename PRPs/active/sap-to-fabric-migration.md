@@ -247,7 +247,7 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 **Constants mirrored by hand.** Material groups, sales orgs, company codes, currencies and hierarchy node ids appear in the generator and may be repeated in the manifest's slicers, the agent's fewshots, the use-case page and the tutorial. The lane that changes one tells the orchestrator, who checks the rest before the live run.
 
 ## Close-out checklist
-- [ ] Capacity state `Paused` confirmed
+- [x] Capacity state `Paused` confirmed
 - [ ] PR closes #257
 - [ ] Completion note lists each SAP path's status as checked, with the date
 - [ ] Private hub published and checked in a browser
@@ -264,6 +264,8 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 - Merge order is 1, 5, 2, 3, 4. Item 4 links the use-case page and the `91_*` notebooks, so it merges after Items 2 and 3 to keep every push green.
 - The orchestrator checked SAP statuses once (the Learn MCP server was down, so a fetch agent read the pages) and handed them to Items 4 and 5 with pre-assigned row ids. Rule: a stage counts only where a Learn page states it. A missing "(preview)" marker is not read as GA. Existing rows keep their recorded stage unless something contradicts it.
 - Item 6 also aligned the use-case page's Data Agent questions with the manifest fewshots (orchestrator integration fix).
+- Item 6 changed one visual spec in the manifest, beyond "titles only" (operator, 2026-12-18): the P&L matrix rows start at `level2_text` and the company columns are gone, because the live page opened collapsed to one row with columns running past the edge.
+- The first live deploy failed at the model step because the first SQL endpoint sync missed `gold_sap_sales_revenue`; a later sync returned all three tables and the redeploy passed. The retry fix is outside this PRP's files and is follow-up #259 (operator, 2026-12-18).
 - Item 5 writes `use_case` on new rows with the `new:` prefix. Item 6 points them at `docs/use-cases/sap-sales-finance-migration.md` after Item 3 merges, so Item 6 gains `docs/validation/fabric-capability-coverage.yaml` (`use_case` fields only).
 
 ## Execution state
@@ -275,6 +277,6 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 | 3 | merged | worktree-agent-a4763d9b86f389913 | sonnet | e17ca12 merged 453d5db; 7,243 words, ai_tells clean, doc contracts 23/24 (only gold-table check, needs Item 2); agent questions to reconcile with Item 2 fewshots | 2026-12-18 |
 | 4 | merged | worktree-agent-a5bbaf99229a79972 | sonnet | b1b0113 merged 6844d6b; lane: doc contracts 194 passed, ai_tells clean, mkdocs warns only on use-case link (merges after 3) | 2026-12-18 |
 | 5 | merged | worktree-agent-aded09888cfd73b5f | sonnet | 5e8cc93 merged 552c6cb; capability tests 276 passed on branch, 300 passed after merge; 587 rows (8 new: 3 ga, 5 unconfirmed/blocked) | 2026-12-18 |
-| 6 | blocked | feat/sap-to-fabric-migration | opus | Nav, tutorial card, notebook links, matrix use_case, agent questions done (0bdd22b); Snyk 0 issues; integrated gates green (unit 1609, demo_deploy 561, contracts 280, capability 276, ruff, mkdocs). Live deploy 18:34: bronze uploaded, pipeline Completed, then model step failed "no columns for gold tables: gold_sap_sales_revenue" (gold_sap_gl_pnl found). Next: check gold notebook run and SQL endpoint sync, fix, redeploy. Capacity paused 18:57 (F8, Paused). Left: hub card, CHANGELOG, live steps 3-7 | 2026-12-18 |
+| 6 | merged | feat/sap-to-fabric-migration | opus | Integration in 0bdd22b. 18:34 failure was an SQL endpoint sync race (re-sync: all 3 tables Success, 14 cols), follow-up #259. Capacity resumed 20:56 EST (F8), redeploy passed; validate all OK (1,304 gold rows). Live = local on every title query; AC6 4/4/4/25 months/7 groups, top 26.97%; AC7 L1/L2/L3 100/200/600 cells, 0 unmatched, max diff ~1e-8. Agent (MCP) 3/3 correct. P&L matrix fixed (level2 rows, no columns), --report-only redeploy, 4 pages reviewed clean. Hub card in demos.ts + private hub (local bee5157), rayfin up exit 0; NOT viewed in browser (sign-in needs operator's demo-tenant account). Capacity Paused 21:48 EST (F8). Evidence in validation/report_titles | 2026-12-18 |
 
 ## Completion note (filled at ship)
