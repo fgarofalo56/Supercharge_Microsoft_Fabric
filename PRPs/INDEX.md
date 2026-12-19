@@ -4,7 +4,9 @@
 
 ## Active
 
-_none_
+| PRP | Priority | Progress | Items | Models | Review |
+|---|---|---|---|---|---|
+| [capability-demo-groups](active/capability-demo-groups.md) | P2 | 0/5 (0%) | todo 1, in-progress 4 | opus / sonnet | none |
 
 ## Backlog
 
