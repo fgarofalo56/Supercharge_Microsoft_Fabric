@@ -15,7 +15,7 @@ Runnable material for the analytics bundle. Walkthroughs live in `docs/tutorials
 | `notebook_source.py` | Fabric notebook source (import in the portal; not run locally; needs Spark). |
 | `sample_inputs/README.md` | Generation recipe. |
 
-Groups: `lakehouse-schemas-shortcuts-maintenance`, `spark-runtime-compute-performance`, `notebook-portability-authoring`, `materialized-lake-views` (01 to 04); `onelake-open-formats-interop`, `warehouse-development-recovery`, `warehouse-performance-sql-endpoint`, `semantic-models-direct-lake-reports` (05 to 08, written by the parallel lane).
+Groups: `lakehouse-schemas-shortcuts-maintenance`, `spark-runtime-compute-performance`, `notebook-portability-authoring`, `materialized-lake-views` (01 to 04); `onelake-open-formats-interop`, `warehouse-development-recovery`, `warehouse-performance-sql-endpoint`, `semantic-models-direct-lake-reports` (05 to 08, written by the parallel lane); `warehouse-security-openrowset-search`, `table-health-mlv-files-hot-cache` (09 and 10; standard library only, `local_validation.py` needs no pandas).
 
 ## Quick start (repository root)
 

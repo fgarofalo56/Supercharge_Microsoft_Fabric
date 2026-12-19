@@ -12,7 +12,7 @@
 
 ## What this bundle is
 
-Nine grouped, reproducible demos for the capacity, governance, security, networking, monitoring, DevOps, extensibility and resilience capabilities tracked in the dated capability matrix. Each group has a business use case, a walkthrough, a test plan that keeps *local simulation*, *portal validation* and *cloud smoke evidence* apart, and a set of Python scripts under `scripts/demos/fabric-capability-refresh/operations/<group>/`.
+Ten grouped, reproducible demos for the capacity, governance, security, networking, monitoring, DevOps, extensibility and resilience capabilities tracked in the dated capability matrix. Each group has a business use case, a walkthrough, a test plan that keeps *local simulation*, *portal validation* and *cloud smoke evidence* apart, and a set of Python scripts under `scripts/demos/fabric-capability-refresh/operations/<group>/`.
 
 **Read-only by default.** Every group starts from a read-only posture assessment. Administrative changes (surge protection rules, network policies, keys, tenant settings) are never made during import, preflight or the local tests, and each one needs a separately approved scope, a recorded prior value, an expected result, a rollback and a cost or availability limit before anyone runs it.
 
@@ -23,12 +23,13 @@ Nine grouped, reproducible demos for the capacity, governance, security, network
 | 01 | Capacity, surge protection, autoscale billing and cost | 17 (5) | [README](01-capacity-surge-cost/README.md) | [TEST_PLAN](01-capacity-surge-cost/TEST_PLAN.md) |
 | 02 | Governance, catalog, policies, labels and connections | 28 (9) | [README](02-governance-catalog-policies/README.md) | [TEST_PLAN](02-governance-catalog-policies/TEST_PLAN.md) |
 | 03 | OneLake data security and access control | 7 (1) | [README](03-onelake-data-security/README.md) | [TEST_PLAN](03-onelake-data-security/TEST_PLAN.md) |
-| 04 | Private links, outbound access protection, managed endpoints and keys | 22 (5) | [README](04-network-isolation-and-keys/README.md) | [TEST_PLAN](04-network-isolation-and-keys/TEST_PLAN.md) |
+| 04 | Private links, outbound access protection, managed endpoints and keys | 21 (5) | [README](04-network-isolation-and-keys/README.md) | [TEST_PLAN](04-network-isolation-and-keys/TEST_PLAN.md) |
 | 05 | Workspace monitoring, audit logs and diagnostics | 11 (7) | [README](05-monitoring-and-audit/README.md) | [TEST_PLAN](05-monitoring-and-audit/TEST_PLAN.md) |
 | 06 | Git, deployment pipelines, plans, variable libraries, fabric-cicd and APIs | 14 (7) | [README](06-devops-lifecycle/README.md) | [TEST_PLAN](06-devops-lifecycle/TEST_PLAN.md) |
 | 07 | Extensibility toolkit and user data functions | 3 (1) | [README](07-extensibility-and-udf/README.md) | [TEST_PLAN](07-extensibility-and-udf/TEST_PLAN.md) |
 | 08 | Resilience and government-cloud boundaries | 3 (0) | [README](08-resilience-and-government-clouds/README.md) | [TEST_PLAN](08-resilience-and-government-clouds/TEST_PLAN.md) |
 | 09 | Safe public sharing (Publish to web and model exposure) | 2 (0) | [README](09-safe-public-sharing/README.md) | [TEST_PLAN](09-safe-public-sharing/TEST_PLAN.md) |
+| 10 | Recovery windows: backups, reseed, workspace and item retention | 4 (0) | [README](10-recovery-windows/README.md) | [TEST_PLAN](10-recovery-windows/TEST_PLAN.md) |
 
 Groups 05 to 08 are authored in a parallel lane and may be added to the site after groups 01 to 04; until their pages exist, their links are forward links.
 

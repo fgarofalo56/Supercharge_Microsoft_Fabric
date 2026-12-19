@@ -591,6 +591,12 @@ nav:
           - "08 — Semantic Models & Direct Lake":
             - Walkthrough: tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md
             - Test Plan: tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/TEST_PLAN.md
+          - "09 — Warehouse Security, OPENROWSET & Search":
+            - Walkthrough: tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/TEST_PLAN.md
+          - "10 — Table Health, File MLVs & Hot Cache":
+            - Walkthrough: tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/README.md
+            - Test Plan: tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/TEST_PLAN.md
         - Data Movement:
           - Overview: tutorials/capability-refresh/data-movement/index.md
           - "01 — Copy Job & CDC":
@@ -617,6 +623,9 @@ nav:
           - "08 — Apps & Write-back":
             - Walkthrough: tutorials/capability-refresh/data-movement/08-apps-writeback/README.md
             - Test Plan: tutorials/capability-refresh/data-movement/08-apps-writeback/TEST_PLAN.md
+          - "09 — Event Triggers & Schema Checks":
+            - Walkthrough: tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md
+            - Test Plan: tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/TEST_PLAN.md
         - Intelligence:
           - Overview: tutorials/capability-refresh/intelligence/index.md
           - "01 — Eventstream Sources & Processing":
@@ -672,6 +681,9 @@ nav:
           - "09 — Safe Public Sharing":
             - Walkthrough: tutorials/capability-refresh/operations/09-safe-public-sharing/README.md
             - Test Plan: tutorials/capability-refresh/operations/09-safe-public-sharing/TEST_PLAN.md
+          - "10 — Recovery Windows":
+            - Walkthrough: tutorials/capability-refresh/operations/10-recovery-windows/README.md
+            - Test Plan: tutorials/capability-refresh/operations/10-recovery-windows/TEST_PLAN.md
       - Instructor Guide: poc-agenda/instructor-guide/README.md
     - Notebook Guides:
       - Cross-Reference Index: notebooks/README.md
