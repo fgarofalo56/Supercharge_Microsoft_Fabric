@@ -545,6 +545,7 @@ nav:
           - Overview: tutorials/57-databricks-better-together/README.md
           - Test Plan: tutorials/57-databricks-better-together/TEST_PLAN.md
           - Semantic Model & Reports: tutorials/57-databricks-better-together/semantic-model/README.md
+        - "58 — SAP → Fabric": tutorials/58-sap-to-fabric/README.md
       - Industry Deep Dives:
         - "46 — Commercial Healthcare": tutorials/46-commercial-healthcare/README.md
         - "47 — Financial Services": tutorials/47-financial-services/README.md
@@ -720,6 +721,7 @@ nav:
     - Manufacturing & Industrial:
       - Manufacturing Predictive Maintenance: use-cases/manufacturing-predictive-maintenance.md
       - Energy Grid Analytics: use-cases/energy-grid-analytics.md
+      - SAP Sales and Finance Migration: use-cases/sap-sales-finance-migration.md
     - Retail, Telco & Media:
       - Retail Demand Forecasting: use-cases/retail-demand-forecasting.md
       - Telecom Churn & Network: use-cases/telecom-churn-network.md

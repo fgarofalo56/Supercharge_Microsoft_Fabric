@@ -1,0 +1,153 @@
+id: sap-sales-finance-migration
+title: SAP Sales and Finance Migration
+description: SAP ECC-shaped sales and finance tables rebuilt in Fabric - revenue with currency conversion and a GL profit and loss over an account hierarchy, the logic of two HANA calculation views.
+history_days: 730
+generators:
+  - {key: sap_erp, records: 40000}
+uploads:
+  - {source: bronze_sap_t001.parquet, target: Files/output/bronze_sap_t001.parquet}
+  - {source: bronze_sap_tvko.parquet, target: Files/output/bronze_sap_tvko.parquet}
+  - {source: bronze_sap_mara.parquet, target: Files/output/bronze_sap_mara.parquet}
+  - {source: bronze_sap_kna1.parquet, target: Files/output/bronze_sap_kna1.parquet}
+  - {source: bronze_sap_vbak.parquet, target: Files/output/bronze_sap_vbak.parquet}
+  - {source: bronze_sap_vbap.parquet, target: Files/output/bronze_sap_vbap.parquet}
+  - {source: bronze_sap_vbrk.parquet, target: Files/output/bronze_sap_vbrk.parquet}
+  - {source: bronze_sap_vbrp.parquet, target: Files/output/bronze_sap_vbrp.parquet}
+  - {source: bronze_sap_bkpf.parquet, target: Files/output/bronze_sap_bkpf.parquet}
+  - {source: bronze_sap_bseg.parquet, target: Files/output/bronze_sap_bseg.parquet}
+  - {source: bronze_sap_tcurr.parquet, target: Files/output/bronze_sap_tcurr.parquet}
+  - {source: bronze_sap_gl_hierarchy.parquet, target: Files/output/bronze_sap_gl_hierarchy.parquet}
+notebooks:
+  bronze:
+    - notebooks/bronze/91_sap_erp_extract.py
+  silver:
+    - notebooks/silver/91_sap_erp_conformed.py
+  gold:
+    - notebooks/gold/91_sap_calc_views.py
+gold_tables:
+  - gold_sap_sales_revenue
+  - gold_sap_gl_pnl
+  - gold_sap_company
+measures:
+  - {name: Billed Net Target, table: gold_sap_sales_revenue, expression: "SUM(gold_sap_sales_revenue[billed_net_target])", format: "$#,0"}
+  - {name: Billed Net Constant, table: gold_sap_sales_revenue, expression: "SUM(gold_sap_sales_revenue[billed_net_target_constant])", format: "$#,0"}
+  - {name: Currency Effect, table: gold_sap_sales_revenue, expression: "SUM(gold_sap_sales_revenue[billed_net_target]) - SUM(gold_sap_sales_revenue[billed_net_target_constant])", format: "$#,0"}
+  - {name: Ordered Net Target, table: gold_sap_sales_revenue, expression: "SUM(gold_sap_sales_revenue[ordered_net_target])", format: "$#,0"}
+  - {name: Billed Quantity, table: gold_sap_sales_revenue, expression: "SUM(gold_sap_sales_revenue[billed_quantity])", format: "#,0"}
+  - {name: Billed Share, table: gold_sap_sales_revenue, expression: "DIVIDE(SUM(gold_sap_sales_revenue[billed_net_target]), CALCULATE(SUM(gold_sap_sales_revenue[billed_net_target]), ALLSELECTED(gold_sap_sales_revenue[material_group])))", format: "0.0%"}
+  - {name: Order To Bill Ratio, table: gold_sap_sales_revenue, expression: "DIVIDE(SUM(gold_sap_sales_revenue[ordered_net_target]), SUM(gold_sap_sales_revenue[billed_net_target]))", format: "0.00"}
+  - {name: PnL Amount, table: gold_sap_gl_pnl, expression: "SUM(gold_sap_gl_pnl[amount_target])", format: "$#,0"}
+  - {name: Revenue PnL, table: gold_sap_gl_pnl, expression: "CALCULATE(SUM(gold_sap_gl_pnl[amount_target]), gold_sap_gl_pnl[level3_node] IN {\"REV\", \"REVS\"})", format: "$#,0"}
+  - {name: Gross Margin, table: gold_sap_gl_pnl, expression: "CALCULATE(SUM(gold_sap_gl_pnl[amount_target]), gold_sap_gl_pnl[level2_node] = \"GM\")", format: "$#,0"}
+  - {name: Gross Margin Pct, table: gold_sap_gl_pnl, expression: "DIVIDE(CALCULATE(SUM(gold_sap_gl_pnl[amount_target]), gold_sap_gl_pnl[level2_node] = \"GM\"), CALCULATE(SUM(gold_sap_gl_pnl[amount_target]), gold_sap_gl_pnl[level3_node] IN {\"REV\", \"REVS\"}))", format: "0.0%"}
+  - {name: Operating Margin Pct, table: gold_sap_gl_pnl, expression: "DIVIDE(SUM(gold_sap_gl_pnl[amount_target]), CALCULATE(SUM(gold_sap_gl_pnl[amount_target]), gold_sap_gl_pnl[level3_node] IN {\"REV\", \"REVS\"}))", format: "0.0%"}
+relationships:
+  - {from_table: gold_sap_sales_revenue, from_column: company_code, to_table: gold_sap_company, to_column: company_code}
+  - {from_table: gold_sap_gl_pnl, from_column: company_code, to_table: gold_sap_company, to_column: company_code}
+visual:
+  category_table: gold_sap_sales_revenue
+  category_column: material_group
+  value_measure: Billed Net Target
+  table_columns: [month, sales_org, company_code, material_group, document_currency, billed_net_doc, billed_net_target]
+dax_smoke: >-
+  EVALUATE ROW("Billed Net Target", [Billed Net Target], "Currency Effect", [Currency Effect], "PnL Amount", [PnL Amount])
+hub: true
+governance:
+  tags: [sap-migration, sales-finance, synthetic-data]
+  endorsement: promoted
+agent:
+  instructions: >-
+    You answer questions about the sales and finance data of a fictional industrial
+    equipment maker, rebuilt from SAP-shaped tables. Gold tables:
+    gold_sap_sales_revenue (one row per month, sales_org, company_code,
+    material_group, customer_country and document_currency, with billed_net_doc in
+    the document currency, billed_net_target converted to the target currency at the
+    exchange rate in force on the billing date, billed_net_target_constant converted
+    at the rate in force in the first month of history, ordered_net_target by order
+    month, billed_quantity and billing_documents) and gold_sap_gl_pnl (profit and loss
+    lines per month, company_code and account with the hierarchy columns level1_node,
+    level2_node and level3_node and their _text names, amount_local in the company's
+    currency and amount_target in the target currency) and gold_sap_company (company
+    code, name, currency, country and sales org). The target currency is USD. Company
+    codes are 1000 USD, 2000 EUR, 3000 GBP and 4000 JPY, each with one sales org
+    (1010, 2010, 3010, 4010). Material groups are ZPUMPS, ZVALVES, ZSENSORS, ZDRIVES,
+    ZSEALS, ZSPARES and ZSERVICE. The currency effect is billed_net_target minus
+    billed_net_target_constant. In gold_sap_gl_pnl revenue is positive and costs are
+    negative, so operating profit is the sum of amount_target; level 2 nodes are GM
+    (gross margin) and OPEX. billing_documents counts distinct billing documents per
+    row and must not be summed across material groups, because one document can carry
+    several groups. Never add amount_local across company codes, since the currencies
+    differ. Prefer aggregates, state the period used, and never fabricate data.
+  fewshots:
+    - question: Which material group had the highest billed revenue in USD over the last 12 months, and what share of the total was it?
+      query: >-
+        WITH last12 AS (SELECT material_group, SUM(billed_net_target) AS billed_usd
+        FROM gold_sap_sales_revenue
+        WHERE month > DATEADD(month, -12, (SELECT MAX(month) FROM gold_sap_sales_revenue))
+        GROUP BY material_group)
+        SELECT TOP 1 material_group, billed_usd,
+        billed_usd / (SELECT SUM(billed_usd) FROM last12) AS share_of_total
+        FROM last12 ORDER BY billed_usd DESC
+    - question: How much did exchange rates add to or take from billed revenue by sales org?
+      query: >-
+        SELECT sales_org, document_currency, SUM(billed_net_target) AS billed_usd,
+        SUM(billed_net_target_constant) AS billed_usd_constant,
+        SUM(billed_net_target) - SUM(billed_net_target_constant) AS currency_effect
+        FROM gold_sap_sales_revenue GROUP BY sales_org, document_currency
+        ORDER BY sales_org
+    - question: What is the profit and loss by gross margin and operating expenses?
+      query: >-
+        SELECT level2_text, SUM(amount_target) AS amount_usd FROM gold_sap_gl_pnl
+        GROUP BY level2_text ORDER BY amount_usd DESC
+    - question: Which company code has the best operating margin?
+      query: >-
+        SELECT company_code, SUM(amount_target) AS operating_profit_usd,
+        SUM(CASE WHEN level3_node IN ('REV', 'REVS') THEN amount_target ELSE 0 END) AS revenue_usd,
+        SUM(amount_target) / SUM(CASE WHEN level3_node IN ('REV', 'REVS') THEN amount_target ELSE 0 END) AS operating_margin
+        FROM gold_sap_gl_pnl GROUP BY company_code ORDER BY operating_margin DESC
+    - question: How do orders compare with billing by month for the latest six months?
+      query: >-
+        SELECT TOP 6 month, SUM(ordered_net_target) AS ordered_usd, SUM(billed_net_target) AS billed_usd
+        FROM gold_sap_sales_revenue GROUP BY month ORDER BY month DESC
+
+report:
+  theme: default
+  pages:
+    - name: overview
+      title: "Pumps bill the most, 27% of $405M; North America is the largest sales org at 40%"
+      subtitle: "Billed revenue in USD by sales org and material group (synthetic SAP data)"
+      visuals:
+        - {type: slicer, field: gold_sap_company.company_name, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_sap_sales_revenue.material_group, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: kpi_row, measures: ["Billed Net Target", "Ordered Net Target", "Currency Effect", "Billed Quantity"], grid: [0, 2, 12, 2]}
+        - {type: line, title: "Billed revenue by month", x: gold_sap_sales_revenue.month, y: ["Billed Net Target"], grid: [0, 4, 7, 4]}
+        - {type: bar, title: "Billed revenue by sales org", x: gold_sap_sales_revenue.sales_org, y: ["Billed Net Target"], grid: [7, 4, 5, 4]}
+        - {type: matrix, title: "Billed revenue by sales org and material group", rows: [gold_sap_sales_revenue.sales_org], columns: [gold_sap_sales_revenue.material_group], values: ["Billed Net Target"], color_scale: ["Billed Net Target"], grid: [0, 8, 7, 4]}
+        - {type: bar, title: "Billed revenue by material group", x: gold_sap_sales_revenue.material_group, y: ["Billed Net Target"], grid: [7, 8, 5, 4]}
+    - name: currency
+      title: "A weaker yen cost $4.4M of billed revenue; euro and pound moved by under $0.2M"
+      subtitle: "Document currency against USD at the rate in force, and against the first-month rate"
+      visuals:
+        - {type: slicer, field: gold_sap_sales_revenue.document_currency, style: dropdown, grid: [0, 0, 12, 2]}
+        - {type: line, title: "Currency effect by month", x: gold_sap_sales_revenue.month, y: ["Currency Effect"], grid: [0, 2, 7, 5]}
+        - {type: bar, title: "Currency effect by document currency", x: gold_sap_sales_revenue.document_currency, y: ["Currency Effect"], grid: [7, 2, 5, 5]}
+        - {type: line, title: "Billed revenue at actual and at first-month rates", x: gold_sap_sales_revenue.month, y: ["Billed Net Target", "Billed Net Constant"], grid: [0, 7, 6, 5]}
+        - {type: table, title: "Billed revenue by document currency", columns: [gold_sap_sales_revenue.document_currency, "Billed Net Target", "Billed Net Constant", "Currency Effect"], color_scale: ["Currency Effect"], grid: [6, 7, 6, 5]}
+    - name: pnl
+      title: "Gross margin is 39% in every company code; operating margin is 17% overall"
+      subtitle: "Profit and loss in USD by account hierarchy: expand the levels for gross margin, operating expenses and accounts"
+      visuals:
+        - {type: slicer, field: gold_sap_company.company_name, style: dropdown, grid: [0, 0, 12, 2]}
+        - {type: kpi_row, measures: ["Revenue PnL", "Gross Margin", "PnL Amount", "Operating Margin Pct"], grid: [0, 2, 12, 2]}
+        - {type: matrix, title: "Profit and loss by hierarchy level", rows: [gold_sap_gl_pnl.level2_text, gold_sap_gl_pnl.level3_text, gold_sap_gl_pnl.gl_account], values: ["PnL Amount"], grid: [0, 4, 7, 8]}
+        - {type: column, title: "Operating profit by company code", x: gold_sap_gl_pnl.company_code, y: ["PnL Amount"], grid: [7, 4, 5, 4]}
+        - {type: bar, title: "Gross margin share by company", x: gold_sap_gl_pnl.company_code, y: ["Gross Margin Pct"], grid: [7, 8, 5, 4]}
+    - name: orders
+      title: "Orders ran 2% ahead of billing, mostly in the first and last months"
+      subtitle: "Order intake by order month against billing by billing month, in USD; the first and last months are partial"
+      visuals:
+        - {type: slicer, field: gold_sap_sales_revenue.sales_org, style: dropdown, grid: [0, 0, 6, 2]}
+        - {type: slicer, field: gold_sap_sales_revenue.material_group, style: dropdown, grid: [6, 0, 6, 2]}
+        - {type: line, title: "Order intake and billing by month", x: gold_sap_sales_revenue.month, y: ["Ordered Net Target", "Billed Net Target"], grid: [0, 2, 12, 5]}
+        - {type: column, title: "Order intake and billing by sales org", x: gold_sap_sales_revenue.sales_org, y: ["Ordered Net Target", "Billed Net Target"], grid: [0, 7, 6, 5]}
+        - {type: table, title: "Orders and billing by sales org", columns: [gold_sap_sales_revenue.sales_org, "Ordered Net Target", "Billed Net Target", "Order To Bill Ratio"], color_scale: ["Order To Bill Ratio"], grid: [6, 7, 6, 5]}
