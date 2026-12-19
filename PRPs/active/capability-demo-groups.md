@@ -296,9 +296,9 @@ These gates are independent, so run them at the same time. Baseline on 2026-12-1
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | worktree-agent-a2c0c9b893310d25d | sonnet | 9 passed, ruff clean, Snyk 0; a79f1b7, merge 1225308 | 2026-12-19 |
-| 2 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-19 |
-| 3 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-19 |
-| 4 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-19 |
-| 5 | todo | | | | |
+| 2 | merged | worktree-agent-ad5e33df0a313bf7e | sonnet | 9 passed, ruff clean, Snyk 0 after quoting CSV; aac55a94, merge f006c54e | 2026-12-19 |
+| 3 | merged | worktree-agent-a61f89effd6b99df6 | sonnet | 9 passed, ruff clean, Snyk 0 after quoting CSV; b394db93, merge ed875a13 | 2026-12-19 |
+| 4 | merged | worktree-agent-a6c1df89572bcce7b | sonnet | 9 passed, ruff clean, Snyk 0 after quoting CSV; dd4609d8, merge ea4fb701 | 2026-12-19 |
+| 5 | in-progress | (agent worktree) | sonnet | dispatched | 2026-12-19 |
 
 ## Completion note (filled at ship)
