@@ -9,6 +9,7 @@ Python helpers for the data-movement demo bundle of the Microsoft Fabric capabil
 | 03 | `mirroring-catalog-and-open/` | `docs/tutorials/capability-refresh/data-movement/03-mirroring-catalog-and-open/README.md` |
 | 04 | `dataflow-gen2-authoring/` | `docs/tutorials/capability-refresh/data-movement/04-dataflow-gen2-authoring/README.md` |
 | 05-08 | `migration-assessment/`, `pipelines-orchestration-gateways/`, `operational-databases-hub/`, `apps-writeback/` | added by a parallel lane (see the bundle index) |
+| 09 | `event-triggers-schema-checks/` | `docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md` (also holds `event_rules.py`) |
 
 Each group directory contains `preflight.py`, `generate_sample_inputs.py`, `local_validation.py`, `cloud_smoke.py` and `sample_inputs/README.md`.
 

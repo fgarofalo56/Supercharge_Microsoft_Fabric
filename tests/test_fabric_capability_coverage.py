@@ -438,7 +438,9 @@ def validate_counts(data: dict[str, Any]) -> list[str]:
     counts = meta.get("counts") or {}
     problems: list[str] = []
     if counts.get("rows") != len(rows):
-        problems.append(f"counts.rows is {counts.get('rows')!r}, recount is {len(rows)}")
+        problems.append(
+            f"counts.rows is {counts.get('rows')!r}, recount is {len(rows)}"
+        )
     for key, field in COUNT_FIELDS:
         recount: dict[str, int] = {}
         for row in rows:
@@ -454,9 +456,13 @@ def validate_counts(data: dict[str, Any]) -> list[str]:
     listed = {e.get("slug"): e.get("row_count") for e in meta.get("demo_groups") or []}
     for slug, n in sorted(per_group.items()):
         if slug not in listed:
-            problems.append(f"demo group {slug!r} has {n} row(s) but is not in metadata.demo_groups")
+            problems.append(
+                f"demo group {slug!r} has {n} row(s) but is not in metadata.demo_groups"
+            )
         elif listed[slug] != n:
-            problems.append(f"demo group {slug!r} row_count is {listed[slug]!r}, recount is {n}")
+            problems.append(
+                f"demo group {slug!r} row_count is {listed[slug]!r}, recount is {n}"
+            )
     for slug in sorted(set(listed) - set(per_group)):
         problems.append(f"metadata.demo_groups lists {slug!r} but no row uses it")
     return problems
@@ -734,29 +740,36 @@ def test_negative_ownership_mentions() -> None:
 
 
 def test_negative_counts() -> None:
+    first = dict(
+        good_row("c1"), demo_group="grp", authoring_disposition="authored-demo-bundle"
+    )
     doc = {
         "metadata": {
             "counts": {
                 "rows": 1,
-                "by_availability": {"ga": 1},
-                "by_action": {"add": 1},
-                "by_gap": {"missing": 1},
-                "by_workload": {"Admin": 1},
-                "by_authoring_disposition": {"authored-demo-bundle": 1},
+                "by_availability": {first["availability"]: 1},
+                "by_action": {first["action"]: 1},
+                "by_gap": {first["gap"]: 1},
+                "by_workload": {first["workload"]: 1},
+                "by_authoring_disposition": {first["authoring_disposition"]: 1},
             },
             "demo_groups": [{"slug": "grp", "row_count": 1}],
         },
-        "capabilities": [dict(good_row("c1"), demo_group="grp")],
+        "capabilities": [first],
     }
     assert validate_counts(doc) == []
-    doc["capabilities"].append(dict(good_row("c2"), demo_group="grp", gap="none"))
+    doc["capabilities"].append(
+        dict(good_row("c2"), demo_group="grp", gap="none-at-all")
+    )
     problems = "\n".join(validate_counts(doc))
     assert "counts.rows is 1, recount is 2" in problems
     assert "counts.by_gap is" in problems
     assert "demo group 'grp' row_count is 1, recount is 2" in problems
     doc["metadata"]["demo_groups"] = [{"slug": "other", "row_count": 0}]
     problems = "\n".join(validate_counts(doc))
-    assert "demo group 'grp' has 2 row(s) but is not in metadata.demo_groups" in problems
+    assert (
+        "demo group 'grp' has 2 row(s) but is not in metadata.demo_groups" in problems
+    )
     assert "metadata.demo_groups lists 'other' but no row uses it" in problems
 
 

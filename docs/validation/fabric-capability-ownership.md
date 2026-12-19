@@ -227,6 +227,22 @@ Row ids: `dm-migration-assistant-sql-database`, `dm-sqldb-core`, `dm-sqldb-vecto
 
 Row ids: `dm-apps-rayfin-backend`, `dm-apps-functions-connectors-storage`, `dm-apps-anonymous-access`, `dm-translytical-task-flows`, `dm-udf-scheduled`
 
+### 09 `event-triggers-schema-checks`: Event triggers and schema-aware eventstream checks
+
+Added 2026-12-19 by PRP `capability-demo-groups` (#249). 3 rows (1 public preview). Files:
+
+- `docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md`: walkthrough with a part for local simulation, a portal part per row id and a table of what Microsoft Learn does not say (not executed in Fabric)
+- `docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
+- `scripts/demos/fabric-capability-refresh/data-movement/event-triggers-schema-checks/preflight.py`: fails on missing configuration; zero cloud calls
+- `scripts/demos/fabric-capability-refresh/data-movement/event-triggers-schema-checks/generate_sample_inputs.py`: deterministic synthetic inputs (seeded; no PII)
+- `scripts/demos/fabric-capability-refresh/data-movement/event-triggers-schema-checks/local_validation.py`: local assertions against the generated inputs and the fixtures
+- `scripts/demos/fabric-capability-refresh/data-movement/event-triggers-schema-checks/cloud_smoke.py`: dry-run by default; `--assess` is read-only; no mutating operation exists
+- `scripts/demos/fabric-capability-refresh/data-movement/event-triggers-schema-checks/event_rules.py`: rule engines: pipeline trigger, Activator rule, schema-aware eventstream (standard library)
+- `scripts/demos/fabric-capability-refresh/data-movement/event-triggers-schema-checks/fixtures/events.jsonl`: CloudEvents-shaped events: matches, near misses and malformed events
+- `scripts/demos/fabric-capability-refresh/data-movement/event-triggers-schema-checks/sample_inputs/README.md`: sample-input recipe
+
+Row ids: `dm-pipelines-event-triggers`, `intel-activator-onelake-item-rules`, `intel-eventstream-schema-aware-eventstreams`
+
 ## Item 4: analytics bundle
 
 Owns `docs/tutorials/capability-refresh/analytics/**` and `scripts/demos/fabric-capability-refresh/analytics/**` exclusively. Bundle-level files: `docs/tutorials/capability-refresh/analytics/index.md`, `scripts/demos/fabric-capability-refresh/analytics/README.md`.
@@ -347,6 +363,44 @@ Row ids: `analytics-warehouse-data-clustering`, `analytics-warehouse-result-set-
 - `scripts/demos/fabric-capability-refresh/analytics/semantic-models-direct-lake-reports/sample_inputs/README.md`: sample-input recipe
 
 Row ids: `analytics-spark-excel-onelake-get-data`, `analytics-pbi-direct-lake-on-onelake`, `analytics-pbi-direct-lake-on-sql-fallback`, `analytics-pbi-direct-lake-m-parameters-pipelines`, `analytics-pbi-direct-lake-pbip-remote-modeling`, `analytics-pbi-tmdl-view`, `analytics-pbi-semantic-views`, `analytics-pbi-semantic-model-auto-description`, `analytics-pbi-composite-models`, `analytics-pbi-dax-user-defined-functions`, `analytics-pbi-org-apps`, `analytics-pbi-org-apps-nov-2026`, `analytics-pbi-visual-style-presets-slicers-accessibility`, `analytics-pbi-report-authoring-preview-items`, `analytics-pbi-paginated-reports`, `analytics-pbi-scorecards-metrics`, `analytics-pbi-onedrive-sharepoint-integration`, `analytics-pbi-azure-maps-sovereign`, `analytics-pbi-power-query-new-experience`, `analytics-pbi-visual-calculations-custom-totals`, `analytics-pbi-input-slicer`, `analytics-pbi-modern-visual-defaults-themes`, `analytics-pbi-connectivity-previews`, `analytics-pbi-direct-lake-calculated-columns-tables`, `analytics-pbi-approx-distinct-string-index-fulltext`, `analytics-pbi-web-modeling-copilot-settings-pane`, `analytics-pbi-copilot-in-reports`, `analytics-pbi-report-ribbon-on-object-web`, `analytics-pbi-subscriptions-export`, `analytics-pbi-teams-sharepoint-outlook`, `analytics-pbi-mobile-apps`, `analytics-pbi-azure-maps-visual-updates`, `analytics-pbi-pbip-pbir-default-ga`, `analytics-pbi-odbc-to-adbc-transition`
+
+### 09 `warehouse-security-openrowset-search`: Warehouse security, OPENROWSET over drifting files and hybrid search
+
+Added 2026-12-19 by PRP `capability-demo-groups` (#250). 3 rows (1 public preview). Files:
+
+- `docs/tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/README.md`: walkthrough with a part for local simulation, a portal part per row id and a table of what Microsoft Learn does not say (not executed in Fabric)
+- `docs/tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/preflight.py`: fails on missing configuration; zero cloud calls
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/generate_sample_inputs.py`: deterministic synthetic inputs (seeded; no PII)
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/local_validation.py`: local assertions against the generated inputs and the fixtures
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/cloud_smoke.py`: dry-run by default; `--assess` is read-only; no mutating operation exists
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/fixtures/search_expected.json`: expected ranks
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/fixtures/security_cases.json`: security cases and expected outputs
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/openrowset_rules.py`: OPENROWSET type inference over drifting files, and the explicit `WITH` schema
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/search_rules.py`: vector, full-text and reciprocal rank fusion ranking
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/security_rules.py`: row-level security, column-level security and dynamic data masking rules
+- `scripts/demos/fabric-capability-refresh/analytics/warehouse-security-openrowset-search/sample_inputs/README.md`: sample-input recipe
+
+Row ids: `analytics-warehouse-granular-security`, `analytics-warehouse-openrowset-onelake`, `dm-cosmosdb-search-vector-fulltext-hybrid`
+
+### 10 `table-health-mlv-files-hot-cache`: Table health check, file-based materialized lake views and smart hot cache
+
+Added 2026-12-19 by PRP `capability-demo-groups` (#252). 3 rows (2 public preview). Files:
+
+- `docs/tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/README.md`: walkthrough with a part for local simulation, a portal part per row id and a table of what Microsoft Learn does not say (not executed in Fabric)
+- `docs/tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/preflight.py`: fails on missing configuration; zero cloud calls
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/generate_sample_inputs.py`: deterministic synthetic inputs (seeded; no PII)
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/local_validation.py`: local assertions against the generated inputs and the fixtures
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/cloud_smoke.py`: dry-run by default; `--assess` is read-only; no mutating operation exists
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/fixtures/health_rows.json`: sample health rows
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/fixtures/hot_cache_cases.json`: seven-day lookback cases
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/health_rules.py`: table health decision from `PotentialAnomalyType`
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/hot_cache_rules.py`: smart hot cache Hot period: P95 lookback clamped between MinHot and MaxHot
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/mlv_file_rules.py`: file-based materialized lake view refresh modes and schema modes
+- `scripts/demos/fabric-capability-refresh/analytics/table-health-mlv-files-hot-cache/sample_inputs/README.md`: sample-input recipe
+
+Row ids: `analytics-lakehouse-table-health-check`, `analytics-spark-mlv-file-data-ingestion`, `intel-eventhouse-smart-query-acceleration`
 
 ## Item 5: intelligence bundle
 
@@ -599,6 +653,22 @@ Added 2026-12-14 by PRP `fabric-governance-safe-sharing` (Item 1). 2 rows (0 pub
 
 Row ids: `ops-publish-to-web-embed-code-governance`, `ops-pre-publish-model-review`
 
+### 10 `recovery-windows`: Recovery windows: backups, reseed, workspace and item retention
+
+Added 2026-12-19 by PRP `capability-demo-groups` (#251). 4 rows (0 public preview). Files:
+
+- `docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md`: walkthrough with a part for local simulation, a portal part per row id and a table of what Microsoft Learn does not say (not executed in Fabric)
+- `docs/tutorials/capability-refresh/operations/10-recovery-windows/TEST_PLAN.md`: separates local deterministic validation, portal manual validation and cloud smoke evidence (not executed in Fabric)
+- `scripts/demos/fabric-capability-refresh/operations/recovery-windows/preflight.py`: fails on missing configuration; zero cloud calls
+- `scripts/demos/fabric-capability-refresh/operations/recovery-windows/generate_sample_inputs.py`: deterministic synthetic inputs (seeded; no PII)
+- `scripts/demos/fabric-capability-refresh/operations/recovery-windows/local_validation.py`: local assertions against the generated inputs and the fixtures
+- `scripts/demos/fabric-capability-refresh/operations/recovery-windows/cloud_smoke.py`: dry-run by default; `--assess` is read-only; no mutating operation exists
+- `scripts/demos/fabric-capability-refresh/operations/recovery-windows/fixtures/incident_timeline.json`: incident time, now, settings and events for every asset
+- `scripts/demos/fabric-capability-refresh/operations/recovery-windows/recovery_windows.py`: four recovery calculators driven by one timeline
+- `scripts/demos/fabric-capability-refresh/operations/recovery-windows/sample_inputs/README.md`: sample-input recipe
+
+Row ids: `dm-sqldb-backup-restore`, `dm-mirror-automatic-reseed`, `ops-workspace-retention-recovery`, `ops-item-recovery-recycle-bin`
+
 ## Item 7: existing tutorials, notebooks and tutorial-local scripts
 
 Edit these existing artifacts; never copy them into the new bundles. Tutorials 24 and 25 are modified in the unmerged use-case-depth baseline (*coordinate with use-case-depth*). `docs/tutorials/41-synapse-to-fabric/03_pipeline_migration.md` is untracked local maintenance per `CLAUDE.md`.
@@ -781,6 +851,8 @@ A gap row is any matrix row with no demo group. Recounted by script on 2026-12-1
 | demo group | 13 | A local simulation would teach something the page cannot; the follow-up issue is named |
 | none | 49 | No page or demo planned; the reason is in the row |
 
+Update 2026-12-19: PRP `capability-demo-groups` built the four groups for the 13 `demo group` rows below, and the last column now holds the walkthrough path. Recounted by script from the matrix: 587 rows, 450 with a demo group, 137 without.
+
 A number such as `#235` is a GitHub issue; the follow-up issues were drafted in `validation/capability-matrix-walk-2026-12-17/follow-up-issues.md`. A row whose stage is unconfirmed cannot get a demo under the matrix rules, whatever its decision.
 
 | Row | Workload | Stage | Decision | Page, issue or reason |
@@ -793,9 +865,9 @@ A number such as `#235` is a GitHub issue; the follow-up issues were drafted in 
 | `ops-capacity-workload-settings` | Admin | GA | none | Admin portal limits per capacity; their effect only shows under live load |
 | `ops-copilot-credits-workspaces` | Admin | public preview | none | Preview for Frontier users; Microsoft experiences create these workspaces and the portal cannot |
 | `ops-fabric-copilot-capacity` | Admin | GA | page | `docs/features/ai-copilot-configuration.md` |
-| `ops-item-recovery-recycle-bin` | Admin | GA | demo group | #251 |
+| `ops-item-recovery-recycle-bin` | Admin | GA | demo group | `docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md` |
 | `ops-multi-geo` | Admin | GA | none | A region choice made when a capacity is created; needs capacities in two regions |
-| `ops-workspace-retention-recovery` | Admin | GA | demo group | #251 |
+| `ops-workspace-retention-recovery` | Admin | GA | demo group | `docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md` |
 | `dm-apps-ai-agent-authoring-and-templates` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); the templates run against a live workspace |
 | `dm-apps-deploy-git-github-actions-lifecycle` | Apps | unconfirmed | page | `docs/features/fabric-apps.md` |
 | `dm-apps-fabric-iq-connector` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); depends on a deployed Fabric app |
@@ -804,10 +876,10 @@ A number such as `#235` is a GitHub issue; the follow-up issues were drafted in 
 | `analytics-graphql-custom-authorization-udf` | Data Engineering | public preview | page | `docs/features/api-for-graphql.md` |
 | `analytics-graphql-monitoring-logging` | Data Engineering | public preview | page | `docs/features/api-for-graphql.md` |
 | `analytics-lakehouse-maintenance-activity` | Data Engineering | GA | page | `docs/features/lakehouse-schemas-transformations-maintenance.md` |
-| `analytics-lakehouse-table-health-check` | Data Engineering | GA | demo group | #252 |
+| `analytics-lakehouse-table-health-check` | Data Engineering | GA | demo group | `docs/tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/README.md` |
 | `analytics-spark-automated-table-statistics` | Data Engineering | GA | page | `docs/features/spark-compute-and-drivers.md` |
 | `analytics-spark-autotune` | Data Engineering | public preview | page | `docs/features/spark-compute-and-drivers.md` |
-| `analytics-spark-mlv-file-data-ingestion` | Data Engineering | public preview | demo group | #252 |
+| `analytics-spark-mlv-file-data-ingestion` | Data Engineering | public preview | demo group | `docs/tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/README.md` |
 | `analytics-spark-monitoring-diagnostics` | Data Engineering | GA | page | `docs/features/spark-compute-and-drivers.md` |
 | `analytics-spark-notebook-data-export-controls` | Data Engineering | public preview | page | `docs/features/notebook-resources-environments.md` |
 | `analytics-spark-notebook-in-org-app` | Data Engineering | public preview | page | `docs/features/notebook-and-spark-features.md` |
@@ -835,7 +907,7 @@ A number such as `#235` is a GitHub issue; the follow-up issues were drafted in 
 | `dm-dataflow-modern-evaluator` | Data Factory | GA | none | An engine switch on Dataflow Gen2 items; the only thing to see is refresh duration in a live capacity |
 | `dm-dataflow-workspace-monitoring` | Data Factory | GA | none | One more log table (DataflowGen2Logs) in workspace monitoring, which the monitoring-and-audit demo group already shows |
 | `dm-dbt-starter-project` | Data Factory | public preview | none | Preview generator that writes a dbt project from live tables; the dbt page covers the project layout it produces |
-| `dm-pipelines-event-triggers` | Data Factory | GA | demo group | #249 |
+| `dm-pipelines-event-triggers` | Data Factory | GA | demo group | `docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md` |
 | `dm-pipelines-new-monitoring-hub` | Data Factory | public preview | none | Preview portal page that shows run history; there is nothing to configure |
 | `dm-synapse-pipelines-upgrade` | Data Factory | public preview | none | Needs an existing Azure Synapse workspace with pipelines, which this repo does not have |
 | `intel-data-agent-agent-365-observability` | Data Science | GA | page | `docs/features/data-agents.md` |
@@ -853,21 +925,21 @@ A number such as `#235` is a GitHub issue; the follow-up issues were drafted in 
 | `intel-ds-ml-experiments-models-monitoring` | Data Science | public preview | none | Preview charts of endpoint traffic; they stay empty without a live ML model endpoint |
 | `intel-ds-semantic-link-spark-connector` | Data Science | deprecated | none | Deprecated; new work uses the SemPy library, which the data-science-ai-functions group covers |
 | `analytics-warehouse-copilot` | Data Warehouse | public preview | none | Copilot chat and completion in the warehouse editor; its output cannot be reproduced locally |
-| `analytics-warehouse-granular-security` | Data Warehouse | GA | demo group | #250 |
+| `analytics-warehouse-granular-security` | Data Warehouse | GA | demo group | `docs/tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/README.md` |
 | `analytics-warehouse-migration-assistant-synapse-sqlserver` | Data Warehouse | GA | page | `docs/best-practices/migration-patterns.md` |
-| `analytics-warehouse-openrowset-onelake` | Data Warehouse | public preview | demo group | #250 |
+| `analytics-warehouse-openrowset-onelake` | Data Warehouse | public preview | demo group | `docs/tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/README.md` |
 | `analytics-warehouse-scalar-udfs` | Data Warehouse | public preview | page | `docs/features/warehouse-t-sql-enhancements.md` |
 | `analytics-warehouse-workspace-monitoring` | Data Warehouse | public preview | page | `docs/features/warehouse-performance-features.md` |
-| `dm-cosmosdb-search-vector-fulltext-hybrid` | Databases | GA | demo group | #250 |
+| `dm-cosmosdb-search-vector-fulltext-hybrid` | Databases | GA | demo group | `docs/tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/README.md` |
 | `dm-database-hub-sql-activator-alerts` | Databases | public preview | none | Preview alerts over live Microsoft SQL telemetry; the Activator rule logic is in the activator-dashboards-maps group |
-| `dm-sqldb-backup-restore` | Databases | GA | demo group | #251 |
+| `dm-sqldb-backup-restore` | Databases | GA | demo group | `docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md` |
 | `dm-sqldb-copilot` | Databases | GA | none | Copilot chat and completion in the SQL editor; its output cannot be reproduced locally |
 | `dm-sqldb-performance-dashboard` | Databases | GA | none | Portal dashboard over a live database; empty without real load |
 | `intel-iq-ontology-business-rules` | IQ | public preview | page | `docs/features/fabric-iq.md` |
 | `intel-industry-healthcare-discontinued-cohorts-notes` | Industry | retired | page | `docs/features/industry-solutions.md` |
 | `intel-industry-nonprofit-sustainability` | Industry | deprecated | page | `docs/features/industry-solutions.md` |
 | `intel-industry-sustainability-data-solutions` | Industry | deprecated | page | `docs/features/industry-solutions.md` |
-| `dm-mirror-automatic-reseed` | Mirroring | GA | demo group | #251 |
+| `dm-mirror-automatic-reseed` | Mirroring | GA | demo group | `docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md` |
 | `dm-mirror-databricks-private-endpoint` | Mirroring | GA | none | Needs a private Azure Databricks workspace and a virtual network data gateway |
 | `dm-mirror-network-security-perimeter` | Mirroring | public preview | none | Azure-side network configuration around a live source database |
 | `dm-mirror-operation-logs` | Mirroring | public preview | none | Preview log table for mirrored databases; it only fills while a live mirror runs |
@@ -898,7 +970,7 @@ A number such as `#235` is a GitHub issue; the follow-up issues were drafted in 
 | `analytics-pbi-semantic-model-query-scale-out` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
 | `analytics-pbi-xmla-endpoint` | Power BI | GA | page | `docs/features/semantic-model-premium-features.md` |
 | `ops-organizational-visuals-store` | Power BI | GA | none | An admin portal list of approved visuals; nothing to simulate |
-| `intel-activator-onelake-item-rules` | RTI | GA | demo group | #249 |
+| `intel-activator-onelake-item-rules` | RTI | GA | demo group | `docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md` |
 | `intel-activator-power-automate-custom-actions` | RTI | GA | page | `docs/features/data-activator.md` |
 | `intel-activator-trigger-driven-local-agents` | RTI | public preview | none | Preview that needs a live Activator item and a local AI agent listening to it |
 | `intel-eventhouse-azure-monitor-ingestion` | RTI | retired | page | `docs/features/eventhouse-ingestion-and-security.md` |
@@ -910,9 +982,9 @@ A number such as `#235` is a GitHub issue; the follow-up issues were drafted in 
 | `intel-eventhouse-onelake-availability` | RTI | GA | page | `docs/features/eventhouse-shortcuts-and-storage.md` |
 | `intel-eventhouse-query-acceleration-onelake-shortcuts` | RTI | GA | page | `docs/features/eventhouse-shortcuts-and-storage.md` |
 | `intel-eventhouse-skills-for-fabric-kql` | RTI | public preview | page | `docs/features/eventhouse-ingestion-and-security.md` |
-| `intel-eventhouse-smart-query-acceleration` | RTI | public preview | demo group | #252 |
+| `intel-eventhouse-smart-query-acceleration` | RTI | public preview | demo group | `docs/tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/README.md` |
 | `intel-eventstream-event-hubs-shortcuts` | RTI | public preview | none | Preview that needs an Event Hubs namespace and an approval by its administrator |
-| `intel-eventstream-schema-aware-eventstreams` | RTI | public preview | demo group | #249 |
+| `intel-eventstream-schema-aware-eventstreams` | RTI | public preview | demo group | `docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md` |
 | `intel-maps-ontology-layers` | RTI | public preview | page | `docs/features/maps-in-fabric.md` |
 | `intel-maps-wms-wmts-planetary-computer-imagery` | RTI | public preview | none | Needs an external WMS or WMTS imagery server; the map item itself is in the activator-dashboards-maps group |
 | `intel-rti-copilot-dashboard-explore-data` | RTI | public preview | none | Preview Copilot on a live Real-Time Dashboard; its output cannot be reproduced locally |

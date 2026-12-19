@@ -12,7 +12,7 @@
 
 ## What this bundle is
 
-Eight grouped, reproducible demos for the Data Factory, mirroring, Dataflow Gen2, migration, pipeline-orchestration, operational-database and Fabric Apps capabilities tracked in the dated capability matrix. Each group has a business use case, a walkthrough, a test plan that keeps *local simulation*, *portal validation* and *cloud smoke evidence* apart, and a set of Python scripts under `scripts/demos/fabric-capability-refresh/data-movement/<group>/`.
+Nine grouped, reproducible demos for the Data Factory, mirroring, Dataflow Gen2, migration, pipeline-orchestration, operational-database and Fabric Apps capabilities tracked in the dated capability matrix. Each group has a business use case, a walkthrough, a test plan that keeps *local simulation*, *portal validation* and *cloud smoke evidence* apart, and a set of Python scripts under `scripts/demos/fabric-capability-refresh/data-movement/<group>/`.
 
 ## Groups
 
@@ -26,6 +26,7 @@ Eight grouped, reproducible demos for the Data Factory, mirroring, Dataflow Gen2
 | 06 | Pipelines, Airflow, dbt, gateways and connection governance | 23 (14) | [README](06-pipelines-orchestration-gateways/README.md) | [TEST_PLAN](06-pipelines-orchestration-gateways/TEST_PLAN.md) |
 | 07 | SQL database, Cosmos DB, HorizonDB and Database Hub | 13 (8) | [README](07-operational-databases-hub/README.md) | [TEST_PLAN](07-operational-databases-hub/TEST_PLAN.md) |
 | 08 | Fabric Apps and translytical write-back | 5 (4) | [README](08-apps-writeback/README.md) | [TEST_PLAN](08-apps-writeback/TEST_PLAN.md) |
+| 09 | Event triggers and schema-aware eventstream checks | 3 (1) | [README](09-event-triggers-schema-checks/README.md) | [TEST_PLAN](09-event-triggers-schema-checks/TEST_PLAN.md) |
 
 Groups 05 to 08 are authored in a parallel lane and may be added to the site after groups 01 to 04; until their pages exist, their links are forward links.
 

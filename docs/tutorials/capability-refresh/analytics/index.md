@@ -9,11 +9,11 @@
 
 ## What is in the bundle
 
-Eight groups cover the analytics rows of the [capability coverage matrix](../../../validation/fabric-capability-coverage.yaml). Each group folder holds a walkthrough `README.md` and a `TEST_PLAN.md`; the runnable material lives under `scripts/demos/fabric-capability-refresh/analytics/<group>/`.
+Ten groups cover the analytics rows of the [capability coverage matrix](../../../validation/fabric-capability-coverage.yaml). Each group folder holds a walkthrough `README.md` and a `TEST_PLAN.md`; the runnable material lives under `scripts/demos/fabric-capability-refresh/analytics/<group>/`.
 
 | # | Group | Capabilities (preview) | Walkthrough | Test plan |
 |---|---|---|---|---|
-| 01 | Lakehouse schemas, shortcut transformations, delegation and maintenance | 14 (4) | [README](01-lakehouse-schemas-shortcuts-maintenance/README.md) | [TEST_PLAN](01-lakehouse-schemas-shortcuts-maintenance/TEST_PLAN.md) |
+| 01 | Lakehouse schemas, shortcut transformations, delegation and maintenance | 13 (4) | [README](01-lakehouse-schemas-shortcuts-maintenance/README.md) | [TEST_PLAN](01-lakehouse-schemas-shortcuts-maintenance/TEST_PLAN.md) |
 | 02 | Spark Runtime 2.0, custom pools, drivers and performance measurement | 21 (9) | [README](02-spark-runtime-compute-performance/README.md) | [TEST_PLAN](02-spark-runtime-compute-performance/TEST_PLAN.md) |
 | 03 | Notebook portability, auto-binding and AI-assisted authoring | 8 (5) | [README](03-notebook-portability-authoring/README.md) | [TEST_PLAN](03-notebook-portability-authoring/TEST_PLAN.md) |
 | 04 | Materialized lake views: SQL/PySpark authoring and optimal refresh | 6 (3) | [README](04-materialized-lake-views/README.md) | [TEST_PLAN](04-materialized-lake-views/TEST_PLAN.md) |
@@ -21,8 +21,10 @@ Eight groups cover the analytics rows of the [capability coverage matrix](../../
 | 06 | Warehouse T-SQL, clone, time travel, snapshots, ingestion and CI/CD (forward link: written by the parallel lane) | 18 (10) | [README](06-warehouse-development-recovery/README.md) | [TEST_PLAN](06-warehouse-development-recovery/TEST_PLAN.md) |
 | 07 | Warehouse performance features and SQL analytics endpoint behavior (forward link: written by the parallel lane) | 12 (5) | [README](07-warehouse-performance-sql-endpoint/README.md) | [TEST_PLAN](07-warehouse-performance-sql-endpoint/TEST_PLAN.md) |
 | 08 | Direct Lake modes, PBIP/TMDL dev loop, distribution and report authoring (forward link: written by the parallel lane) | 34 (13) | [README](08-semantic-models-direct-lake-reports/README.md) | [TEST_PLAN](08-semantic-models-direct-lake-reports/TEST_PLAN.md) |
+| 09 | Warehouse security, OPENROWSET over drifting files and hybrid search | 3 (1) | [README](09-warehouse-security-openrowset-search/README.md) | [TEST_PLAN](09-warehouse-security-openrowset-search/TEST_PLAN.md) |
+| 10 | Table health check, file-based materialized lake views and smart hot cache | 3 (2) | [README](10-table-health-mlv-files-hot-cache/README.md) | [TEST_PLAN](10-table-health-mlv-files-hot-cache/TEST_PLAN.md) |
 
-Total: **120** capabilities across the eight groups (**50** public preview).
+Total: **125** capabilities across the ten groups (**53** public preview).
 
 ## How to use a group
 

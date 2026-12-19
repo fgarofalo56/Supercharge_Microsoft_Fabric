@@ -485,6 +485,24 @@ All six keep their stage and take `verified_on` 2026-12-18 and a note in `gap_de
 | `intel-eventstream-source-sap-datasphere` | GA | Source list has no preview label |
 | `dm-copyjob-sap-abap-addon` | public preview | June 2026 feature summary post; nothing on Learn contradicts it |
 
+## Demo groups for 13 rows (2026-12-19)
+
+PRP `capability-demo-groups` (issues #249 to #252) built four demo groups for 13 rows that the decision table had marked `demo group`: `data-movement/09-event-triggers-schema-checks`, `analytics/09-warehouse-security-openrowset-search`, `operations/10-recovery-windows` and `analytics/10-table-health-mlv-files-hot-cache`. Each lane re-read its Microsoft Learn articles on 2026-12-19, so the 13 rows take `verified_on` 2026-12-19 and the matrix cutoff moved from 2026-12-18 to 2026-12-19. **No stage changed.** Nothing was run in Fabric: the groups are local simulations and each one carries a "What Microsoft Learn does not say" table.
+
+Where Learn states no stage, the stage still comes from the source the row's `gap_detail` names:
+
+| Row | Stage | Where the stage comes from |
+|---|---|---|
+| `dm-cosmosdb-search-vector-fulltext-hybrid` | GA | The full-text article says GA; the vector and hybrid articles and the RRF reference state no stage |
+| `analytics-lakehouse-table-health-check` | GA | Fabric July 2026 feature summary; the Learn article states no stage |
+| `analytics-spark-mlv-file-data-ingestion` | public preview | Fabric November 2026 feature summary; the Learn article states no stage |
+| `intel-eventhouse-smart-query-acceleration` | public preview | The Learn article says public preview |
+| `intel-eventstream-schema-aware-eventstreams` | public preview | The Learn articles say public preview |
+
+Corrected `restrictions`: SQL database backups are kept 7 days by default and can be set from 1 to 35; Learn gives two conflicting statements on backups of a deleted database. Automatic reseed is always on for Azure SQL Database and SQL Managed Instance and off by default on SQL Server 2025; the articles give 70 percent as an example log use threshold and never call it a default. On a name conflict the recycle bin restores and renames the item, and only the REST API returns 409.
+
+Counts now, recounted by script from the matrix and checked by `test_counts_equal_a_recount`: **587 rows** (no row added; the 2026-12-18 note above gave the same total). Availability: deprecated 6; ga 315; public-preview 245; retired 3; roadmap 1; unconfirmed 17. Action: add 335; blocked 17; retain 86; roadmap 1; update 148. Gap: incomplete 115; incorrect 18; missing 332; none 91; stale-status 31. Authoring disposition: authored-demo-bundle 450; authored-feature-page 62; blocked-no-demo 17; no-demo-by-design 57; roadmap-isolated 1. Rows with a demo group: 450 in 37 groups. The `metadata.counts` block said 579 rows before this change because the SAP rows had updated only this page.
+
 ## Gap-fill pass
 
 A second pass over all four lanes used full article fetches (not search excerpts) to resolve the 21 `unconfirmed` rows, close open section enumeration and upgrade low-confidence rows. The first assembly held 370 rows; this one held 455 (Item 10 later added 2). Comparison below is against that first assembly (`baseline-matrix.yaml`, a copy of the committed first matrix).
@@ -763,6 +781,7 @@ Run on the first working week of each month, or when a monthly summary names a f
 
 ### Recheck log
 
+- 2026-12-19, demo groups (PRP `capability-demo-groups`, issues #249 to #252). 13 rows got a demo group, no stage changed, and `metadata.counts` was recounted. Details: [Demo groups for 13 rows (2026-12-19)](#demo-groups-for-13-rows-2026-12-19).
 - 2026-12-18, SAP paths (PRP `sap-to-fabric-migration`, issue #257). 8 rows added, 6 rechecked with no stage change. Details: [SAP paths recheck (2026-12-18)](#sap-paths-recheck-2026-12-18).
 - 2026-12-17, matrix follow-ups (PRP `capability-matrix-followups`, issue #235). 7 stages changed, 18 rows added, 30 conflicts decided and 10 left open. Details: [Matrix follow-ups (2026-12-17)](#matrix-follow-ups-2026-12-17). The monthly feature summaries can be read in a real browser; a script still gets HTTP 403. `temp/` scripts changed the YAML row by row, and rows that did not change kept their exact text.
 - **2026-12-15: full source-universe walk** (PRP `capability-matrix-enumeration`, issue #185). Scope: the 20 sections that were `partial`. Result: 18 moved to enumerated, 2 stay partial with a stated reason, 102 rows added, 5 stage corrections applied, 26 conflicts recorded. Details: [Source-universe walk (2026-12-15)](#source-universe-walk-2026-12-15).
