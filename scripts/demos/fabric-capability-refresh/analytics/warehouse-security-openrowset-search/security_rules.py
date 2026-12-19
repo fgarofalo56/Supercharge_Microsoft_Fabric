@@ -216,8 +216,12 @@ def leak_range(
 
 
 def tsql_setup() -> str:
-    """The matching T-SQL, printed by the walkthrough."""
+    """The matching T-SQL, shown in step 1 of P-01 in the walkthrough."""
     lines = [
+        f"CREATE SCHEMA {SCHEMA};",
+        "GO",
+        "CREATE SCHEMA Security;",
+        "GO",
         f"CREATE TABLE {SCHEMA}.{TABLE} (",
         *[
             f"    {c} {t}{' MASKED WITH (FUNCTION = ' + chr(39) + f + chr(39) + ')' if f else ''}"

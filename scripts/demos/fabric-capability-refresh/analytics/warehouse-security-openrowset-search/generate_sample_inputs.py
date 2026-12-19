@@ -177,7 +177,7 @@ DOCUMENTS = [
 def write_csv(path: Path, header: list[str], rows: list[list[object]]) -> None:
     """Write a CSV with a fixed line ending so output is byte-identical."""
     with path.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.writer(fh, lineterminator="\n")
+        writer = csv.writer(fh, quoting=csv.QUOTE_ALL, lineterminator="\n")
         writer.writerow(header)
         writer.writerows(rows)
 

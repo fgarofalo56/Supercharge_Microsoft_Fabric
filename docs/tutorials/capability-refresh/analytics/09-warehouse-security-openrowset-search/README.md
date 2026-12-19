@@ -168,9 +168,13 @@ Learn says the three features apply to the warehouse and the SQL analytics endpo
 
 Steps (sandbox warehouse):
 
-1. Create the table, the mapping table, the predicate function, the security policy and the grants. The simulation prints the same script as `tsql_setup()` in `security_rules.py`:
+1. Create the schemas, the table, the mapping table, the predicate function, the security policy and the grants. `tsql_setup()` in `security_rules.py` returns the same script:
 
 ```sql
+CREATE SCHEMA sales;
+GO
+CREATE SCHEMA Security;
+GO
 CREATE TABLE sales.Accounts (
     AccountID int,
     Region varchar(16),
@@ -203,9 +207,9 @@ GRANT SELECT ON sales.Accounts(AccountID, Region, OwnerName, Email, Phone, Credi
 GRANT UNMASK ON sales.Accounts(Email) TO [sam.south@example.com];
 ```
 
-2. Insert the rows from `accounts.csv` and `user_region.csv`. Create the `Security` schema first.
-4. Run the query from A1 as each identity.
-5. Run `SELECT *` as an analyst without a grant on `CardNumber`.
+2. Insert the rows from `accounts.csv` and `user_region.csv`.
+3. Run the query from A1 as each identity.
+4. Run `SELECT *` as an analyst without a grant on `CardNumber`.
 
 Expected observations: the same as A1. Learn does not give the random mask output, so only its range is comparable.
 
