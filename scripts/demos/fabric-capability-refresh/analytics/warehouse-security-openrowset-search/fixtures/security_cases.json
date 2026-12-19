@@ -1,0 +1,48 @@
+{
+  "_note": "Expected outputs for the security part. Mask examples are the documented ones from the dynamic data masking article (read 2026-12-19). Constants here must equal security_rules.py.",
+  "database": "DemoWarehouse",
+  "schema": "sales",
+  "table": "Accounts",
+  "masks": {
+    "OwnerName": "default()",
+    "Email": "email()",
+    "Phone": "partial(1,\"XXXXXXX\",0)",
+    "CreditLimit": "default()",
+    "OpenedOn": "default()",
+    "RiskBand": "random(1, 5)",
+    "CardNumber": "default()"
+  },
+  "documented_mask_examples": [
+    {"function": "default()", "type": "varchar(100)", "input": "Jane Example", "output": "XXXX"},
+    {"function": "default()", "type": "int", "input": "100000", "output": "0"},
+    {"function": "default()", "type": "date", "input": "2024-03-14", "output": "1900-01-01"},
+    {"function": "email()", "type": "varchar(100)", "input": "alex@example.com", "output": "aXXX@XXXX.com"},
+    {"function": "partial(1,\"XXXXXXX\",0)", "type": "varchar(12)", "input": "555.123.1234", "output": "5XXXXXXX"},
+    {"function": "partial(5,\"XXXXXXX\",0)", "type": "varchar(12)", "input": "555.123.1234", "output": "555.1XXXXXXX"}
+  ],
+  "random_range": [1, 5],
+  "msg_230": "Msg 230, Level 14, State 1, Line 1\nThe SELECT permission was denied on the column 'CardNumber' of the object 'Accounts', database 'DemoWarehouse', schema 'sales'.",
+  "cases": {
+    "nora.north@example.com": {
+      "visible_ids": ["1", "2", "6"],
+      "first_row": {"AccountID": "1", "Region": "North", "OwnerName": "XXXX", "Email": "mXXX@XXXX.com", "Phone": "5XXXXXXX", "CreditLimit": "0", "OpenedOn": "1900-01-01"}
+    },
+    "sam.south@example.com": {
+      "visible_ids": ["3", "4", "7"],
+      "first_row": {"AccountID": "3", "Region": "South", "OwnerName": "XXXX", "Email": "zed.q@example.com", "Phone": "5XXXXXXX", "CreditLimit": "0", "OpenedOn": "1900-01-01"}
+    },
+    "ada.admin@example.com": {
+      "visible_ids": ["1", "2", "3", "4", "5", "6", "7", "8"],
+      "first_row": {"AccountID": "1", "Region": "North", "OwnerName": "Mira Ostrand", "Email": "mira.ostrand@example.com", "Phone": "555.010.0101", "CreditLimit": "12000", "OpenedOn": "2024-03-14"}
+    }
+  },
+  "leaks": {
+    "divide_owner": "Zed Quillfeather",
+    "divide_constant": 31000,
+    "divide_baseline_constant": 30000,
+    "divide_error": "Divide by zero error encountered.",
+    "range_low": 19999,
+    "range_high": 20001,
+    "range_hit_id": "2"
+  }
+}

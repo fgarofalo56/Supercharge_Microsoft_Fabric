@@ -1,0 +1,13 @@
+{
+  "_note": "Constants and expected order for the search part. Constants here must equal search_rules.py. All of them are demo assumptions except the weights syntax (RRF article, read 2026-12-19).",
+  "bm25_k1": 1.2,
+  "bm25_b": 0.75,
+  "rrf_k": 60,
+  "query_vector": [0.9, 0.3, 0.1],
+  "query_terms": ["mountain", "bike"],
+  "weights_default": [1, 1],
+  "weights_vector_heavy": [2, 1],
+  "order_default": ["d01", "d02", "d03", "d06", "d09", "d05", "d07", "d10", "d04", "d08"],
+  "order_vector_heavy": ["d01", "d06", "d03", "d02", "d09", "d07", "d04", "d08", "d05", "d10"],
+  "moved": {"d06": [4, 2], "d02": [2, 4]}
+}
