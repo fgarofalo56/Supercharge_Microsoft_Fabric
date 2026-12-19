@@ -311,6 +311,7 @@ Validation is the most critical phase. No migration is complete until all valida
 | **SQL Server** | Copy Activity (direct or SHIR) + mirroring | Lakehouse or Warehouse | On-prem: Yes | Consider Fabric Mirroring for ongoing sync |
 | **Teradata** | Copy Activity (SHIR) + PySpark transforms | Lakehouse | Yes (SHIR) | Teradata TPT for bulk export alternative |
 | **SAS** | SAS dataset files → ADLS → Lakehouse shortcut | Lakehouse | No (file-based) | Convert .sas7bdat to Parquet first |
+| **SAP** (ECC, S/4HANA, BW, HANA) | SAP connectors, Copy job or mirroring through SAP Datasphere into bronze; rebuild calculation views as gold notebooks | Lakehouse + Direct Lake model | Yes for on-prem HANA or SAP application servers | See [Tutorial 58](../tutorials/58-sap-to-fabric/README.md). DirectQuery to HANA is an interim option with limits |
 | **Snowflake** | Copy Activity (cloud-direct) or Iceberg shortcuts | Lakehouse | No | Use Iceberg endpoint for zero-copy |
 | **Databricks** | ADLS shortcuts or Mirrored Azure Databricks Catalog (zero-copy); Delta Sharing connector in Dataflow Gen2 (import) | Lakehouse | No | Delta-native, minimal transformation. The Delta Sharing connector is import-only and row-limited; there is no Delta Sharing shortcut |
 | **Azure Synapse** | Synapse Link or Copy Activity | Lakehouse or Warehouse | No | Direct ADLS Gen2 access via shortcuts |
@@ -497,6 +498,44 @@ convert_sas_to_parquet(
     output_directory="/mnt/staging/usda/parquet"
 )
 ```
+
+### SAP Migration Pattern
+
+SAP migrations have two parts: getting the tables out, and rebuilding the logic that sits on top of them (HANA calculation views, BW queries, currency conversion, account hierarchies). The main pattern is to extract SAP tables into a Lakehouse as bronze, conform them in silver, rebuild each calculation view as a gold table, and serve the gold tables through a Direct Lake semantic model. A Power BI semantic model with DirectQuery to SAP HANA is the interim or coexistence option, and it has real limits (one view per report in the default mode, no visible parent-child hierarchies, variables fixed after publishing).
+
+```mermaid
+flowchart LR
+    subgraph SAP["SAP"]
+        T[(ECC or S/4HANA<br/>tables)]
+        CV[HANA calculation<br/>views]
+    end
+
+    subgraph Fabric["Microsoft Fabric"]
+        B[Bronze<br/>SAP names as extracted]
+        S[Silver<br/>snake_case, signed amounts,<br/>rate table]
+        G[Gold<br/>one notebook per<br/>calculation view]
+        M[Direct Lake<br/>semantic model]
+    end
+
+    T -->|connector, Copy job,<br/>mirroring| B
+    B --> S --> G --> M
+    CV -.->|rebuilt as code| G
+    CV -.->|interim DirectQuery| M
+
+    style SAP fill:#E67E22,stroke:#333,color:#fff
+    style Fabric fill:#6C3483,stroke:#333,color:#fff
+```
+
+The extraction path table (with its status on Microsoft Learn and the coverage-matrix row for each path), the mapping from each HANA object type to its Fabric replacement, the DirectQuery checklist and the validation steps are in [Tutorial 58: SAP analytics to Fabric](../tutorials/58-sap-to-fabric/README.md). The worked example is the [SAP sales and finance migration use case](../use-cases/sap-sales-finance-migration.md).
+
+Two details cause most wrong numbers. `TCURR` stores its valid-from date inverted and can hold a negative rate for an indirect quote, so currency conversion needs its own silver table. Finance line items carry a debit/credit flag (`SHKZG`) that has to become a sign before anything is summed.
+
+Related reading: CSA-in-a-Box has no SAP page. Its migration best-practice pages cover general mechanics (waves, cutover, validation, cost) that apply here:
+
+- [AWS to Azure best practices](https://fgarofalo56.github.io/csa-inabox/migrations/aws-to-azure/best-practices/)
+- [Oracle to Azure best practices](https://fgarofalo56.github.io/csa-inabox/migrations/oracle-to-azure/best-practices/)
+- [Db2 to Azure SQL best practices](https://fgarofalo56.github.io/csa-inabox/migrations/db2-to-azure-sql/best-practices/)
+- [GCP to Azure best practices](https://fgarofalo56.github.io/csa-inabox/migrations/gcp-to-azure/best-practices/)
 
 ### Snowflake Migration Pattern
 

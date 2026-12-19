@@ -235,6 +235,13 @@ USE_CASES: tuple[UseCase, ...] = (
             "08_gold_player_table_daily",
         ),
     ),
+    _uc(
+        "sap-sales-finance-migration",
+        ("sap_erp",),
+        ("91_sap_erp_extract",),
+        ("91_sap_erp_conformed",),
+        ("91_sap_calc_views",),
+    ),
 )
 
 
@@ -550,9 +557,9 @@ def bronze_file_refs(rel: str) -> tuple[set[str], set[str]]:
 # --------------------------------------------------------------------------
 
 
-def test_use_case_table_covers_19_targets() -> None:
-    assert len(USE_CASES) == 19
-    assert len({uc.id for uc in USE_CASES}) == 19
+def test_use_case_table_covers_20_targets() -> None:
+    assert len(USE_CASES) == 20
+    assert len({uc.id for uc in USE_CASES}) == 20
     for uc in USE_CASES:
         for key in uc.keys:
             assert key in generate.DATASET_OUTPUTS, (uc.id, key)

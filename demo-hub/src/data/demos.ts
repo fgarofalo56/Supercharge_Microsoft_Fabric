@@ -1036,6 +1036,29 @@ export const demos: Demo[] = [
         tags: ["Repo Use Case", "Direct Lake", "Data Agents", "Synthetic data"],
     },
     {
+        slug: "uc-sap-sales-finance-migration",
+        workspace: "UC - SAP Sales and Finance Migration",
+        title: "SAP Sales and Finance Migration",
+        pitch: "SAP ECC-shaped sales and finance tables rebuilt in Fabric: revenue with currency conversion and a GL profit and loss over an account hierarchy, the logic of two HANA calculation views.",
+        status: "ready",
+        statusLabel: "Ready",
+        statusNote: "Deployed from the repo manifest on 2026-12-18; gold P&L reconciles to the BSEG lines at every hierarchy level, and the Data Agent answered sample questions with data-backed results.",
+        talkingPoints: ["Gold layer in lh_gold: gold_sap_sales_revenue, gold_sap_gl_pnl, gold_sap_company (built by 3 Bronze, Silver and Gold notebooks and one pipeline from 12 SAP-shaped tables such as VBAK, VBRP, BKPF, BSEG and TCURR).", "gold_sap_sales_revenue converts every billing item to USD at the TCURR rate in force on its billing date, the job of a HANA currency-conversion node. Target currency and rate type are notebook parameters, like calculation-view input parameters.", "gold_sap_gl_pnl rolls GL lines up a three-level account hierarchy with the SHKZG debit/credit sign; every level equals the BSEG total per company code and month.", "Direct Lake semantic model with 12 DAX measures, including Billed Net Target, Currency Effect, Gross Margin and Operating Margin Pct.", "Tutorial 58 walks through the migration: assessment, extraction paths, HANA object mapping, DirectQuery to HANA as an interim pattern, and cutover.", "All data is synthetic, and every company and customer name is invented."],
+        questions: [
+            { target: "Data Agent", text: "Which material group had the highest billed revenue in USD over the last 12 months, and what share of the total was it?", answer: "ZPUMPS had the highest billed revenue over the latest 12 months, January through December 2026: $54.15M USD of $199.99M, a 27.07% share." },
+            { target: "Data Agent", text: "How much did exchange rates add to or take from billed revenue by sales org?", answer: "Across the full history: 1010 $0 (USD), 2010 -$198.7K, 3010 +$173.0K, 4010 -$4.42M, the largest adverse effect by a wide margin." },
+            { target: "Data Agent", text: "Which company code has the best operating margin?", answer: "Company code 3000 has the best operating margin, 17.56% (operating profit of $10.51M on $59.85M revenue), just ahead of 1000 at 17.22%." },
+        ],
+        buttons: [
+            { kind: "report", label: "Report", type: "Report", primary: true },
+            { kind: "agent", label: "Data Agent", type: "DataAgent", primary: true },
+            { kind: "model", label: "Semantic model", type: "SemanticModel" },
+            { kind: "lakehouse", label: "Gold lakehouse", type: "Lakehouse", name: "lh_gold" },
+            { kind: "guide", label: "Use-case guide", href: "https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/use-cases/sap-sales-finance-migration/" },
+        ],
+        tags: ["Repo Use Case", "SAP migration", "Direct Lake", "Data Agents", "Synthetic data"],
+    },
+    {
         slug: "uc-small-business-lending-analytics",
         workspace: "UC - Small Business Lending Analytics",
         title: "Small Business Lending Analytics",
@@ -1755,7 +1778,7 @@ export const sections: Section[] = [
         id: "usecases",
         title: "Repo Use Cases",
         blurb: "Industry use cases deployed from this repo's manifests: synthetic data, medallion notebooks, Direct Lake model, report and a published Data Agent.",
-        demos: ["uc-agricultural-analytics", "uc-antitrust-analytics", "uc-casino", "uc-commercial-healthcare-operations", "uc-energy-grid-analytics", "uc-environmental-compliance-analytics", "uc-federal-justice-analytics", "uc-financial-fraud-detection", "uc-insurance-claims-analytics", "uc-manufacturing-predictive-maintenance", "uc-media-audience-analytics", "uc-natural-resources-analytics", "uc-pharma-clinical-trials", "uc-retail-demand-forecasting", "uc-small-business-lending-analytics", "uc-telecom-churn-network", "uc-transportation-safety-analytics", "uc-tribal-health-analytics", "uc-weather-climate-analytics", "program-command-center", "pbi-usage-adoption", "veteran-access-explorer"],
+        demos: ["uc-agricultural-analytics", "uc-antitrust-analytics", "uc-casino", "uc-commercial-healthcare-operations", "uc-energy-grid-analytics", "uc-environmental-compliance-analytics", "uc-federal-justice-analytics", "uc-financial-fraud-detection", "uc-insurance-claims-analytics", "uc-manufacturing-predictive-maintenance", "uc-media-audience-analytics", "uc-natural-resources-analytics", "uc-pharma-clinical-trials", "uc-retail-demand-forecasting", "uc-sap-sales-finance-migration", "uc-small-business-lending-analytics", "uc-telecom-churn-network", "uc-transportation-safety-analytics", "uc-tribal-health-analytics", "uc-weather-climate-analytics", "program-command-center", "pbi-usage-adoption", "veteran-access-explorer"],
     },
     // ---------------- VA Mission showcase (one section per domain; landing page at #/va) ----------------
     {

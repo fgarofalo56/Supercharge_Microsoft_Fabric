@@ -449,6 +449,42 @@ Five candidates from the monthly summaries did not get a row: the Python SDK for
 
 142 rows have no demo group: 80 are covered by a page, 13 are proposed for a demo group and 49 get neither, each with its reason. See [the decision table](fabric-capability-ownership.md#decision-for-every-gap-row-2026-12-17). Pages whose stage text still disagrees with the matrix are listed in `validation/capability-matrix-walk-2026-12-17/follow-up-issues.md`.
 
+## SAP paths recheck (2026-12-18)
+
+PRP `sap-to-fabric-migration` (issue #257, Item 5) checked every SAP extraction path and DirectQuery to SAP HANA on Microsoft Learn on 2026-12-18. Nothing was run in Fabric. The Fabric release plan could not be read by a fetch, so it was not checked. The matrix cutoff moved from 2026-12-17 to 2026-12-18 so the new `verified_on` dates are valid.
+
+Rule used: a Learn page that states a release state sets the stage. Where Learn states none, the row is `unconfirmed` with action `blocked` and the stage is not guessed from a missing preview marker. Existing rows keep their stage unless something contradicts it.
+
+Counts now: **587 rows** (579 before, 8 added). Availability: deprecated 6; ga 315; public-preview 245; retired 3; roadmap 1; unconfirmed 17. Action: add 335; blocked 17; retain 86; roadmap 1; update 148. Gap: incomplete 115; incorrect 18; missing 332; none 91; stale-status 31. Authoring disposition: authored-demo-bundle 437; authored-feature-page 62; blocked-no-demo 17; no-demo-by-design 70; roadmap-isolated 1.
+
+### Rows added
+
+| Row | Stage | Source read 2026-12-18 |
+|---|---|---|
+| `dm-connector-sap-hana-dataflow` | GA | Power Query SAP HANA connector article (2026-12-02): "Release state: General availability" |
+| `dm-connector-sap-bw-dataflow` | GA | Power Query SAP BW Application Server and Message Server articles (2026-12-02): "Release state: General availability" |
+| `analytics-pbi-directquery-sap-hana` | GA | Same Power Query SAP HANA article for the stage; the limits (one view per report in multidimensional mode, no calculated columns or relationships there, parent-child hierarchies not visible, variables fixed after publishing, non-additive measures in relational mode, no TLS in relational mode) come from the DirectQuery article (2025-11-11), which states no stage |
+| `dm-connector-sap-hana-pipeline-copyjob` | unconfirmed | Fabric SAP HANA connector article (2026-06-25) states no stage |
+| `dm-connector-sap-table` | unconfirmed | Fabric SAP Table Application Server article (2026-06-02) states no stage |
+| `dm-connector-sap-bw-open-hub` | unconfirmed | Fabric SAP BW Open Hub Application Server article (2026-05-22) states no stage; Copy job is full load only |
+| `dm-open-mirroring-sap-partners` | unconfirmed | Open mirroring partners page (2026-12-04) lists eight SAP-capable products with no stage |
+| `dm-sap-datasphere-outbound-shortcuts` | unconfirmed | Extract SAP data article (2026-11-29) has no stage labels; it cites SAP Note 3255746 on ODP, and the matrix gives no legal reading of it |
+
+The Fabric connector overview (2026-11-25) shows no preview marker on any SAP row, but it also states no stage, so it is not used to set one.
+
+### Rows rechecked
+
+All six keep their stage and take `verified_on` 2026-12-18 and a note in `gap_detail`. None of the Learn pages below states a stage.
+
+| Row | Stage | Where the stage comes from |
+|---|---|---|
+| `dm-copyjob-cdc-sap-datasphere` | GA | Kept from the 2026-12-04 pass; no stage-stating source is recorded for it |
+| `dm-copyjob-auto-partitioning` | public preview | Copy job overview marks auto-partitioning as preview |
+| `dm-mirror-sap-datasphere` | GA | Mirroring overview (2026-12-02): the SAP row has no (preview) marker while other rows do |
+| `intel-eventstream-sources-kafka-cloud-streams` | GA | Source list has no preview label |
+| `intel-eventstream-source-sap-datasphere` | GA | Source list has no preview label |
+| `dm-copyjob-sap-abap-addon` | public preview | June 2026 feature summary post; nothing on Learn contradicts it |
+
 ## Gap-fill pass
 
 A second pass over all four lanes used full article fetches (not search excerpts) to resolve the 21 `unconfirmed` rows, close open section enumeration and upgrade low-confidence rows. The first assembly held 370 rows; this one held 455 (Item 10 later added 2). Comparison below is against that first assembly (`baseline-matrix.yaml`, a copy of the committed first matrix).
@@ -727,6 +763,7 @@ Run on the first working week of each month, or when a monthly summary names a f
 
 ### Recheck log
 
+- 2026-12-18, SAP paths (PRP `sap-to-fabric-migration`, issue #257). 8 rows added, 6 rechecked with no stage change. Details: [SAP paths recheck (2026-12-18)](#sap-paths-recheck-2026-12-18).
 - 2026-12-17, matrix follow-ups (PRP `capability-matrix-followups`, issue #235). 7 stages changed, 18 rows added, 30 conflicts decided and 10 left open. Details: [Matrix follow-ups (2026-12-17)](#matrix-follow-ups-2026-12-17). The monthly feature summaries can be read in a real browser; a script still gets HTTP 403. `temp/` scripts changed the YAML row by row, and rows that did not change kept their exact text.
 - **2026-12-15: full source-universe walk** (PRP `capability-matrix-enumeration`, issue #185). Scope: the 20 sections that were `partial`. Result: 18 moved to enumerated, 2 stay partial with a stated reason, 102 rows added, 5 stage corrections applied, 26 conflicts recorded. Details: [Source-universe walk (2026-12-15)](#source-universe-walk-2026-12-15).
 - **Technique worth reusing:** fetch each docset's `toc.json` (for example `https://learn.microsoft.com/en-us/fabric/data-factory/toc.json`) with a plain HTTP request to get the real child list, then compare its leaves with the matrix's `official_url` values. The Learn documentation tool refuses `toc.json`; `curl` does not.

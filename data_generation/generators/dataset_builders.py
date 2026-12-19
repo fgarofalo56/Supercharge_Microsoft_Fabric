@@ -398,7 +398,14 @@ def build_tribal_health(n: int, seed: int, start: datetime, end: datetime) -> Fr
     return {"bronze_tribal_health_encounters": _rows(gen, n)}
 
 
+def build_sap_erp(n: int, seed: int, start: datetime, end: datetime) -> Frames:
+    from .sap.erp_generator import build_sap_erp as _build
+
+    return _build(n, seed, start, end)
+
+
 BUILDERS: dict[str, Builder] = {
+    "sap_erp": build_sap_erp,
     "pharma": build_pharma,
     "retail": build_retail,
     "energy": build_energy,

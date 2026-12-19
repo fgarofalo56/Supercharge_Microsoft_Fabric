@@ -4,8 +4,8 @@
 metadata:
   schema_version: 1
   title: Microsoft Fabric capability coverage matrix
-  cutoff: '2026-12-17'
-  verified_on: '2026-12-17'
+  cutoff: '2026-12-18'
+  verified_on: '2026-12-18'
   generated_by: Item 1 assembler (scratch script under temp/, not tracked); reconciled by Item 10 lane A (targeted edits, 2026-12-05) - the file is edited only by Item 10 after Item 1 (serialized matrix changes).
   execution_evidence_policy: 'Every row is not-executed-in-fabric: authoring-phase research only. A page''s Status-Complete badge is neither product availability nor execution evidence.'
   repo_baseline:
@@ -1033,14 +1033,14 @@ capabilities:
   title: Copy job CDC from SAP via SAP Datasphere Outbound
   workload: Data Factory
   availability: ga
-  verified_on: '2026-12-04'
+  verified_on: '2026-12-18'
   official_url: https://learn.microsoft.com/fabric/data-factory/copy-job-tutorial-sap-datasphere
   official_section: Limitations; cdc-copy-job table (ADLS Gen2, S3, GCS outbound)
   restrictions: Replication flow must use Group Delta=None, Parquet, load type Initial and Delta; SAP Datasphere Premium Outbound licensing
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: No repo coverage of SAP Datasphere Outbound CDC (docs/features/mirroring.md:184 wrongly says SAP HANA SLT)
+  gap_detail: 'No repo coverage of SAP Datasphere Outbound CDC (docs/features/mirroring.md:184 wrongly says SAP HANA SLT) Maintenance update 2026-12-18 (#257): rechecked. The Learn tutorial states no stage as of 2026-12-18. The ga stage is kept from the 2026-12-04 pass; no stage-stating source is recorded for it, so a stage on Learn or the release plan would settle it.'
   action: add
   action_reason: New section in Item 2 page; demo is documentation-only (needs SAP tenant)
   owner_item:
@@ -1192,7 +1192,7 @@ capabilities:
   title: Copy job auto-partitioning (incl. extended Oracle, Lakehouse, SAP HANA)
   workload: Data Factory
   availability: public-preview
-  verified_on: '2026-12-04'
+  verified_on: '2026-12-18'
   official_url: https://learn.microsoft.com/fabric/data-factory/what-is-copy-job
   official_section: Performance > auto-partitioning (Preview); whats-new 'Extended Auto partition support...'
   restrictions: Watermark-based copy only; listed connectors
@@ -1201,7 +1201,7 @@ capabilities:
   published_urls:
   - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/features/copy-job-cdc/
   gap: missing
-  gap_detail: docs/features/copy-job-cdc.md:781 tuning section has no auto-partition
+  gap_detail: 'docs/features/copy-job-cdc.md:781 tuning section has no auto-partition Maintenance update 2026-12-18 (#257): rechecked. The preview stage comes from the Copy job overview (Preview marker on auto-partitioning); the SAP HANA connector article states no stage as of 2026-12-18.'
   action: add
   action_reason: Add preview-labelled section
   owner_item:
@@ -2374,7 +2374,7 @@ capabilities:
   title: 'Mirroring: SAP via SAP Datasphere'
   workload: Mirroring
   availability: ga
-  verified_on: '2026-12-04'
+  verified_on: '2026-12-18'
   official_url: https://learn.microsoft.com/fabric/mirroring/sap
   official_section: Mirroring for SAP via SAP Datasphere
   restrictions: 'Replication flow: Parquet, Group Delta None; SAP Datasphere Premium Outbound pricing'
@@ -2383,7 +2383,7 @@ capabilities:
   published_urls:
   - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/features/mirroring/
   gap: incorrect
-  gap_detail: docs/features/mirroring.md:184,358-391 describe SAP HANA via SLT/triggers; official source is SAP Datasphere replication to ADLS Gen2
+  gap_detail: 'docs/features/mirroring.md:184,358-391 describe SAP HANA via SLT/triggers; official source is SAP Datasphere replication to ADLS Gen2 Maintenance update 2026-12-18 (#257): rechecked. mirroring/sap states no stage as of 2026-12-18. The ga stage rests on the mirroring overview (2026-12-02), where the SAP row has no (preview) marker while other rows do.'
   action: update
   action_reason: Rewrite SAP section
   owner_item:
@@ -6232,7 +6232,7 @@ capabilities:
   title: 'Eventstream sources: Apache Kafka, Confluent Cloud, Amazon MSK, Kinesis, Google Pub/Sub, Solace, Cribl, SAP Datasphere'
   workload: RTI
   availability: ga
-  verified_on: '2026-12-04'
+  verified_on: '2026-12-18'
   official_url: https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-manage-eventstream-sources
   official_section: Supported sources
   restrictions: 'Per-connector status can vary; Cribl/SAP Datasphere/Solace not individually status-verified in this lane. Index fetch 2026-12-04: Apache Kafka, Confluent Cloud, Amazon MSK, Amazon Kinesis Data Streams and Google Cloud Pub/Sub all unlabelled (GA)'
@@ -6243,7 +6243,7 @@ capabilities:
   - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/features/real-time-hub/
   - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/features/real-time-intelligence/
   gap: incomplete
-  gap_detail: docs/features/real-time-intelligence.md:51,285,1432 cover Kafka/CDC at concept level; no Kinesis/Pub/Sub procedure in RTI page (docs/features/real-time-hub.md:72 lists them); Solace/Cribl/SAP Datasphere absent.
+  gap_detail: 'docs/features/real-time-intelligence.md:51,285,1432 cover Kafka/CDC at concept level; no Kinesis/Pub/Sub procedure in RTI page (docs/features/real-time-hub.md:72 lists them); Solace/Cribl/SAP Datasphere absent. Maintenance update 2026-12-18 (#257): rechecked. The SAP Datasphere article (updated 2026-09-29) states no stage as of 2026-12-18; ga rests on the source list having no preview label.'
   action: update
   action_reason: 'Update per gap (incomplete): docs/features/real-time-intelligence.md:51,285,1432 cover Kafka/CDC at concept level; no Kinesis/Pub/Sub procedure in RTI page (docs/features/real-time-hub.md:72 lists them); Solace/Cribl/SAP Datasphere absent.'
   owner_item:
@@ -8493,14 +8493,14 @@ capabilities:
   title: Eventstream SAP Datasphere source (Replication Flow to Kafka endpoint)
   workload: RTI
   availability: ga
-  verified_on: '2026-12-04'
+  verified_on: '2026-12-18'
   official_url: https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-source-sap-datasphere
   official_section: 'Supported sources: "SAP Datasphere" (no preview label); article full fetch has no banner'
   restrictions: Needs SAP Datasphere with Premium Outbound Integration; target object name must equal the eventstream topic; Delete All Before Loading must be off; SASL_SSL PLAIN.
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: Not covered (no Datasphere hits in docs/features).
+  gap_detail: 'Not covered (no Datasphere hits in docs/features). Maintenance update 2026-12-18 (#257): rechecked. The article (updated 2026-09-29) states no stage as of 2026-12-18; ga rests on the source list having no preview label.'
   action: add
   action_reason: 'Add per gap (missing): Not covered (no Datasphere hits in docs/features).'
   owner_item:
@@ -13731,14 +13731,14 @@ capabilities:
   title: Copy job from SAP through the ABAP add-on
   workload: Data Factory
   availability: public-preview
-  verified_on: '2026-12-17'
+  verified_on: '2026-12-18'
   official_url: https://learn.microsoft.com/fabric/data-factory/copy-job-tutorial-sap-abap
   official_section: 'Tutorial: copy job for SAP via ABAP Add-On'
   restrictions: SAP S/4HANA, SAP BW/4HANA, SAP ECC 6.0 EhP 8 and SAP BW 7.50 only (SAP NetWeaver 7.50 or later); on-premises data gateway May 2026 or later; full and watermark copy, no CDC.
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'Maintenance update 2026-12-17 (#235): row added. Found in the Fabric June 2026 feature summary; the Learn article states no stage, so the stage comes from the post. It differs from the SAP Datasphere outbound source.'
+  gap_detail: 'Maintenance update 2026-12-17 (#235): row added. Found in the Fabric June 2026 feature summary; the Learn article states no stage, so the stage comes from the post. It differs from the SAP Datasphere outbound source. Maintenance update 2026-12-18 (#257): rechecked. The Learn tutorial (updated 2026-11-24) states no stage as of 2026-12-18; the preview stage still comes from the June 2026 feature summary post, and nothing on Learn contradicts it.'
   action: add
   action_reason: No demo and no repo page yet; see the decision table in fabric-capability-ownership.md.
   owner_item: []
@@ -14070,4 +14070,164 @@ capabilities:
   use_case: 'new: no matching repo domain; assess before adding'
   walkthrough: null
   authoring_disposition: authored-feature-page
+  execution_evidence: not-executed-in-fabric
+- id: dm-connector-sap-hana-dataflow
+  title: 'SAP HANA connector in Dataflow Gen2'
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-18'
+  official_url: https://learn.microsoft.com/power-query/connectors/sap-hana/overview
+  official_section: 'Summary: Release state General availability'
+  restrictions: 'Source in Dataflow Gen2 (also Excel, Power BI semantic models, Power Query Online); connector overview updated 2026-12-02.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'Maintenance update 2026-12-18 (#257): row added. The Power Query connector article states "Release state: General availability". The Fabric connector overview (2026-11-25) lists SAP HANA database as a Dataflow Gen2 source with no stage.'
+  action: add
+  action_reason: 'No demo: the demo tenant has no SAP system. Covered by tutorial 58 and the SAP use case added by PRP sap-to-fabric-migration; see the decision table in fabric-capability-ownership.md.'
+  owner_item: []
+  demo_group: null
+  use_case: docs/use-cases/sap-sales-finance-migration.md
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-connector-sap-hana-pipeline-copyjob
+  title: 'SAP HANA connector in pipeline Copy and Lookup and in Copy job'
+  workload: Data Factory
+  availability: unconfirmed
+  verified_on: '2026-12-18'
+  official_url: https://learn.microsoft.com/fabric/data-factory/connector-sap-hana-overview
+  official_section: 'SAP HANA database connector overview'
+  restrictions: 'Pipeline Copy and Lookup; Copy job full and incremental; needs an on-premises data gateway; Basic or Windows authentication.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'Maintenance update 2026-12-18 (#257): row added. Article updated 2026-06-25 states no stage. The Fabric connector overview (2026-11-25) shows no preview marker on the SAP rows but states no stage either.'
+  action: blocked
+  action_reason: 'Learn states no release stage for the SAP HANA pipeline and Copy job connector as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a release stage on that Learn page or in the Fabric release plan.'
+  owner_item: []
+  demo_group: null
+  use_case: docs/use-cases/sap-sales-finance-migration.md
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+- id: dm-connector-sap-bw-dataflow
+  title: 'SAP BW Application Server and Message Server connectors in Dataflow Gen2'
+  workload: Data Factory
+  availability: ga
+  verified_on: '2026-12-18'
+  official_url: https://learn.microsoft.com/power-query/connectors/sap-bw/application-setup-and-connect
+  official_section: 'Summary: Release state General availability'
+  restrictions: 'Source in Dataflow Gen2 (also Power BI semantic models, Power Query Online); the Message Server article (sap-bw/message-setup-and-connect) states the same.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'Maintenance update 2026-12-18 (#257): row added. Both Power Query articles (2026-12-02) state "Release state: General availability". The Fabric connector overview lists both as Dataflow Gen2 sources.'
+  action: add
+  action_reason: 'No demo: the demo tenant has no SAP system. Covered by tutorial 58 and the SAP use case added by PRP sap-to-fabric-migration; see the decision table in fabric-capability-ownership.md.'
+  owner_item: []
+  demo_group: null
+  use_case: docs/use-cases/sap-sales-finance-migration.md
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
+  execution_evidence: not-executed-in-fabric
+- id: dm-connector-sap-table
+  title: 'SAP Table Application Server and Message Server connectors in pipeline and Copy job'
+  workload: Data Factory
+  availability: unconfirmed
+  verified_on: '2026-12-18'
+  official_url: https://learn.microsoft.com/fabric/data-factory/connector-sap-table-application-server-overview
+  official_section: 'SAP Table Application Server connector overview'
+  restrictions: 'Pipeline Copy and Lookup; Copy job full and incremental; needs an on-premises data gateway.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'Maintenance update 2026-12-18 (#257): row added. Article updated 2026-06-02 states no stage; the Fabric connector overview (2026-11-25) lists both SAP Table rows for pipeline and Copy job with no stage.'
+  action: blocked
+  action_reason: 'Learn states no release stage for the SAP Table connectors as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a release stage on that Learn page or in the Fabric release plan.'
+  owner_item: []
+  demo_group: null
+  use_case: docs/use-cases/sap-sales-finance-migration.md
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+- id: dm-connector-sap-bw-open-hub
+  title: 'SAP BW Open Hub Application Server and Message Server connectors in pipeline and Copy job'
+  workload: Data Factory
+  availability: unconfirmed
+  verified_on: '2026-12-18'
+  official_url: https://learn.microsoft.com/fabric/data-factory/connector-sap-bw-open-hub-application-server-overview
+  official_section: 'SAP BW Open Hub Application Server connector overview'
+  restrictions: 'Pipeline Copy and Lookup; Copy job full load only (no incremental); needs an on-premises data gateway.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'Maintenance update 2026-12-18 (#257): row added. Article updated 2026-05-22 states no stage; the Fabric connector overview (2026-11-25) lists both Open Hub rows for pipeline and Copy job with no stage.'
+  action: blocked
+  action_reason: 'Learn states no release stage for the SAP BW Open Hub connectors as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a release stage on that Learn page or in the Fabric release plan.'
+  owner_item: []
+  demo_group: null
+  use_case: docs/use-cases/sap-sales-finance-migration.md
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+- id: dm-open-mirroring-sap-partners
+  title: 'Open Mirroring partner products that land SAP data in Fabric'
+  workload: Mirroring
+  availability: unconfirmed
+  verified_on: '2026-12-18'
+  official_url: https://learn.microsoft.com/fabric/mirroring/open-mirroring-partners-ecosystem
+  official_section: 'Open mirroring partners'
+  restrictions: 'Third-party products with their own licences; the page lists AecorSoft, ASAPIO, CData Sync, dab Nexus, Qlik Replicate, Simplement, SNP Glue and Theobald Xtract Universal as SAP-capable.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'Maintenance update 2026-12-18 (#257): row added. Partners page updated 2026-12-04 lists the products without a stage. These are vendor products, not a Microsoft feature.'
+  action: blocked
+  action_reason: 'Learn states no release stage for Open Mirroring partner products as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a stage for the partner programme on Learn or in the Fabric release plan.'
+  owner_item: []
+  demo_group: null
+  use_case: docs/use-cases/sap-sales-finance-migration.md
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+- id: dm-sap-datasphere-outbound-shortcuts
+  title: 'SAP Datasphere Premium Outbound Integration to ADLS Gen2, then OneLake shortcuts'
+  workload: Data Factory
+  availability: unconfirmed
+  verified_on: '2026-12-18'
+  official_url: https://learn.microsoft.com/azure/sap/workloads/extract-sap-data
+  official_section: 'Extract SAP data'
+  restrictions: 'Needs SAP Datasphere Premium Outbound Integration; the article cites SAP Note 3255746 on ODP data replication APIs and this matrix gives no legal reading of it.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'Maintenance update 2026-12-18 (#257): row added. Article updated 2026-11-29 lists the path with no stage labels.'
+  action: blocked
+  action_reason: 'Learn states no release stage for this path as of 2026-12-18, so the stage is unconfirmed. No demo (the demo tenant has no SAP system). It unblocks with a release stage on that Learn page or in the Fabric release plan.'
+  owner_item: []
+  demo_group: null
+  use_case: docs/use-cases/sap-sales-finance-migration.md
+  walkthrough: null
+  authoring_disposition: blocked-no-demo
+  execution_evidence: not-executed-in-fabric
+- id: analytics-pbi-directquery-sap-hana
+  title: 'DirectQuery to SAP HANA in Power BI semantic models'
+  workload: Power BI
+  availability: ga
+  verified_on: '2026-12-18'
+  official_url: https://learn.microsoft.com/power-query/connectors/sap-hana/overview
+  official_section: 'Summary: Release state General availability'
+  restrictions: 'Multidimensional mode: one view per report, no calculated columns, no relationships, parent-child hierarchies not visible, SAP HANA variables cannot be changed in the service after publishing. Relational mode: several views, calculated columns and relationships allowed, but non-additive measures can give wrong results, and it cannot connect to a HANA system configured with TLS.'
+  source_pages: []
+  published_urls: []
+  gap: missing
+  gap_detail: 'Maintenance update 2026-12-18 (#257): row added. The connector article states GA for Power BI semantic models. The limits come from https://learn.microsoft.com/power-bi/connect-data/desktop-directquery-sap-hana (updated 2025-11-11), which states no stage.'
+  action: add
+  action_reason: 'No demo: the demo tenant has no SAP system. Covered by tutorial 58 and the SAP use case added by PRP sap-to-fabric-migration; see the decision table in fabric-capability-ownership.md.'
+  owner_item: []
+  demo_group: null
+  use_case: docs/use-cases/sap-sales-finance-migration.md
+  walkthrough: null
+  authoring_disposition: no-demo-by-design
   execution_evidence: not-executed-in-fabric
