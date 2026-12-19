@@ -1,6 +1,6 @@
 ---
 name: sap-to-fabric-migration
-status: active
+status: shipped
 priority: P1
 order: 1
 depends_on: []
@@ -9,6 +9,8 @@ orchestrator_model: opus
 implementer_model: sonnet
 created: 2026-12-18
 started: 2026-12-18
+shipped: 2026-12-18
+pr: 258
 branch: feat/sap-to-fabric-migration
 issues: [257]
 execution: session
@@ -21,18 +23,18 @@ max_lanes: 4
 The repo has no SAP migration guidance. SAP shows up only as a source in passing (`docs/features/mirroring.md`, `docs/features/copy-job-cdc.md`, the manufacturing and retail pages, six matrix rows). This PRP adds tutorial 58 and an SAP section in `docs/best-practices/migration-patterns.md`, for teams moving SAP ECC, S/4HANA, BW and HANA calculation-view analytics to Fabric. The primary pattern is rebuild: extract SAP tables into a Lakehouse, rebuild the calculation-view logic as gold tables and serve them through a Direct Lake model. The secondary pattern is a Fabric semantic model with DirectQuery to SAP HANA, for the interim or for coexistence, with its limits stated. The PRP also adds `sap-sales-finance-migration`, a deployable `demo_deploy` use case built like the existing ones. It has synthetic SAP-shaped sales and finance tables, bronze/silver/gold notebooks, a gold layer that rebuilds two calculation views (revenue with currency conversion, and a GL P&L over an account hierarchy), a report whose titles state measured findings, a Data Agent and a Demo Hub card, all redeployed and measured live. The tutorial and the demo are written for the people the demos are shown to, and for anyone planning an SAP analytics migration.
 
 ## Acceptance criteria
-- [ ] AC1 (tutorial). `docs/tutorials/58-sap-to-fabric/README.md` exists in the format of tutorial 56. It has the "Third-party references" `!!! info` box right after the H1, copied from `docs/tutorials/56-informatica-to-fabric/README.md:26` (title and body as written there). It covers ECC, S/4HANA (the ACDOCA universal journal in place of BKPF/BSEG), BW and HANA calculation views, and makes no claim of SAP expertise.
-- [ ] AC2 (mapping table). The tutorial has a HANA-object-to-Fabric table with one row each for graphical calculation views, SQL-script calculation views and table functions, attribute views, analytic views, level hierarchies, parent-child hierarchies, currency conversion, unit conversion, input parameters, variables, calculated and restricted columns, and analytic privileges. Each row has columns for HANA object, Fabric target (notebook, gold table, semantic-model measure, slicer, RLS and so on), "one to one?" (yes / partly / no) and what changes. Every row marked partly or no says why in a sentence.
-- [ ] AC3 (two patterns). The tutorial describes the rebuild pattern step by step against the demo's own notebooks and tables. It describes DirectQuery to SAP HANA as a portal checklist (the demo tenant has no HANA system), with the limits stated on https://learn.microsoft.com/power-bi/connect-data/desktop-directquery-sap-hana: one view per report in multidimensional mode, parent-child hierarchies not visible, variables not editable in the service, no calculated columns or relationships in multidimensional mode, and non-additive measures that can go wrong in relational mode.
-- [ ] AC4 (extraction paths). The tutorial has a table of SAP extraction paths into Fabric (SAP HANA, SAP Table, SAP BW Open Hub and SAP BW connectors in Dataflow Gen2, pipelines and Copy job; mirroring for SAP through SAP Datasphere; the SAP ABAP add-on for Copy job; Open Mirroring partners; Datasphere Premium Outbound to ADLS Gen2 with shortcuts). Each row gives its status as checked on Microsoft Learn during this PRP and its matrix row id. Where Learn gives no status, it says so. It mentions the SAP licensing note the Learn page cites (SAP Note 3255746 on ODP), with no legal reading of its own.
-- [ ] AC5 (best practice). `docs/best-practices/migration-patterns.md` has a "SAP Migration Pattern" section after the SAS section and before Snowflake (`:457`, `:501` today), plus an SAP row in the method table at `:306-316`. The section links to tutorial 58 instead of repeating it. Its related reading lists the four CSA-in-a-Box best-practice pages from #257 as general migration mechanics, and says CSA-in-a-Box has no SAP page.
-- [ ] AC6 (generator). Dataset key `sap_erp` writes ten bronze parquet files with SAP table and field names (see Item 1). The data has at least three company codes and three sales orgs across at least three currencies, at least 24 months of billing and GL history, and at least six material groups. The top material group's share of billed revenue is 40% or less. Each sales org bills in its own currency, and a `TCURR` rate table keeps SAP's inverted `GDATU` date. Seeded runs are deterministic. Every company, customer, plant and person name is invented, and `tests/test_demo_deploy_fictional_names.py` passes with no new `ALLOWED_TERMS` entry.
-- [ ] AC7 (gold correctness). `gold_sap_sales_revenue` converts each billing item to the target currency at the `TCURR` rate (type `M`) in force on its billing date. A unit test checks this against hand-computed values on a fixture that spans a rate change. `gold_sap_gl_pnl` rolls GL line items up the account hierarchy with the debit/credit sign (`SHKZG`), and a test shows every level's total equals the `BSEG` total for each company code and period. The target currency and rate type are notebook parameters, mirroring HANA input parameters.
-- [ ] AC8 (local demo). `FABRIC_POC_HASH_SALT=local python -m scripts.demo_deploy local-run sap-sales-finance-migration` passes. The report has three or four pages, and every page title in `validation/report_titles/sap-sales-finance-migration.md` states a finding with its value, measured on the local-run output. The Data Agent has at least four fewshots.
-- [ ] AC9 (use-case page). `docs/use-cases/sap-sales-finance-migration.md` has at least 5,000 words, carries the third-party box, and names only gold tables that exist. The count in `tests/test_documentation_contracts.py:17` moves from 18 to 19.
-- [ ] AC10 (matrix). `docs/validation/fabric-capability-coverage.yaml` has a row for every SAP path in AC4 and for DirectQuery to SAP HANA. The six existing SAP rows (Context manifest) are re-checked. Each new or changed row has `verified_on` set to the date checked and the Learn URL that states its status. Rows whose status Learn leaves open are `unconfirmed` with action `blocked`. `tests/test_fabric_capability_coverage.py` passes.
-- [ ] AC11 (live). The use case deploys on the demo capacity, `validate` passes, `report_export --apply` gives clean pages (no empty visual, no clipped slicer, every title still true on live data), and the Data Agent answers the hub question correctly. The Demo Hub card is in `demo-hub/src/data/demos.ts` and in the operator's private hub copy, which is published. The capacity ends `Paused`.
-- [ ] AC12 (prose). `python ~/.claude/skills/human-voice/scripts/ai_tells.py <file>` reports nothing to fix on the tutorial, the SAP section and the use-case page. The fixed third-party box text is the only exception.
+- [x] AC1 (tutorial). `docs/tutorials/58-sap-to-fabric/README.md` exists in the format of tutorial 56. It has the "Third-party references" `!!! info` box right after the H1, copied from `docs/tutorials/56-informatica-to-fabric/README.md:26` (title and body as written there). It covers ECC, S/4HANA (the ACDOCA universal journal in place of BKPF/BSEG), BW and HANA calculation views, and makes no claim of SAP expertise.
+- [x] AC2 (mapping table). The tutorial has a HANA-object-to-Fabric table with one row each for graphical calculation views, SQL-script calculation views and table functions, attribute views, analytic views, level hierarchies, parent-child hierarchies, currency conversion, unit conversion, input parameters, variables, calculated and restricted columns, and analytic privileges. Each row has columns for HANA object, Fabric target (notebook, gold table, semantic-model measure, slicer, RLS and so on), "one to one?" (yes / partly / no) and what changes. Every row marked partly or no says why in a sentence.
+- [x] AC3 (two patterns). The tutorial describes the rebuild pattern step by step against the demo's own notebooks and tables. It describes DirectQuery to SAP HANA as a portal checklist (the demo tenant has no HANA system), with the limits stated on https://learn.microsoft.com/power-bi/connect-data/desktop-directquery-sap-hana: one view per report in multidimensional mode, parent-child hierarchies not visible, variables not editable in the service, no calculated columns or relationships in multidimensional mode, and non-additive measures that can go wrong in relational mode.
+- [x] AC4 (extraction paths). The tutorial has a table of SAP extraction paths into Fabric (SAP HANA, SAP Table, SAP BW Open Hub and SAP BW connectors in Dataflow Gen2, pipelines and Copy job; mirroring for SAP through SAP Datasphere; the SAP ABAP add-on for Copy job; Open Mirroring partners; Datasphere Premium Outbound to ADLS Gen2 with shortcuts). Each row gives its status as checked on Microsoft Learn during this PRP and its matrix row id. Where Learn gives no status, it says so. It mentions the SAP licensing note the Learn page cites (SAP Note 3255746 on ODP), with no legal reading of its own.
+- [x] AC5 (best practice). `docs/best-practices/migration-patterns.md` has a "SAP Migration Pattern" section after the SAS section and before Snowflake (`:457`, `:501` today), plus an SAP row in the method table at `:306-316`. The section links to tutorial 58 instead of repeating it. Its related reading lists the four CSA-in-a-Box best-practice pages from #257 as general migration mechanics, and says CSA-in-a-Box has no SAP page.
+- [x] AC6 (generator). Dataset key `sap_erp` writes ten bronze parquet files with SAP table and field names (see Item 1). The data has at least three company codes and three sales orgs across at least three currencies, at least 24 months of billing and GL history, and at least six material groups. The top material group's share of billed revenue is 40% or less. Each sales org bills in its own currency, and a `TCURR` rate table keeps SAP's inverted `GDATU` date. Seeded runs are deterministic. Every company, customer, plant and person name is invented, and `tests/test_demo_deploy_fictional_names.py` passes with no new `ALLOWED_TERMS` entry.
+- [x] AC7 (gold correctness). `gold_sap_sales_revenue` converts each billing item to the target currency at the `TCURR` rate (type `M`) in force on its billing date. A unit test checks this against hand-computed values on a fixture that spans a rate change. `gold_sap_gl_pnl` rolls GL line items up the account hierarchy with the debit/credit sign (`SHKZG`), and a test shows every level's total equals the `BSEG` total for each company code and period. The target currency and rate type are notebook parameters, mirroring HANA input parameters.
+- [x] AC8 (local demo). `FABRIC_POC_HASH_SALT=local python -m scripts.demo_deploy local-run sap-sales-finance-migration` passes. The report has three or four pages, and every page title in `validation/report_titles/sap-sales-finance-migration.md` states a finding with its value, measured on the local-run output. The Data Agent has at least four fewshots.
+- [x] AC9 (use-case page). `docs/use-cases/sap-sales-finance-migration.md` has at least 5,000 words, carries the third-party box, and names only gold tables that exist. The count in `tests/test_documentation_contracts.py:17` moves from 18 to 19.
+- [x] AC10 (matrix). `docs/validation/fabric-capability-coverage.yaml` has a row for every SAP path in AC4 and for DirectQuery to SAP HANA. The six existing SAP rows (Context manifest) are re-checked. Each new or changed row has `verified_on` set to the date checked and the Learn URL that states its status. Rows whose status Learn leaves open are `unconfirmed` with action `blocked`. `tests/test_fabric_capability_coverage.py` passes.
+- [x] AC11 (live). The use case deploys on the demo capacity, `validate` passes, `report_export --apply` gives clean pages (no empty visual, no clipped slicer, every title still true on live data), and the Data Agent answers the hub question correctly. The Demo Hub card is in `demo-hub/src/data/demos.ts` and in the operator's private hub copy, which is published. The capacity ends `Paused`.
+- [x] AC12 (prose). `python ~/.claude/skills/human-voice/scripts/ai_tells.py <file>` reports nothing to fix on the tutorial, the SAP section and the use-case page. The fixed third-party box text is the only exception.
 
 ## Clarifications (decided)
 | # | Question | Options offered | Decision |
@@ -248,10 +250,10 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 
 ## Close-out checklist
 - [x] Capacity state `Paused` confirmed
-- [ ] PR closes #257
-- [ ] Completion note lists each SAP path's status as checked, with the date
-- [ ] Private hub published and checked in a browser
-- [ ] Follow-up issue for anything descoped, and for any `whats-new.md` status found wrong
+- [x] PR closes #257
+- [x] Completion note lists each SAP path's status as checked, with the date
+- [ ] Private hub published and checked in a browser (published 2026-12-18; not viewed: sign-in needs the operator's demo-tenant account)
+- [x] Follow-up issue for anything descoped, and for any `whats-new.md` status found wrong
 
 ## Definition of Ready check
 - [x] Every item has owned files declared
@@ -280,3 +282,22 @@ If a deploy fails partway, keep the capacity running only while the fix is in pr
 | 6 | merged | feat/sap-to-fabric-migration | opus | Integration in 0bdd22b. 18:34 failure was an SQL endpoint sync race (re-sync: all 3 tables Success, 14 cols), follow-up #259. Capacity resumed 20:56 EST (F8), redeploy passed; validate all OK (1,304 gold rows). Live = local on every title query; AC6 4/4/4/25 months/7 groups, top 26.97%; AC7 L1/L2/L3 100/200/600 cells, 0 unmatched, max diff ~1e-8. Agent (MCP) 3/3 correct. P&L matrix fixed (level2 rows, no columns), --report-only redeploy, 4 pages reviewed clean. Hub card in demos.ts + private hub (local bee5157), rayfin up exit 0; NOT viewed in browser (sign-in needs operator's demo-tenant account). Capacity Paused 21:48 EST (F8). Evidence in validation/report_titles | 2026-12-18 |
 
 ## Completion note (filled at ship)
+
+Shipped 2026-12-18 in PR #258 (closes #257). Item merges: 70c40bc (1, generator), 552c6cb (5, matrix rows), fced732 (2, notebooks, manifest, report), 453d5db (3, use-case page), 6844d6b (4, tutorial 58 and the SAP migration pattern). Integration and live run: 0bdd22b, aebd97b, plus the example-catalog entry for the hub card.
+
+Acceptance evidence: AC1-AC5 in `docs/tutorials/58-sap-to-fabric/README.md` (third-party box at :26, ACDOCA at :65, mapping table from :122, DirectQuery limits at :213-218, extraction table at :96-108 with matrix row ids, SAP Note 3255746 at :112) and `docs/best-practices/migration-patterns.md` (method row :314, section :502 between SAS :458 and Snowflake :540, CSA-in-a-Box note :533). AC6-AC7: `validation/unit_tests/sap` plus the fictional-names test, 40 passed, with spread and reconciliation re-measured live. AC8: Item 2 local-run, 4 report pages, 5 fewshots. AC9: 7,279 words, contract count 19. AC10: capability coverage and doc contracts, 49 passed. AC11: `validation/report_titles/sap-sales-finance-migration.md`, "Live check". AC12: the use-case page and the SAP section scan clean. The tutorial's only hits are its tutorial-56 header (emoji H1 and bold metadata line, which AC1 requires) and the fixed third-party box.
+
+SAP paths as checked on Microsoft Learn on 2026-12-18 (tutorial 58 extraction table):
+- SAP HANA connector, Dataflow Gen2: GA. Pipeline Copy and Copy job: no status stated.
+- SAP BW Application Server and Message Server, Dataflow Gen2: GA.
+- SAP Table, SAP BW Open Hub: no status stated.
+- Mirroring for SAP through SAP Datasphere: no status stated on its page; the matrix keeps GA from earlier sources.
+- Copy job from SAP Datasphere Outbound (CDC): no status stated; the matrix records GA.
+- Copy job with the SAP ABAP add-on: no status stated; the matrix records public preview (June 2026 Fabric feature summary).
+- Open Mirroring partners for SAP: partner products, no Fabric status.
+- SAP Datasphere Premium Outbound to ADLS Gen2 with shortcuts: no status stated.
+- DirectQuery to SAP HANA in a semantic model: the connector is GA.
+
+Deviations: twelve bronze tables instead of ten (AC6, agreed in Deltas); merge order 1, 5, 2, 3, 4; the P&L matrix spec change beyond "titles only" (operator, 2026-12-18); the hub card also needed a placeholder workspace in `demo-hub/src/data/demo-catalog.example.json`, because Demo Hub CI resolves every card against that file.
+
+Descoped: none. Not done: the private hub card was published but not viewed in a browser, because the hub's sign-in needs the operator's demo-tenant account. Follow-ups: #259 (retry the SQL endpoint sync when a gold table has no columns). No `whats-new.md` status was reported wrong by Item 5.

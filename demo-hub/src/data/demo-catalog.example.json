@@ -792,6 +792,26 @@
       ]
     },
     {
+      "name": "UC - SAP Sales and Finance Migration",
+      "id": "00000000-0000-0000-0000-000000000686",
+      "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/list?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer",
+      "description": "Example workspace for local development.",
+      "kind": "usecase",
+      "jumpstart": null,
+      "items": [
+        {"type": "DataAgent", "name": "sap-sales-finance-migration_data_agent", "id": "00000000-0000-0000-0000-000000000687", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/aiskills/00000000-0000-0000-0000-000000000687?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"},
+        {"type": "DataPipeline", "name": "sap-sales-finance-migration_pipeline", "id": "00000000-0000-0000-0000-000000000688", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/pipelines/00000000-0000-0000-0000-000000000688?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"},
+        {"type": "Lakehouse", "name": "lh_bronze", "id": "00000000-0000-0000-0000-000000000689", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/lakehouses/00000000-0000-0000-0000-000000000689?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"},
+        {"type": "Lakehouse", "name": "lh_gold", "id": "00000000-0000-0000-0000-000000000690", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/lakehouses/00000000-0000-0000-0000-000000000690?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"},
+        {"type": "Lakehouse", "name": "lh_silver", "id": "00000000-0000-0000-0000-000000000691", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/lakehouses/00000000-0000-0000-0000-000000000691?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"},
+        {"type": "Notebook", "name": "bronze_91_sap_erp_extract", "id": "00000000-0000-0000-0000-000000000692", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/synapsenotebooks/00000000-0000-0000-0000-000000000692?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"},
+        {"type": "Notebook", "name": "gold_91_sap_calc_views", "id": "00000000-0000-0000-0000-000000000693", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/synapsenotebooks/00000000-0000-0000-0000-000000000693?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"},
+        {"type": "Notebook", "name": "silver_91_sap_erp_conformed", "id": "00000000-0000-0000-0000-000000000694", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/synapsenotebooks/00000000-0000-0000-0000-000000000694?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"},
+        {"type": "Report", "name": "sap-sales-finance-migration_report", "id": "00000000-0000-0000-0000-000000000695", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/reports/00000000-0000-0000-0000-000000000695?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"},
+        {"type": "SemanticModel", "name": "sap-sales-finance-migration_model", "id": "00000000-0000-0000-0000-000000000696", "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000686/datasets/00000000-0000-0000-0000-000000000696?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer"}
+      ]
+    },
+    {
       "name": "UC - Tribal Health Analytics",
       "id": "00000000-0000-0000-0000-000000000452",
       "url": "https://app.fabric.microsoft.com/groups/00000000-0000-0000-0000-000000000452/list?ctid=00000000-0000-0000-0000-000000000000&experience=fabric-developer",
