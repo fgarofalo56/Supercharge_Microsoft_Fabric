@@ -122,6 +122,8 @@ The source `/sources/claims-app` is associated with the schema set `claims-set`,
 
 ### What Microsoft Learn says, and what this demo assumes
 
+The overview also describes classified events, a third category beside schematized and untyped events. The demo does not simulate them.
+
 Learn was read on 2026-12-19. The first table lists the rules the simulation takes from Learn. The second lists what Learn does not say, and what the demo does in its place.
 
 | Rule in the simulation | Source |

@@ -98,7 +98,7 @@ Schema modes, with `APPEND_ONLY`:
 | `FIXED` | add file 04 | refresh rejected, ledger unchanged |
 | `FIXED` | create over files 01 and 04 | creation fails (documented) |
 
-Left out on purpose: an overwritten file under `APPEND_ONLY`, a removed file under `APPEND_ONLY`, and an overwritten file under `MIRROR`. Learn does not describe them, so the code refuses to simulate them and prints that. The same page asks for a single-file source to use `FULL` semantics; the demo does not model single files.
+Left out on purpose: an overwritten file under `APPEND_ONLY`, a removed file under `APPEND_ONLY`, and an overwritten file under `MIRROR`. Learn does not describe them, so the code refuses to simulate them and prints that. The same page asks for a single-file source to use `FULL` semantics; the demo does not model single files. The inputs are CSV only; Learn also supports Parquet.
 
 ### A3. Smart hot cache (public preview)
 

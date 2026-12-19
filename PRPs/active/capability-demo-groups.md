@@ -21,15 +21,15 @@ max_lanes: 4
 The decision table in `docs/validation/fabric-capability-ownership.md` marks 13 matrix rows as `demo group`: a local simulation would teach something a page cannot. Issues #249 to #252 split them into four groups. This PRP builds the four groups, each with sample inputs, a local simulation, a preflight check, a dry-run cloud script, a walkthrough and a test plan, and then points the matrix and the docs site at them. They are for readers of the docs site who want to see how a rule behaves before they touch a tenant: which event fires a trigger, what a masked column looks like, what can still be recovered after an incident, and which tables need OPTIMIZE. Nothing runs in Fabric.
 
 ## Acceptance criteria
-- [ ] **AC1 (#249).** Group `data-movement/event-triggers-schema-checks` has a fixture with at least one match, one near miss and one malformed event for each of the three rule types (pipeline trigger, Activator rule, schema-aware eventstream). For every event the simulation prints the rule that fired, or none, and the reason.
-- [ ] **AC2 (#250).** Group `analytics/warehouse-security-openrowset-search` runs one query as two users and shows different rows and different masked values. A third case shows the column-level security error. The OPENROWSET part reads files whose schema drifts. The search part prints vector, full-text and fused ranks side by side.
-- [ ] **AC3 (#251).** Group `operations/recovery-windows` drives all four calculations from one timeline fixture. Cases just inside and just outside each limit are asserted. Every limit is cited to its Learn article and the date read.
-- [ ] **AC4 (#252).** Group `analytics/table-health-mlv-files-hot-cache` decides the action for a healthy table, a table with many small files and a table with many deleted rows. The file ingestion part picks up a new file without reading old ones again, and the output shows which files were read. The hot cache part shows the Hot period chosen between MinHot and MaxHot.
-- [ ] **AC5 (documented or assumed).** In each group, every simulated rule is either cited to a Learn URL with the date read or printed and listed as a demo assumption. No assumption is presented as Fabric behaviour. The walkthrough has a "What Microsoft Learn does not say" table.
-- [ ] **AC6 (preview labels).** The preview label is on the schema-aware eventstream, OneLake OPENROWSET, file-based materialized lake view and smart hot cache parts, next to the part itself and not only in the page banner.
-- [ ] **AC7 (matrix).** The 13 rows have `demo_group`, `walkthrough` and `authoring_disposition: authored-demo-bundle`. `metadata.counts` equals a recount, and a contract test now fails when it does not. The decision table points at the groups.
-- [ ] **AC8 (site).** The eight new pages are in nav, the four bundle index pages show recounted numbers, and `mkdocs build --strict` passes.
-- [ ] **AC9 (gates).** Both capability contract files pass, ruff check and format pass on the demo code, and no script contacts a network by default.
+- [x] **AC1 (#249).** Group `data-movement/event-triggers-schema-checks` has a fixture with at least one match, one near miss and one malformed event for each of the three rule types (pipeline trigger, Activator rule, schema-aware eventstream). For every event the simulation prints the rule that fired, or none, and the reason.
+- [x] **AC2 (#250).** Group `analytics/warehouse-security-openrowset-search` runs one query as two users and shows different rows and different masked values. A third case shows the column-level security error. The OPENROWSET part reads files whose schema drifts. The search part prints vector, full-text and fused ranks side by side.
+- [x] **AC3 (#251).** Group `operations/recovery-windows` drives all four calculations from one timeline fixture. Cases just inside and just outside each limit are asserted. Every limit is cited to its Learn article and the date read.
+- [x] **AC4 (#252).** Group `analytics/table-health-mlv-files-hot-cache` decides the action for a healthy table, a table with many small files and a table with many deleted rows. The file ingestion part picks up a new file without reading old ones again, and the output shows which files were read. The hot cache part shows the Hot period chosen between MinHot and MaxHot.
+- [x] **AC5 (documented or assumed).** In each group, every simulated rule is either cited to a Learn URL with the date read or printed and listed as a demo assumption. No assumption is presented as Fabric behaviour. The walkthrough has a "What Microsoft Learn does not say" table.
+- [x] **AC6 (preview labels).** The preview label is on the schema-aware eventstream, OneLake OPENROWSET, file-based materialized lake view and smart hot cache parts, next to the part itself and not only in the page banner.
+- [x] **AC7 (matrix).** The 13 rows have `demo_group`, `walkthrough` and `authoring_disposition: authored-demo-bundle`. `metadata.counts` equals a recount, and a contract test now fails when it does not. The decision table points at the groups.
+- [x] **AC8 (site).** The eight new pages are in nav, the four bundle index pages show recounted numbers, and `mkdocs build --strict` passes.
+- [x] **AC9 (gates).** Both capability contract files pass, ruff check and format pass on the demo code, and no script contacts a network by default.
 
 ## Clarifications (decided)
 Questions 1 to 4 were answered by the operator on 2026-12-19. The rest were decided in the interview from repo convention and stated to the operator.
@@ -279,10 +279,10 @@ These gates are independent, so run them at the same time. Baseline on 2026-12-1
 **Constants mirrored by hand.** Retention limits, mask outputs and the Hot rules appear in the rule module, the fixture and the walkthrough. Each lane checks that all three agree. Stages appear in the matrix and on the walkthrough; Item 5 checks those.
 
 ## Close-out checklist
-- [ ] `metadata.counts` equals a recount, and the new test proves it
-- [ ] PR closes #249, #250, #251 and #252
-- [ ] The completion note lists every demo assumption and every stage Learn does not state
-- [ ] A follow-up issue for any existing page found wrong (for example the recovery limits in `disaster-recovery-bcdr.md`), since those pages are out of scope
+- [x] `metadata.counts` equals a recount, and the new test proves it
+- [x] PR closes #249, #250, #251 and #252
+- [x] The completion note lists every demo assumption and every stage Learn does not state
+- [x] A follow-up issue for any existing page found wrong (for example the recovery limits in `disaster-recovery-bcdr.md`), since those pages are out of scope
 - [ ] The PR is ready with CI green and left for the operator to merge
 
 ## Definition of Ready check
@@ -302,3 +302,54 @@ These gates are independent, so run them at the same time. Baseline on 2026-12-1
 | 5 | merged | worktree-agent-a3df05555f9767e9b | sonnet | coverage 27, demos 279, contracts 197 passed; ruff and strict mkdocs clean; 74ebd03e, merge 092bc632 | 2026-12-19 |
 
 ## Completion note (filled at ship)
+
+Built 2026-12-19. PR #260, closes #249, #250, #251 and #252. Nothing ran in Fabric and the capacity stayed paused.
+
+Merges into `feat/capability-demo-groups`: item 1 `1225308`, item 2 `f006c54e`, item 3 `ed875a13`, item 4 `ea4fb701`, item 5 `092bc632`.
+
+### Evidence for the acceptance criteria
+
+| Criterion | Evidence |
+|---|---|
+| AC1 | `local_validation.py` asserts outcome and reason for 18 events: a match, near misses and a malformed event for each of the three engines |
+| AC2 | Same query as two analysts and an Admin, Msg 230 on `SELECT *`, three drifting CSV files read with and without `WITH`, ranks side by side for default and `[2, 1]` weights |
+| AC3 | 37 rows from one timeline fixture; 1 hour inside and outside each limit asserted; rules L1 to L17 carry the Learn URL and the date read |
+| AC4 | Six health cases, files read printed for each refresh mode, Hot chosen for five policies and six rejected |
+| AC5 | Each walkthrough has the "What Microsoft Learn does not say" table, and each simulation's assumptions are labelled |
+| AC6 | Label checked by hand at each preview part in the README, TEST_PLAN and simulation output |
+| AC7 | 13 rows updated; separate recount of `metadata.counts` found no mismatch; `test_counts_equal_a_recount` reports 6 problems on the old matrix and none on the new one |
+| AC8 | 37 groups and 450 rows with a demo; `mkdocs build --strict` exit 0 |
+| AC9 | Coverage 27 passed, demos 279 passed, contracts 197 passed, ruff check and format clean; the demo tests run with sockets blocked |
+
+### Where Learn differs from this PRP
+
+The pages follow Learn.
+
+- Reseed: the articles give 70 percent log use as an example. They do not call it a default.
+- Item recovery: on a name conflict the recycle bin restores and renames the item. Only the REST API returns 409.
+- Table health: OPTIMIZE is also an action for anomaly types 1 and 4.
+- OPENROWSET: the `WITH` example on Learn has `AS data` twice. The page uses one alias and says so.
+
+### Stages Learn does not state
+
+- Vector and hybrid search in Cosmos DB: no stage on the articles or the RRF reference. Full-text search is stated as GA.
+- Table health procedure and file-based materialized lake views: the stage comes from the July and November 2026 feature summaries.
+- Pipeline event triggers and Activator rules for OneLake items: no label on the articles for the parts used.
+
+### Demo assumptions
+
+- Events: exact prefix and suffix match on Subject; the event types used; how FileName and FolderName are cut; the job event payload; required attributes taken from the CloudEvents specification; `ce-type` read as `type`; the schema shape; extra fields accepted; the destination for each schema.
+- Security: a crafted expression runs before the row filter; the divide-by-zero wording; the Msg 230 line number; `random()` is seeded and only its range is asserted.
+- OPENROWSET: the sample is the first 5 rows of the first file; the inferred types; extra columns are not returned; missing columns read as NULL; the conversion error wording.
+- Search: BM25 k1 1.2 and b 0.75; word tokens with no stemming; RRF is weight / (60 + rank) with equal default weights; documents with no match rank last.
+- Recovery: a window ends when the remaining time reaches zero; elapsed time is exact; the reseed threshold is a fixture value; restore points older than retention are not offered; a deleted SQL database is reported as unknown; a closed window means the data is gone; log backups are about 10 minutes apart.
+- Table health, files and hot cache: the sample counts; 1.2 GB read as 1.2 GiB; the ledger of files read; `MIRROR` reads only added files; `FIXED` rejects the whole refresh; P95 pools seven days and uses nearest rank; only the `d.hh:mm:ss` format.
+
+### Deviations
+
+- `run-tests.ps1 -Fast` was not run. It resolves the project folder from its own location, so it would have checked `main` and not this branch. The test command from `config.ps1` ran on the branch instead: 44 passed. CI ran lint and type checks.
+- `tests/test_maintenance_contract.py` needs `PYTHONPATH=.` with `--noconftest`. The gate line in this PRP leaves that out.
+- Snyk reported four medium CSV findings in three generators (CWE-1236). The fields are now quoted and the rescans are clean.
+- Left out of the simulations, and stated on the pages: classified events, table-level reseed, Parquet files and the single-file `FULL` rule.
+
+No existing page was found wrong, so there is no follow-up issue. Descoped: nothing.
