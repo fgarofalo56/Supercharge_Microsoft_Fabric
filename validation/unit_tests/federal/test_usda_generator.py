@@ -67,6 +67,67 @@ class TestUSDAGenerator:
             record = usda_generator.generate_record(domain="crop_production")
             assert record["agg_level_desc"] in VALID_AGG_LEVELS
 
+    def test_crop_acreage_table_covers_every_state(self):
+        """Every state grows something, and every acreage state has a FIPS code."""
+        from generators.federal.usda_generator import (
+            COMMODITIES,
+            STATE_COMMODITY_ACRES,
+            STATE_FIPS,
+        )
+
+        assert set(STATE_COMMODITY_ACRES) == set(COMMODITIES)
+        acreage_states = {s for acres in STATE_COMMODITY_ACRES.values() for s in acres}
+        assert acreage_states == set(STATE_FIPS.values())
+
+    def test_crop_state_grows_commodity(self, usda_generator):
+        """A record's state is one that grows its commodity (no Wyoming rice)."""
+        from generators.federal.usda_generator import STATE_COMMODITY_ACRES
+
+        for _ in range(200):
+            record = usda_generator.generate_record(domain="crop_production")
+            assert record["state_name"] in STATE_COMMODITY_ACRES[record["commodity"]]
+
+    def test_crop_production_and_price_units_match(self, usda_generator):
+        """Price is quoted per production unit, so production x price is dollars."""
+        units: dict[tuple[str, str], set[str]] = {}
+        for _ in range(1000):
+            r = usda_generator.generate_record(domain="crop_production")
+            units.setdefault((r["commodity"], r["statisticcat_desc"]), set()).add(
+                r["unit_desc"]
+            )
+        for commodity in VALID_COMMODITIES:
+            prod = units.get((commodity, "PRODUCTION"), set())
+            price = units.get((commodity, "PRICE RECEIVED"), set())
+            assert len(prod) <= 1 and len(price) <= 1
+            if prod and price:
+                prod_unit = next(iter(prod)).removesuffix("S")
+                assert next(iter(price)) == f"$ / {prod_unit}"
+
+    def test_state_production_value_ranking_is_plausible(self, usda_generator):
+        """Issue #254: Corn Belt states lead state production value.
+
+        Mirrors gold_usda_state_agriculture: STATE-level production valued at
+        the commodity's average price received.
+        """
+        df = usda_generator.generate_batch(count=2000, domain="crop_production")
+        price = (
+            df[df.statisticcat_desc == "PRICE RECEIVED"]
+            .groupby("commodity")["value"]
+            .mean()
+        )
+        prod = df[
+            (df.statisticcat_desc == "PRODUCTION") & (df.agg_level_desc == "STATE")
+        ]
+        value = (
+            (prod["value"] * prod["commodity"].map(price))
+            .groupby(prod["state_name"])
+            .sum()
+        )
+        ranking = list(value.sort_values(ascending=False).index)
+
+        assert "IOWA" in ranking[:3], ranking[:5]
+        assert {"MISSISSIPPI", "OKLAHOMA"}.isdisjoint(ranking[:5]), ranking[:5]
+
     # ------------------------------------------------------------------
     # food_safety domain
     # ------------------------------------------------------------------

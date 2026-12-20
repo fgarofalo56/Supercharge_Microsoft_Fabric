@@ -333,8 +333,12 @@ except Exception as e:
 
 # COMMAND ----------
 
-# Production records only (to compute total production value)
-df_crop_production_rows = df_crop.filter(col("statisticcat_desc") == "PRODUCTION")
+# State-level production records only. NATIONAL and COUNTY rows also carry a
+# state_name, so summing every level would count national totals and county
+# slices as if they belonged to one state.
+df_crop_production_rows = df_crop.filter(
+    (col("statisticcat_desc") == "PRODUCTION") & (col("agg_level_desc") == "STATE")
+)
 df_crop_price_rows = df_crop.filter(col("statisticcat_desc") == "PRICE RECEIVED")
 
 # Build per-state, per-year aggregations from production rows
@@ -352,6 +356,17 @@ df_price_avg = df_crop_price_rows \
     .agg(
         avg("value").alias("avg_price")
     )
+
+# Fallback prices: NASS often publishes price received only nationally, so a
+# state without its own price row for a commodity and year uses the average
+# price for that commodity and year, then for the commodity across all years.
+df_price_commodity_year = df_crop_price_rows \
+    .groupBy("year", "commodity") \
+    .agg(avg("value").alias("commodity_year_price"))
+
+df_price_commodity = df_crop_price_rows \
+    .groupBy("commodity") \
+    .agg(avg("value").alias("commodity_price"))
 
 # Get production per commodity per state per year
 df_prod_by_commodity = df_crop_production_rows \
@@ -377,6 +392,17 @@ df_prod_value = df_prod_by_commodity.alias("p") \
         (col("p.commodity") == col("pr.commodity")),
         "left"
     ) \
+    .join(
+        df_price_commodity_year.alias("cy"),
+        (col("p.year") == col("cy.year")) &
+        (col("p.commodity") == col("cy.commodity")),
+        "left"
+    ) \
+    .join(
+        df_price_commodity.alias("c"),
+        col("p.commodity") == col("c.commodity"),
+        "left"
+    ) \
     .select(
         col("p.state_name"),
         col("p.state_fips"),
@@ -384,7 +410,8 @@ df_prod_value = df_prod_by_commodity.alias("p") \
         col("p.commodity"),
         col("p.commodity_production"),
         (coalesce(col("p.commodity_production"), lit(0)) *
-         coalesce(col("pr.avg_price"), lit(0))).alias("estimated_value")
+         coalesce(col("pr.avg_price"), col("cy.commodity_year_price"),
+                  col("c.commodity_price"), lit(0))).alias("estimated_value")
     )
 
 # Total production value per state per year

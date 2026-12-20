@@ -584,10 +584,10 @@ Commodity-level production KPIs aggregated by commodity, year, state, and aggreg
 | Metric | Description |
 |--------|-------------|
 | `total_production` | Sum of PRODUCTION statistic values |
-| `avg_yield` | Average of YIELD statistic values (BU/ACRE) |
+| `avg_yield` | Average of YIELD statistic values (BU/ACRE for grains, LB/ACRE for cotton and rice, TONS/ACRE for hay, CWT/ACRE for potatoes) |
 | `total_area_planted` | Sum of AREA PLANTED values (ACRES) |
 | `total_area_harvested` | Sum of AREA HARVESTED values (ACRES) |
-| `avg_price_received` | Average of PRICE RECEIVED values ($/BU) |
+| `avg_price_received` | Average of PRICE RECEIVED values, per production unit ($/BU, $/480 LB BALE, $/CWT or $/TON) |
 | `year_over_year_change_pct` | Percentage change in total_production vs prior year |
 | `commodity_rank` | Rank by total_production within each year |
 | `performance_flag` | TOP_PRODUCER, DECLINING_YIELD, or EXPANDING_ACREAGE |
@@ -606,7 +606,7 @@ State-level agricultural profile capturing diversity, dominance, and economic va
 | Metric | Description |
 |--------|-------------|
 | `total_commodities_grown` | Count of distinct commodities per state per year |
-| `total_production_value` | Estimated value = production volume x average price |
+| `total_production_value` | Estimated value = state-level production x average price received. Uses the state price for that commodity and year when one exists, otherwise the commodity average for the year, then for all years. NATIONAL and COUNTY rows are excluded so they are not counted as state totals |
 | `crop_diversity_index` | Number of distinct commodities (higher = more diverse) |
 | `dominant_commodity` | Commodity with highest production volume in that state-year |
 

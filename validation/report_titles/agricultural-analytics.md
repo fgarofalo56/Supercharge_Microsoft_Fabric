@@ -1,6 +1,6 @@
 # Report titles: Agricultural Analytics
 
-Checked on 2026-12-17 against the deployed semantic model (`agricultural-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
+Checked on 2026-12-20 against the deployed semantic model (`agricultural-analytics_model`, synthetic data). Each query returns what the visual plots; the first rows are shown. Regenerating the data can change these values, so recheck the titles after a full deploy.
 
 ## Page: Corn leads planted area; beef leads food recalls
 
@@ -11,7 +11,7 @@ EVALUATE ROW("Production Value", [Production Value], "Area Planted", [Area Plant
 ```
 
 ```text
-5.314e+11 | 1.426e+09 | 442 | 239
+4.507e+11 | 8.887e+08 | 438 | 233
 ```
 
 ### Production value by year
@@ -21,17 +21,17 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_state_agriculture'[year], "Production Value
 ```
 
 ```text
-2015 | 4.05e+10
-2016 | 6.523e+10
-2017 | 1.203e+10
-2018 | 6.022e+08
-2019 | 5.003e+10
-2020 | 1.029e+11
-2021 | 6.015e+10
-2022 | 2.364e+10
-2023 | 4.635e+10
-2024 | 5.612e+10
-2025 | 7.38e+10
+2015 | 3.418e+10
+2016 | 4.693e+10
+2017 | 4.02e+10
+2018 | 4.003e+10
+2019 | 3.676e+10
+2020 | 5.129e+10
+2021 | 3.73e+10
+2022 | 3.635e+10
+2023 | 5.791e+10
+2024 | 3.906e+10
+2025 | 3.066e+10
 ```
 
 ### Production value by state
@@ -41,21 +41,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_state_agriculture'[state_name], FILTER(VALU
 ```
 
 ```text
-MISSISSIPPI | 5.857e+10
-OKLAHOMA | 5.328e+10
-IOWA | 4.533e+10
-ILLINOIS | 4.262e+10
-MINNESOTA | 4.013e+10
-TENNESSEE | 3.968e+10
-SOUTH DAKOTA | 3.907e+10
-NORTH DAKOTA | 2.4e+10
-NEBRASKA | 2.37e+10
-KENTUCKY | 2.221e+10
-OHIO | 2.209e+10
-MISSOURI | 2.084e+10
-ARKANSAS | 1.961e+10
-COLORADO | 1.902e+10
-... 25 rows, last: INDIANA | 0
+IOWA | 7.578e+10
+ILLINOIS | 5.717e+10
+NEBRASKA | 5.358e+10
+KANSAS | 3.944e+10
+TEXAS | 3.942e+10
+NORTH DAKOTA | 2.935e+10
+INDIANA | 2.789e+10
+SOUTH DAKOTA | 2.416e+10
+MINNESOTA | 2.342e+10
+MISSOURI | 1.915e+10
+OHIO | 1.513e+10
+WISCONSIN | 1.472e+10
+ARKANSAS | 1.062e+10
+OKLAHOMA | 8.633e+09
+... 21 rows, last: TENNESSEE | 7.992e+08
 ```
 
 ### Corn has the most planted area
@@ -65,16 +65,16 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_crop_summary'[commodity], "Area Planted", [
 ```
 
 ```text
-CORN | 4.336e+08
-SOYBEANS | 3.112e+08
-WHEAT | 2.443e+08
-COTTON | 1.285e+08
-BARLEY | 8.698e+07
-RICE | 6.82e+07
-OATS | 4.511e+07
-POTATOES | 4.367e+07
-SORGHUM | 4.268e+07
-HAY | 2.214e+07
+CORN | 3.732e+08
+SOYBEANS | 2.54e+08
+WHEAT | 1.532e+08
+COTTON | 5.043e+07
+HAY | 2.965e+07
+RICE | 1.256e+07
+SORGHUM | 8.428e+06
+BARLEY | 4.239e+06
+OATS | 2.494e+06
+POTATOES | 3.798e+05
 ```
 
 ### Beef has the most recalls
@@ -84,21 +84,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_food_safety_dashboard'[product_type], 'gold
 ```
 
 ```text
-BEEF | Class I | 73
-PORK | Class I | 49
+BEEF | Class I | 76
 POULTRY | Class I | 48
-BEEF | Class II | 47
-POULTRY | Class II | 33
-PORK | Class II | 33
-PROCESSED | Class I | 29
-PROCESSED | Class II | 22
-READY-TO-EAT | Class I | 18
-READY-TO-EAT | Class II | 14
-IMPORTED | Class II | 11
+BEEF | Class II | 41
+PORK | Class I | 36
+PORK | Class II | 35
+PROCESSED | Class I | 32
+POULTRY | Class II | 29
+READY-TO-EAT | Class I | 20
+READY-TO-EAT | Class II | 17
+PROCESSED | Class II | 17
+IMPORTED | Class II | 15
+BEEF | Class III | 14
 IMPORTED | Class I | 11
-OTHER | Class I | 11
-BEEF | Class III | 10
-... 20 rows, last: IMPORTED | Class III | 2
+POULTRY | Class III | 10
+... 21 rows, last: OTHER | Class III | 1
 ```
 
 ## Page: Corn, wheat and soybeans lead production value
@@ -110,16 +110,16 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_state_agriculture'[dominant_commodity], "Pr
 ```
 
 ```text
-CORN | 1.769e+11
-WHEAT | 1.25e+11
-SOYBEANS | 1.104e+11
-RICE | 4.405e+10
-SORGHUM | 2.812e+10
-OATS | 2.721e+10
-BARLEY | 1.76e+10
-COTTON | 1.673e+09
-HAY | 3.747e+08
-POTATOES | 0
+CORN | 2.667e+11
+SOYBEANS | 9.534e+10
+WHEAT | 4.007e+10
+COTTON | 1.505e+10
+RICE | 1.206e+10
+SORGHUM | 1.18e+10
+HAY | 7.905e+09
+BARLEY | 1.283e+09
+POTATOES | 3.009e+08
+OATS | 1.19e+08
 ```
 
 ### Area planted by year and commodity
@@ -129,21 +129,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_crop_summary'[year], 'gold_usda_crop_summar
 ```
 
 ```text
-2015 | OATS | 2.576e+06
-2015 | BARLEY | 4.046e+06
-2015 | WHEAT | 1.293e+07
-2015 | COTTON | 2.385e+06
-2015 | CORN | 2.899e+07
-2015 | SOYBEANS | 2.361e+07
-2016 | HAY | 4.092e+05
-2016 | SORGHUM | 7.799e+05
-2016 | COTTON | 2.44e+07
-2016 | WHEAT | 1.597e+07
-2016 | OATS | 6.439e+06
-2016 | SOYBEANS | 2.791e+07
-2016 | CORN | 3.606e+07
-2016 | BARLEY | 4.714e+06
-... 73 rows, last: 2025 | HAY | 1.833e+06
+2015 | SOYBEANS | 9.949e+06
+2015 | CORN | 3.483e+07
+2015 | HAY | 5.936e+06
+2015 | BARLEY | 1.575e+06
+2015 | OATS | 4.861e+05
+2015 | WHEAT | 2.044e+06
+2015 | COTTON | 6.313e+06
+2015 | RICE | 1.359e+06
+2016 | RICE | 4.711e+05
+2016 | HAY | 8.197e+06
+2016 | BARLEY | 7.907e+05
+2016 | CORN | 3.878e+07
+2016 | SOYBEANS | 4.26e+07
+2016 | OATS | 2.644e+05
+... 83 rows, last: 2025 | SORGHUM | 1.894e+06
 ```
 
 ### Production value by state and dominant commodity
@@ -153,21 +153,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_state_agriculture'[state_name], 'gold_usda_
 ```
 
 ```text
-TEXAS | HAY | 0
-SOUTH CAROLINA | HAY | 0
-WISCONSIN | HAY | 0
-PENNSYLVANIA | HAY | 0
-COLORADO | HAY | 3.747e+08
-MINNESOTA | HAY | 0
-SOUTH DAKOTA | CORN | 6.894e+08
-MISSISSIPPI | CORN | 1.252e+10
-NORTH CAROLINA | CORN | 0
-NORTH DAKOTA | CORN | 0
-ARIZONA | CORN | 1.18e+10
-SOUTH CAROLINA | CORN | 0
-WISCONSIN | CORN | 0
-MISSOURI | CORN | 0
-... 120 rows, last: MINNESOTA | OATS | 0
+NORTH DAKOTA | HAY | 9.744e+08
+KENTUCKY | HAY | 9.868e+08
+WISCONSIN | HAY | 6.966e+08
+PENNSYLVANIA | HAY | 4.542e+08
+COLORADO | HAY | 5.499e+08
+CALIFORNIA | HAY | 3.649e+08
+OKLAHOMA | HAY | 2.806e+09
+NORTH CAROLINA | HAY | 2.736e+08
+TENNESSEE | HAY | 7.992e+08
+NORTH DAKOTA | CORN | 8.248e+09
+WISCONSIN | CORN | 1.372e+10
+PENNSYLVANIA | CORN | 1.225e+09
+IOWA | CORN | 4.449e+10
+ILLINOIS | CORN | 3.552e+10
+... 53 rows, last: SOUTH DAKOTA | OATS | 7.287e+07
 ```
 
 ## Page: Every high-risk recall is Class I
@@ -179,21 +179,21 @@ EVALUATE SUMMARIZECOLUMNS('gold_usda_food_safety_dashboard'[product_type], 'gold
 ```
 
 ```text
-BEEF | Class II | 47
-BEEF | Class III | 10
-BEEF | Class I | 73
-OTHER | Class II | 4
-OTHER | Class I | 11
-READY-TO-EAT | Class II | 14
-READY-TO-EAT | Class III | 4
-READY-TO-EAT | Class I | 18
-IMPORTED | Class II | 11
-IMPORTED | Class III | 2
+BEEF | Class II | 41
+BEEF | Class III | 14
+BEEF | Class I | 76
+OTHER | Class II | 5
+OTHER | Class III | 1
+OTHER | Class I | 10
+READY-TO-EAT | Class II | 17
+READY-TO-EAT | Class III | 3
+READY-TO-EAT | Class I | 20
+IMPORTED | Class II | 15
+IMPORTED | Class III | 1
 IMPORTED | Class I | 11
-PORK | Class II | 33
-PORK | Class III | 9
-PORK | Class I | 49
-... 20 rows, last: POULTRY | Class I | 48
+PORK | Class II | 35
+PORK | Class III | 8
+... 21 rows, last: POULTRY | Class I | 48
 ```
 
 ## Page: Recall worklist by class, product and reason
