@@ -31,7 +31,7 @@ Related use case: [Federal Justice Analytics](../../../../use-cases/federal-just
 | Tenant settings | None changed. The Disaster recovery setting is a capacity setting, not a tenant setting. |
 | Minimal role / permissions | Capacity administrator for the Disaster recovery capacity setting (a separate written approval; this walkthrough reads the setting by default); any workspace role for the read-only item listing. |
 | Authentication for cloud_smoke | `DefaultAzureCredential` with your own signed-in identity (Azure CLI sign-in or equivalent). No secrets in files, flags or this repository. |
-| Local tools | Python 3.10+ and the repository dependencies (`uv sync`); `azure-identity` is imported only under `--execute`. No new packages. |
+| Local tools | Python 3.11.5+ and the repository dependencies (`uv sync`); `azure-identity` is imported only under `--execute`. No new packages. |
 
 Environment variables checked by `preflight.py` (names only, never values): `FABRIC_TENANT_ID`, `FABRIC_WORKSPACE_ID`, `FABRIC_CAPACITY_ID`, `FABRIC_POC_HASH_SALT`, `FABRIC_CLOUD_ENVIRONMENT` (`commercial`, `gcc` or `gcc-high`). Ids must be GUIDs; `FABRIC_POC_HASH_SALT` is any non-secret demo value.
 

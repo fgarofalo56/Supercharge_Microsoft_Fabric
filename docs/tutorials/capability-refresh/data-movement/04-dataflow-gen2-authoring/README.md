@@ -47,7 +47,7 @@ Preview rows must be labelled preview in any result you record. Nothing here is 
 | Tenant settings | Users can create Fabric items; AI features (Copilot / AI Functions) are enabled by the tenant admin for the AI row. No tenant setting is changed by this demo. |
 | Permissions | Workspace Contributor+ on the sandbox. Public REST API: a Microsoft Entra user token (not a service principal; service principals are unsupported for Dataflow Gen2 APIs per the doc) with Workspace.ReadWrite.All and Item.ReadWrite.All. |
 | Item type | Dataflow Gen2 (CI/CD). Classic (non-CI/CD) creation was removed in April 2026; existing classic items keep working. |
-| Local tools | Python 3.10+, repository dependencies. No new packages. |
+| Local tools | Python 3.11.5+, repository dependencies. No new packages. |
 
 Environment variables checked by `preflight.py` (names only, never values): `FABRIC_TENANT_ID`, `FABRIC_WORKSPACE_ID`, `FABRIC_CAPACITY_ID`, `FABRIC_POC_HASH_SALT`, `FABRIC_DESTINATION_LAKEHOUSE_ID`. Ids must be GUIDs; `FABRIC_POC_HASH_SALT` is any non-secret demo value.
 

@@ -43,7 +43,7 @@ Preview rows are labelled preview everywhere on this page. None is presented as 
 | Tenant settings | None named by the matrix rows. If a portal step is blocked, record the admin setting the message names. |
 | Permissions | Contributor or Member on the scratch workspace; Reader on the throwaway ADF factory and Synapse workspace. No write access to production factories. |
 
-Tools (local): Python 3.10 or 3.11 with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
+Tools (local): Python 3.11.5 or later with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
 
 ---
 

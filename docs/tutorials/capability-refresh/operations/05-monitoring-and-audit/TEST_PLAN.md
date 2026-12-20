@@ -9,7 +9,7 @@ Three kinds of evidence are kept apart on purpose: **(1)** local deterministic v
 
 ## 1. Local deterministic validation
 
-Working directory: repository root. `<out-dir>` below is `temp/operations-05` (git-ignored scratch). Python 3.10+; no extra packages.
+Working directory: repository root. `<out-dir>` below is `temp/operations-05` (git-ignored scratch). Python 3.11.5+; no extra packages.
 
 ### 1.1 Generate inputs
 

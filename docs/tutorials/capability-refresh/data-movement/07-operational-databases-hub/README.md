@@ -46,7 +46,7 @@ Preview rows are labelled preview everywhere on this page. None is presented as 
 | Tenant settings | SQL database is enabled by default. HorizonDB needs a preview-enabled workspace and capacity. Register the resource provider for Database Hub engines. |
 | Permissions | Workspace Admin or Member to create a SQL database; Reader on subscriptions for Database Hub; only the creating Entra user can connect to HorizonDB. |
 
-Tools (local): Python 3.10 or 3.11 with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
+Tools (local): Python 3.11.5 or later with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
 
 ---
 

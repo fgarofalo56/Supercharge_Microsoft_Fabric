@@ -55,7 +55,7 @@ Preview rows are labelled preview everywhere on this page. None is presented as 
 
 Use only servers from the official Fabric MCP catalogue (see the Fabric MCP feature page). The industry rows are **assessment-only** here: the nonprofit and sustainability offers are deprecated and are never presented as runnable, and the healthcare delivery model changed from 2026-08-03 and 2026-10-01.
 
-Tools (local): Python 3.10 or 3.11 with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library plus `pyyaml`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
+Tools (local): Python 3.11.5 or later with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library plus `pyyaml`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
 
 ---
 

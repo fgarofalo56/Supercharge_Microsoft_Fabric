@@ -36,7 +36,7 @@ Groups 05 to 08 are authored in a parallel lane and may be added to the site aft
 ## How to use a group
 
 1. Read the README banner and prerequisites; decide which rows you can legitimately provision and which role you actually hold.
-2. Run Part A (local simulation) to see the expected-result invariants. It needs only Python 3.10+ and this repository's dependencies.
+2. Run Part A (local simulation) to see the expected-result invariants. It needs only Python 3.11.5+ and this repository's dependencies.
 3. Walk Part B in an approved sandbox with the lowest role that works, recording observed / observed differently / not offered for each row, including the denied-access check.
 4. Run the cloud smoke test only with written approval and a scope file; otherwise leave it as *not executed*.
 

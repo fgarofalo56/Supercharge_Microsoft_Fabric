@@ -39,7 +39,7 @@ Related use case: [Financial Fraud Detection](../../../../use-cases/financial-fr
 | Tenant settings | Tenant setting that lets workspace admins turn on workspace monitoring (a Fabric admin must have enabled it; this demo never changes it). Optional tenant setting for end-user identifiers in OneLake diagnostics. Purview auditing must already be enabled. |
 | Minimal role / permissions | Workspace **Admin** on the sandbox workspace for anything that turns a log on; Contributor to query the monitoring database; Fabric administrator only for the read-only admin monitoring workspace and tenant-setting checks; the **Audit queries** permission for SQL audit logs; a Purview audit role for the unified audit log. |
 | Authentication for cloud_smoke | `DefaultAzureCredential` with your own signed-in identity (Azure CLI sign-in or equivalent). No secrets in files, flags or this repository. |
-| Local tools | Python 3.10+ and the repository dependencies (`uv sync`); `azure-identity` is imported only under `--execute`. No new packages. |
+| Local tools | Python 3.11.5+ and the repository dependencies (`uv sync`); `azure-identity` is imported only under `--execute`. No new packages. |
 
 Environment variables checked by `preflight.py` (names only, never values): `FABRIC_TENANT_ID`, `FABRIC_WORKSPACE_ID`, `FABRIC_CAPACITY_ID`, `FABRIC_POC_HASH_SALT`. Ids must be GUIDs; `FABRIC_POC_HASH_SALT` is any non-secret demo value.
 

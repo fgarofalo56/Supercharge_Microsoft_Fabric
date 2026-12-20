@@ -68,7 +68,7 @@ Feature pages (corrected in this refresh; this walkthrough does not override the
 
 | Need | Detail |
 |---|---|
-| Local | Python 3.10 or 3.11, `pandas` and `pyyaml` from the repository requirements, run from the repository root |
+| Local | Python 3.11.5 or later, `pandas` and `pyyaml` from the repository requirements, run from the repository root |
 | Region and SKU | Fabric capacity (F or P SKU) only for Direct Lake; no gateways. F64 guardrails: 5,000 Parquet files, 5,000 row groups, 1,500 million rows per table. F2 to F32: 1,000 files and row groups, 300 million rows. |
 | License | Power BI Pro or PPU to author and share on non-F64 capacities; users on an F64 or larger capacity can consume with a Free license. Copilot items need the Copilot prerequisites; Microsoft 365 Copilot in Power BI needs a Microsoft 365 Copilot license. |
 | Environment | `FABRIC_POC_HASH_SALT` set to any non-empty string for local runs (used to hash synthetic identifiers; never commit a real value) |

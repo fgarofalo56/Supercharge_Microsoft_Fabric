@@ -50,7 +50,7 @@ Preview rows are labelled preview everywhere on this page. None is presented as 
 
 Runtime note: on Runtime 2.0 (Spark 4.1) pandas AI functions need the temporary `nest_asyncio` workaround described on Learn. `notebook_source.py` in the scripts folder is a Fabric notebook source: every AI step is behind a flag that is off by default and capped by a call budget.
 
-Tools (local): Python 3.10 or 3.11 with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library plus `pyyaml`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
+Tools (local): Python 3.11.5 or later with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library plus `pyyaml`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
 
 ---
 

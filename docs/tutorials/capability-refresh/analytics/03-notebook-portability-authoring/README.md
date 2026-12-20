@@ -42,7 +42,7 @@ Feature pages:
 | Tenant settings | Git integration enabled for the tenant and workspace; deployment pipelines available; Copilot and agent preview features are tenant-gated and some are not available in all regions. |
 | Permissions | Workspace Admin or Member to connect Git and sync data access roles (DAR) metadata; the Git provider account needs write access to a throwaway repo; deployment pipeline Admin for promotion. |
 | Capacity | F2 or larger, plus a second workspace as the Test stage. Agent preview features may consume capacity or AI quota; they run only with an approved scope. |
-| Local tooling | Python 3.10 or 3.11 with `pandas` (project dependencies). `azure-identity` only for `cloud_smoke.py --execute`. |
+| Local tooling | Python 3.11.5 or later with `pandas` (project dependencies). `azure-identity` only for `cloud_smoke.py --execute`. |
 | Secrets | None in this repo. Authentication uses your own Entra sign-in; never paste tokens or keys into files or chat. |
 
 ## 🧭 Ordered steps

@@ -54,7 +54,7 @@ By the end of this tutorial you will be able to:
 |------------|---------|
 | Fabric Workspace | Completed [Tutorial 00](../00-environment-setup/README.md) |
 | Lakehouses | `lh_bronze`, `lh_silver`, `lh_gold` created |
-| Python environment | Python 3.10+ with `pip install -r requirements.txt` |
+| Python environment | Python 3.11.5+ with `pip install -r requirements.txt` |
 | Domain knowledge | Basic understanding of electric utility operations (helpful, not required) |
 
 ---

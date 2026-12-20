@@ -45,7 +45,7 @@ Related use case: [Manufacturing Predictive Maintenance](../../../../use-cases/m
 | Tenant settings | Git integration tenant settings; the setting **Users can create deployment plan (preview) items** for deployment plans. This demo checks them read-only and never changes them without a separate approval. |
 | Minimal role / permissions | Workspace **Contributor** or higher on the sandbox workspaces for Git, branching and deployment; Admin on a workspace to connect Git; access to the deployment pipeline; a Fabric administrator only for read-only tenant-setting checks. Git provider access uses your own signed-in credentials and never appears in a script. |
 | Authentication for cloud_smoke | `DefaultAzureCredential` with your own signed-in identity (Azure CLI sign-in or equivalent). No secrets in files, flags or this repository. |
-| Local tools | Python 3.10+ and the repository dependencies (`uv sync`); `azure-identity` is imported only under `--execute`. No new packages. |
+| Local tools | Python 3.11.5+ and the repository dependencies (`uv sync`); `azure-identity` is imported only under `--execute`. No new packages. |
 
 Environment variables checked by `preflight.py` (names only, never values): `FABRIC_TENANT_ID`, `FABRIC_WORKSPACE_ID`, `FABRIC_CAPACITY_ID`, `FABRIC_POC_HASH_SALT`, `FABRIC_GIT_PROVIDER` (`AzureDevOps` or `GitHub`). Ids must be GUIDs; `FABRIC_POC_HASH_SALT` is any non-secret demo value.
 

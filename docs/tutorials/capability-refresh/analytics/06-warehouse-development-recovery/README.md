@@ -53,7 +53,7 @@ Feature pages (corrected in this refresh; this walkthrough does not override the
 
 | Need | Detail |
 |---|---|
-| Local | Python 3.10 or 3.11, `pandas` and `pyyaml` from the repository requirements, run from the repository root |
+| Local | Python 3.11.5 or later, `pandas` and `pyyaml` from the repository requirements, run from the repository root |
 | Region and SKU | Fabric capacity F2 or larger (F64 is the POC SKU) in a region supporting Warehouse. Restore points cannot be created while the capacity is paused. |
 | License | Fabric capacity (F, P or trial). Preview items need a tenant where the preview is available; AI functions also need the Copilot and AI prerequisites on the feature page. |
 | Environment | `FABRIC_POC_HASH_SALT` set to any non-empty string for local runs (used to hash synthetic identifiers; never commit a real value) |

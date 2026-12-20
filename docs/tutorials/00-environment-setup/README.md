@@ -57,7 +57,7 @@ Before starting, confirm you have:
 | Azure subscription with Fabric enabled | [Sign up for Azure](https://azure.microsoft.com/free/) |
 | Fabric capacity (F64 recommended, F2 minimum) | [Start a free 60-day trial](https://learn.microsoft.com/fabric/get-started/fabric-trial) |
 | Access to [app.fabric.microsoft.com](https://app.fabric.microsoft.com) | Sign in with your Microsoft Entra ID account |
-| Python 3.10+ *(optional, for local data generation)* | [Download from python.org](https://www.python.org/downloads/) |
+| Python 3.11.5+ *(optional, for local data generation)* | [Download from python.org](https://www.python.org/downloads/) |
 | Azure CLI *(optional, for Bicep deployment)* | [Install Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) |
 | VS Code *(optional, for editing notebooks locally)* | [Download VS Code](https://code.visualstudio.com/Download) |
 

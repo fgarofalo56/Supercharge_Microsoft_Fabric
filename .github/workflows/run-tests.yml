@@ -107,7 +107,6 @@ jobs:
       # which is a hard error ("Source file found twice under different module
       # names") that blocked every PR touching Python since the setting was added.
       # Match the target to this job's interpreter and installed dependency stubs.
-      # pyproject.toml retains the Python 3.10 baseline for minimum-version checks.
       # Blocking: the pre-existing generator type errors were fixed in Item 9 of
       # PRP fabric-capability-refresh, so any new type error fails this job.
       - name: Run mypy type checking
@@ -172,7 +171,7 @@ jobs:
     if: needs.changes.outputs.python == 'true'
     strategy:
       matrix:
-        python-version: ['3.10', '3.11']
+        python-version: ['3.11', '3.13']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

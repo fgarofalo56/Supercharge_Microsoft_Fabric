@@ -63,7 +63,7 @@ graph TB
 ## :books: Prerequisites
 
 - Microsoft Fabric workspace with F64 capacity
-- Python 3.10+ (for data generation)
+- Python 3.11.5+ (for data generation)
 - Fabric Lakehouse: `lh_bronze`, `lh_silver`, `lh_gold`
 - Required Python packages: `numpy`, `pandas`, `faker`, `tqdm`
 

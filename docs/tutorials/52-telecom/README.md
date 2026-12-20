@@ -56,7 +56,7 @@ graph LR
 |-------------|---------|
 | Microsoft Fabric workspace | F64 SKU or trial capacity |
 | Lakehouses | `lh_bronze`, `lh_silver`, `lh_gold` created |
-| Python environment | Python 3.10+, `pip install numpy pandas faker tqdm` |
+| Python environment | Python 3.11.5+, `pip install numpy pandas faker tqdm` |
 | Fabric notebooks | Import capability enabled |
 | CPNI training | Analyst team trained on CPNI obligations |
 

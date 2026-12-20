@@ -140,7 +140,7 @@ You can also view capacity settings in the Azure portal:
 | **Bicep** | `0.22+` | `az bicep install && az bicep upgrade` | Infrastructure as Code |
 | **Git** | `2.40+` | `winget install -e --id Git.Git` | Version control |
 | **PowerShell** | `7.0+` | `winget install -e --id Microsoft.PowerShell` | Scripting |
-| **Python** | `3.10+` | `winget install -e --id Python.Python.3.11` | Data tools |
+| **Python** | `3.11.5+` | `winget install -e --id Python.Python.3.11` | Data tools |
 | **VS Code** | `Latest` | `winget install -e --id Microsoft.VisualStudioCode` | IDE |
 
 <details>

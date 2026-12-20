@@ -48,7 +48,7 @@ Preview rows are labelled preview everywhere on this page. None is presented as 
 | Tenant settings | Ask the tenant admin which settings your capabilities need (names vary and change); this repo never changes tenant settings. |
 | Permissions | Contributor or higher on the workspace; permission to the Eventhouse or Warehouse the rule reads; an email address you own for notifications. |
 
-Tools (local): Python 3.10 or 3.11 with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; `azure-eventhub` is imported only if you extend `--execute`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
+Tools (local): Python 3.11.5 or later with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; `azure-eventhub` is imported only if you extend `--execute`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
 
 ---
 

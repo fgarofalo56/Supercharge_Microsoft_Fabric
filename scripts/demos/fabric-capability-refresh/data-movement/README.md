@@ -15,7 +15,7 @@ Each group directory contains `preflight.py`, `generate_sample_inputs.py`, `loca
 
 ## Contract
 
-- Python 3.10/3.11, standard library plus existing project dependencies (`azure-identity` is imported lazily, only by `cloud_smoke.py --execute`). No new dependencies.
+- Python 3.11.5 or later, standard library plus existing project dependencies (`azure-identity` is imported lazily, only by `cloud_smoke.py --execute`). No new dependencies.
 - No module makes a network call on import. `preflight.py`, `generate_sample_inputs.py` and `local_validation.py` never use the network at all.
 - `generate_sample_inputs.py` is seeded and deterministic, writes to `--out` (default `sample_inputs/generated/`, git-ignored), contains no PII, and requires `FABRIC_POC_HASH_SALT` (any non-secret demo value).
 - `local_validation.py` is a **simulation** of expected results, clearly labelled; a pass is not evidence of Fabric behavior.

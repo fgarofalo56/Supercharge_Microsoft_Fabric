@@ -58,7 +58,7 @@ graph TD
 
 - [ ] Microsoft Fabric workspace (F64 capacity)
 - [ ] Lakehouse: `lh_bronze`, `lh_silver`, `lh_gold`
-- [ ] Python 3.10+ (for data generation)
+- [ ] Python 3.11.5+ (for data generation)
 - [ ] Azure IoT Hub (optional -- for real-time path)
 
 ---

@@ -50,7 +50,7 @@ Preview rows are labelled preview everywhere on this page. None is presented as 
 
 Stage split to keep in mind (verified 2026-12-04): ontology and graph are **preview**, planning is **GA** with a preview native engine, operations agent is GA (see the previous walkthrough). The old ontology experience retires on 2027-01-31; build only on the new item.
 
-Tools (local): Python 3.10 or 3.11 with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library plus `pyyaml`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
+Tools (local): Python 3.11.5 or later with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library plus `pyyaml`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
 
 ---
 

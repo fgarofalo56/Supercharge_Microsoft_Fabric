@@ -38,7 +38,7 @@ Quick start scripts for the Microsoft Fabric Casino/Gaming POC. All scripts are 
 
 ### What It Does
 
-1. Checks prerequisites (Python 3.10+, Azure CLI, Bicep, Git)
+1. Checks prerequisites (Python 3.11.5+, Azure CLI, Bicep, Git)
 2. Creates Python virtual environment (`.venv`)
 3. Installs dependencies from `requirements.txt`
 4. Validates Azure CLI login
@@ -70,7 +70,7 @@ Quick start scripts for the Microsoft Fabric Casino/Gaming POC. All scripts are 
 
 ### Prerequisites
 
-- Python 3.10 or later
+- Python 3.11.5 or later
 - Git
 - Azure CLI (for deployment)
 - Bicep CLI (installed automatically via Azure CLI)
@@ -278,7 +278,7 @@ After deployment, `deployment-outputs.json` contains:
 ### Checks Performed
 
 **Prerequisites:**
-- Python 3.10+
+- Python 3.11.5+
 - Virtual environment
 - Git
 - Azure CLI
@@ -422,7 +422,7 @@ code .env
 
 ### "Python not found"
 
-1. Install Python 3.10+ from https://www.python.org/downloads/
+1. Install Python 3.11.5+ from https://www.python.org/downloads/
 2. Ensure Python is in your PATH
 3. Run `setup.ps1` / `setup.sh` to create virtual environment
 

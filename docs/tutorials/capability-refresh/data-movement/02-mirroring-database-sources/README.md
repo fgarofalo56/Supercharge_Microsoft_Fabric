@@ -51,7 +51,7 @@ Preview rows must be labelled preview in any result you record. Nothing here is 
 | Tenant settings | Service principals/users can create Fabric items; the mirroring-related tenant switch for your source if shown in the admin portal. This demo changes no tenant setting. |
 | Permissions | Workspace Contributor+; source-side permissions per source article (for example database-owner rights, `sysadmin` for SQL Server CDC setup, Snowflake role grants). Mirroring identity (system-assigned managed identity) needs Read and Write on the mirrored item for several sources. |
 | Source | One throw-away database per source you choose to test. Every source row below is independent; run only the sources you can legitimately provision. |
-| Local tools | Python 3.10+, repository dependencies. No new packages. |
+| Local tools | Python 3.11.5+, repository dependencies. No new packages. |
 
 Environment variables checked by `preflight.py` (names only, never values): `FABRIC_TENANT_ID`, `FABRIC_WORKSPACE_ID`, `FABRIC_CAPACITY_ID`, `FABRIC_POC_HASH_SALT`, `FABRIC_SOURCE_CONNECTION_ID`. Ids must be GUIDs; `FABRIC_POC_HASH_SALT` is any non-secret demo value.
 

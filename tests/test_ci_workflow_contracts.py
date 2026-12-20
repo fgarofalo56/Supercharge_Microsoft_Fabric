@@ -24,8 +24,8 @@ def test_ci_gate_covers_all_validation_jobs() -> None:
     assert jobs["ci-gate"]["if"] == "always()"
     assert workflow["on"]["pull_request"] is None
     assert jobs["unit-tests"]["strategy"]["matrix"]["python-version"] == [
-        "3.10",
         "3.11",
+        "3.13",
     ]
 
 

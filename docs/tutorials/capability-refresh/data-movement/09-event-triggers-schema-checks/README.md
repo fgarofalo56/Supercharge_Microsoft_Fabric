@@ -34,7 +34,7 @@ The pipeline article and the Activator article carry no stage label for the part
 | License | None for the local steps. |
 | Tenant settings | Read only. This demo changes none. |
 | Permissions | Part A needs none. In Part B use the lowest workspace role that can create a pipeline trigger, an Activator rule or an eventstream, and grant nothing to make a step work. |
-| Local tools | Python 3.10+. Standard library only. |
+| Local tools | Python 3.11.5+. Standard library only. |
 
 ## How this walkthrough is organised
 

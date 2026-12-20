@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 import numpy as np
 import pandas as pd
 
-# `datetime.UTC` is Python 3.11+ only; CI also runs 3.10.
+# `datetime.UTC` is Python 3.11+ only; the lint target is still py310.
 UTC = timezone.utc
 
 KEY = "va_itops_events"

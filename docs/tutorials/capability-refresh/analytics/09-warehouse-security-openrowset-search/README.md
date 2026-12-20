@@ -29,7 +29,7 @@ The group lets you read the result of each rule next to the rule, before you tou
 | Region | Any region that offers the three items. |
 | Permissions | Part A needs none. Part B needs the workspace Admin role to create the table, the policy and the masks, and two test identities with Viewer access and the grants in P-01. Learn says users in the Administrator, Member or Contributor roles see unmasked data, so test the analysts as users without those roles. |
 | Tenant settings | None changed by this demo. |
-| Local tools | Python 3.10 or later. The scripts use the standard library only. |
+| Local tools | Python 3.11.5 or later. The scripts use the standard library only. |
 
 ## How this walkthrough is organised
 

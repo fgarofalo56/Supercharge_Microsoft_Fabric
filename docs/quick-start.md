@@ -31,7 +31,7 @@ type: quick-start
 | **Azure Subscription** | With Contributor access |
 | **Fabric Capacity** | F64 SKU (or F2 for testing) — must be **Running**, not paused |
 | **Fabric Enabled** | In your Microsoft Entra ID tenant |
-| **Python 3.10+** | For data generation (local path only) |
+| **Python 3.11.5+** | For data generation (local path only) |
 
 > No Fabric capacity yet? Start a [60-day Fabric trial](https://learn.microsoft.com/fabric/get-started/fabric-trial) for free.
 

@@ -47,7 +47,7 @@ Feature pages:
 | Tenant settings | Users can create Fabric items; OneLake shortcuts allowed; for delegated cross-tenant shortcuts the admin controls in the OneLake shortcut security article; AI transformations need the Azure Language-backed AI setting enabled for the tenant (see the AI transformations article). |
 | Permissions | Workspace Contributor or higher to create a lakehouse, schemas, shortcuts and run notebooks. Admin is only needed for tenant settings. Delegated shortcuts additionally need access to the shortcut target. |
 | Capacity | Small: this demo runs on an F2 for the file sizes used. Spark sessions use the starter pool; no custom pool is created. |
-| Local tooling | Python 3.10 or 3.11 with `pandas` (project dependencies). `azure-identity` only for `cloud_smoke.py --execute`. |
+| Local tooling | Python 3.11.5 or later with `pandas` (project dependencies). `azure-identity` only for `cloud_smoke.py --execute`. |
 | Secrets | None in this repo. Authentication uses your own Entra sign-in; never paste tokens or keys into files or chat. |
 
 ## 🧭 Ordered steps

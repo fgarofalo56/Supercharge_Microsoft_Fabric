@@ -42,7 +42,7 @@ $ProjectRoot = Split-Path -Parent $ScriptRoot
 $DataGenPath = Join-Path $ProjectRoot "data_generation"
 $EnvFile = Join-Path $ProjectRoot ".env"
 
-$MinPythonVersion = [Version]"3.10.0"
+$MinPythonVersion = [Version]"3.11.5"
 
 # Track results
 $Results = @{

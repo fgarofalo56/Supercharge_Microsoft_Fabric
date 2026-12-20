@@ -51,7 +51,7 @@ Preview rows must be labelled preview in any result you record. Nothing here is 
 | Tenant settings | Users can create Fabric items (Data Factory items). Workspace monitoring must be enabled by a workspace admin for the monitoring row. Nothing else is changed by this demo. |
 | Permissions | Workspace Contributor (or higher) on the sandbox workspace; connection permission on the source. CDC setup on the source needs the database-side rights stated in the Learn article (for SQL Server CDC this includes sysadmin for enabling CDC). |
 | Source | A throw-away database you control, loaded from the generated CSVs. Never point this demo at a production database. |
-| Local tools | Python 3.10+, repository dependencies installed (`uv sync` or the repo's documented install). No new packages. |
+| Local tools | Python 3.11.5+, repository dependencies installed (`uv sync` or the repo's documented install). No new packages. |
 
 Environment variables checked by `preflight.py` (names only, never values): `FABRIC_TENANT_ID`, `FABRIC_WORKSPACE_ID`, `FABRIC_CAPACITY_ID`, `FABRIC_POC_HASH_SALT`, `FABRIC_SOURCE_CONNECTION_ID`, `FABRIC_DESTINATION_LAKEHOUSE_ID`. Ids must be GUIDs; `FABRIC_POC_HASH_SALT` is any non-secret demo value.
 

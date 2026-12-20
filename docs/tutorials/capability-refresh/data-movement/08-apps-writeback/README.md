@@ -38,7 +38,7 @@ Preview rows are labelled preview everywhere on this page. None is presented as 
 | Tenant settings | Fabric Apps tenant setting (admin). Anonymous data access needs its own tenant setting plus data-model roles. Ask the tenant admin; this repo never changes tenant settings. |
 | Permissions | Member or Contributor on the scratch workspace; write access only to the warehouse or SQL database you created for the demo. |
 
-Tools (local): Python 3.10 or 3.11 with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
+Tools (local): Python 3.11.5 or later with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
 
 ---
 
