@@ -217,7 +217,7 @@ Before starting this tutorial, ensure you have:
 - [ ] Completed [Tutorial 02: Silver Layer](../02-silver-layer/README.md)
 - [ ] Completed [Tutorial 03: Gold Layer](../03-gold-layer/README.md)
 - [ ] Fabric workspace with F64 capacity (or F2+ for development/testing)
-- [ ] Python 3.10+ with `pandas`, `numpy`, `faker` installed (for the data generator)
+- [ ] Python 3.11.5+ with `pandas`, `numpy`, `faker` installed (for the data generator)
 - [ ] Familiarity with PySpark, Delta Lake, and DAX patterns from prior tutorials
 
 **Recommended (not required):**

@@ -38,7 +38,7 @@ graph LR
 | Microsoft Fabric | F64 capacity or trial |
 | Workspace | `ws-financial-services` |
 | Lakehouses | `lh_bronze`, `lh_silver`, `lh_gold` |
-| Python | 3.10+ (for data generation) |
+| Python | 3.11.5+ (for data generation) |
 | Environment variable | `FABRIC_POC_HASH_SALT` set for PII hashing |
 
 ---

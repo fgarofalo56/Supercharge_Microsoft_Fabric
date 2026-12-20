@@ -129,7 +129,7 @@ Before starting this tutorial, ensure you have completed:
 - [x] **Tutorial 01** — Bronze Layer Fundamentals
 - [x] **Tutorial 02** — Silver Layer Transformations
 - [x] **Tutorial 03** — Gold Layer KPIs
-- [x] Python 3.10+ with `pip install faker numpy pandas tqdm`
+- [x] Python 3.11.5+ with `pip install faker numpy pandas tqdm`
 - [x] Microsoft Fabric workspace (F64 or trial capacity)
 
 ---

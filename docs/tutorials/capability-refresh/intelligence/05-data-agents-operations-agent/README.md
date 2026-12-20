@@ -50,7 +50,7 @@ Preview rows are labelled preview everywhere on this page. None is presented as 
 
 Notebook steps for the SDK rows use the preview `fabric.dataagent.client` package inside a Fabric notebook; they are not run by this repo.
 
-Tools (local): Python 3.10 or 3.11 with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library plus `pyyaml`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
+Tools (local): Python 3.11.5 or later with the project dependencies (`pyyaml`, `pandas`, `azure-identity`; the simulation itself uses only the standard library plus `pyyaml`). Run every command from the **repository root** (the folder that contains `scripts/` and `docs/`).
 
 ---
 

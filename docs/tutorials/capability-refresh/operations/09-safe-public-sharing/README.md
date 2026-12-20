@@ -40,7 +40,7 @@ Both rows are GA. The Publish to web article and the embed-code article carry no
 | License | None for the local steps. The metadata scanning API needs no extra licence. |
 | Tenant settings | Read-only. This demo never changes a tenant setting. Do not enable Publish to web to try it. |
 | Permissions | Part A needs none. Reading the Publish to web setting, listing embed codes and running the metadata scan need a Fabric administrator (or a service principal allowed by the admin API tenant setting). Sign in with the lowest role that works and grant nothing. |
-| Local tools | Python 3.10+, repository dependencies installed (`uv sync`). The scanner is standard library only. |
+| Local tools | Python 3.11.5+, repository dependencies installed (`uv sync`). The scanner is standard library only. |
 
 ## How this walkthrough is organised
 

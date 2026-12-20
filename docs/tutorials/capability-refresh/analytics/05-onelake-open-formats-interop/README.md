@@ -42,7 +42,7 @@ Feature pages (corrected in this refresh; this walkthrough does not override the
 
 | Need | Detail |
 |---|---|
-| Local | Python 3.10 or 3.11, `pandas` and `pyyaml` from the repository requirements, run from the repository root |
+| Local | Python 3.11.5 or later, `pandas` and `pyyaml` from the repository requirements, run from the repository root |
 | Region and SKU | Fabric capacity F2 or larger (F64 is the POC SKU). Trial capacity is acceptable for the portal steps. Table format virtualization is not available with private links and not in Qatar Central or Norway West. |
 | License | A Fabric capacity (F SKU, P SKU or trial) and Microsoft Fabric (Free) licenses for users on an F64 or larger capacity; Pro or PPU is needed for Power BI consumers only. |
 | Environment | `FABRIC_POC_HASH_SALT` set to any non-empty string for local runs (used to hash synthetic identifiers; never commit a real value) |

@@ -33,7 +33,7 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 DATA_GEN_PATH="$PROJECT_ROOT/data_generation"
 ENV_FILE="$PROJECT_ROOT/.env"
 
-MIN_PYTHON_VERSION="3.10"
+MIN_PYTHON_VERSION="3.11.5"
 
 # Track results
 PASSED=0
@@ -147,7 +147,7 @@ find_python() {
     done
 
     # Fall back to system Python
-    local python_cmds=("python3" "python" "python3.12" "python3.11" "python3.10")
+    local python_cmds=("python3" "python" "python3.12" "python3.11")
     for cmd in "${python_cmds[@]}"; do
         if command_exists "$cmd"; then
             local version=$(get_python_version "$cmd")

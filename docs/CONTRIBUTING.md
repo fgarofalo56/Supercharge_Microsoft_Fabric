@@ -106,7 +106,7 @@ This project follows the [Microsoft Open Source Code of Conduct](https://opensou
 
 | Requirement | Version | Purpose |
 |-------------|---------|---------|
-| Python | 3.10+ | Runtime |
+| Python | 3.11.5+ | Runtime |
 | Git | 2.40+ | Version control |
 | Azure CLI | 2.50+ | Azure deployment |
 | pip | 23.0+ | Package management |

@@ -26,7 +26,7 @@ set -e
 # =============================================================================
 # Configuration
 # =============================================================================
-MIN_PYTHON_VERSION="3.10"
+MIN_PYTHON_VERSION="3.11.5"
 VENV_PATH=".venv"
 SKIP_AZURE_LOGIN=false
 
@@ -87,7 +87,7 @@ get_python_version() {
 }
 
 find_python() {
-    local python_cmds=("python3" "python" "python3.12" "python3.11" "python3.10")
+    local python_cmds=("python3" "python" "python3.12" "python3.11")
 
     for cmd in "${python_cmds[@]}"; do
         if command_exists "$cmd"; then
@@ -154,7 +154,7 @@ if [ -n "$PYTHON_CMD" ]; then
     write_success "Found $PYTHON_CMD version $PYTHON_VERSION"
 else
     write_failure "Python $MIN_PYTHON_VERSION+ not found"
-    write_info "Please install Python 3.10 or later from https://www.python.org/downloads/"
+    write_info "Please install Python 3.11.5 or later from https://www.python.org/downloads/"
     PREREQUISITES_MET=false
 fi
 

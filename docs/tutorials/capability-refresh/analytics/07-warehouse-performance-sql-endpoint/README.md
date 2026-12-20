@@ -45,7 +45,7 @@ Feature pages (corrected in this refresh; this walkthrough does not override the
 
 | Need | Detail |
 |---|---|
-| Local | Python 3.10 or 3.11, `pandas` and `pyyaml` from the repository requirements, run from the repository root |
+| Local | Python 3.11.5 or later, `pandas` and `pyyaml` from the repository requirements, run from the repository root |
 | Region and SKU | Fabric capacity F2 or larger (F64 is the POC SKU). GPU query acceleration is limited to East US, East US 2, South Central US, South East Asia and Germany West Central, by registration and approval only. |
 | License | Fabric capacity (F, P or trial). No extra license for caching, pools or Query Insights; GPU acceleration bills on a separate, higher-rate meter once enabled. |
 | Environment | `FABRIC_POC_HASH_SALT` set to any non-empty string for local runs (used to hash synthetic identifiers; never commit a real value) |

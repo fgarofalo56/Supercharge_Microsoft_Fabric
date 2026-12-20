@@ -31,4 +31,4 @@ python scripts/demos/fabric-capability-refresh/analytics/<group>/cloud_smoke.py
 - No module makes a network call on import. `azure-identity` is imported lazily and only for `--execute`.
 - REST endpoints in `cloud_smoke.py` are limited to ones verified in Microsoft Learn; each op prints its doc URL. Anything else is printed as a portal step.
 - Never run `--execute` without an approved scope file naming workspace, capacity, budget, approver and expiry.
-- Python 3.10/3.11 compatible; standard library plus project dependencies only.
+- Python 3.11.5 or later; standard library plus project dependencies only.

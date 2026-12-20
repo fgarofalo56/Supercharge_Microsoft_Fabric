@@ -44,7 +44,7 @@ All four rows are GA. The articles named below carry no preview banner. No row i
 | License | None for the local steps. |
 | Tenant settings | Read only. This demo never changes a retention setting. Workspace retention and item recovery are tenant settings that only a tenant admin sets. |
 | Permissions | Part A needs none. Restoring a SQL database needs Admin, Contributor or Member on the workspace. Restoring a deleted workspace needs a tenant admin. Recovering an item needs Contributor, Member or Admin. Grant nothing to make a step pass. |
-| Local tools | Python 3.10 or later. Standard library only. |
+| Local tools | Python 3.11.5 or later. Standard library only. |
 
 ## How this walkthrough is organised
 

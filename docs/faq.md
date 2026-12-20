@@ -190,7 +190,7 @@ See [Cost Estimation Guide](cost-estimation.md) for detailed pricing.
 | Bicep | 0.22+ | Yes |
 | Git | 2.40+ | Yes |
 | PowerShell | 7.0+ | Yes |
-| Python | 3.10+ | For data generation |
+| Python | 3.11.5+ | For data generation |
 | Docker | Latest | For containerized generators |
 
 **Easiest Setup:** Use GitHub Codespaces (zero installation) or VS Code Dev Container.

@@ -14,7 +14,7 @@ Build a complete audience analytics pipeline for a streaming media platform on M
 
 - Microsoft Fabric workspace with F64 (or higher) capacity
 - Lakehouse items: `lh_bronze`, `lh_silver`, `lh_gold`
-- Python 3.10+ with `numpy`, `pandas`, `faker` installed locally (for data generation)
+- Python 3.11.5+ with `numpy`, `pandas`, `faker` installed locally (for data generation)
 - Basic familiarity with PySpark and Delta Lake
 
 ## 🎯 Learning Objectives

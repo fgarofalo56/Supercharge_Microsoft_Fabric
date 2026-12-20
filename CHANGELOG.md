@@ -92,6 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The minimum Python is now 3.11.5 (was 3.10, which reached end of life in October 2026), so that `uv.lock` can drop the vulnerable versions it kept for 3.10: Pillow 13.0.0, filelock 4.5.3, soupsieve 4.1.5, tornado 6.6.2, setuptools 84.2.1 and jupyter-server 2.21.3. This clears the 91 Dependabot alerts on `uv.lock`, 5 of them critical. CI unit tests run on 3.11 and 3.13, the setup and environment scripts check for 3.11.5, and the docs that said 3.10+ say 3.11.5+. `requirements-docs.txt` asks for Pillow 13.
 - Demo Hub setup guides for Fabric Platform Monitoring were corrected after the Fabric Inventory and Activity Events Jumpstarts were set up end to end in the demo tenant on 2026-12-11. There, all four refresh pipelines ran from Spark and filled their KQL databases. The changes:
   - **Private vault path.** For vaults that a policy keeps private, the guides add secret writes through Azure Resource Manager and a managed private endpoint step from the workspace to the vault.
   - **Private Link note softened.** Spark admin API calls succeeded under tenant-level Private Link, so the guides no longer say those calls are expected to be blocked.

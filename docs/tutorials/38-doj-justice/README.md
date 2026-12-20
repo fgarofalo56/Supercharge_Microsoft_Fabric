@@ -125,7 +125,7 @@ Before starting this tutorial, ensure you have:
 - [x] Completed [Tutorial 00: Environment Setup](../00-environment-setup/README.md)
 - [x] Completed [Tutorial 01-03: Bronze/Silver/Gold Layers](../01-bronze-layer/README.md)
 - [x] A Microsoft Fabric workspace with a Lakehouse
-- [x] Python 3.10+ with `numpy`, `faker`, `pandas` installed
+- [x] Python 3.11.5+ with `numpy`, `faker`, `pandas` installed
 - [x] (Optional) FBI API key from [api.usa.gov](https://api.usa.gov/signup/) for live data
 
 ---

@@ -183,7 +183,7 @@ Before starting this tutorial, ensure you have:
 - [ ] Access to at least two source databases for hands-on steps (SQL Server and Azure SQL are the easiest to provision)
 - [ ] For on-premises sources: a streaming virtual network data gateway path for Eventstream connectors, and/or a Self-Hosted Integration Runtime (SHIR) on a Windows Server for the pipeline-based steps
 - [ ] On-Premises Data Gateway installed (for IBM DB2)
-- [ ] Python 3.10+ for the slot machine simulator
+- [ ] Python 3.11.5+ for the slot machine simulator
 
 > **Note:** You can complete the Kafka, IoT Hub, and Simulator sections without on-premises infrastructure. SQL Server CDC requires a SQL Server instance reachable from the Eventstream connector (directly, or through the streaming connector private-network support). IBM DB2 and Oracle sections include read-only labs if you do not have those databases.
 

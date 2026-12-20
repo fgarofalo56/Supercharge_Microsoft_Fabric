@@ -39,7 +39,7 @@ Preview rows must be labelled preview in any result you record. Nothing here is 
 | Tenant settings | Users can create Fabric items. Azure Monitor mirroring is preview and, per the security matrix, outbound access protection is preview; do not enable either on a shared workspace. |
 | Permissions | Workspace Contributor+; read access on the external catalog's service principal/token as the connector article requires. For open mirroring: write access to the landing zone through OneLake (Storage Blob Data Contributor-style workspace role). |
 | Source | Throw-away catalogs/schemas that you created for the demo in each partner platform. Never point at a production catalog. |
-| Local tools | Python 3.10+, repository dependencies. No new packages. |
+| Local tools | Python 3.11.5+, repository dependencies. No new packages. |
 
 Environment variables checked by `preflight.py` (names only, never values): `FABRIC_TENANT_ID`, `FABRIC_WORKSPACE_ID`, `FABRIC_CAPACITY_ID`, `FABRIC_POC_HASH_SALT`, `FABRIC_CATALOG_CONNECTION_ID`. Ids must be GUIDs; `FABRIC_POC_HASH_SALT` is any non-secret demo value.
 

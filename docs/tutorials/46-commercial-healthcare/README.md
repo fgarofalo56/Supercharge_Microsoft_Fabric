@@ -42,7 +42,7 @@ graph LR
 
 - Microsoft Fabric workspace (F64 or trial)
 - Three Lakehouses: `lh_bronze`, `lh_silver`, `lh_gold`
-- Python 3.10+ (for local data generation)
+- Python 3.11.5+ (for local data generation)
 - Environment variable: `FABRIC_POC_HASH_SALT` (for HIPAA-safe hashing)
 
 ---

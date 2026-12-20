@@ -56,7 +56,7 @@ Preview rows must be labelled preview in any result you record. Nothing here is 
 | License | Fabric capacity license; each signed-in user needs a Fabric (Free) license plus access on the capacity. |
 | Tenant settings | Read-only by default. This demo never changes a tenant setting during import, preflight or local tests; any tenant-setting change needs its own approved scope, a recorded value and a rollback (see Part B). |
 | Permissions | Exact minimal roles are listed in the next table; grant nothing during this demo. Sign in with the lowest role that can perform each step. |
-| Local tools | Python 3.10+, repository dependencies installed (`uv sync`). No new packages. |
+| Local tools | Python 3.11.5+, repository dependencies installed (`uv sync`). No new packages. |
 
 **Exact minimal roles** (use the lowest role that works; this demo grants none):
 

@@ -46,7 +46,7 @@ Feature pages:
 | Tenant / capacity settings | A capacity admin must enable **Customized workspace pools** in Spark Compute settings; the pool creator needs workspace Admin. Delegated live pool management (preview) needs the admin to enable delegation. |
 | Permissions | Workspace Admin to create a custom pool; Member or Contributor for notebooks and environments. |
 | Capacity | F64 gives 128 Spark vCores (384 with the 3x burst). The demo pool is 2 Small nodes (8 vCores, 4 CU). Custom Spark pools cost capacity only while busy; live pools hold hydrated capacity, so keep them off outside the timed window. |
-| Local tooling | Python 3.10 or 3.11 with `pandas` (project dependencies). `azure-identity` only for `cloud_smoke.py --execute`. |
+| Local tooling | Python 3.11.5 or later with `pandas` (project dependencies). `azure-identity` only for `cloud_smoke.py --execute`. |
 | Secrets | None in this repo. Authentication uses your own Entra sign-in; never paste tokens or keys into files or chat. |
 
 ## 🧭 Ordered steps

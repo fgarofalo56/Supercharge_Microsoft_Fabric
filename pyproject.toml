@@ -2,7 +2,7 @@
 name = "supercharge-microsoft-fabric"
 version = "2.0.0"
 description = "Casino & Gaming Industry POC + Federal Expansions on Microsoft Fabric"
-requires-python = ">=3.10"
+requires-python = ">=3.11.5"
 license = "MIT"
 readme = "README.md"
 dependencies = [
@@ -26,6 +26,8 @@ dependencies = [
 
 [tool.ruff]
 line-length = 88
+# Kept at py310: py311 only adds 62 datetime.UTC rewrites (UP017). The supported
+# minimum is requires-python above.
 target-version = "py310"
 
 [tool.ruff.lint]
@@ -74,7 +76,7 @@ known-first-party = ["generators", "validation"]
 exclude = ["notebooks/**", "temp/**"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = false

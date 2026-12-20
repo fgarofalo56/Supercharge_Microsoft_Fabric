@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     This script performs the following:
-    - Checks prerequisites (Python 3.10+, Azure CLI, Bicep, Git)
+    - Checks prerequisites (Python 3.11.5+, Azure CLI, Bicep, Git)
     - Creates Python virtual environment
     - Installs dependencies from requirements.txt
     - Validates Azure login
@@ -39,7 +39,7 @@ param(
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
-$MinPythonVersion = [Version]"3.10.0"
+$MinPythonVersion = [Version]"3.11.5"
 $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectRoot = Split-Path -Parent $ScriptRoot
 
@@ -125,7 +125,7 @@ $PrerequisitesMet = $true
 $PythonCmd = $null
 
 # Check Python
-Write-Step "Checking Python 3.10+..."
+Write-Step "Checking Python 3.11.5+..."
 $pythonCommands = @("python", "python3", "py")
 foreach ($cmd in $pythonCommands) {
     if (Test-CommandExists $cmd) {
@@ -139,8 +139,8 @@ foreach ($cmd in $pythonCommands) {
 }
 
 if (-not $PythonCmd) {
-    Write-Failure "Python 3.10+ not found"
-    Write-Info "Please install Python 3.10 or later from https://www.python.org/downloads/"
+    Write-Failure "Python 3.11.5+ not found"
+    Write-Info "Please install Python 3.11.5 or later from https://www.python.org/downloads/"
     $PrerequisitesMet = $false
 }
 

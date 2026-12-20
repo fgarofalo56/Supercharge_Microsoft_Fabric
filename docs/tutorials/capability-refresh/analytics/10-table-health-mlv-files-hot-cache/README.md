@@ -36,7 +36,7 @@ Where the stage comes from. The smart hot cache page says public preview in its 
 | Capacity / SKU | None for Part A. Part B needs a Lakehouse and, for smart hot cache, an Eventhouse with an external delta table. |
 | Region | Any. |
 | Permissions | Part A needs none. The health procedure needs at least VIEW DEFINITION on the table through the SQL analytics endpoint. Creating a view or changing a policy needs write access in a sandbox. Use the lowest role that works and grant nothing to make a step pass. |
-| Local tools | Python 3.10 or later. The code uses the standard library only. |
+| Local tools | Python 3.11.5 or later. The code uses the standard library only. |
 
 ## How this walkthrough is organised
 

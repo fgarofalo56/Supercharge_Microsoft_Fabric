@@ -42,9 +42,8 @@ GUID_RE = re.compile(
 
 def check_python() -> list[str]:
     """Return problems with the interpreter version."""
-    major, minor = (int(part) for part in platform.python_version_tuple()[:2])
-    if (major, minor) < (3, 10):
-        return [f"Python 3.10+ required, found {platform.python_version()}"]
+    if sys.version_info[:3] < (3, 11, 5):
+        return [f"Python 3.11.5+ required, found {platform.python_version()}"]
     return []
 
 

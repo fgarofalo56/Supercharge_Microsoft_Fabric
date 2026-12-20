@@ -38,7 +38,7 @@ Feature pages:
 | Tenant settings | Fabric items enabled; lakehouse with **schemas enabled** (required for MLVs); Runtime 2.0 / Spark 4.1 for `notebookutils.lakehouse.refreshMlv`. |
 | Permissions | Workspace Contributor or higher on the lakehouse; Delta Change Data Feed must be enabled on every source table you want refreshed incrementally. |
 | Capacity | F2 or larger. Refreshes run on Spark and consume capacity; keep sources at the 1,000-row demo size. |
-| Local tooling | Python 3.10 or 3.11 with `pandas` (project dependencies). `azure-identity` only for `cloud_smoke.py --execute`. |
+| Local tooling | Python 3.11.5 or later with `pandas` (project dependencies). `azure-identity` only for `cloud_smoke.py --execute`. |
 | Secrets | None in this repo. Authentication uses your own Entra sign-in; never paste tokens or keys into files or chat. |
 
 ## 🧭 Ordered steps
