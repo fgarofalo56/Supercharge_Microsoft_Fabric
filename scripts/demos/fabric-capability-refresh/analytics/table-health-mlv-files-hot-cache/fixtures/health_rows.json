@@ -1,0 +1,118 @@
+{
+  "note": "Sample counts are invented for the demo (demo assumption), not measured.",
+  "rows": [
+    {
+      "table": "dbo.PermitApplications",
+      "scenario": "healthy",
+      "PotentialAnomalyType": 0,
+      "PotentialAnomalyDescription": "None",
+      "SnapshotVersion": 212,
+      "CheckpointVersion": 210,
+      "PhysicalRowCount": 80000000,
+      "DeletedRowCount": 20000,
+      "FileCount": 40,
+      "DeletedBitmapCount": 2,
+      "FileSizeInBytes": 51539607552,
+      "histogram": {
+        "FileRowCount[1M,10M)": 40,
+        "FileDeletedRowCount[0]": 38,
+        "FileDeletedRowCount[10k,100k)": 2,
+        "FileSize[1GiB,16GiB)": 40
+      },
+      "expect_action": "no-action"
+    },
+    {
+      "table": "dbo.InspectionEvents",
+      "scenario": "many small files",
+      "PotentialAnomalyType": 3,
+      "PotentialAnomalyDescription": "Many small files",
+      "SnapshotVersion": 905,
+      "CheckpointVersion": 900,
+      "PhysicalRowCount": 60000000,
+      "DeletedRowCount": 0,
+      "FileCount": 600,
+      "DeletedBitmapCount": 0,
+      "FileSizeInBytes": 15099494400,
+      "histogram": {
+        "FileRowCount[10k,100k)": 150,
+        "FileRowCount[100k,1M)": 450,
+        "FileDeletedRowCount[0]": 600,
+        "FileSize[4MiB,64MiB)": 600
+      },
+      "expect_action": "optimize-compact"
+    },
+    {
+      "table": "dbo.ClaimAdjustments",
+      "scenario": "many deleted rows",
+      "PotentialAnomalyType": 2,
+      "PotentialAnomalyDescription": "Many deleted rows",
+      "SnapshotVersion": 77,
+      "CheckpointVersion": 70,
+      "PhysicalRowCount": 60000000,
+      "DeletedRowCount": 24000000,
+      "FileCount": 30,
+      "DeletedBitmapCount": 18,
+      "FileSizeInBytes": 38654705664,
+      "histogram": {
+        "FileRowCount[1M,10M)": 30,
+        "FileDeletedRowCount[0]": 12,
+        "FileDeletedRowCount[1M,10M)": 18,
+        "FileSize[1GiB,16GiB)": 30
+      },
+      "expect_action": "optimize-rewrite"
+    },
+    {
+      "table": "dbo.LicenseRenewals",
+      "scenario": "invalid file statistics",
+      "PotentialAnomalyType": 1,
+      "PotentialAnomalyDescription": "Invalid file statistics",
+      "SnapshotVersion": 150,
+      "CheckpointVersion": 150,
+      "PhysicalRowCount": 10000000,
+      "DeletedRowCount": 0,
+      "FileCount": 5,
+      "DeletedBitmapCount": 0,
+      "FileSizeInBytes": 6442450944,
+      "histogram": {
+        "FileRowCount[1M,10M)": 5,
+        "FileDeletedRowCount[0]": 5,
+        "FileSize[1GiB,16GiB)": 5
+      },
+      "expect_action": "investigate-then-optimize"
+    },
+    {
+      "table": "dbo.FieldVisits",
+      "scenario": "no recent checkpoint",
+      "PotentialAnomalyType": 4,
+      "PotentialAnomalyDescription": "No recent checkpoint",
+      "SnapshotVersion": 340,
+      "CheckpointVersion": 100,
+      "PhysicalRowCount": 48000000,
+      "DeletedRowCount": 0,
+      "FileCount": 24,
+      "DeletedBitmapCount": 0,
+      "FileSizeInBytes": 30923764531,
+      "histogram": {
+        "FileRowCount[1M,10M)": 24,
+        "FileDeletedRowCount[0]": 24,
+        "FileSize[1GiB,16GiB)": 24
+      },
+      "expect_action": "optimize-or-checkpoint"
+    },
+    {
+      "table": "dbo.StagingEmpty",
+      "scenario": "empty table",
+      "PotentialAnomalyType": 0,
+      "PotentialAnomalyDescription": "None",
+      "SnapshotVersion": 0,
+      "CheckpointVersion": null,
+      "PhysicalRowCount": 0,
+      "DeletedRowCount": 0,
+      "FileCount": 0,
+      "DeletedBitmapCount": 0,
+      "FileSizeInBytes": 0,
+      "histogram": {},
+      "expect_action": "no-action"
+    }
+  ]
+}

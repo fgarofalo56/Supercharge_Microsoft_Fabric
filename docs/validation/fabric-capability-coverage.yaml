@@ -4,8 +4,8 @@
 metadata:
   schema_version: 1
   title: Microsoft Fabric capability coverage matrix
-  cutoff: '2026-12-18'
-  verified_on: '2026-12-18'
+  cutoff: '2026-12-19'
+  verified_on: '2026-12-19'
   generated_by: Item 1 assembler (scratch script under temp/, not tracked); reconciled by Item 10 lane A (targeted edits, 2026-12-05) - the file is edited only by Item 10 after Item 1 (serialized matrix changes).
   execution_evidence_policy: 'Every row is not-executed-in-fabric: authoring-phase research only. A page''s Status-Complete badge is neither product availability nor execution evidence.'
   repo_baseline:
@@ -40,7 +40,7 @@ metadata:
     blocked-no-demo: Stage unconfirmed or sources conflict; no runnable demo or GA label until the conflict is resolved.
     roadmap-isolated: Roadmap or private preview; listed in the roadmap watch list only.
   authoring_disposition_note: gap and action keep their Item 1 baseline meaning (what was missing or wrong when the matrix was frozen), except where a row's gap_detail starts 'Maintenance update <date> (#issue)', which records a post-refresh correction and names the baseline value; authoring_disposition is the final disposition after Items 2-8. execution_evidence stays not-executed-in-fabric on every row because no cloud tests were approved.
-  owner_item_note: 'owner_item holds item numbers of the PRP fabric-capability-refresh, except on rows whose gap_detail says ''PRP capability-matrix-followups Item <n>'' and which had no owner before 2026-12-17: there it is that PRP''s item number. An empty list means nobody owns the gap; its decision is in fabric-capability-ownership.md.'
+  owner_item_note: 'owner_item holds item numbers of the PRP fabric-capability-refresh, except on rows whose gap_detail says ''PRP capability-matrix-followups Item <n>'' and which had no owner before 2026-12-17: there it is that PRP''s item number. Rows whose gap_detail says ''PRP capability-demo-groups Item <n>'' had no owner before 2026-12-19: there it is that PRP''s item number (1 to 4, one per demo group). An empty list means nobody owns the gap; its decision is in fabric-capability-ownership.md.'
   walkthrough_convention: docs/tutorials/capability-refresh/<bundle>/<NN>-<group>/README.md with bundle in data-movement|analytics|intelligence|operations; null demo_group rows carry the reason in action_reason; an existing tutorial path is kept where it is the canonical walkthrough
   source_universe:
   - section: 'Release tracker: What''s new in Microsoft Fabric (Preview + GA tables)'
@@ -655,6 +655,14 @@ metadata:
     walkthrough: docs/tutorials/capability-refresh/data-movement/08-apps-writeback/README.md
     notebook_source: false
     row_count: 5
+  - bundle: data-movement
+    owner_item: 1
+    number: 9
+    slug: event-triggers-schema-checks
+    title: Event triggers and schema-aware eventstream checks
+    walkthrough: docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md
+    notebook_source: false
+    row_count: 3
   - bundle: analytics
     owner_item: 4
     number: 1
@@ -719,6 +727,22 @@ metadata:
     walkthrough: docs/tutorials/capability-refresh/analytics/08-semantic-models-direct-lake-reports/README.md
     notebook_source: false
     row_count: 34
+  - bundle: analytics
+    owner_item: 2
+    number: 9
+    slug: warehouse-security-openrowset-search
+    title: 'Warehouse security, OPENROWSET over drifting files and hybrid search'
+    walkthrough: docs/tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/README.md
+    notebook_source: false
+    row_count: 3
+  - bundle: analytics
+    owner_item: 4
+    number: 10
+    slug: table-health-mlv-files-hot-cache
+    title: 'Table health check, file-based materialized lake views and smart hot cache'
+    walkthrough: docs/tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/README.md
+    notebook_source: false
+    row_count: 3
   - bundle: intelligence
     owner_item: 5
     number: 1
@@ -855,48 +879,56 @@ metadata:
     walkthrough: docs/tutorials/capability-refresh/operations/09-safe-public-sharing/README.md
     notebook_source: false
     row_count: 2
+  - bundle: operations
+    owner_item: 3
+    number: 10
+    slug: recovery-windows
+    title: 'Recovery windows: backups, reseed, workspace and item retention'
+    walkthrough: docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md
+    notebook_source: false
+    row_count: 4
   counts:
-    rows: 579
+    rows: 587
     by_availability:
       deprecated: 6
-      ga: 312
+      ga: 315
       public-preview: 245
       retired: 3
       roadmap: 1
-      unconfirmed: 12
+      unconfirmed: 17
     by_action:
-      add: 332
-      blocked: 12
+      add: 335
+      blocked: 17
       retain: 86
       roadmap: 1
       update: 148
     by_gap:
       incomplete: 115
       incorrect: 18
-      missing: 324
+      missing: 332
       none: 91
       stale-status: 31
     by_workload:
       Admin: 50
       Apps: 7
       Data Engineering: 65
-      Data Factory: 78
+      Data Factory: 84
       Data Science: 32
       Data Warehouse: 38
       Databases: 19
       IQ: 23
       Industry: 9
-      Mirroring: 28
+      Mirroring: 29
       OneLake: 35
       Platform/DevOps: 26
-      Power BI: 50
+      Power BI: 51
       RTI: 82
       Security: 37
     by_authoring_disposition:
-      authored-demo-bundle: 437
+      authored-demo-bundle: 450
       authored-feature-page: 62
-      blocked-no-demo: 12
-      no-demo-by-design: 67
+      blocked-no-demo: 17
+      no-demo-by-design: 57
       roadmap-isolated: 1
     lane_inputs:
       dm: 107
@@ -910,6 +942,7 @@ metadata:
     added_by_safe_sharing: 2
     added_by_matrix_enumeration: 102
     added_by_matrix_followups: 18
+    added_by_sap_paths: 8
 capabilities:
 - id: dm-copyjob-full-and-watermark
   title: 'Copy job: full copy and watermark-based incremental copy'
@@ -11689,21 +11722,22 @@ capabilities:
   title: Pipeline event triggers (storage and Fabric events)
   workload: Data Factory
   availability: ga
-  verified_on: '2026-12-15'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/data-factory/pipeline-runs
   official_section: Run, schedule, or use events to trigger a pipeline (event-based runs)
-  restrictions: Event-based runs start a pipeline on events such as new files arriving; interval-based schedules in the same article are preview and covered by dm-pipelines-interval-schedule
+  restrictions: 'Event-based runs start a pipeline on file, job and workspace events (OneLake and Azure Blob sources); the trigger is saved as an Activator item; the filter works on the Subject field; trigger parameters are null on manual runs; interval-based schedules in the same article are preview and covered by dm-pipelines-interval-schedule'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: No row covers this capability and no repo page documents it. The article body labels only interval-based schedules as preview. No existing row covers event triggers (dm-copyjob-operations-schedules-gateway-cicd covers the Copy job activity trigger only).
+  gap_detail: 'PRP capability-demo-groups Item 1 (#249, 2026-12-19): Demo group added; simulated locally with a demo assumption for prefix and suffix matching on Subject, which Learn does not specify. Baseline: No row covers this capability and no repo page documents it. The article body labels only interval-based schedules as preview. No existing row covers event triggers (dm-copyjob-operations-schedules-gateway-cicd covers the Copy job activity trigger only).'
   action: add
-  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing, action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs a separate scoping decision.'
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group event-triggers-schema-checks (#249) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 1
+  demo_group: event-triggers-schema-checks
+  use_case: 'new: synthetic file, job and claim events for trigger, rule and schema checks'
+  walkthrough: docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: dm-pipelines-new-monitoring-hub
   title: New Monitoring hub for pipeline runs (health insights, alerts)
@@ -11829,21 +11863,22 @@ capabilities:
   title: Automatic reseed for mirrored Azure SQL Database, SQL Managed Instance and SQL Server
   workload: Mirroring
   availability: ga
-  verified_on: '2026-12-15'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/mirroring/azure-sql-database-automatic-reseed
   official_section: Automatic reseed (SQL Database, SQL Managed Instance, SQL Server articles)
-  restrictions: Protects the source transaction log when mirroring lags; user-assigned managed identity support is preview
+  restrictions: 'Protects the source transaction log when mirroring lags; user-assigned managed identity support is preview. Always on for Azure SQL Database and SQL Managed Instance; off by default on SQL Server 2025 and enabled with sys.sp_change_feed_configure_parameters. The articles give 70 percent as an example log use threshold and never call it a default.'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/features/mirroring.md mentions only a Snowflake reseed after DDL changes, not automatic reseed for Azure SQL Database, SQL Managed Instance or SQL Server. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/features/mirroring.md:217 mentions the term, but coverage of this capability in the page body was not verified.'
+  gap_detail: 'PRP capability-demo-groups Item 3 (#251, 2026-12-19): Demo group added; reseed needs all three conditions, and the simulation also shows mirrors that meet only two. Baseline: Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/features/mirroring.md mentions only a Snowflake reseed after DDL changes, not automatic reseed for Azure SQL Database, SQL Managed Instance or SQL Server. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/features/mirroring.md:217 mentions the term, but coverage of this capability in the page body was not verified.'
   action: add
-  action_reason: Needs a page or a demo; see the decision table in fabric-capability-ownership.md.
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group recovery-windows (#251) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 3
+  demo_group: recovery-windows
+  use_case: 'new: synthetic incident timeline for backups, mirrors, workspaces and items'
+  walkthrough: docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: dm-mirror-network-security-perimeter
   title: 'Mirroring behind network restrictions: network security perimeter (Azure SQL Database, Azure Cosmos DB)'
@@ -11889,21 +11924,22 @@ capabilities:
   title: 'SQL database in Fabric: automatic backups and point-in-time restore'
   workload: Databases
   availability: ga
-  verified_on: '2026-12-15'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/database/sql/backup
   official_section: Backups; Restore
-  restrictions: Automatic backups; restore from backup
+  restrictions: 'Backups are kept 7 days by default, settable from 1 to 35; restore creates a new database in the same workspace and never overwrites. Learn gives two conflicting statements on backups of a deleted database.'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/features/fabric-sql-database.md has no backup or point-in-time restore text. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/features/fabric-sql-database.md:593 mentions the term, but coverage of this capability in the page body was not verified.'
+  gap_detail: 'PRP capability-demo-groups Item 3 (#251, 2026-12-19): Demo group added; the page states both Learn statements on a deleted database and picks neither. Baseline: Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/features/fabric-sql-database.md has no backup or point-in-time restore text. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/features/fabric-sql-database.md:593 mentions the term, but coverage of this capability in the page body was not verified.'
   action: add
-  action_reason: Needs a page or a demo; see the decision table in fabric-capability-ownership.md.
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group recovery-windows (#251) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 3
+  demo_group: recovery-windows
+  use_case: 'new: synthetic incident timeline for backups, mirrors, workspaces and items'
+  walkthrough: docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: dm-sqldb-performance-dashboard
   title: 'SQL database in Fabric: Performance Dashboard and max vCore control'
@@ -11969,21 +12005,22 @@ capabilities:
   title: 'Cosmos DB in Fabric: vector, full-text and hybrid search'
   workload: Databases
   availability: ga
-  verified_on: '2026-12-15'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/database/cosmos-db/full-text-indexing
   official_section: Full text indexing and search; Index vector data; Hybrid search
-  restrictions: Full text search is stated as generally available; the vector and hybrid articles carry no preview label
+  restrictions: 'Full text search is stated as generally available; the vector and hybrid articles and the RRF reference state no stage. The row keeps its stage.'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/features/cosmos-db-in-fabric.md names the search types in one clause and explains none of them. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/features/cosmos-db-in-fabric.md:27 mentions the term, but coverage of this capability in the page body was not verified.'
+  gap_detail: 'PRP capability-demo-groups Item 2 (#250, 2026-12-19): Demo group added; read 2026-12-19: the full-text article says GA, the vector and hybrid articles and the RRF reference state no stage. The RRF constant and default weights are not given by Learn. Baseline: Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/features/cosmos-db-in-fabric.md names the search types in one clause and explains none of them. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/features/cosmos-db-in-fabric.md:27 mentions the term, but coverage of this capability in the page body was not verified.'
   action: add
-  action_reason: Needs a page or a demo; see the decision table in fabric-capability-ownership.md.
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group warehouse-security-openrowset-search (#250) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 2
+  demo_group: warehouse-security-openrowset-search
+  use_case: 'new: synthetic warehouse table, drifting lake files and short documents'
+  walkthrough: docs/tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: analytics-graphql-api
   title: API for GraphQL in Microsoft Fabric
@@ -12372,21 +12409,22 @@ capabilities:
   title: 'OPENROWSET: browse and query lake files, including OneLake paths'
   workload: Data Warehouse
   availability: public-preview
-  verified_on: '2026-12-15'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/data-warehouse/browse-file-content-with-openrowset
   official_section: Browse file content using OPENROWSET function
-  restrictions: Reading files from OneLake storage with OPENROWSET is preview; external storage access is not labelled
+  restrictions: 'Reading files from OneLake storage with OPENROWSET is preview; external storage access is not labelled. Column types are estimated from a sample, and WITH sets them explicitly.'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'No row covers this capability and no repo page documents it. Article text: Reading files from Fabric OneLake storage using the OPENROWSET function is currently in preview.'
+  gap_detail: 'PRP capability-demo-groups Item 2 (#250, 2026-12-19): Demo group added; Learn does not give the sample size or say what happens to missing or extra columns across files, so the simulation labels both as demo assumptions. Baseline: No row covers this capability and no repo page documents it. Article text: Reading files from Fabric OneLake storage using the OPENROWSET function is currently in preview.'
   action: add
-  action_reason: 'Found during the source-universe walk (issue #185). No repo page, demo or walkthrough exists for it, so demo_group and walkthrough are null, use_case is a new: marker, gap is missing, action is add and authoring_disposition is no-demo-by-design (same combination as the existing intel-industry-nonprofit-sustainability row). This is documentation-level enumeration only; a demo needs a separate scoping decision.'
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group warehouse-security-openrowset-search (#250) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 2
+  demo_group: warehouse-security-openrowset-search
+  use_case: 'new: synthetic warehouse table, drifting lake files and short documents'
+  walkthrough: docs/tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: analytics-warehouse-workspace-monitoring
   title: Warehouse activity in workspace monitoring (WarehouseExecutions)
@@ -12436,21 +12474,22 @@ capabilities:
   title: 'Warehouse granular security: row-level security, column-level security, dynamic data masking'
   workload: Data Warehouse
   availability: ga
-  verified_on: '2026-12-15'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/data-warehouse/row-level-security
   official_section: Row-level security; Column-level security; Dynamic data masking
-  restrictions: T-SQL based; applies to Warehouse and SQL analytics endpoint
+  restrictions: 'T-SQL based; applies to Warehouse and SQL analytics endpoint. Row-level security has filter predicates only; a missing column grant raises Msg 230, also on SELECT *; dynamic masking is bypassed by administrators and by holders of UNMASK or CONTROL.'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/best-practices/identity-rbac-patterns.md covers RLS and CLS in general, with no Warehouse section and no dynamic data masking. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/best-practices/identity-rbac-patterns.md:82 mentions the term, but coverage of this capability in the page body was not verified.'
+  gap_detail: 'PRP capability-demo-groups Item 2 (#250, 2026-12-19): Demo group added; the divide-by-zero and range-filter leaks from the articles are shown as warnings. Baseline: Maintenance update 2026-12-17 (#235): keyword match checked and rejected. docs/best-practices/identity-rbac-patterns.md covers RLS and CLS in general, with no Warehouse section and no dynamic data masking. Baseline: Added by the 2026-12-15 source-universe walk (#185). docs/best-practices/identity-rbac-patterns.md:82 mentions the term, but coverage of this capability in the page body was not verified.'
   action: add
-  action_reason: Needs a page or a demo; see the decision table in fabric-capability-ownership.md.
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group warehouse-security-openrowset-search (#250) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 2
+  demo_group: warehouse-security-openrowset-search
+  use_case: 'new: synthetic warehouse table, drifting lake files and short documents'
+  walkthrough: docs/tutorials/capability-refresh/analytics/09-warehouse-security-openrowset-search/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: intel-eventhouse-capacity-planner-scheduler
   title: Eventhouse Capacity Planner and scheduled minimum capacity
@@ -12794,21 +12833,22 @@ capabilities:
   title: Activator rules for OneLake items (file events and pipeline, Spark job, notebook run status templates)
   workload: RTI
   availability: ga
-  verified_on: '2026-12-15'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/create-manage-rules-onelake
   official_section: Create and manage Activator rules for OneLake items (no stage label on the article)
-  restrictions: Templates for file created or deleted events and for the status of processes that touch OneLake items.
+  restrictions: 'Templates for file created or deleted events and for the status of processes that touch OneLake items; the rule must be in the same region as the event source.'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: Added by the 2026-12-15 source-universe walk (#185). The nearest repo page, docs/features/data-activator.md, does not mention this capability.
+  gap_detail: 'PRP capability-demo-groups Item 1 (#249, 2026-12-19): Demo group added; Learn does not list the full set of event types or the filter fields. Baseline: Added by the 2026-12-15 source-universe walk (#185). The nearest repo page, docs/features/data-activator.md, does not mention this capability.'
   action: add
-  action_reason: No repo coverage found; owner item 2 to decide demo scope.
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no repo coverage'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group event-triggers-schema-checks (#249) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 1
+  demo_group: event-triggers-schema-checks
+  use_case: 'new: synthetic file, job and claim events for trigger, rule and schema checks'
+  walkthrough: docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: intel-activator-power-automate-custom-actions
   title: Activator custom actions through Power Automate flows
@@ -13348,21 +13388,22 @@ capabilities:
   title: Workspace retention and recovery (deleted workspace restore, 7 to 90 day retention period, My workspace 30 days)
   workload: Admin
   availability: ga
-  verified_on: '2026-12-15'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/admin/workspace-retention
   official_section: Set up and manage workspace retention (full fetch, 2026-12-15); admin/portal-workspaces Retention and recovery section (full fetch)
   restrictions: Tenant admin only; Define workspace retention period tenant setting 7 to 90 days (default 7 when off); My workspaces fixed 30 days; shortening the period can permanently delete already deleted workspaces; item recovery default 3 days (3 to 90) per portal-workspaces
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: Only analytics-warehouse-dropped-warehouse-recovery covers a narrower item-level case; no row covers tenant workspace retention.
+  gap_detail: 'PRP capability-demo-groups Item 3 (#251, 2026-12-19): Demo group added; a shorter retention setting applies to workspaces already deleted, and Learn does not say whether the last day is inclusive. Baseline: Only analytics-warehouse-dropped-warehouse-recovery covers a narrower item-level case; no row covers tenant workspace retention.'
   action: add
-  action_reason: 'Documentation-level addition: distinct admin capability (Govern > Workspaces restore and permanent delete) with its own article, no preview label.'
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group recovery-windows (#251) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 3
+  demo_group: recovery-windows
+  use_case: 'new: synthetic incident timeline for backups, mirrors, workspaces and items'
+  walkthrough: docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: ops-capacity-throttling-notifications
   title: Capacity throttling and utilization email notifications (threshold, exceeded, autoscale events)
@@ -13455,21 +13496,22 @@ capabilities:
   title: Item soft-delete and recovery (workspace recycle bin, Recover Item REST API, 3 to 90 day retention)
   workload: Admin
   availability: ga
-  verified_on: '2026-12-15'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/admin/item-recovery
   official_section: 'Recover or permanently delete items (full fetch, 2026-12-15): no preview banner; admin/retention-recovery (full fetch) lists supported item types, a few marked preview (data agent, graph, map, ontology, SQL database)'
-  restrictions: Item Recovery tenant setting, on by default with 3 days (3 to 90), set by a tenant admin; Contributor and above recover, only Workspace Admin permanently deletes; only listed item types are recoverable; share permissions are not restored; soft-deleted items still bill OneLake storage; REST recover fails with 409 on a name conflict
+  restrictions: 'Item Recovery tenant setting, on by default with 3 days (3 to 90), set by a tenant admin; Contributor and above recover, only Workspace Admin permanently deletes; only listed item types are recoverable; share permissions are not restored; soft-deleted items still bill OneLake storage; on a name conflict the recycle bin restores the item and renames it with an underscore and number, and only the REST API returns 409 ItemDisplayNameAlreadyInUse'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: Only analytics-warehouse-dropped-warehouse-recovery (warehouse) cites this article; ops-workspace-retention-recovery covers workspaces, not items.
+  gap_detail: 'PRP capability-demo-groups Item 3 (#251, 2026-12-19): Demo group added; Learn does not say what changing the item retention does to items already deleted. Baseline: Only analytics-warehouse-dropped-warehouse-recovery (warehouse) cites this article; ops-workspace-retention-recovery covers workspaces, not items.'
   action: add
-  action_reason: 'Documentation-level addition: item-level recovery is a distinct capability with its own article. Stage by absence of a label on the feature; individual item types carry preview marks in the supported list.'
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess in Item 8 before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group recovery-windows (#251) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 3
+  demo_group: recovery-windows
+  use_case: 'new: synthetic incident timeline for backups, mirrors, workspaces and items'
+  walkthrough: docs/tutorials/capability-refresh/operations/10-recovery-windows/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: ops-organizational-visuals-store
   title: Organizational visuals store and Power BI visuals admin controls (add visuals from file or AppSource, certified-only, export and local storage switches)
@@ -13771,61 +13813,64 @@ capabilities:
   title: Lakehouse table health check from the SQL analytics endpoint (sp_get_table_health_metrics)
   workload: Data Engineering
   availability: ga
-  verified_on: '2026-12-17'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/sql/relational-databases/system-stored-procedures/sp-get-table-health-metrics-transact-sql?view=fabric
   official_section: sp_get_table_health_metrics (Transact-SQL)
-  restrictions: 'Read-only diagnosis: OPTIMIZE and VACUUM still run from Spark, the Lakehouse or a pipeline.'
+  restrictions: 'Read-only diagnosis through the SQL analytics endpoint for Lakehouse tables, not Warehouse tables; needs VIEW DEFINITION. Learn offers OPTIMIZE for anomaly codes 1 and 4 as well as 2 and 3, and it runs in Spark, the Lakehouse or a pipeline.'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'Maintenance update 2026-12-17 (#235): row added. Found in the Fabric July 2026 feature summary; the Learn article states no stage, so the stage comes from the post.'
+  gap_detail: 'PRP capability-demo-groups Item 4 (#252, 2026-12-19): Demo group added; read 2026-12-19: the Learn article states no stage, so the stage still comes from the feature summary named above. Learn gives no thresholds for many small files or deleted rows. Baseline: Maintenance update 2026-12-17 (#235): row added. Found in the Fabric July 2026 feature summary; the Learn article states no stage, so the stage comes from the post.'
   action: add
-  action_reason: No demo and no repo page yet; see the decision table in fabric-capability-ownership.md.
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group table-health-mlv-files-hot-cache (#252) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 4
+  demo_group: table-health-mlv-files-hot-cache
+  use_case: 'new: synthetic table health rows, landing files and query lookbacks'
+  walkthrough: docs/tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: analytics-spark-mlv-file-data-ingestion
   title: Materialized lake views over CSV and Parquet files (USING OneLake_Files)
   workload: Data Engineering
   availability: public-preview
-  verified_on: '2026-12-17'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/create-materialized-lake-view
   official_section: 'Spark SQL reference: ingest files with USING OneLake_Files'
   restrictions: CSV and Parquet from a OneLake folder, a folder shortcut or a single file; the AS SELECT clause takes no FROM.
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'Maintenance update 2026-12-17 (#235): row added. Found in the Fabric November 2026 feature summary; the Learn article states no stage, so the stage comes from the post.'
+  gap_detail: 'PRP capability-demo-groups Item 4 (#252, 2026-12-19): Demo group added; read 2026-12-19: the Learn article states no stage, so the stage still comes from the feature summary named above. Learn does not give the default refresh_mode. Baseline: Maintenance update 2026-12-17 (#235): row added. Found in the Fabric November 2026 feature summary; the Learn article states no stage, so the stage comes from the post.'
   action: add
-  action_reason: No demo and no repo page yet; see the decision table in fabric-capability-ownership.md.
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group table-health-mlv-files-hot-cache (#252) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 4
+  demo_group: table-health-mlv-files-hot-cache
+  use_case: 'new: synthetic table health rows, landing files and query lookbacks'
+  walkthrough: docs/tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: intel-eventhouse-smart-query-acceleration
   title: Smart hot cache for query acceleration in Eventhouse
   workload: RTI
   availability: public-preview
-  verified_on: '2026-12-17'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/kusto/management/smart-hot-cache?view=microsoft-fabric
   official_section: Smart hot cache for query acceleration (preview)
   restrictions: MinHot and MaxHot are both required and must differ.
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'Maintenance update 2026-12-17 (#235): row added. Found in the Fabric November 2026 feature summary as Smart Query Acceleration; the Learn article says public preview. The query acceleration policy itself is intel-eventhouse-query-acceleration-onelake-shortcuts.'
+  gap_detail: 'PRP capability-demo-groups Item 4 (#252, 2026-12-19): Demo group added; read 2026-12-19: the Learn article says public preview. Learn does not give the percentile method. Baseline: Maintenance update 2026-12-17 (#235): row added. Found in the Fabric November 2026 feature summary as Smart Query Acceleration; the Learn article says public preview. The query acceleration policy itself is intel-eventhouse-query-acceleration-onelake-shortcuts.'
   action: add
-  action_reason: No demo and no repo page yet; see the decision table in fabric-capability-ownership.md.
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group table-health-mlv-files-hot-cache (#252) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 4
+  demo_group: table-health-mlv-files-hot-cache
+  use_case: 'new: synthetic table health rows, landing files and query lookbacks'
+  walkthrough: docs/tutorials/capability-refresh/analytics/10-table-health-mlv-files-hot-cache/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: analytics-pbi-desktop-bridge
   title: Power BI Desktop Bridge (local JSON-RPC API for agents and external tools)
@@ -13851,21 +13896,22 @@ capabilities:
   title: Schema-aware eventstreams
   workload: RTI
   availability: public-preview
-  verified_on: '2026-12-17'
+  verified_on: '2026-12-19'
   official_url: https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/schema-aware-eventstreams-overview
   official_section: Schema-aware eventstreams in Microsoft Fabric (preview)
-  restrictions: Chosen when a new eventstream is created; existing eventstreams do not change.
+  restrictions: 'Chosen when a new eventstream is created; existing eventstreams do not change. Once a source has schemas every event must conform to one of them: nonconforming events are dropped and validation errors appear in the runtime logs. A source without schemas stays untyped. The articles say public preview.'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: 'Maintenance update 2026-12-17 (#235): row added. Found when the unread sub-articles were read on 2026-12-17; no row covered it.'
+  gap_detail: 'PRP capability-demo-groups Item 1 (#249, 2026-12-19): Demo group added; the schema language used in the simulation is a demo assumption, Learn does not specify it. Baseline: Maintenance update 2026-12-17 (#235): row added. Found when the unread sub-articles were read on 2026-12-17; no row covered it.'
   action: add
-  action_reason: No demo and no repo page yet; see the decision table in fabric-capability-ownership.md.
-  owner_item: []
-  demo_group: null
-  use_case: 'new: no matching repo domain; assess before adding'
-  walkthrough: null
-  authoring_disposition: no-demo-by-design
+  action_reason: 'Demo group event-triggers-schema-checks (#249) simulates the documented rules locally; not executed in Fabric. Stage unchanged from the baseline.'
+  owner_item:
+  - 1
+  demo_group: event-triggers-schema-checks
+  use_case: 'new: synthetic file, job and claim events for trigger, rule and schema checks'
+  walkthrough: docs/tutorials/capability-refresh/data-movement/09-event-triggers-schema-checks/README.md
+  authoring_disposition: authored-demo-bundle
   execution_evidence: not-executed-in-fabric
 - id: intel-eventstream-event-hubs-shortcuts
   title: Azure Event Hubs shortcuts to eventstreams
