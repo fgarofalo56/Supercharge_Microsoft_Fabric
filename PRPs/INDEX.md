@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [capability-demo-groups](active/capability-demo-groups.md) | P2 | 5/5 (100%) | merged 5 | opus / sonnet | none |
+_none_
 
 ## Backlog
 
@@ -20,6 +18,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [capability-demo-groups](shipped/capability-demo-groups.md) | 2026-12-19 | #260 |
 | [demo-data-depth-and-maps](shipped/demo-data-depth-and-maps.md) | 2026-12-18 | #247 |
 | [demo-governance-automation](shipped/demo-governance-automation.md) | 2026-12-18 | #246 |
 | [sap-to-fabric-migration](shipped/sap-to-fabric-migration.md) | 2026-12-18 | #258 |

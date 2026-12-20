@@ -1,6 +1,6 @@
 ---
 name: capability-demo-groups
-status: active
+status: shipped
 priority: P2
 order: 1
 depends_on: [sap-to-fabric-migration]
@@ -9,6 +9,8 @@ orchestrator_model: opus
 implementer_model: sonnet
 created: 2026-12-19
 started: 2026-12-19
+shipped: 2026-12-19
+pr: 260
 branch: feat/capability-demo-groups
 issues: [249, 250, 251, 252]
 execution: session
@@ -283,7 +285,7 @@ These gates are independent, so run them at the same time. Baseline on 2026-12-1
 - [x] PR closes #249, #250, #251 and #252
 - [x] The completion note lists every demo assumption and every stage Learn does not state
 - [x] A follow-up issue for any existing page found wrong (for example the recovery limits in `disaster-recovery-bcdr.md`), since those pages are out of scope
-- [ ] The PR is ready with CI green and left for the operator to merge
+- [x] The PR is ready with CI green and left for the operator to merge
 
 ## Definition of Ready check
 - [x] Every item has owned files declared
