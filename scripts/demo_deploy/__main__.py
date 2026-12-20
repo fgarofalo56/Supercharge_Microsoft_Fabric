@@ -202,11 +202,7 @@ def _deploy_items(
         return 1
 
     sql = f.lakehouse_sql_endpoint(ws, lh["gold"])
-    f.refresh_sql_metadata(ws, sql["id"])
-    fetch = lambda: model_mod.fetch_columns_sql(  # noqa: E731
-        sql["connectionString"], "lh_gold", uc.gold_tables
-    )
-    columns = fetch()
+    columns = model_mod.sync_gold_columns(ws, sql, "lh_gold", uc.gold_tables)
     model_id = model_mod.deploy_model(ws, uc, sql, lambda: columns)
     print(f"  model refresh: {model_mod.refresh_model(ws, model_id)}")
     print(f"  DAX smoke {model_mod.smoke_dax(ws, model_id, uc.dax_smoke)}")
@@ -268,14 +264,14 @@ def deploy_report_only(
     )
     try:
         sql = f.lakehouse_sql_endpoint(ws, gold)
-        f.refresh_sql_metadata(ws, sql["id"])
         try:
+            columns = model_mod.sync_gold_columns(ws, sql, "lh_gold", uc.gold_tables)
             counts = model_mod.count_rows_sql(
                 sql["connectionString"], "lh_gold", uc.gold_tables
             )
         except Exception as exc:  # a missing table raises
             print(
-                f"error: could not count gold tables ({type(exc).__name__}: "
+                f"error: could not sync or count gold tables ({type(exc).__name__}: "
                 f"{str(exc)[:120]}); {hint}",
                 file=sys.stderr,
             )
@@ -286,9 +282,6 @@ def deploy_report_only(
                 f"error: gold tables missing or empty: {bad}; {hint}", file=sys.stderr
             )
             return 1
-        columns = model_mod.fetch_columns_sql(
-            sql["connectionString"], "lh_gold", uc.gold_tables
-        )
         model_id = model_mod.deploy_model(ws, uc, sql, lambda: columns)
         status = model_mod.refresh_model(ws, model_id)
         print(f"  model refresh: {status}")

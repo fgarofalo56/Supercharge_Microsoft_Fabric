@@ -324,14 +324,23 @@ def lakehouse_sql_endpoint(ws: str, lh_id: str) -> dict[str, str]:
     raise TimeoutError("lakehouse SQL endpoint not provisioned")
 
 
-def refresh_sql_metadata(ws: str, sql_endpoint_id: str) -> None:
-    """Sync SQL endpoint metadata so new Delta tables are visible."""
-    lro(
+def refresh_sql_metadata(ws: str, sql_endpoint_id: str) -> dict[str, str]:
+    """Sync SQL endpoint metadata so new Delta tables are visible.
+
+    Returns ``{table: status}`` (Success, Failure or NotRun); empty when the
+    service gives no per-table result.
+    """
+    res = lro(
         "POST",
         f"workspaces/{ws}/sqlEndpoints/{sql_endpoint_id}/refreshMetadata",
         {},
         label="refresh SQL endpoint metadata",
     )
+    rows = res.get("value") if isinstance(res, dict) else None
+    return {
+        str(r.get("tableName", "")).rsplit(".", 1)[-1]: str(r.get("status", ""))
+        for r in rows or []
+    }
 
 
 # ---------------------------------------------------------------------- jobs

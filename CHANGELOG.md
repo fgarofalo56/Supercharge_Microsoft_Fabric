@@ -104,6 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `demo_deploy.dlp` refuses a live rule whose `AdvancedRule` does not parse or holds a negated condition (#256). Before, such a rule passed as readable when its older condition field still listed the types, and `apply --overwrite-rule` could change it.
+- `demo_deploy deploy` syncs the gold SQL endpoint again, up to 3 times, when a gold table has no columns or its sync failed (#259). Before, one missed table failed the first deploy of a new use case at the model step. `--report-only` does the same.
 - Demo Hub: the CMS KPI strip no longer stays on `Invalid object name` after a deploy (#209). `hub up` used to start `cms_pipeline` and never check it. Now, after publishing, it waits for the run (at most 60 minutes), syncs the SQL endpoint, refreshes the model, and exits 1 if any of that fails. `hub status` shows the newest run's state, the strip says the data is still loading until then, and the GitHub Actions job timeout is 180 minutes. Checked in Fabric on 2026-12-13.
 - `demo_deploy` retries the gold schema query when the SQL endpoint picks it as a deadlock victim, which failed one use case in the 2026-12-13 smoke run.
 - Demo Hub prerequisites: the deploy service principal needs only capacity contributor, granted through a security group, not capacity admin (#197).

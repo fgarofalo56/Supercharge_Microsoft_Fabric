@@ -47,6 +47,14 @@ must be non-empty; otherwise it exits 1 before writing anything (run a full
 deploy first). The report is pushed only if the model refresh completes.
 `--prefix`, `--state` and `--governance` behave as in a full deploy.
 
+### SQL endpoint sync
+
+Full and report-only deploys both sync the `lh_gold` SQL endpoint before they
+build the model. If a gold table has no columns yet, or its sync reports
+`Failure`, the deploy syncs again, up to 3 times with 30 seconds between tries.
+A table that still has no columns then stops the deploy with `no columns for gold
+tables`.
+
 ### Report page export
 
 ```bash
