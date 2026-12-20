@@ -220,6 +220,38 @@ def test_guards_hold_even_with_overwrite(
         assert run.report != dlp.EXIT_OK
 
 
+@pytest.mark.parametrize(
+    "advanced",
+    ["not json", _advanced(CARD, SSN, operator="Not")],
+    ids=["does-not-parse", "negated"],
+)
+@pytest.mark.parametrize(
+    "simple", [None, [{"name": CARD}, {"name": SSN}]], ids=["alone", "with-simple"]
+)
+def test_unreadable_advanced_rule_is_refused_and_not_called_lacking(
+    tmp_path: Path, advanced: str, simple: list[dict[str, str]] | None
+) -> None:
+    # #256: with the types also in the simple condition the rule looked readable,
+    # so a block difference was written to a rule nobody could read.
+    rule = _rule(
+        AdvancedRule=advanced,
+        ContentContainsSensitiveInformation=simple,
+        BlockAccess=True,
+    )
+    run = Run(tmp_path, _live(rule), overwrite=True)
+    assert (run.status, run.code, run.calls) == ("refused", 1, [])
+    assert "could not be read" in run.result["reason"]
+    assert run.result["before"]["rules"][0]["unreadable"] is True
+    diffs = dlp.diff_state(run.result["before"], dlp.DlpDefinition(workspace_id=WS))
+    assert any("could not be read: refused" in x for x in diffs)
+    assert not any("lacks" in x for x in diffs)
+
+
+def test_readable_rule_is_not_flagged_unreadable(tmp_path: Path) -> None:
+    run = Run(tmp_path, _live(_rule()), overwrite=False)
+    assert run.result["before"]["rules"][0]["unreadable"] is False
+
+
 def test_policy_with_our_configured_name_but_no_marker_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

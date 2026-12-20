@@ -30,6 +30,8 @@ Safety rules:
   ``All``, an empty scope and anything that is not a GUID are refused.
 * The tool changes a policy only when it is the exact demo policy name or its
   comment carries the repo marker. A policy that is neither is refused.
+* A live rule whose ``AdvancedRule`` does not parse or holds a negated condition is
+  marked ``unreadable`` and refused, with or without ``--overwrite-rule``.
 * The sign-in is interactive (``Connect-IPPSSession -DisableWAM``, browser). No
   credential is read, written or passed. Scripts run from a ``.ps1`` file through
   a subprocess with an argument list; results come back as a JSON file. The
@@ -337,7 +339,12 @@ def diff_state(current: dict[str, Any] | None, d: DlpDefinition) -> list[str]:
         sits = sorted(str(x) for x in rule.get("sits") or [])
         have = {x.lower() for x in sits}
         missing = [x for x in w["sits"] if x.lower() not in have]
-        if missing:
+        if rule.get("unreadable"):
+            # Not the same as "has none of the types": the live condition is unknown.
+            out.append(
+                "rule condition could not be read: refused, check the rule in the portal"
+            )
+        elif missing:
             out.append(f"rule sensitive info types: {sits} lacks {missing}")
         if rule.get("disabled"):
             out.append("rule is disabled: refused, enable it in the portal")
@@ -413,16 +420,22 @@ function Get-AdvancedSitNames($node) {
         } else { Get-AdvancedSitNames $prop.Value }
     }
 }
+function Test-UnreadableRule($rule) {
+    # True when AdvancedRule is set but says nothing usable about what the rule
+    # detects: it does not parse, or it holds a negated condition.
+    $advanced = [string]$rule.AdvancedRule
+    if (-not $advanced) { return $false }
+    if ($advanced -match '(?i)"Operator"\s*:\s*"Not"') { return $true }
+    try { $null = $advanced | ConvertFrom-Json } catch { return $true }
+    return $false
+}
 function Get-SitNames($rule) {
     $names = @()
     $advanced = [string]$rule.AdvancedRule
-    # A negated condition cannot be read as "detects": leave the list empty (unreadable).
-    if ($advanced -and $advanced -notmatch '(?i)"Operator"\s*:\s*"Not"') {
-        try {
-            foreach ($n in @(Get-AdvancedSitNames ($advanced | ConvertFrom-Json))) {
-                $names += ($n -replace ' \(SSN\)$', '').Trim()
-            }
-        } catch { $names = @() }
+    if ($advanced -and -not (Test-UnreadableRule $rule)) {
+        foreach ($n in @(Get-AdvancedSitNames ($advanced | ConvertFrom-Json))) {
+            $names += ($n -replace ' \(SSN\)$', '').Trim()
+        }
     }
     foreach ($entry in @($rule.ContentContainsSensitiveInformation)) {
         if ($null -eq $entry) { continue }
@@ -441,6 +454,7 @@ function Get-RuleState($r) {
         name = [string]$r.Name
         policy = [string]$r.ParentPolicyName
         sits = @(Get-SitNames $r)
+        unreadable = [bool](Test-UnreadableRule $r)
         advanced = [bool]([string]$r.AdvancedRule)
         disabled = [bool]$r.Disabled
         tip = [string]$r.NotifyPolicyTipCustomText
@@ -547,7 +561,7 @@ _APPLY_BODY = r"""
             elseif ($rules.Count -eq 1) {
                 $liveSits = @($ruleStates[0].sits)
                 $missing = @($WantSits | Where-Object { $liveSits -notcontains $_ })
-                if ($liveSits.Count -eq 0) { $refusal = 'the sensitive info types of the live rule could not be read; check the rule in the portal' }
+                if ($ruleStates[0].unreadable -or $liveSits.Count -eq 0) { $refusal = 'the sensitive info types of the live rule could not be read; check the rule in the portal' }
                 elseif ($missing.Count -gt 0) { $refusal = 'the live rule lacks: ' + ($missing -join ', ') + '; add them in the portal, because this tool would replace the whole condition' }
                 elseif ($ruleStates[0].disabled) { $refusal = 'the live rule is disabled; enable it in the portal' }
             }
@@ -1031,8 +1045,9 @@ def cmd_status(args: argparse.Namespace, runner: Runner | None = None) -> int:
     for p in managed:
         print(f"  {p.get('name')}: mode {p.get('mode')}, scope {p.get('locations')}")
     for r in res.get("policy_rules") or []:
+        sits = "(condition could not be read)" if r.get("unreadable") else r.get("sits")
         print(
-            f"  rule {r.get('name')}: detects {r.get('sits')}, alert {r.get('alert')}, block {r.get('block')}, disabled {r.get('disabled')}"
+            f"  rule {r.get('name')}: detects {sits}, alert {r.get('alert')}, block {r.get('block')}, disabled {r.get('disabled')}"
         )
     print(f"Alerts: {json.dumps(res.get('alert_read'))}")
     audit = res.get("audit") or {}

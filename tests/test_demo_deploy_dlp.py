@@ -505,6 +505,16 @@ def test_extra_live_types_are_kept_and_not_a_difference() -> None:
     assert any("lacks" in x for x in dlp.diff_state(state, d))
 
 
+def test_unreadable_rule_is_refused_in_diff_not_called_lacking() -> None:
+    d = _definition()
+    for sits in ([], d.sit_names):
+        state = _matching_state(d)
+        state["rules"][0] |= {"sits": sits, "unreadable": True}
+        assert dlp.diff_state(state, d) == [
+            "rule condition could not be read: refused, check the rule in the portal"
+        ]
+
+
 def test_demo_policy_name_needs_no_comment_marker() -> None:
     d = _definition()
     state = _matching_state(d)
