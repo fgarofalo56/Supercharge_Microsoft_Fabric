@@ -72,6 +72,38 @@ def fetch_columns_sql(server: str, database: str, tables: list[str]) -> Columns:
         cn.close()
 
 
+def sync_gold_columns(
+    ws: str,
+    sql_endpoint: dict[str, str],
+    database: str,
+    tables: list[str],
+    attempts: int = 3,
+    wait: int = 30,
+) -> Columns:
+    """Sync the SQL endpoint and read the gold columns, again if a table is missing.
+
+    A sync can miss a table the notebook has just written (#259). A table with no
+    columns, or whose sync reports Failure, costs another try; NotRun does not.
+    After the last try the columns found so far are returned and ``build_tmdl``
+    raises for any table that still has none.
+    """
+    for attempt in range(1, attempts + 1):
+        status = f.refresh_sql_metadata(ws, sql_endpoint["id"])
+        columns = fetch_columns_sql(sql_endpoint["connectionString"], database, tables)
+        late = [t for t in tables if not columns.get(t) or status.get(t) == "Failure"]
+        if not late:
+            break
+        if attempt < attempts:
+            print(
+                f"  SQL endpoint sync {attempt}/{attempts}: not ready {late}, "
+                f"trying again in {wait} s"
+            )
+            time.sleep(wait)
+        else:
+            print(f"  warning: after {attempts} SQL endpoint syncs, not ready: {late}")
+    return columns
+
+
 def _query_schema(cn: Any, attempts: int = 4) -> list[Any]:
     """Read the dbo column list, retrying when the endpoint's own sync deadlocks us."""
     for attempt in range(1, attempts + 1):

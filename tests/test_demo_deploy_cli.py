@@ -224,8 +224,9 @@ def _report_only_env(monkeypatch, tmp_path, *, ws="ws1", gold="gold1", counts=No
         fab, "lakehouse_sql_endpoint", lambda *_: {"id": "sq", "connectionString": "c"}
     )
     monkeypatch.setattr(
-        fab, "refresh_sql_metadata", lambda *_: log.append("sqlrefresh")
+        fab, "refresh_sql_metadata", lambda *_: (log.append("sqlrefresh"), {})[1]
     )
+    monkeypatch.setattr(model_mod.time, "sleep", lambda s: log.append(f"sleep {s}"))
     monkeypatch.setattr(fab, "items", lambda _w, _t=None: [])
     for name in ("ensure_workspace", "ensure_lakehouse", "ensure_item", "run_job"):
         monkeypatch.setattr(fab, name, _boom)
@@ -237,7 +238,11 @@ def _report_only_env(monkeypatch, tmp_path, *, ws="ws1", gold="gold1", counts=No
         "count_rows_sql",
         lambda *_: counts if counts is not None else {t: 5 for t in uc.gold_tables},
     )
-    monkeypatch.setattr(model_mod, "fetch_columns_sql", lambda *_: {})
+    monkeypatch.setattr(
+        model_mod,
+        "fetch_columns_sql",
+        lambda *_: {t: [("id", "int")] for t in uc.gold_tables},
+    )
     monkeypatch.setattr(
         model_mod, "deploy_model", lambda *_a, **_k: (log.append("model"), "m1")[1]
     )
@@ -296,7 +301,7 @@ def test_report_only_missing_table_raises_cleanly(
 
     monkeypatch.setattr(model_mod, "count_rows_sql", raiser)
     assert cli.deploy_report_only(uc, False, st) == 1
-    assert "could not count" in capsys.readouterr().err
+    assert "could not sync or count" in capsys.readouterr().err
     assert "model" not in log and "report" not in log
 
 
@@ -310,6 +315,54 @@ def test_report_only_happy_path(monkeypatch, tmp_path) -> None:  # type: ignore[
     assert cli.deploy_report_only(uc, False, st) == 0
     assert log == ["sqlrefresh", "model", "refresh", "report"]
     assert (tmp_path / "state.json").exists()
+
+
+def _late_columns(uc):  # type: ignore[no-untyped-def]
+    """A fetcher whose last gold table has no columns on the first call."""
+    calls: list[int] = []
+
+    def fetch(*_a):  # type: ignore[no-untyped-def]
+        calls.append(1)
+        ready = uc.gold_tables if len(calls) > 1 else uc.gold_tables[:-1]
+        return {t: [("id", "int")] for t in ready}
+
+    return fetch
+
+
+def test_report_only_syncs_again_for_a_late_table(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from scripts.demo_deploy import model as model_mod
+
+    uc, log, st = _report_only_env(monkeypatch, tmp_path)
+    monkeypatch.setattr(model_mod, "fetch_columns_sql", _late_columns(uc))
+    monkeypatch.setattr(model_mod, "refresh_model", lambda *_: "Completed")
+    assert cli.deploy_report_only(uc, False, st) == 0
+    assert log == ["sqlrefresh", "sleep 30", "sqlrefresh", "model", "report"]
+
+
+def test_full_deploy_syncs_again_for_a_late_table(monkeypatch, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from scripts.demo_deploy import fabric as fab
+    from scripts.demo_deploy import model as model_mod
+
+    uc, log, st = _report_only_env(monkeypatch, tmp_path)
+    st.record_workspace(uc.workspace_name, "ws1", "usecase", "usecase:casino")
+    got: list[dict[str, object]] = []
+    monkeypatch.setattr(model_mod, "fetch_columns_sql", _late_columns(uc))
+    monkeypatch.setattr(model_mod, "refresh_model", lambda *_: "Completed")
+    monkeypatch.setattr(
+        model_mod,
+        "deploy_model",
+        lambda _ws, _uc, _sql, fetch: (got.append(fetch()), "m1")[1],
+    )
+    monkeypatch.setattr(fab, "ensure_lakehouse", lambda _w, name: name)
+    monkeypatch.setattr(fab, "ensure_item", lambda *_: "i1")
+    monkeypatch.setattr(fab, "run_job", lambda *_: "j1")
+    monkeypatch.setattr(fab, "wait_job", lambda *_: {"status": "Completed"})
+    monkeypatch.setattr(cli.onelake, "upload_file", lambda *_: 1)
+    monkeypatch.setattr(cli.agent_mod, "deploy_agent", lambda *_: None)
+    monkeypatch.setattr(cli, "_governance_step", lambda *_: 0)
+    assert cli._deploy_items(uc, "ws1", tmp_path, st) == 0
+    assert log == ["sqlrefresh", "sleep 30", "sqlrefresh", "report"]
+    assert set(got[0]) == set(uc.gold_tables)
 
 
 def test_report_only_failed_refresh_does_not_push_report(
