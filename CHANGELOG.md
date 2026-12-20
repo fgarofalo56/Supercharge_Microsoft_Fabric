@@ -102,6 +102,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Great Expectations domain suites now validate deterministic records from their canonical generators; the runner no longer pairs suites with documentation sample CSVs.
 - Use-case docs now name only notebooks and gold tables that exist, replacing invented notebook sequences with the real bronze, silver and gold chains. A documentation contract test enforces it (#170).
 
+### Security
+
+- Demo Hub development dependencies: `demo-hub/package.json` overrides the versions the Rayfin CLI 2.0 pins (tar 8, tedious 20, @azure/msal-node 7, glob 14, minimatch 11), and the lockfile picks up body-parser 2.4.0 and semver 7.8.6. This clears the 25 Dependabot alerts on `demo-hub/package-lock.json`. The newest Rayfin CLI (2.1.0) still pins the old versions, so drop the overrides once a release allows the fixed ones. The CLI code that uses each package (template archive extraction and its path and link checks, connector file search, the sign-in request, the SQL connection) was run on Node 22 and 26; a real sign-in and `rayfin up` were not.
+
 ### Fixed
 
 - `demo_deploy.dlp` refuses a live rule whose `AdvancedRule` does not parse or holds a negated condition (#256). Before, such a rule passed as readable when its older condition field still listed the types, and `apply --overwrite-rule` could change it.

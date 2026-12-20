@@ -16,6 +16,8 @@ npm run dev
 
 `npm test` runs the unit tests and `npm run lint` runs ESLint.
 
+`package.json` has `overrides` for tar, tedious, @azure/msal-node, glob and minimatch. Without them the Rayfin CLI installs older versions with known vulnerabilities, because it pins those versions even in 2.1.0. When a Rayfin release allows the fixed versions, remove the overrides, upgrade the `@microsoft/rayfin-*` packages and run `npm ci`. If `rayfin login` or `rayfin up` fails in the meantime, try removing the overrides first.
+
 ## How `hub up` feeds the hub
 
 1. `hub up` deploys the workspaces and records them in a state file.
