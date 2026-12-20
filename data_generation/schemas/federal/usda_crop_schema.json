@@ -46,7 +46,7 @@
     "unit_desc": {
       "type": "string",
       "description": "Unit of measure for the reported value",
-      "enum": ["ACRES", "BU / ACRE", "BU", "$ / BU", "CWT", "TONS"]
+      "enum": ["ACRES", "BU / ACRE", "LB / ACRE", "TONS / ACRE", "CWT / ACRE", "BU", "480 LB BALES", "CWT", "TONS", "$ / BU", "$ / 480 LB BALE", "$ / CWT", "$ / TON"]
     },
     "value": {
       "type": "number",

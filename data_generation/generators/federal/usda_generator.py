@@ -116,14 +116,271 @@ STATISTIC_CATEGORIES = [
 
 STATISTIC_WEIGHTS = [0.25, 0.25, 0.20, 0.20, 0.10]
 
-# Unit and realistic value range per statistic category
-_STAT_META: dict[str, dict[str, Any]] = {
-    "AREA PLANTED": {"unit": "ACRES", "low": 50_000, "high": 12_000_000},
-    "AREA HARVESTED": {"unit": "ACRES", "low": 40_000, "high": 11_500_000},
-    "YIELD": {"unit": "BU / ACRE", "low": 10.0, "high": 250.0},
-    "PRODUCTION": {"unit": "BU", "low": 500_000, "high": 2_000_000_000},
-    "PRICE RECEIVED": {"unit": "$ / BU", "low": 2.50, "high": 18.00},
+# Per-commodity units and value ranges. Production is reported in the same unit
+# that price is quoted in, so production x price is a dollar value (cotton price
+# is per 480 lb bale here, where NASS quotes it per pound).
+#   yield_factor converts (acres x yield) into production units.
+_COMMODITY_META: dict[str, dict[str, Any]] = {
+    "CORN": {
+        "prod_unit": "BU",
+        "yield_unit": "BU / ACRE",
+        "yield": (150.0, 200.0),
+        "yield_factor": 1.0,
+        "price": (3.50, 6.80),
+    },
+    "SOYBEANS": {
+        "prod_unit": "BU",
+        "yield_unit": "BU / ACRE",
+        "yield": (45.0, 58.0),
+        "yield_factor": 1.0,
+        "price": (8.50, 14.50),
+    },
+    "WHEAT": {
+        "prod_unit": "BU",
+        "yield_unit": "BU / ACRE",
+        "yield": (38.0, 55.0),
+        "yield_factor": 1.0,
+        "price": (4.50, 9.00),
+    },
+    "COTTON": {
+        "prod_unit": "480 LB BALES",
+        "yield_unit": "LB / ACRE",
+        "yield": (750.0, 950.0),
+        "yield_factor": 1 / 480,
+        "price": (290.0, 450.0),
+    },
+    "RICE": {
+        "prod_unit": "CWT",
+        "yield_unit": "LB / ACRE",
+        "yield": (7_000.0, 7_900.0),
+        "yield_factor": 1 / 100,
+        "price": (12.00, 18.00),
+    },
+    "BARLEY": {
+        "prod_unit": "BU",
+        "yield_unit": "BU / ACRE",
+        "yield": (65.0, 80.0),
+        "yield_factor": 1.0,
+        "price": (4.00, 7.50),
+    },
+    "OATS": {
+        "prod_unit": "BU",
+        "yield_unit": "BU / ACRE",
+        "yield": (60.0, 80.0),
+        "yield_factor": 1.0,
+        "price": (2.50, 5.00),
+    },
+    "SORGHUM": {
+        "prod_unit": "BU",
+        "yield_unit": "BU / ACRE",
+        "yield": (55.0, 75.0),
+        "yield_factor": 1.0,
+        "price": (3.20, 6.50),
+    },
+    "HAY": {
+        "prod_unit": "TONS",
+        "yield_unit": "TONS / ACRE",
+        "yield": (1.8, 2.6),
+        "yield_factor": 1.0,
+        "price": (120.0, 240.0),
+    },
+    "POTATOES": {
+        "prod_unit": "CWT",
+        "yield_unit": "CWT / ACRE",
+        "yield": (400.0, 470.0),
+        "yield_factor": 1.0,
+        "price": (9.00, 14.00),
+    },
 }
+
+# Approximate planted acreage (thousands of acres) per commodity for the states
+# in STATE_FIPS, rounded from recent NASS acreage reports. These are relative
+# weights for synthetic data, not official figures. They decide which state a
+# record lands in and how large its acreage and production are, so the
+# generated geography follows real crop geography (Iowa and Illinois corn,
+# Kansas wheat, Texas cotton, Arkansas rice).
+STATE_COMMODITY_ACRES: dict[str, dict[str, int]] = {
+    "CORN": {
+        "IOWA": 13_300,
+        "ILLINOIS": 11_100,
+        "NEBRASKA": 10_100,
+        "MINNESOTA": 8_600,
+        "KANSAS": 6_400,
+        "SOUTH DAKOTA": 6_300,
+        "INDIANA": 5_400,
+        "WISCONSIN": 4_100,
+        "NORTH DAKOTA": 4_000,
+        "MISSOURI": 3_600,
+        "OHIO": 3_500,
+        "TEXAS": 2_350,
+        "KENTUCKY": 1_600,
+        "COLORADO": 1_400,
+        "PENNSYLVANIA": 1_400,
+        "TENNESSEE": 1_000,
+        "NORTH CAROLINA": 950,
+        "ARKANSAS": 900,
+        "MISSISSIPPI": 750,
+        "CALIFORNIA": 450,
+        "OKLAHOMA": 400,
+        "SOUTH CAROLINA": 400,
+        "ALABAMA": 330,
+        "WYOMING": 95,
+        "ARIZONA": 80,
+    },
+    "SOYBEANS": {
+        "ILLINOIS": 10_000,
+        "IOWA": 9_900,
+        "MINNESOTA": 7_300,
+        "MISSOURI": 5_650,
+        "NORTH DAKOTA": 5_600,
+        "INDIANA": 5_300,
+        "NEBRASKA": 5_100,
+        "SOUTH DAKOTA": 5_100,
+        "OHIO": 4_800,
+        "KANSAS": 4_300,
+        "ARKANSAS": 3_000,
+        "MISSISSIPPI": 2_200,
+        "WISCONSIN": 2_100,
+        "KENTUCKY": 1_950,
+        "NORTH CAROLINA": 1_650,
+        "TENNESSEE": 1_550,
+        "PENNSYLVANIA": 600,
+        "OKLAHOMA": 500,
+        "SOUTH CAROLINA": 400,
+        "ALABAMA": 330,
+        "TEXAS": 100,
+    },
+    "WHEAT": {
+        "KANSAS": 8_100,
+        "NORTH DAKOTA": 7_400,
+        "TEXAS": 6_000,
+        "OKLAHOMA": 4_500,
+        "COLORADO": 2_200,
+        "SOUTH DAKOTA": 1_600,
+        "MINNESOTA": 1_300,
+        "NEBRASKA": 1_000,
+        "ILLINOIS": 850,
+        "MISSOURI": 700,
+        "KENTUCKY": 600,
+        "OHIO": 550,
+        "NORTH CAROLINA": 500,
+        "TENNESSEE": 450,
+        "CALIFORNIA": 400,
+        "INDIANA": 400,
+        "PENNSYLVANIA": 300,
+        "WISCONSIN": 250,
+        "ARKANSAS": 200,
+        "SOUTH CAROLINA": 200,
+        "ALABAMA": 200,
+        "WYOMING": 120,
+        "MISSISSIPPI": 100,
+        "ARIZONA": 80,
+    },
+    "COTTON": {
+        "TEXAS": 5_600,
+        "ARKANSAS": 500,
+        "MISSISSIPPI": 400,
+        "OKLAHOMA": 400,
+        "ALABAMA": 380,
+        "NORTH CAROLINA": 380,
+        "MISSOURI": 330,
+        "TENNESSEE": 260,
+        "SOUTH CAROLINA": 200,
+        "ARIZONA": 100,
+        "KANSAS": 100,
+        "CALIFORNIA": 90,
+    },
+    "RICE": {
+        "ARKANSAS": 1_400,
+        "CALIFORNIA": 510,
+        "MISSOURI": 200,
+        "MISSISSIPPI": 140,
+        "TEXAS": 140,
+    },
+    "BARLEY": {
+        "NORTH DAKOTA": 850,
+        "MINNESOTA": 100,
+        "WYOMING": 80,
+        "COLORADO": 60,
+        "CALIFORNIA": 50,
+        "ARIZONA": 50,
+        "PENNSYLVANIA": 50,
+        "SOUTH DAKOTA": 30,
+        "WISCONSIN": 20,
+    },
+    "OATS": {
+        "TEXAS": 470,
+        "SOUTH DAKOTA": 270,
+        "NORTH DAKOTA": 270,
+        "MINNESOTA": 200,
+        "IOWA": 140,
+        "WISCONSIN": 130,
+        "NEBRASKA": 120,
+        "KANSAS": 120,
+        "PENNSYLVANIA": 80,
+        "OKLAHOMA": 60,
+        "OHIO": 60,
+    },
+    "SORGHUM": {
+        "KANSAS": 3_000,
+        "TEXAS": 1_900,
+        "SOUTH DAKOTA": 300,
+        "OKLAHOMA": 300,
+        "COLORADO": 250,
+        "NEBRASKA": 200,
+    },
+    "HAY": {
+        "TEXAS": 5_300,
+        "MISSOURI": 3_200,
+        "OKLAHOMA": 3_200,
+        "SOUTH DAKOTA": 3_000,
+        "NORTH DAKOTA": 2_600,
+        "KANSAS": 2_600,
+        "NEBRASKA": 2_300,
+        "KENTUCKY": 2_100,
+        "TENNESSEE": 1_800,
+        "MINNESOTA": 1_400,
+        "WISCONSIN": 1_300,
+        "COLORADO": 1_300,
+        "PENNSYLVANIA": 1_300,
+        "ARKANSAS": 1_300,
+        "CALIFORNIA": 1_200,
+        "IOWA": 1_100,
+        "WYOMING": 1_100,
+        "OHIO": 1_000,
+        "ALABAMA": 750,
+        "NORTH CAROLINA": 650,
+        "MISSISSIPPI": 640,
+        "INDIANA": 500,
+        "ILLINOIS": 500,
+        "SOUTH CAROLINA": 300,
+        "ARIZONA": 270,
+    },
+    "POTATOES": {
+        "NORTH DAKOTA": 75,
+        "WISCONSIN": 70,
+        "COLORADO": 55,
+        "MINNESOTA": 40,
+        "CALIFORNIA": 30,
+        "NEBRASKA": 20,
+        "TEXAS": 20,
+        "PENNSYLVANIA": 10,
+    },
+}
+
+# National totals run above the sum of the listed states (other states grow these crops too)
+_NATIONAL_SHARE_RANGE = (1.05, 1.25)
+# A county record is a slice of its state's total
+_COUNTY_DIVISOR_RANGE = (40.0, 120.0)
+
+_PRICE_UNITS: dict[str, str] = {
+    "BU": "$ / BU",
+    "480 LB BALES": "$ / 480 LB BALE",
+    "CWT": "$ / CWT",
+    "TONS": "$ / TON",
+}
+
+_STATE_FIPS_BY_NAME: dict[str, str] = {name: fips for fips, name in STATE_FIPS.items()}
 
 SOURCE_DESCS = ["SURVEY", "CENSUS"]
 SOURCE_WEIGHTS = [0.85, 0.15]
@@ -333,9 +590,13 @@ class USDAGenerator(BaseGenerator):
         source_desc = self.weighted_choice(SOURCE_DESCS, SOURCE_WEIGHTS)
         year = int(self.rng.integers(2015, 2026))  # 2015–2025 inclusive
 
-        # Geography
-        state_fips = str(self.rng.choice(_FIPS_KEYS))
-        state_name = STATE_FIPS[state_fips]
+        # Geography: a state that grows this commodity, weighted by its acreage
+        state_acres = STATE_COMMODITY_ACRES[commodity]
+        total_acres = sum(state_acres.values())
+        state_name = self.weighted_choice(
+            list(state_acres.keys()), [a / total_acres for a in state_acres.values()]
+        )
+        state_fips = _STATE_FIPS_BY_NAME[state_name]
         county_fips: str | None = None
         county_name: str | None = None
         if agg_level == "COUNTY":
@@ -344,9 +605,9 @@ class USDAGenerator(BaseGenerator):
             county_fips = f"{state_fips}{county_suffix}"
             county_name = self.faker.city() + " County"
 
-        # Realistic value range for the statistic category
-        meta = _STAT_META[stat_cat]
-        value = round(float(self.rng.uniform(meta["low"], meta["high"])), 2)
+        unit, value = self._crop_value(
+            commodity, stat_cat, agg_level, state_acres[state_name]
+        )
 
         # CV% applies to survey estimates; not applicable for Census
         cv_percent: float | None = None
@@ -366,7 +627,7 @@ class USDAGenerator(BaseGenerator):
             "county_fips": county_fips,
             "county_name": county_name,
             "statisticcat_desc": stat_cat,
-            "unit_desc": meta["unit"],
+            "unit_desc": unit,
             "value": value,
             "cv_percent": cv_percent,
             "source_desc": source_desc,
@@ -377,6 +638,47 @@ class USDAGenerator(BaseGenerator):
         }
 
         return self.add_metadata_columns(record)
+
+    def _crop_value(
+        self,
+        commodity: str,
+        stat_cat: str,
+        agg_level: str,
+        state_acres_thousands: int,
+    ) -> tuple[str, float]:
+        """Return (unit_desc, value) for one statistic, scaled to the record's geography.
+
+        Acreage and production follow the state's planted acreage for the
+        commodity; NATIONAL records scale up to a national total and COUNTY
+        records down to a slice of the state. Yield and price are rates, so
+        they do not depend on the aggregation level.
+        """
+        meta = _COMMODITY_META[commodity]
+
+        if stat_cat == "YIELD":
+            return meta["yield_unit"], round(float(self.rng.uniform(*meta["yield"])), 2)
+        if stat_cat == "PRICE RECEIVED":
+            unit = _PRICE_UNITS[meta["prod_unit"]]
+            return unit, round(float(self.rng.uniform(*meta["price"])), 2)
+
+        acres = state_acres_thousands * 1_000 * float(self.rng.uniform(0.85, 1.15))
+        if agg_level == "NATIONAL":
+            national_acres = sum(STATE_COMMODITY_ACRES[commodity].values()) * 1_000
+            acres = national_acres * float(self.rng.uniform(*_NATIONAL_SHARE_RANGE))
+        elif agg_level == "COUNTY":
+            acres /= float(self.rng.uniform(*_COUNTY_DIVISOR_RANGE))
+
+        if stat_cat == "AREA PLANTED":
+            return "ACRES", round(acres, 2)
+        harvested = acres * float(self.rng.uniform(0.90, 0.98))
+        if stat_cat == "AREA HARVESTED":
+            return "ACRES", round(harvested, 2)
+
+        # PRODUCTION
+        crop_yield = float(self.rng.uniform(*meta["yield"]))
+        return meta["prod_unit"], round(
+            harvested * crop_yield * meta["yield_factor"], 2
+        )
 
     # ------------------------------------------------------------------
     # Food safety record builder
