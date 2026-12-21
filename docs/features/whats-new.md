@@ -86,14 +86,16 @@ This entry records a documentation audit of this repo, not a Microsoft release. 
 
 ### Conflicts re-checked and still open
 
-Update 2026-12-17: warehouse scalar UDFs are settled as public preview (see the entry above). The other three are still open.
+Update 2026-12-17: warehouse scalar UDFs are settled as public preview (see the entry above).
+
+Update 2026-12-21 (#253): the Extensibility Toolkit is settled as GA. The body of the Fabric March 2026 feature summary says that after six months in preview, partners and customers can publish custom workloads to production with full Microsoft support, and Learn states no stage. The same re-read also settled three rows that are not in this table: OneLake files as a Foundry knowledge source is GA (the Azure AI Search migration guide lists the indexed OneLake knowledge source as generally available in API version 2026-04-01), OAP data connection rules stay GA (the release tracker's September 2026 GA entry for Eventhouse outbound access protection works through them), and Fabric Apps built-in metrics are public preview (named in the tracker's Fabric Apps functions and connectors preview entry). The Terraform provider and external data sharing are still open.
 
 Each of these was re-read on 2026-12-15. Official sources still disagree or say nothing about stage, so the matrix keeps the row `unconfirmed` and this repo does not call the capability GA or preview. Confirm on Microsoft Learn before relying on any of them.
 
 | Capability | What the sources say |
 |---|---|
 | Terraform provider (`ops-terraform-provider`) | The current Learn articles (cicd overview, best practices, REST articles) carry no stage label. The only explicit stage statement is a 2024 release-plan entry saying public preview, and that page now returns a JavaScript shell that could not be re-read. |
-| Extensibility Toolkit (`ops-extensibility-toolkit`) | The overview has no stage banner and calls the toolkit the modern evolution of the Workload Development Kit. The workspace-level additional-workloads setting is still labelled preview. No Learn page supports the repo's 'GA March 2026' wording. |
+| Extensibility Toolkit (`ops-extensibility-toolkit`) | Settled as GA on 2026-12-21 (see the update above). On 2026-12-15 the overview had no stage banner and the workspace-level additional-workloads setting was labelled preview; that setting belongs to workload assignment, a separate row. |
 | Warehouse scalar UDFs (`analytics-warehouse-scalar-udfs`) | The release tracker says scalar UDFs are a preview feature. develop-scalar-functions, how-to-inline-udf and the T-SQL CREATE FUNCTION reference carry no label; only external UDFs are labelled preview there. |
 | External data sharing (`ops-external-data-sharing`) | The overview and enable articles carry no label, while the tenant settings index still describes the accept setting with 'the security limitations of this preview feature'. |
 

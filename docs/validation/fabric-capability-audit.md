@@ -503,6 +503,25 @@ Corrected `restrictions`: SQL database backups are kept 7 days by default and ca
 
 Counts now, recounted by script from the matrix and checked by `test_counts_equal_a_recount`: **587 rows** (no row added; the 2026-12-18 note above gave the same total). Availability: deprecated 6; ga 315; public-preview 245; retired 3; roadmap 1; unconfirmed 17. Action: add 335; blocked 17; retain 86; roadmap 1; update 148. Gap: incomplete 115; incorrect 18; missing 332; none 91; stale-status 31. Authoring disposition: authored-demo-bundle 450; authored-feature-page 62; blocked-no-demo 17; no-demo-by-design 57; roadmap-isolated 1. Rows with a demo group: 450 in 37 groups. The `metadata.counts` block said 579 rows before this change because the SAP rows had updated only this page.
 
+## Open stages re-read (2026-12-21)
+
+Issue #253 took the 10 conflict entries that the 2026-12-17 follow-ups left open (nine topics; external data sharing is recorded twice) and re-read each one on 2026-12-21: the specific Learn articles, the release tracker (last updated 2026-11-16), the tenant settings index, and the full bodies of the 20 monthly feature summary posts for 2026, loaded in a browser and searched for each topic. Every entry's `decision` in `validation/capability-matrix-walk-2026-12-15/conflicts.yaml` now carries the date and what each source said. Nothing was run in Fabric.
+
+Settled:
+
+| Row | Stage | Where the stage comes from |
+|---|---|---|
+| `analytics-onelake-foundry-knowledge-source` | unconfirmed → GA | The Azure AI Search migration guide says the indexedOneLake knowledge source type is generally available in API version 2026-04-01, and the knowledge source overview lists OneLake without (preview). Permission-preserving ingestion still needs a preview API version |
+| `ops-extensibility-toolkit` | unconfirmed → GA | The body of the Fabric March 2026 feature summary says the toolkit left preview and supports production workloads with full Microsoft support. Learn states no stage, so the stage comes from the post. On 2026-12-17 only the headings had been compared |
+| `dm-apps-monitoring-app-metrics` | unconfirmed → public preview | The release tracker entry "Fabric Apps functions and connectors (Preview)" names built-in metrics |
+| `ops-oap-data-connection-rules` | GA (no change) | The release tracker lists Eventhouse outbound access protection as GA in September 2026, working through data connection rules; the OAP overview marks only dbt Job and Real-Time Events as preview. The "(preview)" in the allow-list article is the portal section label |
+
+Still open, with what would settle each in its `decision`: the Dremio, AWS Glue and Google catalog mirrors (a preview tenant setting for mirrored catalog items links to the Dremio article, but the mirroring overview lists Dremio without a preview mark), the other Fabric Apps rows and `analytics-pbi-mobile-fabric-apps` (the tracker says preview, the Fabric November 2026 post says GA, the articles say nothing), workspace IP firewall rules, external data sharing, the Terraform provider and AI functions in notebooks.
+
+The post bodies were searched only for these topics. They were not re-matched against every other row, and the `open` note of the monthly summaries section says so.
+
+Counts now, recounted by script and checked by `test_counts_equal_a_recount`: **587 rows**. Availability: deprecated 6; ga 317; public-preview 246; retired 3; roadmap 1; unconfirmed 14. Action: add 337; blocked 14; retain 87; roadmap 1; update 148. Gap: incomplete 115; incorrect 18; missing 332; none 92; stale-status 30. Authoring disposition: authored-demo-bundle 450; authored-feature-page 63; blocked-no-demo 14; no-demo-by-design 59; roadmap-isolated 1. The matrix cutoff moved to 2026-12-21.
+
 ## Gap-fill pass
 
 A second pass over all four lanes used full article fetches (not search excerpts) to resolve the 21 `unconfirmed` rows, close open section enumeration and upgrade low-confidence rows. The first assembly held 370 rows; this one held 455 (Item 10 later added 2). Comparison below is against that first assembly (`baseline-matrix.yaml`, a copy of the committed first matrix).
@@ -781,6 +800,7 @@ Run on the first working week of each month, or when a monthly summary names a f
 
 ### Recheck log
 
+- 2026-12-21, open stages (issue #253). 10 open conflict entries re-read: 3 settled (one with no stage change), the Fabric Apps entry settled for one of its five rows, and 7 entries (6 topics) still open. 3 row stages changed. Details: [Open stages re-read (2026-12-21)](#open-stages-re-read-2026-12-21).
 - 2026-12-19, demo groups (PRP `capability-demo-groups`, issues #249 to #252). 13 rows got a demo group, no stage changed, and `metadata.counts` was recounted. Details: [Demo groups for 13 rows (2026-12-19)](#demo-groups-for-13-rows-2026-12-19).
 - 2026-12-18, SAP paths (PRP `sap-to-fabric-migration`, issue #257). 8 rows added, 6 rechecked with no stage change. Details: [SAP paths recheck (2026-12-18)](#sap-paths-recheck-2026-12-18).
 - 2026-12-17, matrix follow-ups (PRP `capability-matrix-followups`, issue #235). 7 stages changed, 18 rows added, 30 conflicts decided and 10 left open. Details: [Matrix follow-ups (2026-12-17)](#matrix-follow-ups-2026-12-17). The monthly feature summaries can be read in a real browser; a script still gets HTTP 403. `temp/` scripts changed the YAML row by row, and rows that did not change kept their exact text.
