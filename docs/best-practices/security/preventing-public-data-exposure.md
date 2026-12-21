@@ -27,8 +27,8 @@ That is identification at the moment of publish or refresh. It has conditions, a
 | Condition for the claim | What happens if it is not met |
 |---|---|
 | A DLP policy exists, covers the workspace, and uses a condition Fabric DLP supports | No evaluation. Advanced classifiers are not supported; a policy that uses one returns no results. |
-| The model is Import mode and in a Fabric or Premium capacity workspace | Models using DirectQuery or live connection are not supported; DLP actions are supported only for Fabric or Premium capacity workspaces. |
-| The publish or refresh is started by a user, and the model owner is a user | "DLP evaluation of the semantic model doesn't occur" if a service principal starts the event or owns the model. |
+| The model is Import mode and in a Fabric or Premium capacity workspace | Models using DirectQuery or live connection are not supported; DLP actions are supported only for Fabric or Premium capacity workspaces. Learn does not mention Direct Lake; in the demo tenant a person-owned Direct Lake model refreshed from the portal got no match after two hours, while an import-mode copy matched within seconds ([evidence](../../use-cases/governance/public-health-safe-sharing.md#live-evidence-2026-12-14)). |
+| The publish or refresh is started by a user, and the model owner is a user | "DLP evaluation of the semantic model doesn't occur" if a service principal starts the event or owns the model. In the demo tenant, one refresh a user started through the REST API got no match and the same model refreshed from the portal did, so run detection tests with a portal refresh. |
 | Someone reads the alert and acts | The policy tip and alert are notifications. Owners can report a false positive or override, and an override stops the policy checking that item. |
 | The sensitive data matches a type the tenant defines | Unclassified data, and data outside the defined types and labels, is not identified. |
 
