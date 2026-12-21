@@ -32,7 +32,7 @@ Auto-generated documentation for Bicep modules.
 ### cloud-endpoints.bicep
 
 **Parameters:**
-- @description('Private DNS zone names per cloud, keyed by environment().name. Empty string = not documented for that cloud.')
+- @description('Private DNS zone names per cloud, keyed by environment().name. Empty string = not documented for that cloud. kusto is a format() template: {0} is the cluster region.')
 
 ## databricks
 

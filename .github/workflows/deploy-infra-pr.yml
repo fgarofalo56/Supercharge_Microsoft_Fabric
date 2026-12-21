@@ -77,6 +77,9 @@ jobs:
         run: |
           # ProviderNoRbac: full preflight, but check read access only. The PR identity has
           # the "Deployment Preview Reader" custom role and must not hold write access.
+          # That role is defined only in Azure, at subscription scope, with the actions
+          # */read, Microsoft.Resources/deployments/validate/action and
+          # Microsoft.Resources/deployments/whatIf/action. Recreate it in a new subscription.
           RC=0
           RESULT=$(az deployment sub what-if \
             --location eastus2 \

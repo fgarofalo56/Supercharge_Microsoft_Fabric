@@ -43,9 +43,17 @@ def test_zone_map_covers_commercial_and_us_government() -> None:
     text = _read(MODULES / "common" / "cloud-endpoints.bicep")
     assert "AzureCloud: {" in text
     assert "AzureUSGovernment: {" in text
+    commercial, gov = text.split("AzureUSGovernment: {", 1)
+    # Learn lists the commercial Kusto zone per region: privatelink.{regionName}.kusto.windows.net.
+    assert "kusto: 'privatelink.{0}.kusto.windows.net'" in commercial
     # Kusto is undocumented for US Government and must stay empty, not guessed.
-    gov = text.split("AzureUSGovernment: {", 1)[1]
     assert "kusto: ''" in gov
+
+
+def test_eventhouse_fills_the_kusto_zone_region_from_its_location() -> None:
+    text = _read(MODULES / "fabric" / "fabric-eventhouse.bicep")
+    assert "var kustoRegionName = toLower(replace(location, ' ', ''))" in text
+    assert "format(privateDnsZones[environment().name].kusto, kustoRegionName)" in text
 
 
 def test_gcc_high_example_uses_placeholders_and_us_gov_region() -> None:
@@ -91,7 +99,13 @@ def test_gcc_high_selects_documented_hosts_and_refuses_to_guess() -> None:
     assert scope["ep"]("fabric_api") == "https://highapi.fabric.microsoft.us"
     assert scope["ep"]("pbi_api") == "https://api.high.powerbigov.us"
     assert scope["ep"]("login") == "https://login.microsoftonline.us"
-    with pytest.raises(ValueError):
-        scope["ep"]("fabric_audience")
+    assert (
+        scope["ep"]("pbi_audience")
+        == "https://high.analysis.usgovcloudapi.net/powerbi/api"
+    )
+    assert scope["ep"]("onelake") == "onelake.dfs.fabric.microsoft.us"
+    for undocumented in ("fabric_audience", "pbi_xmla"):
+        with pytest.raises(ValueError):
+            scope["ep"](undocumented)
     scope["ENDPOINT_OVERRIDES"] = {"fabric_audience": "https://example.invalid"}
     assert scope["ep"]("fabric_audience") == "https://example.invalid"

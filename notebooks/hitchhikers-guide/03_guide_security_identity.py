@@ -28,9 +28,11 @@
 # MAGIC
 # MAGIC Set `CLOUD = "gcc-high"` for Fabric in GCC High (Azure US Government).
 # MAGIC Hosts below marked *not documented* are `None` on purpose: Microsoft Learn
-# MAGIC does not publish them for GCC High, so set them in `ENDPOINT_OVERRIDES`
-# MAGIC once you have confirmed them for your tenant. Not tested in GCC High.
+# MAGIC does not publish them for GCC High (checked 2026-12-20), so set them in
+# MAGIC `ENDPOINT_OVERRIDES` once you have confirmed them for your tenant. Not tested in GCC High.
 # MAGIC Sources: [Fabric for GCC High](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high),
+# MAGIC [Power BI embedding in national clouds](https://learn.microsoft.com/en-us/power-bi/developer/embedded/embed-sample-for-customers-national-clouds) (Power BI audience),
+# MAGIC [Azure IoT Operations in Azure Government](https://learn.microsoft.com/en-us/azure/iot-operations/overview-azure-government) (OneLake host),
 # MAGIC [Azure Government vs global Azure](https://learn.microsoft.com/en-us/azure/azure-government/compare-azure-government-global-azure).
 
 # COMMAND ----------
@@ -53,11 +55,11 @@ _CLOUDS = {
         "login": "https://login.microsoftonline.us",
         "fabric_api": "https://highapi.fabric.microsoft.us",
         "pbi_api": "https://api.high.powerbigov.us",
+        "pbi_audience": "https://high.analysis.usgovcloudapi.net/powerbi/api",
+        "onelake": "onelake.dfs.fabric.microsoft.us",
         # Not documented on Microsoft Learn (set via ENDPOINT_OVERRIDES):
         "fabric_audience": None,
-        "pbi_audience": None,
         "pbi_xmla": None,
-        "onelake": None,
     },
 }
 
