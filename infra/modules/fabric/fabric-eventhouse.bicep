@@ -107,7 +107,10 @@ var eventhouseTags = union(tags, {
 
 // Private DNS zone: explicit override wins, else the per-cloud map (empty when
 // the cloud has no documented zone, which makes the private endpoint fail fast).
-var kustoDnsZone = !empty(kustoPrivateDnsZoneName) ? kustoPrivateDnsZoneName : privateDnsZones[environment().name].kusto
+// The Kusto zone is per region (privatelink.{regionName}.kusto.windows.net on
+// Learn), so the map holds a template and the cluster region fills its {0}.
+var kustoRegionName = toLower(replace(location, ' ', ''))
+var kustoDnsZone = !empty(kustoPrivateDnsZoneName) ? kustoPrivateDnsZoneName : format(privateDnsZones[environment().name].kusto, kustoRegionName)
 
 // Kusto Database Admin role definition ID
 var kustoDatabaseAdminRoleId = 'Admin'

@@ -275,7 +275,7 @@ Reusable module that creates a private endpoint with DNS zone, VNet link, and DN
 
 ### common/cloud-endpoints.bicep
 
-Not a deployable module: exports `privateDnsZones`, a per-cloud map keyed on `environment().name` (`AzureCloud`, `AzureUSGovernment`) for private-link zones with no `environment().suffixes` entry (Event Hubs, Key Vault, Purview, Kusto). Storage zones use `environment().suffixes.storage`. Each value cites its Microsoft Learn source in the file. The Azure Data Explorer (Kusto) zone is empty for Azure US Government because Learn documents none; `fabric-eventhouse.bicep` takes `kustoPrivateDnsZoneName` to supply it, and without one the private endpoint fails validation (empty `dnsZoneNames`) rather than guessing.
+Not a deployable module: exports `privateDnsZones`, a per-cloud map keyed on `environment().name` (`AzureCloud`, `AzureUSGovernment`) for private-link zones with no `environment().suffixes` entry (Event Hubs, Key Vault, Purview, Kusto). Storage zones use `environment().suffixes.storage`. Each value cites its Microsoft Learn source in the file. The commercial Kusto zone is regional on Learn, so the map holds the template `privatelink.{0}.kusto.windows.net` and `fabric-eventhouse.bicep` fills `{0}` with the cluster's region. The Azure Data Explorer (Kusto) zone is empty for Azure US Government because Learn documents none; `fabric-eventhouse.bicep` takes `kustoPrivateDnsZoneName` to supply it, and without one the private endpoint fails validation (empty `dnsZoneNames`) rather than guessing.
 
 ---
 

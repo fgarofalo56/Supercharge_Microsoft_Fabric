@@ -18,16 +18,18 @@
 //
 // Sources (Microsoft Learn, "Azure Private Endpoint private DNS zone values",
 // https://learn.microsoft.com/azure/private-link/private-endpoint-dns,
-// Commercial and Government sections, checked 2026-12-13 against the
-// MicrosoftDocs/azure-docs source of that article):
+// Commercial and Government sections, checked 2026-12-13 and again 2026-12-20
+// against the MicrosoftDocs/azure-docs source of that article):
 //   eventHubs  Commercial: privatelink.servicebus.windows.net
 //              Government: privatelink.servicebus.usgovcloudapi.net
 //   keyVault   Commercial: privatelink.vaultcore.azure.net
 //              Government: privatelink.vaultcore.usgovcloudapi.net
 //   purview    Commercial: privatelink.purview.azure.com
 //              Government: privatelink.purview.azure.us
-//   kusto      Commercial: privatelink.kusto.windows.net (kept as the repo had
-//                          it; Learn lists privatelink.{regionName}.kusto.windows.net)
+//   kusto      Commercial: privatelink.{regionName}.kusto.windows.net. The zone is
+//                          per region, so the value is a format() template whose
+//                          {0} is the cluster region (for example eastus2);
+//                          fabric-eventhouse.bicep fills it in from its location.
 //              Government: NOT DOCUMENTED. The Government section of the Learn
 //                          article has no Azure Data Explorer (Microsoft.Kusto)
 //                          row. The value is left empty on purpose and must be
@@ -40,13 +42,13 @@
 // =============================================================================
 
 @export()
-@description('Private DNS zone names per cloud, keyed by environment().name. Empty string = not documented for that cloud.')
+@description('Private DNS zone names per cloud, keyed by environment().name. Empty string = not documented for that cloud. kusto is a format() template: {0} is the cluster region.')
 var privateDnsZones = {
   AzureCloud: {
     eventHubs: 'privatelink.servicebus.windows.net'
     keyVault: 'privatelink.vaultcore.azure.net'
     purview: 'privatelink.purview.azure.com'
-    kusto: 'privatelink.kusto.windows.net'
+    kusto: 'privatelink.{0}.kusto.windows.net'
   }
   AzureUSGovernment: {
     eventHubs: 'privatelink.servicebus.usgovcloudapi.net'
