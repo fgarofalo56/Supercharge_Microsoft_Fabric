@@ -4,8 +4,8 @@
 metadata:
   schema_version: 1
   title: Microsoft Fabric capability coverage matrix
-  cutoff: '2026-12-19'
-  verified_on: '2026-12-19'
+  cutoff: '2026-12-21'
+  verified_on: '2026-12-21'
   generated_by: Item 1 assembler (scratch script under temp/, not tracked); reconciled by Item 10 lane A (targeted edits, 2026-12-05) - the file is edited only by Item 10 after Item 1 (serialized matrix changes).
   execution_evidence_policy: 'Every row is not-executed-in-fabric: authoring-phase research only. A page''s Status-Complete badge is neither product availability nor execution evidence.'
   repo_baseline:
@@ -52,7 +52,7 @@ metadata:
     lane: analytics
     status: enumerated
     read: '2026-12-17 (#235): 20 monthly feature summary posts for 2026 read in a browser, by heading and not in full: 9 Fabric posts (January, February, March, April, June, July, August, September, November) and 11 Power BI posts (February to December), 746 headings, each matched to a row or an exclusion in validation/capability-matrix-walk-2026-12-17/monthly-summaries.md. The 2026 in review post was read too. Earlier passes: Power BI monthly update, Nov 2026, fetched in full from https://learn.microsoft.com/power-bi/fundamentals/desktop-latest-update and https://learn.microsoft.com/power-bi/fundamentals/whats-new (both serve Nov 2026, the latest published; no Dec 2026 update exists yet). /power-bi/fundamentals/service-features-whats-new returned 404. Fetched in full: Power BI mobile apps what-is-new (Feb 2026 to Dec 2026), Power BI Report Server what-is-new (Jan and May 2026), Power BI Desktop change log, Fabric what-is-new tracker (owned by the release-tracker section). The Power BI archive Jan to Oct 2026 read by the prior pass is kept. Blog posts: no month could be fetched, see open.'
-    open: No post was found for Fabric May, October and December or for Power BI January 2026. Post bodies were not read, so a limit or stage stated only in body text was not seen. A script still gets HTTP 403 from the blog hosts; the posts need a browser.
+    open: 'No post was found for Fabric May, October and December or for Power BI January 2026. 2026-12-21 (#253): the full bodies of the same 20 posts were loaded in a browser and searched for the nine #253 conflict topics (catalog mirroring, Fabric Apps, Foundry knowledge sources, workspace IP firewall, OAP data connection rules, external data sharing, Terraform, AI functions, Extensibility Toolkit); the sections found are cited in validation/capability-matrix-walk-2026-12-15/conflicts.yaml. The bodies were not re-matched against every other row, so a limit or stage stated only in body text for another row may still be unseen. A script still gets HTTP 403 from the blog hosts; the posts need a browser.'
   - section: Published GitHub Pages site (source vs site comparison)
     lane: all
     status: partial
@@ -891,23 +891,23 @@ metadata:
     rows: 587
     by_availability:
       deprecated: 6
-      ga: 315
-      public-preview: 245
+      ga: 317
+      public-preview: 246
       retired: 3
       roadmap: 1
-      unconfirmed: 17
+      unconfirmed: 14
     by_action:
-      add: 335
-      blocked: 17
-      retain: 86
+      add: 337
+      blocked: 14
+      retain: 87
       roadmap: 1
       update: 148
     by_gap:
       incomplete: 115
       incorrect: 18
       missing: 332
-      none: 91
-      stale-status: 31
+      none: 92
+      stale-status: 30
     by_workload:
       Admin: 50
       Apps: 7
@@ -926,9 +926,9 @@ metadata:
       Security: 37
     by_authoring_disposition:
       authored-demo-bundle: 450
-      authored-feature-page: 62
-      blocked-no-demo: 17
-      no-demo-by-design: 57
+      authored-feature-page: 63
+      blocked-no-demo: 14
+      no-demo-by-design: 59
       roadmap-isolated: 1
     lane_inputs:
       dm: 107
@@ -9895,10 +9895,10 @@ capabilities:
   title: OAP data connection rules (connectors, gateways, Git access)
   workload: Security
   availability: ga
-  verified_on: '2026-12-04'
+  verified_on: '2026-12-21'
   official_url: https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-allow-list-connector
   official_section: (overview)
-  restrictions: Data Factory, mirrored databases, mirrored catalogs/Snowflake database items (latter preview)
+  restrictions: 'Data Factory, mirrored databases, mirrored catalogs/Snowflake database items (latter preview). Stage recheck 2026-12-21 (#253): stays ga, conflict settled. The release tracker (updated 2026-11-16) lists Eventhouse outbound access protection as Generally Available in September 2026, permitting approved destinations through data connection rules, and OneLake outbound access protection as Generally Available in the same month. The Fabric September 2026 feature summary describes both GA features as working through data connection rules. The OAP overview (updated 2026-12-07) marks only dbt Job and Real-Time Events as preview. The allow-list article (updated 2026-11-10) still names the portal section Data connection rules (preview); that is the portal label, not a stage statement on Learn.'
   source_pages: []
   published_urls: []
   gap: missing
@@ -10764,25 +10764,25 @@ capabilities:
 - id: ops-extensibility-toolkit
   title: Fabric Extensibility Toolkit (custom workloads; evolution of Workload Development Kit)
   workload: Platform/DevOps
-  availability: unconfirmed
-  verified_on: '2026-12-17'
+  availability: ga
+  verified_on: '2026-12-21'
   official_url: https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview
   official_section: (overview)
-  restrictions: 'Blocked under tenant/workspace Private Link; workload publishing stages preview/GA via Workload Hub form. Stage recheck 2026-12-17 (#235): stays unconfirmed. Learn states no stage. The Fabric March 2026 feature summary has the heading ''Extensibility (Generally Available)''; Learn is the authority here, so the post is named and the row does not change.'
+  restrictions: 'Blocked under tenant/workspace Private Link; workload publishing stages preview/GA via Workload Hub form; CI/CD and remote support for the toolkit are preview (Fabric March 2026 feature summary). Stage recheck 2026-12-17 (#235): stays unconfirmed. Learn states no stage. The Fabric March 2026 feature summary has the heading ''Extensibility (Generally Available)''; Learn is the authority here, so the post is named and the row does not change. Stage settled 2026-12-21 (#253): ga, see gap_detail.'
   source_pages:
   - docs/features/fabric-extensibility-toolkit.md
   published_urls:
   - https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/features/fabric-extensibility-toolkit/
-  gap: stale-status
-  gap_detail: 'Maintenance update 2026-12-17 (#235): docs/features/fabric-extensibility-toolkit.md:39 covers it and says the stage is unconfirmed. Baseline: docs/features/fabric-extensibility-toolkit.md:26 asserts ''GA March 2026''; retrieved official text carries no release-stage statement for the toolkit itself'
-  action: blocked
-  action_reason: 'Re-read 2026-12-15 (#185): The overview (full fetch 2026-12-15) has no preview or GA banner and says in a Note: The Extensibility Toolkit is the modern evolution of the Workload Development Kit. development-kit-overview carries the same Note pointing to the toolkit. No whats-new entry mentions the toolkit. Stage is by absence of a label only; the repo claim GA March 2026 (docs/features/fabric-extensibility-toolkit.md:26) still has no Learn statement behind it. Kept unconfirmed and blocked: the stage still rests on the absence of a label, the same evidence this row was blocked on, and no official source states a stage. Earlier reason: Still blocked after full fetches. Sources: (1) extensibility-toolkit-overview (full fetch) carries no stage banner and calls the toolkit ''the modern evolution of the Workload Development Kit''; (2) https://learn.microsoft.com/fabric/admin/service-admin-portal-additional-workloads headings show ''Workspace admins can add and remove additional workloads (preview)'' while the capacity-level setting has no label; (3) publish-workload-flow describes per-workload Preview/GA stages, which is workload publishing, not toolkit stage. Repo docs/features/fabric-extensibility-toolkit.md:26 asserts ''GA March 2026'' with no official support. No new demo: stage unconfirmed (see action_reason); no runnable demo until the conflict is resolved.'
+  gap: none
+  gap_detail: 'Maintenance update 2026-12-21 (#253): availability unconfirmed -> ga. The body of the Fabric March 2026 feature summary (https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-march-2026-feature-summary/5172245), read in full on 2026-12-21, says under ''Extensibility (Generally Available)'' that after six months in preview partners and customers can build, validate and publish custom Fabric workloads to production with full Microsoft support, and that the core capabilities are stable and supported. The Learn overview (updated 2026-04-30) still states no stage and the release tracker (updated 2026-11-16) has no entry, so the stage comes from the post, as for the other rows whose Learn article states no stage. docs/features/fabric-extensibility-toolkit.md:41 now says GA. Earlier: Maintenance update 2026-12-17 (#235): docs/features/fabric-extensibility-toolkit.md covered it and said the stage is unconfirmed. Baseline: docs/features/fabric-extensibility-toolkit.md:26 asserted ''GA March 2026''; retrieved official text carried no release-stage statement for the toolkit itself'
+  action: retain
+  action_reason: 'Coverage read at docs/features/fabric-extensibility-toolkit.md:41 (stage settled 2026-12-21, #253). No demo: the page is enough for this row (decision table in fabric-capability-ownership.md). Earlier reason: Re-read 2026-12-15 (#185): The overview (full fetch 2026-12-15) has no preview or GA banner and says in a Note: The Extensibility Toolkit is the modern evolution of the Workload Development Kit. development-kit-overview carries the same Note pointing to the toolkit. No whats-new entry mentions the toolkit. Stage is by absence of a label only; the repo claim GA March 2026 (docs/features/fabric-extensibility-toolkit.md:26) still has no Learn statement behind it. Kept unconfirmed and blocked: the stage still rests on the absence of a label, the same evidence this row was blocked on, and no official source states a stage. Earlier reason: Still blocked after full fetches. Sources: (1) extensibility-toolkit-overview (full fetch) carries no stage banner and calls the toolkit ''the modern evolution of the Workload Development Kit''; (2) https://learn.microsoft.com/fabric/admin/service-admin-portal-additional-workloads headings show ''Workspace admins can add and remove additional workloads (preview)'' while the capacity-level setting has no label; (3) publish-workload-flow describes per-workload Preview/GA stages, which is workload publishing, not toolkit stage. Repo docs/features/fabric-extensibility-toolkit.md:26 asserts ''GA March 2026'' with no official support. No new demo: stage unconfirmed (see action_reason); no runnable demo until the conflict is resolved.'
   owner_item:
   - 2
   demo_group: null
   use_case: docs/use-cases/manufacturing-predictive-maintenance.md
   walkthrough: null
-  authoring_disposition: blocked-no-demo
+  authoring_disposition: authored-feature-page
   execution_evidence: not-executed-in-fabric
 - id: ops-extensibility-crud-scheduler
   title: 'Extensibility Toolkit: Item CRUD notification API and Fabric scheduler'
@@ -13099,22 +13099,22 @@ capabilities:
 - id: dm-apps-monitoring-app-metrics
   title: Fabric Apps built-in metrics, application events and logs
   workload: Apps
-  availability: unconfirmed
-  verified_on: '2026-12-15'
+  availability: public-preview
+  verified_on: '2026-12-21'
   official_url: https://learn.microsoft.com/fabric/apps/app-metrics
   official_section: Monitor usage and troubleshoot your Fabric app (no stage label)
   restrictions: Built-in metrics first, then collected application events and logs.
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: Added by the 2026-12-15 source-universe walk (#185). The nearest repo page, docs/features/fabric-apps.md, does not mention this capability.
-  action: blocked
-  action_reason: 'Stage not established: see the Fabric Apps conflict in item2.yaml.'
+  gap_detail: 'Maintenance update 2026-12-21 (#253): availability unconfirmed -> public-preview. The release tracker (https://learn.microsoft.com/fabric/fundamentals/whats-new, updated 2026-11-16) has the entry Fabric Apps functions and connectors (Preview), which adds Fabric data connectors, PostgreSQL support, server-side functions, secret storage, application storage, and built-in metrics. The app-metrics article (updated 2026-11-17) still states no stage. The Fabric November 2026 feature summary says Fabric Apps and Rayfin are generally available; Learn names a stage here, so Learn wins, as for the other dm-apps rows. Baseline: Added by the 2026-12-15 source-universe walk (#185). The nearest repo page, docs/features/fabric-apps.md, does not mention this capability.'
+  action: add
+  action_reason: 'No repo page yet; a page must label the metrics preview. No demo by design: metrics exist only for a deployed app (decision table in fabric-capability-ownership.md). Stage settled 2026-12-21 (#253), see gap_detail.'
   owner_item: []
   demo_group: null
   use_case: 'new: no repo coverage'
   walkthrough: null
-  authoring_disposition: blocked-no-demo
+  authoring_disposition: no-demo-by-design
   execution_evidence: not-executed-in-fabric
 - id: analytics-onelake-additional-table-metadata-api
   title: 'OneLake additional table metadata API (preview): read and write table and column descriptions and tags'
@@ -13162,22 +13162,22 @@ capabilities:
 - id: analytics-onelake-foundry-knowledge-source
   title: OneLake files as a Microsoft Foundry knowledge source (Azure AI Search OneLake indexer)
   workload: OneLake
-  availability: unconfirmed
-  verified_on: '2026-12-15'
+  availability: ga
+  verified_on: '2026-12-21'
   official_url: https://learn.microsoft.com/fabric/onelake/onelake-foundry-knowledge
   official_section: Use OneLake files in Microsoft Foundry
-  restrictions: Needs a lakehouse with files in Files, a Foundry project and an Azure AI Search service (Basic or higher) in the same tenant; data may leave the Fabric compliance boundary or region (article Important note).
+  restrictions: 'Needs a lakehouse with files in Files, a Foundry project and an Azure AI Search service (Basic or higher) in the same tenant; data may leave the Fabric compliance boundary or region (article Important note). The GA API version 2026-04-01 does not support ingestionPermissionOptions: permission-preserving ingestion needs a preview API version, and onelake/security/read-secured-data lists Foundry IQ as public preview for reading RLS/CLS-secured data.'
   source_pages: []
   published_urls: []
   gap: missing
-  gap_detail: No repo page covers the Foundry OneLake knowledge source (grep docs 2026-12-15).
-  action: blocked
-  action_reason: 'Conflict: onelake-foundry-knowledge has no stage label, but onelake/security/read-secured-data lists Foundry IQ indexing of OneLake files as Public preview. Stage not established; no demo until resolved.'
+  gap_detail: 'Maintenance update 2026-12-21 (#253): availability unconfirmed -> ga. The Azure AI Search migration guide (https://learn.microsoft.com/azure/search/agentic-retrieval-how-to-migrate, updated 2026-10-29) says: In 2026-04-01, the searchIndex, azureBlob, indexedOneLake, and web knowledge source types are generally available. The knowledge source overview (https://learn.microsoft.com/azure/search/agentic-knowledge-source-overview, updated 2026-11-23) says items marked (preview) are in public preview and lists OneLake without the mark. The public preview entry in read-secured-data is for reading RLS/CLS-secured data, which is a different capability. onelake-foundry-knowledge and the OneLake indexer article still state no stage. Baseline: No repo page covers the Foundry OneLake knowledge source (grep docs 2026-12-15).'
+  action: add
+  action_reason: 'No repo page yet. No demo by design: the row needs a live Azure AI Search service and a Foundry project (decision table in fabric-capability-ownership.md). Stage settled 2026-12-21 (#253), see gap_detail. Earlier reason: Conflict: onelake-foundry-knowledge has no stage label, but onelake/security/read-secured-data lists Foundry IQ indexing of OneLake files as Public preview.'
   owner_item: []
   demo_group: null
   use_case: 'new: no use case assigned (enumeration row)'
   walkthrough: null
-  authoring_disposition: blocked-no-demo
+  authoring_disposition: no-demo-by-design
   execution_evidence: not-executed-in-fabric
 - id: ops-dlp-policy-tips-and-alerts
   title: 'Purview DLP for Fabric: sensitive-info and label detection, policy tips and alerts'

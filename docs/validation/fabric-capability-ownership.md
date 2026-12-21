@@ -871,7 +871,7 @@ A number such as `#235` is a GitHub issue; the follow-up issues were drafted in 
 | `dm-apps-ai-agent-authoring-and-templates` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); the templates run against a live workspace |
 | `dm-apps-deploy-git-github-actions-lifecycle` | Apps | unconfirmed | page | `docs/features/fabric-apps.md` |
 | `dm-apps-fabric-iq-connector` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); depends on a deployed Fabric app |
-| `dm-apps-monitoring-app-metrics` | Apps | unconfirmed | none | Stage unconfirmed, so no demo (#253); metrics exist only for a deployed app |
+| `dm-apps-monitoring-app-metrics` | Apps | public preview | none | Metrics exist only for a deployed app (stage settled 2026-12-21, #253) |
 | `analytics-graphql-api` | Data Engineering | GA | page | `docs/features/api-for-graphql.md` |
 | `analytics-graphql-custom-authorization-udf` | Data Engineering | public preview | page | `docs/features/api-for-graphql.md` |
 | `analytics-graphql-monitoring-logging` | Data Engineering | public preview | page | `docs/features/api-for-graphql.md` |
@@ -945,14 +945,14 @@ A number such as `#235` is a GitHub issue; the follow-up issues were drafted in 
 | `dm-mirror-operation-logs` | Mirroring | public preview | none | Preview log table for mirrored databases; it only fills while a live mirror runs |
 | `analytics-onelake-additional-table-metadata-api` | OneLake | public preview | page | `docs/features/onelake-iceberg-interop.md` |
 | `analytics-onelake-databricks-catalog-federation` | OneLake | public preview | page | `docs/tutorials/57-databricks-better-together/README.md` |
-| `analytics-onelake-foundry-knowledge-source` | OneLake | unconfirmed | none | Stage unconfirmed, so no demo (#253); needs a live Azure AI Search service |
+| `analytics-onelake-foundry-knowledge-source` | OneLake | GA | none | Needs a live Azure AI Search service and a Foundry project (stage settled 2026-12-21, #253) |
 | `ops-external-data-sharing` | OneLake | unconfirmed | page | `docs/features/external-data-sharing.md` |
 | `ops-onelake-file-level-soft-delete` | OneLake | GA | page | `docs/best-practices/fabric-dr-authoritative-answers.md` |
 | `ops-onelake-user-delegated-sas` | OneLake | GA | none | The token is signed with a key that OneLake issues, so a local simulation would only copy the string format |
 | `intel-mcp-fabric-local-server` | Platform/DevOps | GA | page | `docs/features/fabric-mcp.md` |
 | `ops-deployment-pipelines-new-ui` | Platform/DevOps | public preview | page | `docs/features/deployment-pipelines.md` |
 | `ops-extensibility-crud-scheduler` | Platform/DevOps | roadmap | page | `docs/features/roadmap-watchlist.md` |
-| `ops-extensibility-toolkit` | Platform/DevOps | unconfirmed | page | `docs/features/fabric-extensibility-toolkit.md` |
+| `ops-extensibility-toolkit` | Platform/DevOps | GA | page | `docs/features/fabric-extensibility-toolkit.md` |
 | `ops-fabric-admin-apis` | Platform/DevOps | unconfirmed | page | `docs/features/fabric-rest-apis.md` |
 | `ops-fabric-vscode-extension-item-definitions` | Platform/DevOps | GA | none | An editor extension against a live workspace; item definitions are already shown by the devops-lifecycle group |
 | `ops-terraform-provider` | Platform/DevOps | unconfirmed | page | `docs/features/fabric-rest-apis.md` |

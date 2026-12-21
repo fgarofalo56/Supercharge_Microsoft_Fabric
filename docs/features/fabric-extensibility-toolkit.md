@@ -17,26 +17,28 @@ type: feature
 
 ---
 
-**Last Updated:** `2026-12-04` | **Version:** 2.0.0
+**Last Updated:** `2026-12-21` | **Version:** 2.0.1
 
 ---
 
 ## 🎯 Overview
 
-The **Microsoft Fabric Extensibility Toolkit** (Learn states no release stage, see the table below) lets partners and enterprises build **custom workloads** that run natively inside the Fabric portal. A workload can define new item types — with their own creation flow, editor UI, job execution, and OneLake integration — that appear alongside Lakehouses, Warehouses, and Pipelines as first-class Fabric citizens.
+The **Microsoft Fabric Extensibility Toolkit** (generally available since March 2026, see the table below) lets partners and enterprises build **custom workloads** that run natively inside the Fabric portal. A workload can define new item types — with their own creation flow, editor UI, job execution, and OneLake integration — that appear alongside Lakehouses, Warehouses, and Pipelines as first-class Fabric citizens.
 
 Where the REST APIs let you *automate* Fabric from the outside, the Extensibility Toolkit lets you *extend* Fabric from the inside: your application's frontend is embedded in a sandboxed `<iframe>` in the portal, wired into Fabric's item lifecycle, security, and governance through the Workload Client SDK.
 
-### Availability (re-read 2026-12-17)
+### Availability (re-read 2026-12-21)
 
-!!! warning "Availability unconfirmed — official sources conflict (as of 2026-12-04)"
-    **Extensibility Toolkit.** The [overview](https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview) carries no release-stage statement for the toolkit itself; it calls the toolkit "the modern evolution of the Workload Development Kit". Earlier versions of this page said "GA March 2026"; no official text supports that, so it was removed. The tenant setting *Workspace admins can add and remove additional workloads (preview)* is labelled preview, while the capacity-level setting carries no label, and workload publishing offers preview and GA stages through the Workload Hub form.
+!!! info "Generally available: stage from the Fabric March 2026 feature summary (settled 2026-12-21)"
+    **Settled 2026-12-21 (#253).** The body of the [Fabric March 2026 feature summary](https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/fabric-march-2026-feature-summary/5172245) says, under "Extensibility (Generally Available)", that after six months in preview partners and customers can build, validate and publish custom Fabric workloads to production with full Microsoft support, and that the core capabilities (OneLake storage, item lifecycle, Entra token acquisition, Workload Hub publishing) are stable and supported. The Learn overview (last updated 2026-04-30) still states no stage, and no release tracker entry names the toolkit. When Learn states no stage, the capability matrix takes the stage from the monthly post, so the toolkit is GA. CI/CD and remote support for the toolkit are preview in the same post.
 
-    **Re-read 2026-12-17.** The overview still states no stage for the toolkit. The Fabric March 2026 feature summary on the Fabric blog has the headings "Extensibility (Generally Available)" and "CI/CD & remote support (Preview)", so the blog and Learn do not say the same thing. Learn is the authority for stages and has no statement to settle it, so this page keeps the toolkit as unconfirmed and names the blog as the only source that says generally available. Matrix row `ops-extensibility-toolkit`.
+    **Earlier reading.** The [overview](https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview) carries no release-stage statement for the toolkit itself; it calls the toolkit "the modern evolution of the Workload Development Kit". Earlier versions of this page said "GA March 2026"; no official text supports that, so it was removed. The tenant setting *Workspace admins can add and remove additional workloads (preview)* is labelled preview, while the capacity-level setting carries no label, and workload publishing offers preview and GA stages through the Workload Hub form.
+
+    On 2026-12-17 only the post's headings had been compared, so the toolkit stayed unconfirmed until the body was read. The tenant setting *Workspace admins can add and remove additional workloads (preview)* belongs to a separate capability (workspace-level workload assignment, in the table below). Matrix row `ops-extensibility-toolkit`.
 
 | Capability | Availability | Official source | Restrictions |
 |---|---|---|---|
-| Fabric Extensibility Toolkit (custom workloads; evolution of the Workload Development Kit) | **Availability unconfirmed — official sources conflict (as of 2026-12-17)**; the Fabric March 2026 blog says GA | [Overview](https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview) | Not supported in Power BI Pro capacities; blocked under tenant or workspace Private Link per [capability audit](../validation/fabric-capability-audit.md); you host the workload |
+| Fabric Extensibility Toolkit (custom workloads; evolution of the Workload Development Kit) | **GA** (Fabric March 2026 feature summary; Learn states no stage); CI/CD and remote support are preview | [Overview](https://learn.microsoft.com/fabric/extensibility-toolkit/extensibility-toolkit-overview) | Not supported in Power BI Pro capacities; blocked under tenant or workspace Private Link per [capability audit](../validation/fabric-capability-audit.md); you host the workload |
 | Workload Hub (tenant, capacity and workspace availability of partner workloads) | **GA** per [capability audit](../validation/fabric-capability-audit.md) | [How to consume workloads](https://learn.microsoft.com/fabric/extensibility-toolkit/consume-workloads) | Admin controls availability; individual workloads carry their own preview or GA flags |
 | Workload Hub: workspace-level workload assignment | **Public preview** | [Tenant settings for additional workloads](https://learn.microsoft.com/fabric/admin/service-admin-portal-additional-workloads) | Tenant setting *Workspace admins can add and remove additional workloads (preview)*; capacity and tenant assignment carry no preview label; user data and tokens (including name and email) go to the publisher; sensitivity labels and protection (including encryption) are not applied to workload items |
 

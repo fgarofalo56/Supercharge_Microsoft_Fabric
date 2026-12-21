@@ -140,7 +140,7 @@ The earlier "rule types" JSON (`AzureDataLakeStorageGen2`, `FabricWorkspace`, `E
 | Scope | Mechanism | Status | Key limitation |
 |---|---|---|---|
 | Workspace OAP core (block outbound public access, Git toggle) | Communication policy | GA | F SKU; 15 minutes to apply; not in GCC High; the Fabric portal cannot edit data connection rules when private links are on, use the REST API |
-| Data connection rules (connectors, gateways, Git access) | Cloud and gateway connection rules | GA for Data Factory and mirrored databases | Get/Set Outbound Cloud Connection Rules and Gateway Rules APIs; not yet available in Qatar Central |
+| Data connection rules (connectors, gateways, Git access) | Cloud and gateway connection rules | GA for Data Factory and mirrored databases | Get/Set Outbound Cloud Connection Rules and Gateway Rules APIs; not yet available in Qatar Central. The portal section is still labelled "Data connection rules (preview)"; the release tracker's September 2026 GA entry for Eventhouse OAP works through these rules (re-read 2026-12-21) |
 | Admin posture API: List Networking Communication Policies | Tenant admin REST API | GA | Needs `Tenant.Read.All`; Fabric admin or service principal |
 | Eventstream and Activator (RTI items other than Eventhouse) | Data connection rules | **Public preview** | Eventstream article is titled "(preview)"; same-workspace destinations only; cross-workspace and external destinations blocked; Event Hubs ingestion unaffected; Activator has its own article |
 | Eventhouse | Data connection rules | GA per matrix | The Eventhouse-specific article was not fetched when the matrix was built |
