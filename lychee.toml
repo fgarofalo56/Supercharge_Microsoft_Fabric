@@ -1,5 +1,6 @@
 # lychee configuration for the "Check external links (lychee)" step in
 # .github/workflows/docs.yml. That step is blocking: any error fails the job.
+# Timeouts are reported in the job summary but do not fail it (see below).
 #
 # Run it locally the same way (lychee 0.24.2, the version lychee-action v2 pins):
 #   lychee --config lychee.toml './docs/**/*.md'
@@ -9,8 +10,16 @@
 # remove the link otherwise. Every exclusion below says why it is there.
 # Exclusions were last verified in a browser on 2026-12-21 (issue #273).
 
-timeout = 20
+timeout = 30
 max_retries = 2
+
+# A timeout on the runner is almost always a slow or briefly overloaded host,
+# not a dead link: the first main run after #274 failed on four timeouts
+# (fairmlbook.org, gdpr.eu, prisonpolicy.org, priv.gc.ca) that all answered
+# from a workstation, three in under a second. Dead links show up as 404s,
+# DNS or TLS errors, which still fail the job. Timeouts stay in the summary,
+# so a host that keeps timing out can still be spotted and fixed.
+accept_timeouts = true
 accept = ["200", "204", "301", "302", "307", "308", "429"]
 exclude_loopback = true
 
@@ -39,6 +48,10 @@ exclude = [
   '^https://api\.fabric\.microsoft\.com/?$',
   '^https://aqs\.epa\.gov/data/api/?$',
   '^https://developer\.nps\.gov/api/v1/?$',
+  # NOAA CO-OPS redirects its API docs link to the API server itself, which
+  # returned a 502 to the main-branch run after #274 and 200 to every other
+  # check. The page is right; the host is an API under load.
+  '^https://tidesandcurrents\.noaa\.gov/api/?$',
 
   # The server sends only its leaf certificate, without the intermediate.
   # Browsers fetch the intermediate themselves; lychee's TLS stack does not,
