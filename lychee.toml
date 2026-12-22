@@ -130,4 +130,8 @@ exclude = [
   # eCFR showed "Title undergoing maintenance" (503) for Title 47 on
   # 2026-12-21; other titles load. Drop this once Title 47 is back.
   '^https://www\.ecfr\.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-U$',
+  # Every law.lis.virginia.gov page, homepage included, returned 502 to CI
+  # (both passes) and to a workstation on 2026-12-22. The link passed every
+  # earlier run. Drop this once the site is back (#275).
+  '^https://law\.lis\.virginia\.gov/vacodefull/title59\.1/chapter53/$',
 ]
