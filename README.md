@@ -1159,7 +1159,7 @@ mkdocs build
 mkdocs gh-deploy
 ```
 
-**Live Site:** *Coming soon via GitHub Pages*
+**Live site:** <https://fgarofalo56.github.io/Supercharge_Microsoft_Fabric/>
 
 ---
 

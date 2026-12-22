@@ -832,15 +832,15 @@ If your assessment ran against a real Databricks workspace, the read-only API ca
 | Step | File |
 |------|------|
 | 1, 2, 12 | `tutorials/42-databricks-to-fabric/01_assessment.py` (planned, batch 4b) |
-| 3 | `tutorials/42-databricks-to-fabric/01_delta_compatibility.py` (planned, batch 4b) |
+| 3 | `tutorials/42-databricks-to-fabric/01_delta_compatibility.py` |
 | 4 | `tutorials/42-databricks-to-fabric/02_notebook_migration.py` (planned, batch 4b) |
-| 5 | `tutorials/42-databricks-to-fabric/02_workflow_migration.md` (planned, batch 4b) |
+| 5 | `tutorials/42-databricks-to-fabric/02_workflow_migration.md` |
 | 7 | `tutorials/42-databricks-to-fabric/03_mlflow_migration.py` (planned, batch 4b) |
 | 8 | `tutorials/42-databricks-to-fabric/04_dbsql_ddl_conversion.py` (planned, batch 4b) |
 | 11 | `tutorials/42-databricks-to-fabric/05_unity_catalog_export.py` (planned, batch 4b) |
 | 13 | `tutorials/42-databricks-to-fabric/06_validation_suite.py` (planned, batch 4b) |
 | 16 | `tutorials/42-databricks-to-fabric/07_backup_databricks_metadata.py` (planned, batch 4b) |
-| All | `data_generation/generators/migration/databricks_workload_inventory.py` (planned) |
+| All | `data_generation/generators/migration/databricks_workload_inventory.py` |
 
 ---
 

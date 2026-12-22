@@ -342,7 +342,7 @@ for feature in eq_data["features"][:5]:
 
 The Bronze layer captures raw data from all four DOI sub-agencies with geospatial coordinates and source metadata preserved.
 
-> **📓 Notebook Reference**: [`notebooks/bronze/16_bronze_doi.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/16_bronze_doi.py) *(coming soon)*
+> **📓 Notebook Reference**: [`notebooks/bronze/16_bronze_doi.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/16_bronze_doi.py)
 
 ### 2.1 Earthquake Schema
 
@@ -515,7 +515,7 @@ print(f"Bronze FWS species: {df_fws_bronze.count():,}")
 
 The Silver layer validates earthquake magnitudes and coordinates, standardizes water measurement units, cleans NPS visitation anomalies, and classifies species by conservation priority.
 
-> **📓 Notebook Reference**: [`notebooks/silver/16_silver_doi.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/silver/16_silver_doi.py) *(coming soon)*
+> **📓 Notebook Reference**: [`notebooks/silver/16_silver_doi.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/silver/16_silver_doi.py)
 
 ### 3.1 Earthquake Validation and Enrichment
 
@@ -814,7 +814,7 @@ doi_earthquake_stream
 
 The Gold layer builds decision-ready aggregations: seismic risk indices, water resource dashboards, park performance metrics, and biodiversity indicators.
 
-> **📓 Notebook Reference**: [`notebooks/gold/16_gold_doi_analytics.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/gold/16_gold_doi_analytics.py) *(coming soon)*
+> **📓 Notebook Reference**: [`notebooks/gold/16_gold_doi_analytics.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/gold/16_gold_doi_analytics.py)
 
 ### 5.1 Seismic Risk Index
 

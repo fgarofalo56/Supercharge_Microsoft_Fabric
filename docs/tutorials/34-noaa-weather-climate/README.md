@@ -342,7 +342,7 @@ print(f"Wind Speed: {obs['properties']['windSpeed']['value']} km/h")
 
 The Bronze layer captures raw observations, storm events, and climate normals with full station metadata and NOAA quality control flags preserved.
 
-> **📓 Notebook Reference**: [`notebooks/bronze/14_bronze_noaa.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/14_bronze_noaa.py) *(coming soon)*
+> **📓 Notebook Reference**: [`notebooks/bronze/14_bronze_noaa.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/14_bronze_noaa.py)
 
 ### 2.1 Weather Observation Schema
 
@@ -483,7 +483,7 @@ print(f"Bronze storm events: {df_storm_bronze.count():,} records")
 
 The Silver layer standardizes all meteorological measurements to a consistent unit system, validates observation ranges against physical limits, and enriches storm events with derived severity classifications.
 
-> **📓 Notebook Reference**: [`notebooks/silver/14_silver_noaa.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/silver/14_silver_noaa.py) *(coming soon)*
+> **📓 Notebook Reference**: [`notebooks/silver/14_silver_noaa.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/silver/14_silver_noaa.py)
 
 ### 3.1 Unit Standardization
 
@@ -759,7 +759,7 @@ for alert_name, config in activator_rules.items():
 
 The Gold layer builds decision-ready aggregations: daily weather summaries, storm damage by geography, climate trend analysis, and severe weather risk indices.
 
-> **📓 Notebook Reference**: [`notebooks/gold/14_gold_noaa_analytics.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/gold/14_gold_noaa_analytics.py) *(coming soon)*
+> **📓 Notebook Reference**: [`notebooks/gold/14_gold_noaa_analytics.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/gold/14_gold_noaa_analytics.py)
 
 ### 5.1 Weather Summary Aggregations
 
