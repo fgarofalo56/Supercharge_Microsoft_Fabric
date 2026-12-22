@@ -799,7 +799,7 @@ This section maps the 2026 Fabric security, resilience and government-cloud capa
   https://www.bop.gov/about/statistics/
 
 - **DEA Data and Statistics** — Drug seizure data, national threat assessments
-  https://www.dea.gov/data-and-statistics
+  https://www.dea.gov/resources/data-and-statistics
 
 ### Research & Academic Sources
 

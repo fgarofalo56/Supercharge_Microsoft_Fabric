@@ -499,5 +499,5 @@ figures (per 10,000 operations unless noted):
   and operation CU rates by tier
 
 [ref-reliability]: https://learn.microsoft.com/en-us/fabric/security/disaster-recovery-guide
-[ref-waf-fabric]: https://learn.microsoft.com/en-us/azure/well-architected/service-guides/microsoft-fabric
+[ref-waf-fabric]: https://learn.microsoft.com/en-us/azure/well-architected/microsoft-fabric/
 [ref-onelake-dr]: https://learn.microsoft.com/en-us/fabric/onelake/onelake-disaster-recovery

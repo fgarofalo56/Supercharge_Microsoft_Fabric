@@ -14,9 +14,9 @@ This document shows exactly what the enhanced progress tracker looks like when r
 
 <div align="center" markdown>
 
-<table>
+<table markdown>
 <thead>
-<tr>
+<tr markdown>
 <th align="center" width="10%">Tutorial</th>
 <th align="left" width="45%">Name</th>
 <th align="center" width="15%">Status</th>
@@ -24,73 +24,73 @@ This document shows exactly what the enhanced progress tracker looks like when r
 <th align="center" width="15%">Difficulty</th>
 </tr>
 </thead>
-<tbody>
-<tr style="background-color: #e8f5e9;">
+<tbody markdown>
+<tr style="background-color: #e8f5e9;" markdown>
 <td align="center"><strong>00</strong></td>
-<td><strong>👉 <a href="../../00-environment-setup/">⚙️ Environment Setup</a></strong></td>
+<td markdown="span">**👉 [⚙️ Environment Setup](../00-environment-setup/README.md)**</td>
 <td align="center"><img src="https://img.shields.io/badge/●-CURRENT-blue?style=flat-square" alt="Current"></td>
 <td align="center">45-60 min</td>
 <td align="center">⭐ Beginner</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">01</td>
-<td><a href="../../01-bronze-layer/">🥉 Bronze Layer</a></td>
+<td markdown="span">[🥉 Bronze Layer](../01-bronze-layer/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐ Beginner</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">02</td>
-<td><a href="../../02-silver-layer/">🥈 Silver Layer</a></td>
+<td markdown="span">[🥈 Silver Layer](../02-silver-layer/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">03</td>
-<td><a href="../../03-gold-layer/">🥇 Gold Layer</a></td>
+<td markdown="span">[🥇 Gold Layer](../03-gold-layer/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">90-120 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">04</td>
-<td><a href="../../04-real-time-analytics/">⚡ Real-Time Analytics</a></td>
+<td markdown="span">[⚡ Real-Time Analytics](../04-real-time-analytics/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">90-120 min</td>
 <td align="center">⭐⭐⭐ Advanced</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">05</td>
-<td><a href="../../05-direct-lake-powerbi/">📊 Direct Lake & Power BI</a></td>
+<td markdown="span">[📊 Direct Lake & Power BI](../05-direct-lake-powerbi/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">06</td>
-<td><a href="../../06-data-pipelines/">🔄 Data Pipelines</a></td>
+<td markdown="span">[🔄 Data Pipelines](../06-data-pipelines/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">07</td>
-<td><a href="../../07-governance-purview/">🛡️ Governance & Purview</a></td>
+<td markdown="span">[🛡️ Governance & Purview](../07-governance-purview/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">08</td>
-<td><a href="../../08-database-mirroring/">🔄 Database Mirroring</a></td>
+<td markdown="span">[🔄 Database Mirroring](../08-database-mirroring/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">09</td>
-<td><a href="../../09-advanced-ai-ml/">🤖 Advanced AI/ML</a></td>
+<td markdown="span">[🤖 Advanced AI/ML](../09-advanced-ai-ml/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">90-120 min</td>
 <td align="center">⭐⭐⭐ Advanced</td>
@@ -112,9 +112,9 @@ This document shows exactly what the enhanced progress tracker looks like when r
 
 <div align="center" markdown>
 
-<table>
+<table markdown>
 <thead>
-<tr>
+<tr markdown>
 <th align="center" width="10%">Tutorial</th>
 <th align="left" width="45%">Name</th>
 <th align="center" width="15%">Status</th>
@@ -122,73 +122,73 @@ This document shows exactly what the enhanced progress tracker looks like when r
 <th align="center" width="15%">Difficulty</th>
 </tr>
 </thead>
-<tbody>
-<tr>
+<tbody markdown>
+<tr markdown>
 <td align="center">00</td>
-<td><a href="../../00-environment-setup/">⚙️ Environment Setup</a></td>
+<td markdown="span">[⚙️ Environment Setup](../00-environment-setup/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/✓-COMPLETE-success?style=flat-square" alt="Complete"></td>
 <td align="center">45-60 min</td>
 <td align="center">⭐ Beginner</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">01</td>
-<td><a href="../../01-bronze-layer/">🥉 Bronze Layer</a></td>
+<td markdown="span">[🥉 Bronze Layer](../01-bronze-layer/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/✓-COMPLETE-success?style=flat-square" alt="Complete"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐ Beginner</td>
 </tr>
-<tr style="background-color: #e8f5e9;">
+<tr style="background-color: #e8f5e9;" markdown>
 <td align="center"><strong>02</strong></td>
-<td><strong>👉 <a href="../../02-silver-layer/">🥈 Silver Layer</a></strong></td>
+<td markdown="span">**👉 [🥈 Silver Layer](../02-silver-layer/README.md)**</td>
 <td align="center"><img src="https://img.shields.io/badge/●-CURRENT-blue?style=flat-square" alt="Current"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">03</td>
-<td><a href="../../03-gold-layer/">🥇 Gold Layer</a></td>
+<td markdown="span">[🥇 Gold Layer](../03-gold-layer/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">90-120 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">04</td>
-<td><a href="../../04-real-time-analytics/">⚡ Real-Time Analytics</a></td>
+<td markdown="span">[⚡ Real-Time Analytics](../04-real-time-analytics/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">90-120 min</td>
 <td align="center">⭐⭐⭐ Advanced</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">05</td>
-<td><a href="../../05-direct-lake-powerbi/">📊 Direct Lake & Power BI</a></td>
+<td markdown="span">[📊 Direct Lake & Power BI](../05-direct-lake-powerbi/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">06</td>
-<td><a href="../../06-data-pipelines/">🔄 Data Pipelines</a></td>
+<td markdown="span">[🔄 Data Pipelines](../06-data-pipelines/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">07</td>
-<td><a href="../../07-governance-purview/">🛡️ Governance & Purview</a></td>
+<td markdown="span">[🛡️ Governance & Purview](../07-governance-purview/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">08</td>
-<td><a href="../../08-database-mirroring/">🔄 Database Mirroring</a></td>
+<td markdown="span">[🔄 Database Mirroring](../08-database-mirroring/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">60-90 min</td>
 <td align="center">⭐⭐ Intermediate</td>
 </tr>
-<tr>
+<tr markdown>
 <td align="center">09</td>
-<td><a href="../../09-advanced-ai-ml/">🤖 Advanced AI/ML</a></td>
+<td markdown="span">[🤖 Advanced AI/ML](../09-advanced-ai-ml/README.md)</td>
 <td align="center"><img src="https://img.shields.io/badge/○-TODO-lightgrey?style=flat-square" alt="Todo"></td>
 <td align="center">90-120 min</td>
 <td align="center">⭐⭐⭐ Advanced</td>

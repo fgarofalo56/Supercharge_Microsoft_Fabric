@@ -918,7 +918,7 @@ Before declaring "Data Exfiltration Prevention ready":
 ## 📚 References
 
 ### Microsoft Resources
-- [Outbound Access Protection (Fabric)](https://learn.microsoft.com/fabric/security/outbound-access-protection)
+- [Outbound Access Protection (Fabric)](https://learn.microsoft.com/fabric/security/workspace-outbound-access-protection-overview)
 - [Microsoft Purview Data Loss Prevention](https://learn.microsoft.com/purview/dlp-learn-about-dlp)
 - [Sensitivity Labels in Fabric](https://learn.microsoft.com/fabric/governance/information-protection)
 - [OneLake Security Overview](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
@@ -931,8 +931,8 @@ Before declaring "Data Exfiltration Prevention ready":
 - [NIST SP 800-53 — AC-4 Information Flow Enforcement](https://csrc.nist.gov/publications/sp800)
 - [HIPAA Security Rule — 45 CFR §164.312](https://www.hhs.gov/hipaa/for-professionals/security)
 - [FedRAMP Moderate Baseline](https://www.fedramp.gov)
-- [NIGC MICS Standards](https://www.nigc.gov/commission/mics)
-- [Title 31 BSA — Currency Transaction Reports](https://www.fincen.gov/resources/statutes-regulations/bank-secrecy-act)
+- [NIGC MICS Standards](https://www.nigc.gov/download/minimum-internal-control-standards-for-class-ii-gaming/)
+- [Title 31 BSA — Currency Transaction Reports](https://www.fincen.gov/resources/statutes-and-regulations/bank-secrecy-act)
 
 ### Related Wave 5 Docs
 - [SOC 2 Type II Readiness](soc2-type2-readiness.md) — Wave 5 anchor

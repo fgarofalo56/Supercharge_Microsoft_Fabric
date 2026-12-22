@@ -710,7 +710,7 @@ Coverage rows: `ops-admin-monitoring-workspace`, `ops-onelake-diagnostics`, `ops
 - [15 USC 7262 - SOX Section 404](https://www.law.cornell.edu/uscode/text/15/7262)
 - [15 USC 6801 - GLBA Privacy](https://www.law.cornell.edu/uscode/text/15/6801)
 - [12 CFR 252 - DFAST/CCAR](https://www.ecfr.gov/current/title-12/chapter-II/subchapter-A/part-252)
-- [FinCEN BSA/AML Manual](https://www.fincen.gov/resources/statutes-and-regulations)
+- [FinCEN BSA/AML Manual](https://www.fincen.gov/resources/statutes-regulations)
 - [Nilson Report - Card Fraud Statistics](https://nilsonreport.com/)
 - [Microsoft Fabric Documentation](https://learn.microsoft.com/en-us/fabric/)
 

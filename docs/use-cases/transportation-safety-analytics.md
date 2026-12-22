@@ -44,7 +44,7 @@ This use case demonstrates how the Supercharge Microsoft Fabric POC's PySpark no
 |--------|--------|-----|----------------|
 | Aviation Safety Reporting System (ASRS) | NASA/FAA | https://asrs.arc.nasa.gov | Voluntary confidential incident reports from pilots, controllers, mechanics — 1.9M+ reports since 1976 |
 | Airline On-Time Performance | BTS | https://transtats.bts.gov/Tables.asp?QO_VQ=EFD | Flight-level delay, cancellation, and diversion data for all U.S. carriers — 12M+ records/year |
-| Fatality Analysis Reporting System (FARS) | NHTSA | https://crashstats.nhtsa.dot.gov/Api/Public/ViewApis | Census of all fatal motor vehicle crashes in the U.S. since 1975 — 30K-40K fatalities/year |
+| Fatality Analysis Reporting System (FARS) | NHTSA | https://crashviewer.nhtsa.dot.gov/CrashAPI | Census of all fatal motor vehicle crashes in the U.S. since 1975 — 30K-40K fatalities/year |
 | NTSB Aviation Accident Database | NTSB | https://data.ntsb.gov/avdata | Investigated aviation accidents and incidents with probable cause determinations |
 | FAA Accident & Incident Data | FAA | https://www.asias.faa.gov/pls/apex/f?p=100:1 | FAA-reported accidents, incidents, and enforcement actions |
 
@@ -604,7 +604,7 @@ This section adds the Fabric capabilities from the 2026-12-04 capability refresh
 | NASA ASRS Database Online | https://asrs.arc.nasa.gov/search/database.html | Searchable database of 1.9M+ voluntary aviation safety reports |
 | BTS Airline On-Time Statistics | https://transtats.bts.gov/OT_Delay/OT_DelayCause1.asp | Monthly reporting of flight delays by cause for all U.S. carriers |
 | NHTSA FARS Encyclopedia | https://www-fars.nhtsa.dot.gov/Main/index.aspx | Interactive query tool for fatal crash data 1994-present |
-| NHTSA FARS API | https://crashstats.nhtsa.dot.gov/Api/Public/ViewApis | RESTful API access to FARS data products |
+| NHTSA FARS API | https://crashviewer.nhtsa.dot.gov/CrashAPI | RESTful API access to FARS data products |
 | NTSB Aviation Accident Database | https://data.ntsb.gov/avdata | Downloadable aviation accident investigation data |
 | BTS TranStats | https://transtats.bts.gov | Portal for all Bureau of Transportation Statistics datasets |
 | FAA ASIAS (Aviation Safety Information Analysis and Sharing) | https://www.asias.faa.gov | FAA's safety data integration and analysis system |

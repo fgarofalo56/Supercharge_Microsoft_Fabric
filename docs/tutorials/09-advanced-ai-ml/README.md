@@ -1320,8 +1320,8 @@ Or review the **[POC Agenda](../../poc-agenda/README.md)** for workshop preparat
 - [MLflow in Fabric](https://learn.microsoft.com/fabric/data-science/mlflow-autologging)
 - [Machine learning models in Fabric](https://learn.microsoft.com/fabric/data-science/machine-learning-model)
 - [Release status of AI and Copilot experiences in Fabric](https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state)
-- [Model Training & Tracking](https://learn.microsoft.com/fabric/data-science/train-models)
-- [Model Deployment](https://learn.microsoft.com/fabric/data-science/model-scoring)
+- [Model Training & Tracking](https://learn.microsoft.com/fabric/data-science/model-training-overview)
+- [Model Deployment](https://learn.microsoft.com/fabric/data-science/model-scoring-predict)
 
 ### Machine Learning Resources
 - [Spark MLlib Documentation](https://spark.apache.org/docs/latest/ml-guide.html)

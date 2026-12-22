@@ -1213,7 +1213,7 @@ You are now ready to implement Microsoft Fabric in production!
 |----------|---------|
 | [Microsoft Learn - Fabric](https://learn.microsoft.com/fabric/) | Official documentation |
 | [Fabric Community](https://community.fabric.microsoft.com/) | Peer support |
-| [Fabric Blog](https://blog.fabric.microsoft.com/) | Latest updates |
+| [Fabric Blog](https://community.fabric.microsoft.com/category/fabricupdatesblogs/blog/fbc_fabricupdatesblogs) | Latest updates |
 | [Fabric Samples](https://github.com/microsoft/fabric-samples) | Code examples |
 
 ### Certification Path
@@ -1231,7 +1231,7 @@ You are now ready to implement Microsoft Fabric in production!
 ### Documentation
 
 - [Copilot in Microsoft Fabric](https://learn.microsoft.com/fabric/get-started/copilot-fabric-overview)
-- [Copilot for Data Factory](https://learn.microsoft.com/fabric/data-factory/copilot-data-factory-overview)
+- [Copilot for Data Factory](https://learn.microsoft.com/fabric/data-factory/copilot-fabric-data-factory)
 - [Copilot in Notebooks](https://learn.microsoft.com/fabric/data-engineering/copilot-notebooks-overview)
 - [Copilot in Power BI](https://learn.microsoft.com/power-bi/create-reports/copilot-introduction)
 - [Copilot Privacy and Security](https://learn.microsoft.com/fabric/get-started/copilot-privacy-security)
@@ -1249,7 +1249,7 @@ You are now ready to implement Microsoft Fabric in production!
 
 ### Community and Support
 
-- [Microsoft Fabric Ideas](https://ideas.fabric.microsoft.com/) - Feature requests
+- [Microsoft Fabric Ideas](https://community.fabric.microsoft.com/category/fbc_ideas/ideas/fbc_ideas) - Feature requests
 - [Stack Overflow](https://stackoverflow.com/questions/tagged/microsoft-fabric) - Technical Q&A
 - [GitHub Issues](https://github.com/microsoft/fabric-samples/issues) - Sample code issues
 

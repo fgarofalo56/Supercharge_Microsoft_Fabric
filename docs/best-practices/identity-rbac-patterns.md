@@ -897,15 +897,15 @@ When a user leaves the organization or changes roles:
 - [Workspace roles in Fabric](https://learn.microsoft.com/fabric/get-started/roles-workspaces)
 - [Item permissions](https://learn.microsoft.com/fabric/get-started/share-items)
 - [Row-level security in Fabric](https://learn.microsoft.com/fabric/security/service-admin-row-level-security)
-- [Column-level security](https://learn.microsoft.com/power-bi/enterprise/service-admin-column-level-security)
-- [Object-level security](https://learn.microsoft.com/power-bi/enterprise/service-admin-object-level-security)
+- [Column-level security](https://learn.microsoft.com/fabric/security/service-admin-object-level-security)
+- [Object-level security](https://learn.microsoft.com/fabric/security/service-admin-object-level-security)
 - [Workspace Identity](https://learn.microsoft.com/fabric/security/workspace-identity)
-- [Conditional Access for Fabric](https://learn.microsoft.com/fabric/admin/service-admin-conditional-access)
+- [Conditional Access for Fabric](https://learn.microsoft.com/fabric/security/security-conditional-access)
 
 ### Compliance Standards
 
 - [NIGC MICS - §542.3, §542.17, §542.31](https://www.nigc.gov/compliance/minimum-internal-control-standards)
-- [FedRAMP AC/IA Control Families](https://www.fedramp.gov/assets/resources/documents/FedRAMP_Security_Controls_Baseline.xlsx)
+- [FedRAMP AC/IA Control Families](https://www.fedramp.gov/2026/reference/rev5-control-guidance/)
 - [NIST SP 800-53 Rev. 5 - Access Control](https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final)
 - [FISMA Implementation Guide](https://www.cisa.gov/topics/cyber-threats-and-advisories/federal-information-security-modernization-act)
 - [HIPAA Access Controls - §164.312(a)](https://www.hhs.gov/hipaa/for-professionals/security/)

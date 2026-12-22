@@ -683,7 +683,7 @@ Eventhouse / Lakehouse / Custom Endpoint Destination
 - OGG Big Data 23c+ includes a native **Microsoft Fabric OneLake Event Handler**
 - Can replicate directly to Fabric Lakehouse or Mirrored Database
 - Supports Parquet and other formats
-- URL: https://docs.oracle.com/en/middleware/goldengate/big-data/23/gadbd/microsoft-fabric-onelake-event-handler.html
+- URL: https://docs.oracle.com/en/database/goldengate/big-data/26/gadbd/microsoft-fabric-onelake-event-handler.html
 
 ---
 
@@ -1011,10 +1011,9 @@ Fabric provides multiple mechanisms for handling late-arriving events:
 
 | Resource | URL |
 |----------|-----|
-| OGG OneLake Event Handler | https://docs.oracle.com/en/middleware/goldengate/big-data/23/gadbd/microsoft-fabric-onelake-event-handler.html |
+| OGG OneLake Event Handler | https://docs.oracle.com/en/database/goldengate/big-data/26/gadbd/microsoft-fabric-onelake-event-handler.html |
 | Snowflake to Fabric Migration (Visionet) | https://www.visionet.com/article/snowflake-to-microsoft-fabric-migration-strategy-and-roadmap |
-| Snowflake Migration with ChatGPT | https://www.ilink-digital.com/insights/blog/migration-of-snowflake-data-warehouse-to-microsoft-fabric-using-chatgpt/ |
-| Fabric Migration Blog | https://blog.fabric.microsoft.com/en-us/blog/migrating-to-fabric-data-warehouse-guide-now-available/ |
+| Fabric Migration Blog | https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/now-available---a-guide-migrating-to-fabric-data-warehouse/5172606 |
 
 ---
 

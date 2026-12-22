@@ -226,7 +226,7 @@ flowchart LR
 ### External References
 
 - [GDPR Full Text (Regulation EU 2016/679)](https://gdpr.eu/)
-- [European Data Protection Board (EDPB) Guidelines](https://edpb.europa.eu/our-work-tools/general-guidance_en)
+- [European Data Protection Board (EDPB) Guidelines](https://www.edpb.europa.eu/documents_en)
 - [Microsoft GDPR Compliance](https://learn.microsoft.com/en-us/compliance/regulatory/gdpr)
 - [Microsoft DPA and Product Terms](https://www.microsoft.com/licensing/terms/)
 - [Microsoft Trust Center — Privacy](https://www.microsoft.com/en-us/trust-center/privacy)

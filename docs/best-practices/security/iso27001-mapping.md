@@ -773,17 +773,17 @@ Before declaring "ISO 27001 ready":
 
 ### ISO Standards
 - [ISO/IEC 27001:2022 — Information security management systems — Requirements](https://www.iso.org/standard/27001)
-- [ISO/IEC 27002:2022 — Information security controls (implementation guidance)](https://www.iso.org/standard/75652.html)
+- [ISO/IEC 27002:2022 — Information security controls (implementation guidance)](https://www.iso.org/standard/27002)
 - [ISO/IEC 27017 — Cloud services controls](https://www.iso.org/standard/43757.html)
 - [ISO/IEC 27018 — PII protection in public clouds](https://www.iso.org/standard/76559.html)
 - [ISO/IEC 27701 — Privacy information management](https://www.iso.org/standard/71670.html)
-- [ISO 31000 — Risk management guidelines](https://www.iso.org/standard/65694.html)
+- [ISO 31000 — Risk management guidelines](https://www.iso.org/standard/31000)
 
 ### Microsoft Resources
 - [Microsoft Trust Center — ISO 27001](https://learn.microsoft.com/compliance/regulatory/offering-iso-27001)
 - [Microsoft Service Trust Portal](https://servicetrust.microsoft.com)
 - [Microsoft Fabric Security Documentation](https://learn.microsoft.com/fabric/security/)
-- [Microsoft Defender Threat Intelligence](https://learn.microsoft.com/defender/threat-intelligence/)
+- [Microsoft Defender Threat Intelligence](https://learn.microsoft.com/defender-xdr/defender-threat-intelligence)
 - [Microsoft Sentinel](https://learn.microsoft.com/azure/sentinel/)
 - [Workspace Identity (GA 2026)](https://learn.microsoft.com/fabric/security/workspace-identity)
 - [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)

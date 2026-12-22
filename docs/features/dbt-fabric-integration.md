@@ -1341,9 +1341,9 @@ The Fabric Warehouse SQL engine supports most T-SQL syntax but has some differen
 | dbt Best Practices Guide | https://docs.getdbt.com/best-practices |
 | dbt Testing Documentation | https://docs.getdbt.com/docs/build/data-tests |
 | dbt Expectations Package | https://github.com/calogica/dbt-expectations |
-| Fabric Warehouse SQL Reference | https://learn.microsoft.com/fabric/data-warehouse/sql-reference |
+| Fabric Warehouse SQL Reference | https://learn.microsoft.com/fabric/data-warehouse/tsql-surface-area |
 | Data Factory Pipelines | https://learn.microsoft.com/fabric/data-factory/pipeline-overview |
-| Microsoft Purview dbt Integration | https://learn.microsoft.com/purview/how-to-lineage-dbt |
+| Microsoft Purview dbt Integration | https://learn.microsoft.com/purview/data-gov-classic-lineage |
 
 ---
 

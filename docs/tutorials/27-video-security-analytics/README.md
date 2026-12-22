@@ -387,7 +387,7 @@ For back-of-house and comprehensive analysis scenarios, Azure AI Video Indexer p
 - **Anomaly detection** with focus prompts (e.g., "focus on violent behavior" or "focus on unauthorized access")
 - **Event summaries** for recorded footage review (up to 6-hour segments)
 
-![Azure AI Video Indexer](https://learn.microsoft.com/en-us/azure/azure-video-indexer/media/video-indexer-overview/video-indexer-product-v3.png)
+![Azure AI Video Indexer](https://learn.microsoft.com/en-us/azure/azure-video-indexer/media/video-indexer-overview/model-chart.png)
 
 *Azure AI Video Indexer dashboard showing detected insights. Source: [What is Azure AI Video Indexer](https://learn.microsoft.com/en-us/azure/azure-video-indexer/video-indexer-overview)*
 
@@ -1235,7 +1235,7 @@ The heat map is the centerpiece of the security operations dashboard. It visuali
 
 > **💡 Synoptic Panel Visual**
 >
-> For casino floor plan overlays, use the [Synoptic Panel](https://appsource.microsoft.com/en-us/product/power-bi-visuals/WA104380873) custom visual from AppSource. Import your casino floor plan SVG, map each zone region to the `camera_location` field, and bind the color saturation to `z_score`.
+> For casino floor plan overlays, use the [Synoptic Panel](https://marketplace.microsoft.com/en-us/product/WA104380873) custom visual from AppSource. Import your casino floor plan SVG, map each zone region to the `camera_location` field, and bind the color saturation to `z_score`.
 
 ### 7.3 Real-Time Alert Feed
 
@@ -1430,7 +1430,7 @@ Continue your learning journey:
 - [DeepSORT Multi-Object Tracking](https://github.com/nwojke/deep_sort)
 - [Fabric Eventstreams](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/overview)
 - [Fabric Real-Time Dashboard](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/dashboard-real-time-create)
-- [Synoptic Panel Custom Visual](https://appsource.microsoft.com/en-us/product/power-bi-visuals/WA104380873)
+- [Synoptic Panel Custom Visual](https://marketplace.microsoft.com/en-us/product/WA104380873)
 - [NIGC MICS Standards](https://www.nigc.gov/compliance/minimum-internal-control-standards)
 
 ---

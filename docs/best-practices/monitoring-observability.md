@@ -1041,7 +1041,7 @@ Phase 4 (Month 3): Predictive + Automation
 - [NIST SP 800-137 — Continuous Monitoring](https://csrc.nist.gov/publications/detail/sp/800-137/final)
 - [FISMA Implementation Guide](https://www.cisa.gov/topics/cyber-threats-and-advisories/federal-information-security-modernization-act)
 - [NIGC MICS Compliance](https://www.nigc.gov/compliance/minimum-internal-control-standards)
-- [FedRAMP Continuous Monitoring Strategy Guide](https://www.fedramp.gov/assets/resources/documents/CSP_Continuous_Monitoring_Strategy_Guide.pdf)
+- [FedRAMP Continuous Monitoring Strategy Guide](https://www.fedramp.gov/resources/documents/Continuous_Monitoring_Playbook.pdf)
 
 ### Operational Best Practices
 

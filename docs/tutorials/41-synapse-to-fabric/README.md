@@ -539,7 +539,7 @@ If your assessment ran against a real Synapse workspace, the read-only queries l
 ## 📚 References
 
 ### Microsoft Documentation
-- [Synapse to Fabric migration guide](https://learn.microsoft.com/fabric/migrate/synapse)
+- [Synapse to Fabric migration guide](https://learn.microsoft.com/fabric/data-engineering/migrate-synapse-overview)
 - [Fabric Warehouse T-SQL surface area](https://learn.microsoft.com/fabric/data-warehouse/data-warehousing)
 - [OneLake shortcuts](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts)
 - [Fabric Pipelines vs Synapse Pipelines](https://learn.microsoft.com/fabric/data-factory/)

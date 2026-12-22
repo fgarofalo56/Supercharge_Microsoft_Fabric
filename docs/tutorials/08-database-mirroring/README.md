@@ -79,7 +79,7 @@ Database Mirroring provides **near real-time replication** of data into Fabric O
 !!! info "Capability refresh note (2026-12-04)"
     This tutorial was reconciled with the dated capability audit. Corrections applied below: Azure SQL Database mirroring does not use CDC (a database with CDC enabled cannot be mirrored), the table limit is 1,000 tables for the SQL sources, Snowflake mirroring is a polling replicator with reseeds, and Cosmos DB mirroring needs continuous backup. All statements are from Microsoft Learn (links in the final section) and are **not executed in Fabric**; confirm each in your own tenant. For the full, per-source capability walkthroughs see [Capability refresh 02: mirroring database sources](../capability-refresh/data-movement/02-mirroring-database-sources/README.md) and [03: mirroring catalogs and open mirroring](../capability-refresh/data-movement/03-mirroring-catalog-and-open/README.md), and the [Mirroring feature page](../../features/mirroring.md).
 
-![Fabric Database Mirroring Architecture](https://learn.microsoft.com/en-us/fabric/database/mirrored-database/media/overview/mirroring-flow.png)
+![Fabric Database Mirroring Architecture](https://learn.microsoft.com/en-us/fabric/mirroring/media/overview/fabric-mirror-overview.svg)
 
 *Source: [What is Mirroring in Microsoft Fabric?](https://learn.microsoft.com/en-us/fabric/database/mirrored-database/overview)*
 

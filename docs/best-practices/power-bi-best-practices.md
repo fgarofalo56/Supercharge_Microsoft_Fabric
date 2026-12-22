@@ -557,7 +557,7 @@ flowchart TB
 | Resource | URL |
 |----------|-----|
 | Direct Lake Overview | https://learn.microsoft.com/fabric/get-started/direct-lake-overview |
-| DAX Optimization Guide | https://learn.microsoft.com/dax/best-practices/dax-optimization |
+| DAX Optimization Guide | https://learn.microsoft.com/dax/best-practices/dax-variables |
 | V-Order Optimization | https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order |
 | Calculation Groups | https://learn.microsoft.com/power-bi/transform-model/calculation-groups |
 | Field Parameters | https://learn.microsoft.com/power-bi/create-reports/power-bi-field-parameters |

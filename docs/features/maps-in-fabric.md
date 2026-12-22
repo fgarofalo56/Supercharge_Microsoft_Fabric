@@ -418,7 +418,7 @@ FederalLandParcels
 
 | Resource | URL |
 |----------|-----|
-| Maps in Real-Time Dashboards | https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-map-visual |
+| Maps in Real-Time Dashboards | https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-fabric-maps-tile |
 | KQL Geospatial Functions | https://learn.microsoft.com/kusto/query/geospatial-grid-systems |
 | geo_point_in_polygon | https://learn.microsoft.com/kusto/query/geo-point-in-polygon-function |
 | geo_distance_2points | https://learn.microsoft.com/kusto/query/geo-distance-2points-function |

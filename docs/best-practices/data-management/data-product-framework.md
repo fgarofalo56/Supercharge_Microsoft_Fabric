@@ -832,7 +832,7 @@ Before promoting a data product to **GA**:
 ### Microsoft Fabric Documentation
 - [OneLake Catalog](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview)
 - [OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
-- [Microsoft Purview Data Catalog](https://learn.microsoft.com/purview/concept-data-catalog)
+- [Microsoft Purview Data Catalog](https://learn.microsoft.com/purview/unified-catalog)
 - [Fabric API for GraphQL](https://learn.microsoft.com/fabric/data-engineering/api-graphql-overview)
 - [Fabric Direct Sharing](https://learn.microsoft.com/fabric/governance/external-data-sharing-overview)
 - [Workspace Monitoring](https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview)

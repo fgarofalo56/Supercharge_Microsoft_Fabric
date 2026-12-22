@@ -307,8 +307,8 @@ IfError(
 
 ## Related Resources
 
-- [Fabric SQL endpoint in Power Apps](https://learn.microsoft.com/power-apps/maker/canvas-apps/connections/sql-server)
-- [Translytical Task Flows](https://learn.microsoft.com/fabric/data-factory/translytical-task-flows)
-- [OneLake shortcuts for Dataverse](https://learn.microsoft.com/power-platform/admin/onelake-shortcuts)
+- [Fabric SQL endpoint in Power Apps](https://learn.microsoft.com/power-apps/maker/canvas-apps/connections/sql-connection-overview)
+- [Translytical Task Flows](https://learn.microsoft.com/power-bi/create-reports/translytical-task-flow-overview)
+- [OneLake shortcuts for Dataverse](https://learn.microsoft.com/power-apps/maker/data-platform/azure-synapse-link-view-in-fabric)
 - [Power Apps delegation](https://learn.microsoft.com/power-apps/maker/canvas-apps/delegation-overview)
 - [Casino POC Gold Layer](../../notebooks/gold/README.md)

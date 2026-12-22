@@ -1187,7 +1187,7 @@ If 80% rule fails: document the legitimate business necessity for the predictive
 
 ### Indigenous Data Governance
 
-- CARE Principles for Indigenous Data Governance — [GIDA-global.org](https://www.gida-global.org/care)
+- CARE Principles for Indigenous Data Governance — [GIDA-global.org](https://www.gida-global.org/care-principles-copy)
 - US Indigenous Data Sovereignty Network — [usindigenousdata.org](https://usindigenousdata.org)
 
 ### Related Wave 2 Docs (POC)

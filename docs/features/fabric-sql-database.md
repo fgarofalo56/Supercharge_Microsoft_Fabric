@@ -1050,11 +1050,11 @@ Fabric Admin Portal → Capacity Settings → fabric-capacity-federal
 | Fabric SQL Database Overview | https://learn.microsoft.com/fabric/database/sql/overview |
 | Create a SQL Database | https://learn.microsoft.com/fabric/database/sql/create |
 | Connect to SQL Database | https://learn.microsoft.com/fabric/database/sql/connect |
-| Dynamic Data Masking | https://learn.microsoft.com/fabric/database/sql/dynamic-data-masking |
-| Customer-Managed Keys | https://learn.microsoft.com/fabric/security/customer-managed-keys |
+| Dynamic Data Masking | https://learn.microsoft.com/fabric/data-warehouse/dynamic-data-masking |
+| Customer-Managed Keys | https://learn.microsoft.com/fabric/security/workspace-customer-managed-keys |
 | Data Virtualization | https://learn.microsoft.com/fabric/database/sql/data-virtualization |
 | Migration Assistant | https://learn.microsoft.com/fabric/database/sql/migration-assistant |
-| Auto-Replication to OneLake | https://learn.microsoft.com/fabric/database/sql/replicate-data-onelake |
+| Auto-Replication to OneLake | https://learn.microsoft.com/fabric/database/sql/mirroring-overview |
 | GraphQL API for SQL Database | https://learn.microsoft.com/fabric/database/sql/graphql-api |
 | Fabric Capacity Planning | https://learn.microsoft.com/fabric/enterprise/licenses |
 

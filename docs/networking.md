@@ -25,9 +25,7 @@ type: deep-dive
 
 This guide covers enterprise networking configurations for Microsoft Fabric, including hybrid connectivity, private endpoints, and on-premises data access patterns critical for casino/gaming industry compliance.
 
-![Fabric Network Architecture](https://learn.microsoft.com/en-us/fabric/security/media/security-private-links-overview/private-link-overview.svg)
-
-*Source: [Private Links for Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/security/security-private-links-overview)*
+See [Private Links for Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/security/security-private-links-overview) on Microsoft Learn.
 
 ### Key Networking Components
 

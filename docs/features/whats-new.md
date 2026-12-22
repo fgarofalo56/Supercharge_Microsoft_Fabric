@@ -24,7 +24,7 @@ type: feature
 
 ## 🎯 Purpose
 
-This page tracks the **latest Microsoft Fabric releases that matter to this POC**, distilled from the official [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) and the [Fabric Updates Blog](https://blog.fabric.microsoft.com/). It is a **point-in-time snapshot with a release-tracker cutoff of 2026-12-05** — Microsoft Learn is the live source of truth. Per-capability availability for this repo is recorded row by row in the [capability coverage matrix](../validation/fabric-capability-coverage.yaml) and explained in the [capability audit](../validation/fabric-capability-audit.md); where this page and the matrix differ, the matrix is the reconciled record. Nothing listed here has been **executed in Fabric** by this repo, except the governance and safe public sharing entry below; the capability-refresh walkthroughs give local simulations and portal checklists. Each entry notes whether this repo already covers the capability or links to where it does.
+This page tracks the **latest Microsoft Fabric releases that matter to this POC**, distilled from the official [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) and the [Fabric Updates Blog](https://community.fabric.microsoft.com/category/fabricupdatesblogs/blog/fbc_fabricupdatesblogs). It is a **point-in-time snapshot with a release-tracker cutoff of 2026-12-05** — Microsoft Learn is the live source of truth. Per-capability availability for this repo is recorded row by row in the [capability coverage matrix](../validation/fabric-capability-coverage.yaml) and explained in the [capability audit](../validation/fabric-capability-audit.md); where this page and the matrix differ, the matrix is the reconciled record. Nothing listed here has been **executed in Fabric** by this repo, except the governance and safe public sharing entry below; the capability-refresh walkthroughs give local simulations and portal checklists. Each entry notes whether this repo already covers the capability or links to where it does.
 
 > **Rule of thumb:** Fabric ships fast. Before relying on any entry here, confirm current GA/preview status on Microsoft Learn.
 
@@ -211,7 +211,7 @@ The DR guidance this repo captures in `docs/best-practices/fabric-dr-authoritati
 ## 🔗 Sources
 
 - [What's new in Microsoft Fabric](https://learn.microsoft.com/fabric/fundamentals/whats-new) — live release tracker
-- [Microsoft Fabric Updates Blog](https://blog.fabric.microsoft.com/) — monthly feature summaries
+- [Microsoft Fabric Updates Blog](https://community.fabric.microsoft.com/category/fabricupdatesblogs/blog/fbc_fabricupdatesblogs) — monthly feature summaries
 - [Power BI monthly updates](https://learn.microsoft.com/power-bi/fundamentals/desktop-latest-update) — Power BI release inventory
 - [Microsoft Fabric release plan / roadmap](https://learn.microsoft.com/fabric/release-plan/) — upcoming features (roadmap items are not available features)
 - [Capability coverage matrix](../validation/fabric-capability-coverage.yaml) and [capability audit](../validation/fabric-capability-audit.md) — per-capability status for this repo

@@ -539,12 +539,12 @@ ORDER BY TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME;
 
 | Resource | URL |
 |----------|-----|
-| Cross-Database Queries Overview | https://learn.microsoft.com/fabric/data-warehouse/cross-database-query |
+| Cross-Database Queries Overview | https://learn.microsoft.com/fabric/data-warehouse/query-warehouse |
 | Lakehouse SQL Analytics Endpoint | https://learn.microsoft.com/fabric/data-engineering/lakehouse-sql-analytics-endpoint |
 | Fabric Warehouse T-SQL Reference | https://learn.microsoft.com/fabric/data-warehouse/tsql-surface-area |
 | Fabric SQL Database | https://learn.microsoft.com/fabric/database/sql/overview |
-| Three-Part Naming in Fabric | https://learn.microsoft.com/fabric/data-warehouse/three-part-naming |
-| Query Performance Tuning | https://learn.microsoft.com/fabric/data-warehouse/query-performance |
+| Three-Part Naming in Fabric | https://learn.microsoft.com/fabric/data-warehouse/query-warehouse |
+| Query Performance Tuning | https://learn.microsoft.com/fabric/data-warehouse/guidelines-warehouse-performance |
 | Workspace Permissions | https://learn.microsoft.com/fabric/get-started/roles-workspaces |
 | Shortcuts Overview | https://learn.microsoft.com/fabric/onelake/onelake-shortcuts |
 

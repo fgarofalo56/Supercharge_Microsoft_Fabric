@@ -257,7 +257,7 @@ This is the most important table in the tutorial. Every component on the left ma
   - SQL Server Data Tools (SSDT) 17+ for Multidim → Tabular conversion
   - Power BI Desktop (latest)
   - Power BI Report Builder (latest)
-  - Microsoft SSIS Migration Assessment tool ([download](https://learn.microsoft.com/sql/ssis/lift-shift/ssis-azure-lift-shift))
+  - Microsoft SSIS Migration Assessment tool ([download](https://learn.microsoft.com/sql/integration-services/lift-shift/ssis-azure-lift-shift-ssis-packages-overview))
   - PowerShell 7.x with `SqlServer` and `Az.Fabric` modules
 - [ ] Service Principal with Workspace Admin on target Fabric workspace
 - [ ] Entra ID tenant with AD groups synced (Entra Connect)
@@ -420,7 +420,7 @@ SSAS Tabular and Power BI semantic models are the **same engine** under the hood
 
 #### 5.1 Export TMDL from SSAS Tabular
 
-[**TMDL** (Tabular Model Definition Language)](https://learn.microsoft.com/power-bi/developer/projects/projects-tmdl) is the modern source-control-friendly authoring format for semantic models. SSAS Tabular models export cleanly to TMDL.
+[**TMDL** (Tabular Model Definition Language)](https://learn.microsoft.com/analysis-services/tmdl/tmdl-overview) is the modern source-control-friendly authoring format for semantic models. SSAS Tabular models export cleanly to TMDL.
 
 ```powershell
 # Use Microsoft.AnalysisServices.Tabular .NET SDK
@@ -563,7 +563,7 @@ Microsoft publishes the **SSIS Migration Assessment** tool that scans your SSISD
 
 ```powershell
 # Download and run from:
-# https://learn.microsoft.com/sql/ssis/lift-shift/ssis-azure-lift-shift
+# https://learn.microsoft.com/sql/integration-services/lift-shift/ssis-azure-lift-shift-ssis-packages-overview
 
 .\SsisMigrationAssessment.exe `
     -SourceServer "onprem-sql01" `
@@ -725,7 +725,7 @@ Run SSRS, SSAS, and Fabric Power BI **side by side**:
 - Mirroring/Copy Job CDC replicates to Fabric continuously
 - Both stacks render the same reports for the same users
 - Daily diff report (counts, key aggregations) confirms parity
-- Action Group alerts on parity drift (see [alerts-and-budgets.bicep](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/infra/modules/alerts-and-budgets.bicep))
+- Action Group alerts on parity drift (see [alerts-and-budgets.bicep](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/infra/modules/monitoring/alerts-and-budgets.bicep))
 
 > 💡 **Tip**: This period is **expensive** (running both stacks at the same time). Budget for it, but don't extend it past 8 weeks. If users haven't validated by week 6, escalate.
 
@@ -762,7 +762,7 @@ UPDATE Subscriptions SET InactiveFlags = 1 WHERE InactiveFlags = 0;
 
 ## 🧩 Special Section — TMDL (Tabular Model Definition Language)
 
-[**TMDL**](https://learn.microsoft.com/power-bi/developer/projects/projects-tmdl) is the modern, source-control-friendly authoring format for Power BI / SSAS Tabular semantic models. Instead of one giant `model.bim` JSON blob, TMDL emits one human-readable text file per object (table, measure, role, perspective).
+[**TMDL**](https://learn.microsoft.com/analysis-services/tmdl/tmdl-overview) is the modern, source-control-friendly authoring format for Power BI / SSAS Tabular semantic models. Instead of one giant `model.bim` JSON blob, TMDL emits one human-readable text file per object (table, measure, role, perspective).
 
 ```tmdl
 // Example: measures/SalesYTD.tmdl
@@ -959,10 +959,10 @@ If your assessment ran against a real MSBI estate, the read-only queries leave n
 ## 📚 References
 
 ### Microsoft Documentation
-- [SSIS to Fabric / ADF migration guide](https://learn.microsoft.com/sql/ssis/lift-shift/ssis-azure-lift-shift)
-- [SSAS Tabular to Power BI migration](https://learn.microsoft.com/power-bi/guidance/migrate-ssas-tabular-power-bi)
+- [SSIS to Fabric / ADF migration guide](https://learn.microsoft.com/sql/integration-services/lift-shift/ssis-azure-lift-shift-ssis-packages-overview)
+- [SSAS Tabular to Power BI migration](https://learn.microsoft.com/power-bi/guidance/migrate-azure-analysis-services-to-power-bi)
 - [SSAS Multidimensional → Tabular conversion](https://learn.microsoft.com/analysis-services/comparing-tabular-and-multidimensional-solutions-ssas)
-- [TMDL — Tabular Model Definition Language](https://learn.microsoft.com/power-bi/developer/projects/projects-tmdl)
+- [TMDL — Tabular Model Definition Language](https://learn.microsoft.com/analysis-services/tmdl/tmdl-overview)
 - [Paginated Reports in Fabric](https://learn.microsoft.com/power-bi/paginated-reports/paginated-reports-report-builder-power-bi)
 - [Migrate SSRS reports to Power BI](https://learn.microsoft.com/power-bi/guidance/migrate-ssrs-reports-to-power-bi)
 - [Power BI RLS](https://learn.microsoft.com/power-bi/enterprise/service-admin-rls)

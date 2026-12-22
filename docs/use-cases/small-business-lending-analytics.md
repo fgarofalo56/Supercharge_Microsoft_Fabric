@@ -45,10 +45,10 @@ The SBA's programs are administered separately and their data is published separ
 | Source | Agency | URL | Data Available |
 |--------|--------|-----|----------------|
 | PPP FOIA Data | SBA | https://data.sba.gov/dataset/ppp-foia | 11.5M loans: borrower, lender, amount, NAICS, jobs, forgiveness status |
-| 7(a) & 504 Loan Data | SBA | https://data.sba.gov/dataset/7-a-504-foia | Active and historical guaranteed loans, approval amounts, charge-off status |
+| 7(a) & 504 Loan Data | SBA | https://data.sba.gov/dataset/7a-504-foia | Active and historical guaranteed loans, approval amounts, charge-off status |
 | SBIR/STTR Awards | SBA/NSF | https://www.sbir.gov/api | Innovation grants by agency, topic, award amount, awardee |
 | SAM.gov Entity Data | GSA | https://sam.gov/content/entity-information | Business registrations, CAGE codes, NAICS codes, exclusions |
-| SBA Disaster Loans | SBA | https://data.sba.gov/dataset/disaster-loan-data-foia | Disaster lending by event, geography, amount |
+| SBA Disaster Loans | SBA | https://data.sba.gov/dataset/disaster-loan-data | Disaster lending by event, geography, amount |
 
 ### Supporting Sources
 
@@ -57,7 +57,7 @@ The SBA's programs are administered separately and their data is published separ
 | USAspending Awards | Treasury | https://www.usaspending.gov/download_center/award_data_archive | Federal contract awards to cross-reference SBA borrowers |
 | Census CBP Data | Census | https://www.census.gov/programs-surveys/cbp.html | Business establishment counts by geography and NAICS |
 | BLS QCEW | DOL | https://www.bls.gov/qcew/ | Employment counts to validate job retention claims |
-| FDIC BankFind | FDIC | https://www.fdic.gov/analysis/quarterly-banking-profile | Lender institution profiles and financial health |
+| FDIC BankFind | FDIC | https://www.fdic.gov/quarterly-banking-profile | Lender institution profiles and financial health |
 
 ### Why the Supporting Sources Matter
 
@@ -729,7 +729,7 @@ The **AI prompt transform is public preview** and Dataflow Gen2 (CI/CD) only. It
 | Cloud-Scale Analytics with Microsoft Fabric | https://learn.microsoft.com/fabric/get-started/microsoft-fabric-overview | Unified analytics platform for consolidating SBA data sources |
 | Power BI Embedded Analytics | https://learn.microsoft.com/power-bi/developer/embedded/embedded-analytics-power-bi | Embedding lending dashboards in congressional reporting portals |
 | Delta Lake in Microsoft Fabric | https://learn.microsoft.com/fabric/data-engineering/lakehouse-and-delta-tables | Time-travel and versioning for audit trail on fraud scoring changes |
-| Microsoft Purview Data Governance | https://learn.microsoft.com/purview/purview-overview | Data lineage and classification for PII in lending records |
+| Microsoft Purview Data Governance | https://learn.microsoft.com/purview/purview | Data lineage and classification for PII in lending records |
 
 ---
 
@@ -738,12 +738,12 @@ The **AI prompt transform is public preview** and Dataflow Gen2 (CI/CD) only. It
 | Reference | Source | URL |
 |-----------|--------|-----|
 | PPP FOIA Full Dataset | SBA | https://data.sba.gov/dataset/ppp-foia |
-| 7(a) and 504 Loan Data | SBA | https://data.sba.gov/dataset/7-a-504-foia |
+| 7(a) and 504 Loan Data | SBA | https://data.sba.gov/dataset/7a-504-foia |
 | SBIR Award Data API | SBA | https://www.sbir.gov/api |
 | SAM.gov Entity Information | GSA | https://sam.gov/content/entity-information |
 | PPP Fraud Oversight Reports | SBA OIG | https://www.sba.gov/about-sba/oversight-advocacy/office-inspector-general |
-| GAO PPP Fraud Reports | GAO | https://www.gao.gov/products/gao-22-105051 |
-| SBA Lending Statistics | SBA | https://www.sba.gov/about-sba/sba-performance/open-government/digital-sba/open-data/open-data-sources |
+| GAO PPP Fraud Reports | GAO | https://www.gao.gov/products/gao-25-107267 |
+| SBA Lending Statistics | SBA | https://data.sba.gov/ |
 
 ---
 

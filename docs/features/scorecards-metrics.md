@@ -480,7 +480,7 @@ Scorecard: EPA Inspection Coverage FY2026
 | Connected Goals | https://learn.microsoft.com/power-bi/create-reports/service-goals-create-connected |
 | Automated Status Rules | https://learn.microsoft.com/power-bi/create-reports/service-goals-status-rules |
 | Check-Ins and Notes | https://learn.microsoft.com/power-bi/create-reports/service-goals-check-in |
-| Scorecards REST API | https://learn.microsoft.com/rest/api/power-bi/scorecards |
+| Scorecards REST API | https://learn.microsoft.com/rest/api/power-bi/scorecards(preview) |
 
 ---
 

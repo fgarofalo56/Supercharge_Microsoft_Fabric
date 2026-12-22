@@ -847,8 +847,8 @@ Before declaring "supply chain secure":
 ### Standards & Mandates
 
 - [CISA SBOM Resources](https://www.cisa.gov/sbom)
-- [Executive Order 14028 — Improving the Nation's Cybersecurity](https://www.whitehouse.gov/briefing-room/presidential-actions/2021/05/12/executive-order-on-improving-the-nations-cybersecurity/)
-- [OMB M-22-18 — Enhancing Software Supply Chain Security](https://www.whitehouse.gov/wp-content/uploads/2022/09/M-22-18.pdf)
+- [Executive Order 14028 — Improving the Nation's Cybersecurity](https://www.federalregister.gov/documents/2021/05/17/2021-10460/improving-the-nations-cybersecurity)
+- [OMB M-22-18 — Enhancing Software Supply Chain Security](https://bidenwhitehouse.archives.gov/wp-content/uploads/2022/09/M-22-18.pdf)
 - [NIST SP 800-218 — Secure Software Development Framework (SSDF)](https://csrc.nist.gov/publications/detail/sp/800-218/final)
 - [NIST SP 800-161r1 — Cybersecurity Supply Chain Risk Management](https://csrc.nist.gov/publications/detail/sp/800-161/rev-1/final)
 - [SLSA Framework](https://slsa.dev)

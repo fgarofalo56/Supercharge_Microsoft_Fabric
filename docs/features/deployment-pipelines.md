@@ -402,7 +402,7 @@ Use *List Deployment Pipeline Stages* to find the stage IDs that *Deploy Stage C
 | Get Started | https://learn.microsoft.com/fabric/cicd/deployment-pipelines/get-started-with-deployment-pipelines |
 | Deployment Rules | https://learn.microsoft.com/fabric/cicd/deployment-pipelines/create-rules |
 | REST API | https://learn.microsoft.com/rest/api/fabric/core/deployment-pipelines |
-| Best Practices | https://learn.microsoft.com/fabric/cicd/deployment-pipelines/best-practices-for-deployment-pipelines |
+| Best Practices | https://learn.microsoft.com/fabric/cicd/best-practices-cicd |
 | Supported Items | https://learn.microsoft.com/fabric/cicd/deployment-pipelines/understand-the-deployment-process |
 
 ---

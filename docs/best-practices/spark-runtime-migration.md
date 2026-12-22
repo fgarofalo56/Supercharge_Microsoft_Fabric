@@ -663,11 +663,10 @@ spark.sql("""
 | Fabric Runtime 2.0 Announcement | https://learn.microsoft.com/fabric/data-engineering/runtime-2-0 |
 | Apache Spark 4.0 Release Notes | https://spark.apache.org/releases/spark-release-4-0-0.html |
 | Apache Spark 4.0 Migration Guide | https://spark.apache.org/docs/4.0.0/migration-guide.html |
-| Delta Lake 4.0 Release Notes | https://docs.delta.io/4.0.0/releases.html |
-| Liquid Clustering Documentation | https://docs.delta.io/4.0.0/delta-clustering.html |
-| Row Tracking Documentation | https://docs.delta.io/4.0.0/delta-row-tracking.html |
-| Delta Lake Domain Types | https://docs.delta.io/4.0.0/delta-domain-types.html |
-| Fabric Spark Settings | https://learn.microsoft.com/fabric/data-engineering/spark-workspace-settings |
+| Delta Lake 4.0 Release Notes | https://github.com/delta-io/delta/releases/tag/v4.0.0 |
+| Liquid Clustering Documentation | https://docs.delta.io/delta-clustering/ |
+| Row Tracking Documentation | https://docs.delta.io/delta-row-tracking/ |
+| Fabric Spark Settings | https://learn.microsoft.com/fabric/data-engineering/workspace-admin-settings |
 | PySpark 4.0 API Reference | https://spark.apache.org/docs/4.0.0/api/python/index.html |
 | Pandas 2.x Migration Guide | https://pandas.pydata.org/docs/whatsnew/v2.0.0.html |
 

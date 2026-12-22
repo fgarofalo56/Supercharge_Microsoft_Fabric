@@ -24,19 +24,41 @@ on:
       - 'CHANGELOG.md'
       - 'CONTRIBUTING.md'
       - '.github/workflows/docs.yml'
+      - 'lychee.toml'
+      - 'scripts/check_internal_links.py'
+
+  # Pull requests run the build and both link checks but do not deploy, so a
+  # broken link fails the PR instead of blocking the next Pages deploy.
+  # Keep this path list in step with the push list above.
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+      - 'tutorials/**'
+      - 'poc-agenda/**'
+      - 'notebooks/**/README.md'
+      - 'infra/README.md'
+      - 'mkdocs.yml'
+      - 'hooks/**'
+      - 'overrides/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - '.github/workflows/docs.yml'
+      - 'lychee.toml'
+      - 'scripts/check_internal_links.py'
 
   # Allow manual trigger
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN for GitHub Pages deployment
+# Pages and OIDC permissions are granted to the deploy job only.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow only one concurrent deployment
+# One deployment at a time; a PR run only cancels older runs of the same PR.
 concurrency:
-  group: pages
+  group: ${{ github.event_name == 'pull_request' && format('docs-pr-{0}', github.event.pull_request.number) || 'pages' }}
   cancel-in-progress: true
 
 jobs:
@@ -75,84 +97,43 @@ jobs:
           echo "Total markdown files: $(find docs -type f -name '*.md' | wc -l)"
 
       - name: Validate internal links
-        run: |
-          echo "🔗 Checking for broken internal links..."
+        # Blocking. Skips fenced code and inline code, where link syntax is an
+        # example rather than a link. Run locally with the same command.
+        run: python scripts/check_internal_links.py docs
 
-          # Check for common link issues in markdown files
-          broken_links=0
-
-          # Check for links to non-existent files
-          for file in $(find docs -name "*.md"); do
-            # Extract markdown links [text](path)
-            links=$(grep -oP '\[.*?\]\(\K[^)]+(?=\))' "$file" 2>/dev/null || true)
-            for link in $links; do
-              # Skip external links, anchors, and mailto
-              if [[ "$link" == http* ]] || [[ "$link" == \#* ]] || [[ "$link" == mailto:* ]]; then
-                continue
-              fi
-
-              # Get the directory of the current file
-              dir=$(dirname "$file")
-
-              # Remove anchor from link
-              link_path="${link%%#*}"
-
-              # Skip if empty after removing anchor
-              if [[ -z "$link_path" ]]; then
-                continue
-              fi
-
-              # Check if the linked file exists
-              if [[ "$link_path" == /* ]]; then
-                # Absolute path (from docs root)
-                target="docs${link_path}"
-              else
-                # Relative path
-                target="$dir/$link_path"
-              fi
-
-              # Normalize path
-              target=$(realpath -m "$target" 2>/dev/null || echo "$target")
-
-              if [[ ! -f "$target" ]] && [[ ! -d "$target" ]]; then
-                echo "❌ Broken link in $file: $link -> $target"
-                broken_links=$((broken_links + 1))
-              fi
-            done
-          done
-
-          if [[ $broken_links -gt 0 ]]; then
-            echo ""
-            echo "⚠️ Found $broken_links potentially broken links"
-            echo "Note: Some may be valid if they reference generated content"
-          else
-            echo "✅ No obvious broken internal links found"
-          fi
+      # Results are cached for a day to cut run time and flakiness. The
+      # combined restore/save action only saves after a successful job, so the
+      # cache only ever holds results from a fully green run.
+      - name: Restore lychee cache
+        uses: actions/cache@v6
+        with:
+          path: .lycheecache
+          key: lychee-${{ github.sha }}
+          restore-keys: lychee-
 
       - name: Check external links (lychee)
-        # Reports broken external links across docs/. Non-blocking while the
-        # backlog of legacy links is triaged; flip to fail once clean.
-        continue-on-error: true
+        # Blocking. Settings, accepted statuses and every exclusion (with the
+        # reason for it) live in lychee.toml. Locally:
+        #   lychee --config lychee.toml './docs/**/*.md'
         uses: lycheeverse/lychee-action@v2
         with:
           args: >-
+            --config lychee.toml
+            --cache
             --verbose
             --no-progress
-            --timeout 20
-            --max-retries 2
-            --accept 200,204,301,302,307,308,429
-            --exclude-loopback
-            --exclude 'https?://(www\.)?linkedin\.com/.*'
-            --exclude 'https?://(www\.)?twitter\.com/.*'
             './docs/**/*.md'
-          fail: false
+          fail: true
+        env:
+          # Authenticated GitHub requests avoid 429s on github.com links.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build documentation
         run: |
           echo "🏗️ Building documentation with MkDocs..."
           # Note: Not using --strict because some legacy links reference
-          # files outside the docs folder. Link validation is done in a
-          # separate step that reports but doesn't fail the build.
+          # files outside the docs folder. Link validation is done by the two
+          # blocking link-check steps above.
           mkdocs build
           echo "✅ Build completed successfully"
 
@@ -189,13 +170,18 @@ jobs:
           echo "📊 Total HTML pages generated: $total_pages"
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

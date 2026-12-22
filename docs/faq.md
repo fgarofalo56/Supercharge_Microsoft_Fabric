@@ -340,7 +340,7 @@ az role assignment list --assignee "$(az ad signed-in-user show --query id -o ts
 
 **Cause:** Capacity not available in selected region
 
-**Fix:** Check [Fabric capacity availability](https://learn.microsoft.com/fabric/enterprise/region-availability) and choose supported region.
+**Fix:** Check [Fabric capacity availability](https://learn.microsoft.com/fabric/admin/region-availability) and choose supported region.
 
 ---
 
@@ -830,7 +830,7 @@ Users with free licenses can view reports published to Fabric capacity workspace
 
 **Location:** `reports/report-definitions/`
 
-See [Reports README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/reports/README.md) for import instructions.
+See [Reports README](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/docs/reports/README.md) for import instructions.
 
 ---
 
@@ -1759,13 +1759,13 @@ See: [Customer-Managed Keys](best-practices/customer-managed-keys.md) | [Network
 
 **Official Documentation:**
 - [Microsoft Fabric Documentation](https://learn.microsoft.com/fabric/)
-- [Fabric Architecture Center](https://learn.microsoft.com/fabric/get-started/architecture)
+- [Fabric Architecture Center](https://learn.microsoft.com/azure/architecture/browse/?products=fabric)
 - [Fabric Pricing](https://azure.microsoft.com/pricing/details/microsoft-fabric/)
 
 **Community Resources:**
-- [Microsoft Fabric Blog](https://blog.fabric.microsoft.com/)
+- [Microsoft Fabric Blog](https://community.fabric.microsoft.com/category/fabricupdatesblogs/blog/fbc_fabricupdatesblogs)
 - [Microsoft Fabric Community](https://community.fabric.microsoft.com/)
-- [Power BI Community](https://community.powerbi.com/)
+- [Power BI Community](https://community.fabric.microsoft.com/category/powerbi)
 
 **Training:**
 - [Microsoft Learn: Fabric Learning Path](https://learn.microsoft.com/training/browse/?products=fabric)
@@ -1777,7 +1777,7 @@ See: [Customer-Managed Keys](best-practices/customer-managed-keys.md) | [Network
 
 **GitHub Repository:**
 - 🐛 **Report bugs**: [Open an issue](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/issues)
-- 💡 **Feature requests**: [Start a discussion](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/discussions)
+- 💡 **Feature requests**: [Open an issue](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/issues)
 - 🔧 **Pull requests**: See [Contributing Guide](CONTRIBUTING.md)
 
 **Before Opening an Issue:**
@@ -1847,7 +1847,7 @@ az group delete --name "rg-fabric-poc-dev" --yes
 
 1. 📖 Check this FAQ
 2. 🔍 Search [existing issues](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/issues)
-3. 💬 Ask in [GitHub Discussions](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/discussions)
+3. 💬 Ask in [GitHub Issues](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/issues)
 4. 🐛 [Open a new issue](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/issues/new)
 
 ---

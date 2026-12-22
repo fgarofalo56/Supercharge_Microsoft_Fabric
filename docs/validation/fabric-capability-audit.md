@@ -242,7 +242,7 @@ How the leaf pages were read differs by lane, and the difference matters for con
 
 | Section | Before | After | What remains open |
 |---|---|---|---|
-| Official monthly summaries | partial | **partial** | Blog feature summaries not fetchable on 2026-12-15: every request to the three public hosts returned HTTP 403 Forbidden through WebFetch. Attempts: https://blog.fabric.microsoft.com/en-us/blog/category/monthly-update and the same with a trailing slash (403, 403); https://blog.fabric.microsoft.com/en/blog/fabric-january-2026-feature-summary and /en-us/blog/fabric-january-2026-feature-summary (403, 403); … |
+| Official monthly summaries | partial | **partial** | Blog feature summaries not fetchable on 2026-12-15: every request to the three public hosts returned HTTP 403 Forbidden through WebFetch. Attempts: `https://blog.fabric.microsoft.com/en-us/blog/category/monthly-update` and the same with a trailing slash (403, 403); `https://blog.fabric.microsoft.com/en/blog/fabric-january-2026-feature-summary` and /en-us/blog/fabric-january-2026-feature-summary (403, 403); … |
 | Published GitHub Pages site (source vs site comparison) | partial | **partial** | Out of scope for enumeration by decision (PRP capability-matrix-enumeration, clarification 2): this is a check of the published site against the repo, not a source of capabilities, so it stays partial. Content was compared for about a dozen pages; for the rest only the HTTP status was checked. |
 | Data Factory, connectors, migration | partial | **enumerated** | none |
 | Databases and mirroring | partial | **enumerated** | none |

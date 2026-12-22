@@ -694,5 +694,5 @@ The casino POC uses SJDs for all production-scheduled medallion workloads:
 - [Spark Job Definition overview](https://learn.microsoft.com/en-us/fabric/data-engineering/spark-job-definition)
 - [Create a Spark Job Definition](https://learn.microsoft.com/en-us/fabric/data-engineering/create-spark-job-definition)
 - [Fabric Environments](https://learn.microsoft.com/en-us/fabric/data-engineering/environment-manage-library)
-- [fabric-cicd for SJD deployment](https://learn.microsoft.com/en-us/fabric/cicd/fabric-cicd-overview)
-- [Spark performance tuning in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/spark-performance-tuning)
+- [fabric-cicd for SJD deployment](https://learn.microsoft.com/en-us/fabric/cicd/tutorial-fabric-cicd-azure-devops)
+- [Spark performance tuning in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/spark-monitoring-best-practices)

@@ -212,7 +212,6 @@ FedRAMP defines explicit CSP and customer responsibilities. In the Fabric contex
 ### External References
 
 - [FedRAMP Marketplace](https://marketplace.fedramp.gov/)
-- [FedRAMP Security Assessment Framework](https://www.fedramp.gov/assets/resources/documents/FedRAMP_Security_Assessment_Framework.pdf)
 - [Microsoft FedRAMP Documentation](https://learn.microsoft.com/en-us/compliance/regulatory/offering-fedramp)
 - [Fabric for US Government GCC customers](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-medium)
 - [Fabric for US Government GCC High customers](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-high)

@@ -151,9 +151,7 @@ Before starting this tutorial, ensure you have:
 
 ### 1.1 Download ODBC Driver 18+
 
-![Fabric Warehouse Connectivity](https://learn.microsoft.com/en-us/fabric/data-warehouse/media/connectivity/fabric-data-warehouse-connectivity.png)
-
-*Source: [Connectivity to data warehousing in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/data-warehouse/connectivity)*
+See [Connectivity to data warehousing in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/data-warehouse/connectivity) on Microsoft Learn.
 
 > ⚠️ **Important:** Microsoft Fabric requires **ODBC Driver 18 or higher**. Earlier versions will fail to connect.
 
@@ -200,7 +198,7 @@ odbcinst -q -d
 
 ### 1.3 Get Fabric SQL Connection String
 
-![Lakehouse SQL Endpoint](https://learn.microsoft.com/en-us/fabric/data-engineering/media/lakehouse-sql-analytics-endpoint/sql-analytics-endpoint-item.png)
+![Lakehouse SQL Endpoint](https://learn.microsoft.com/en-us/fabric/data-engineering/media/lakehouse-sql-analytics-endpoint/lakehouse-sql-analytics-endpoint.png)
 
 *Source: [Lakehouse SQL analytics endpoint](https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-sql-analytics-endpoint)*
 
@@ -290,7 +288,7 @@ TrustServerCertificate=no;
 
 ### 3.1 Authentication Options
 
-![Microsoft Entra ID Authentication](https://learn.microsoft.com/en-us/fabric/security/media/security-fundamentals/authentication-authorization-overview.png)
+![Microsoft Entra ID Authentication](https://learn.microsoft.com/en-us/fabric/security/media/security-fundamentals/fabric-security-architectural-diagram.svg)
 
 *Source: [Microsoft Fabric security fundamentals](https://learn.microsoft.com/en-us/fabric/security/security-fundamentals)*
 
@@ -546,7 +544,7 @@ QUIT;
 
 ## 🛠️ Step 6: Writing Data to Fabric Warehouse
 
-![Fabric Warehouse Overview](https://learn.microsoft.com/en-us/fabric/data-warehouse/media/data-warehousing/data-warehouse-overview.png)
+![Fabric Warehouse Overview](https://learn.microsoft.com/en-us/fabric/data-warehouse/media/architecture/architecture-diagram.png)
 
 *Source: [What is data warehousing in Microsoft Fabric?](https://learn.microsoft.com/en-us/fabric/data-warehouse/data-warehousing)*
 
@@ -1115,7 +1113,7 @@ This tutorial includes the following supplementary files:
 - [Microsoft Entra ID with ODBC](https://learn.microsoft.com/en-us/sql/connect/odbc/using-azure-active-directory)
 - [OLE DB Driver for SQL Server](https://learn.microsoft.com/en-us/sql/connect/oledb/oledb-driver-for-sql-server)
 - [SAS/ACCESS Interface to ODBC](https://documentation.sas.com/doc/en/sasfs/v_007/acreldb/p0rknhjzwl0aosn1e2ux4cqovpgy.htm)
-- [Fabric Community: ODBC/OLEDB Connections](https://community.fabric.microsoft.com/t5/Data-Engineering/ODBC-and-OLE-DB-connection-to-Microsoft-Fabric-through-Service/m-p/4303497)
+- [Fabric Community: ODBC/OLEDB Connections](https://community.fabric.microsoft.com/discussions/ac_dataengineering/odbc-and-ole-db-connection-to-microsoft-fabric-through-service-principal---not-w/4303497)
 
 ---
 

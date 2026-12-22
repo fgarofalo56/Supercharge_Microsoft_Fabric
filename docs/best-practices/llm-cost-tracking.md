@@ -120,7 +120,7 @@ Within a provider family, pricing typically follows a 1×, 5×, 25× curve from 
 | o1 | $15.00 | $7.50 | $60.00 | Reasoning; outputs include reasoning tokens |
 | o3-mini | $1.10 | $0.55 | $4.40 | Reasoning, lower tier |
 
-Source: <https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai-service/> (captured 2026-04-27)
+Source: <https://azure.microsoft.com/en-us/pricing/details/azure-openai/> (captured 2026-04-27)
 
 ### Anthropic Claude (Direct API or via Azure AI Foundry)
 
@@ -1047,7 +1047,7 @@ Use this before declaring an LLM workload "production-ready". Ties into the broa
 
 | Provider | URL | Captured |
 |----------|-----|----------|
-| Azure OpenAI Service Pricing | <https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai-service/> | 2026-04-27 |
+| Azure OpenAI Service Pricing | <https://azure.microsoft.com/en-us/pricing/details/azure-openai/> | 2026-04-27 |
 | OpenAI API Pricing | <https://openai.com/api/pricing/> | 2026-04-27 |
 | Anthropic API Pricing | <https://www.anthropic.com/pricing> | 2026-04-27 |
 | Voyage AI Embedding Pricing | <https://docs.voyageai.com/docs/pricing> | 2026-04-27 |
@@ -1059,8 +1059,8 @@ Use this before declaring an LLM workload "production-ready". Ties into the broa
 
 - [AI Services in Fabric](https://learn.microsoft.com/fabric/data-science/ai-services/ai-services-overview)
 - [AI Functions](https://learn.microsoft.com/fabric/data-science/ai-functions/overview)
-- [Fabric Copilot Capacity](https://learn.microsoft.com/fabric/admin/copilot-tenant-settings)
-- [Workspace Monitoring](https://learn.microsoft.com/fabric/admin/workspace-monitoring-overview)
+- [Fabric Copilot Capacity](https://learn.microsoft.com/fabric/admin/service-admin-portal-copilot)
+- [Workspace Monitoring](https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview)
 - [Eventhouse Vector Search](https://learn.microsoft.com/fabric/real-time-intelligence/vector-database)
 
 ### Wave 2 Cross-References (Anchor & Siblings)

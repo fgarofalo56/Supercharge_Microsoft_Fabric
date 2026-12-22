@@ -73,6 +73,25 @@ def test_docs_keep_link_checking_without_unused_package() -> None:
     assert any("mkdocs build" in step.get("run", "") for step in steps)
 
 
+def test_docs_link_checks_are_blocking() -> None:
+    workflow = load_workflow("docs.yml")
+    steps = workflow["jobs"]["build"]["steps"]
+    internal = next(s for s in steps if s.get("name") == "Validate internal links")
+    assert internal["run"].strip() == "python scripts/check_internal_links.py docs"
+    lychee = next(
+        s for s in steps if s.get("uses", "").startswith("lycheeverse/lychee-action@")
+    )
+    for step in (internal, lychee):
+        assert "continue-on-error" not in step
+    assert lychee["with"]["fail"] is True
+    assert "--config lychee.toml" in lychee["with"]["args"]
+    assert (ROOT / "lychee.toml").is_file()
+    # PRs run the checks but never deploy or upload a Pages artifact.
+    assert "pull_request" in workflow["on"]
+    assert workflow["jobs"]["deploy"]["if"] == "github.event_name != 'pull_request'"
+    assert "pages" not in workflow.get("permissions", {})
+
+
 def test_deploy_demo_hub_workflow_shape() -> None:
     workflow = load_workflow("deploy-demo-hub.yml")
     assert list(workflow["on"]) == ["workflow_dispatch"]

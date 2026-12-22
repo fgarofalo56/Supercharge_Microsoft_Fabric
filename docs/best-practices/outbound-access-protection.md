@@ -459,7 +459,7 @@ Escalate to the Fabric admin when a rule appears correct but the connection is s
 | Managed Private Endpoints | [learn.microsoft.com/fabric/security/security-managed-private-endpoints-overview](https://learn.microsoft.com/fabric/security/security-managed-private-endpoints-overview) |
 | Microsoft Purview in Fabric | [learn.microsoft.com/fabric/governance/microsoft-purview-fabric](https://learn.microsoft.com/fabric/governance/microsoft-purview-fabric) |
 | Fabric REST API - Workspaces | [learn.microsoft.com/rest/api/fabric/core/workspaces](https://learn.microsoft.com/rest/api/fabric/core/workspaces) |
-| NIGC MICS Standards | [nigc.gov/commission/mics](https://www.nigc.gov/commission/mics) |
+| NIGC MICS Standards | [nigc.gov/commission/mics](https://www.nigc.gov/download/minimum-internal-control-standards-for-class-ii-gaming/) |
 | FedRAMP Authorization | [fedramp.gov](https://www.fedramp.gov) |
 | HIPAA Security Rule | [hhs.gov/hipaa/for-professionals/security](https://www.hhs.gov/hipaa/for-professionals/security) |
 | Data Activator Documentation | [learn.microsoft.com/fabric/data-activator](https://learn.microsoft.com/fabric/data-activator) |

@@ -256,7 +256,7 @@ quadrantChart
 
 ### 2.1 On-Premises Data Gateway
 
-![Data Gateway Architecture](https://learn.microsoft.com/en-us/data-integration/gateway/media/service-gateway-onprem/on-premises-data-gateway.png)
+![Data Gateway Architecture](https://learn.microsoft.com/en-us/data-integration/gateway/media/service-gateway-getting-started/on-premises-data-gateway.png)
 
 *Source: [What is an on-premises data gateway?](https://learn.microsoft.com/en-us/data-integration/gateway/service-gateway-onprem)*
 
@@ -541,7 +541,7 @@ df_daily.filter(col("ctr_required") == "Y") \
 
 ### 5.1 Data Factory Pipeline Architecture
 
-![Copy Activity Configuration](https://learn.microsoft.com/en-us/fabric/data-factory/media/copy-data-activity/copy-data-to-lakehouse-copy-settings.png)
+![Copy Activity Configuration](https://learn.microsoft.com/en-us/fabric/data-factory/media/copy-data-activity/pipeline-with-copy-activity.png)
 
 *Source: [Copy activity in Data Factory](https://learn.microsoft.com/en-us/fabric/data-factory/copy-data-activity)*
 

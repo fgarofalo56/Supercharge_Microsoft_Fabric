@@ -336,7 +336,7 @@ Attached to:
 | Environments Overview | https://learn.microsoft.com/fabric/data-engineering/create-and-use-environment |
 | Library Management | https://learn.microsoft.com/fabric/data-engineering/environment-manage-library |
 | Spark Job Definitions | https://learn.microsoft.com/fabric/data-engineering/create-spark-job-definition |
-| Spark Configuration | https://learn.microsoft.com/fabric/data-engineering/spark-compute-configuration |
+| Spark Configuration | https://learn.microsoft.com/fabric/data-engineering/spark-compute |
 
 ---
 

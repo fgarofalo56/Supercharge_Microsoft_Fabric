@@ -675,7 +675,7 @@ Use this as the workflow-migration sub-checklist for Step 5 of [Tutorial 42](./R
 - [Fabric Data Pipelines overview](https://learn.microsoft.com/fabric/data-factory/data-factory-overview)
 - [Pipeline activities reference](https://learn.microsoft.com/fabric/data-factory/activity-overview)
 - [Spark Job Definitions](https://learn.microsoft.com/fabric/data-engineering/create-spark-job-definition)
-- [Materialized Lake Views](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views)
+- [Materialized Lake Views](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/overview-materialized-lake-view)
 - [Eventstream sources](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview)
 - [Copy Job](https://learn.microsoft.com/fabric/data-factory/what-is-copy-job)
 

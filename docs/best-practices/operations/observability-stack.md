@@ -772,8 +772,8 @@ For every new Fabric platform — apply this checklist at provisioning time. Tre
 ## 📚 References
 
 **Microsoft Documentation**
-- [Workspace Monitoring overview](https://learn.microsoft.com/fabric/admin/workspace-monitoring-overview)
-- [Diagnostic Settings for Fabric](https://learn.microsoft.com/fabric/admin/diagnostic-settings)
+- [Workspace Monitoring overview](https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview)
+- [Diagnostic Settings for Fabric](https://learn.microsoft.com/fabric/data-engineering/spark-diagnostic-emitter-overview)
 - [Azure Monitor Action Groups](https://learn.microsoft.com/azure/azure-monitor/alerts/action-groups)
 - [Log Analytics Workspace overview](https://learn.microsoft.com/azure/azure-monitor/logs/log-analytics-workspace-overview)
 - [Application Insights](https://learn.microsoft.com/azure/azure-monitor/app/app-insights-overview)
@@ -785,7 +785,7 @@ For every new Fabric platform — apply this checklist at provisioning time. Tre
 - [Azure Monitor best practices](https://learn.microsoft.com/azure/azure-monitor/best-practices) | [PagerDuty Incident Response](https://response.pagerduty.com/)
 
 **Compliance**
-- [NIGC MICS §542.17](https://www.nigc.gov/compliance/minimum-internal-control-standards) | [NIST SP 800-137](https://csrc.nist.gov/publications/detail/sp/800-137/final) | [FedRAMP Continuous Monitoring Strategy](https://www.fedramp.gov/assets/resources/documents/CSP_Continuous_Monitoring_Strategy_Guide.pdf)
+- [NIGC MICS §542.17](https://www.nigc.gov/compliance/minimum-internal-control-standards) | [NIST SP 800-137](https://csrc.nist.gov/publications/detail/sp/800-137/final) | [FedRAMP Continuous Monitoring Strategy](https://www.fedramp.gov/resources/documents/Continuous_Monitoring_Playbook.pdf)
 
 ---
 

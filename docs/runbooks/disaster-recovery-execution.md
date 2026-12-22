@@ -26,7 +26,7 @@ Use this runbook when any of the following conditions are observed:
 
 | # | Condition | Detection Source |
 |---|-----------|------------------|
-| 1 | Microsoft Fabric regional outage declared on Azure Status page | [Azure Status](https://status.azure.com), [Fabric Status](https://status.fabric.microsoft.com) |
+| 1 | Microsoft Fabric regional outage declared on Azure Status page | [Azure Status](https://status.azure.com), [Fabric Status](https://support.fabric.microsoft.com/support/) |
 | 2 | Fabric capacity unavailable for `> 30 min` despite no throttling | Admin Portal → Capacity status shows `Unavailable` |
 | 3 | OneLake endpoint unreachable from all clients for `> 15 min` | Application monitoring; OneLake SDK connection failures |
 | 4 | Azure region failure affecting Fabric's home region | Azure Service Health notification |
@@ -77,7 +77,7 @@ flowchart TD
 
 **Step 1.** Confirm the regional outage by checking all three sources:
    - [Azure Status Page](https://status.azure.com) — check the Fabric service and the home region.
-   - [Fabric Status Page](https://status.fabric.microsoft.com) — check for service advisories.
+   - [Fabric Status Page](https://support.fabric.microsoft.com/support/) — check for service advisories.
    - Microsoft 365 Admin Center → Service Health → Microsoft Fabric.
 
 **Step 2.** If confirmed, declare a **SEV1 DR incident** and page the Incident Commander, VP Engineering, and infrastructure team.

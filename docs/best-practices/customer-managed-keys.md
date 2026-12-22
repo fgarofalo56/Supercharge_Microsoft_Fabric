@@ -550,7 +550,7 @@ AzureDiagnostics
 
 ### Microsoft Documentation
 
-- [Customer-managed keys for Fabric SQL Database](https://learn.microsoft.com/fabric/database/sql/security/customer-managed-keys)
+- [Customer-managed keys for Fabric SQL Database](https://learn.microsoft.com/fabric/database/sql/encryption)
 - [Azure Storage encryption with customer-managed keys](https://learn.microsoft.com/azure/storage/common/customer-managed-keys-overview)
 - [Azure Key Vault key rotation](https://learn.microsoft.com/azure/key-vault/keys/how-to-configure-key-rotation)
 - [Transparent Data Encryption (TDE) with CMK](https://learn.microsoft.com/azure/azure-sql/database/transparent-data-encryption-byok-overview)
@@ -560,7 +560,7 @@ AzureDiagnostics
 
 - [PCI DSS v4.0 - Requirement 3](https://www.pcisecuritystandards.org/)
 - [HIPAA Security Rule - §164.312](https://www.hhs.gov/hipaa/for-professionals/security/)
-- [FedRAMP Security Controls - SC family](https://www.fedramp.gov/assets/resources/documents/FedRAMP_Security_Controls_Baseline.xlsx)
+- [FedRAMP Security Controls - SC family](https://www.fedramp.gov/2026/reference/rev5-control-guidance/)
 - [NIST SP 800-57 Key Management](https://csrc.nist.gov/publications/detail/sp/800-57-part-1/rev-5/final)
 - [NIGC MICS - §542.17](https://www.nigc.gov/compliance/minimum-internal-control-standards)
 

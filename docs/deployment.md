@@ -29,7 +29,7 @@ type: runbook
 
 Before diving into deployment steps, it's helpful to understand how Fabric integrates with Azure services:
 
-![Fabric Capacity Architecture](https://learn.microsoft.com/en-us/fabric/enterprise/media/licenses/fabric-capacities.png)
+![Fabric Capacity Architecture](https://learn.microsoft.com/en-us/fabric/enterprise/media/licenses/tenants-capacities.png)
 
 *Source: [Microsoft Fabric licenses](https://learn.microsoft.com/en-us/fabric/enterprise/licenses)*
 
@@ -296,7 +296,7 @@ az deployment sub create \
 
 Use Docker to run data generators without installing Python dependencies locally. The generated data will be ingested into your Fabric Lakehouse following this pattern:
 
-![Data Engineering in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/media/data-engineering-overview/data-engineering-overview.png)
+![Data Engineering in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/media/data-engineering-overview/data-engineering-artifacts.png)
 
 *Source: [What is Data Engineering in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/data-engineering-overview)*
 
@@ -776,7 +776,7 @@ Error: SKU F64 not available in region
 
 > 💡 **Pro Tip:** Fabric F64 is available in limited regions. East US 2 and West US 2 typically have the best availability.
 
-**Solution:** Check [Fabric capacity availability](https://learn.microsoft.com/fabric/enterprise/region-availability) and choose a supported region.
+**Solution:** Check [Fabric capacity availability](https://learn.microsoft.com/fabric/admin/region-availability) and choose a supported region.
 
 ---
 

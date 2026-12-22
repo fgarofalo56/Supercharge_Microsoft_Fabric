@@ -1121,7 +1121,7 @@ ComplianceDocVectors
 | Vector Database in Eventhouse | https://learn.microsoft.com/fabric/real-time-intelligence/vector-database |
 | AI Embed Text Plugin | https://learn.microsoft.com/kusto/query/ai-embed-text-plugin |
 | AI Chat Completion Plugin | https://learn.microsoft.com/kusto/query/ai-chat-completion-plugin |
-| Vector16 Encoding Policy | https://learn.microsoft.com/kusto/management/alter-column-encoding-policy |
+| Vector16 Encoding Policy | https://learn.microsoft.com/kusto/management/alter-encoding-policy |
 | series_cosine_similarity() | https://learn.microsoft.com/kusto/query/series-cosine-similarity-function |
 | Azure OpenAI Embeddings | https://learn.microsoft.com/azure/ai-services/openai/concepts/models#embeddings |
 | Real-Time Intelligence Overview | https://learn.microsoft.com/fabric/real-time-intelligence/overview |

@@ -710,5 +710,5 @@ The casino POC semantic model is fully defined in TMDL with the following struct
 - [Create a report in enhanced report format](https://learn.microsoft.com/power-bi/developer/embedded/projects-enhanced-report-format)
 - [Tabular Editor 3](https://docs.tabulareditor.com/)
 - [Semantic model Git integration](https://learn.microsoft.com/en-us/fabric/cicd/git-integration/intro-to-git-integration)
-- [TMDL language reference](https://learn.microsoft.com/en-us/analysis-services/tmdl/tmdl-reference)
-- [Best Practice Analyzer](https://docs.tabulareditor.com/te3/best-practice-analyzer.html)
+- [TMDL language reference](https://learn.microsoft.com/en-us/analysis-services/tmdl/tmdl-overview)
+- [Best Practice Analyzer](https://docs.tabulareditor.com/common/using-bpa.html)

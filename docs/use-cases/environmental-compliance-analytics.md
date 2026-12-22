@@ -44,7 +44,7 @@ Microsoft Fabric transforms EPA environmental compliance analysis by providing a
 | Toxics Release Inventory (TRI) | EPA | https://enviro.epa.gov/triexplorer | Annual chemical release data from 21,000+ reporting facilities |
 | ECHO Enforcement Data | EPA | https://echo.epa.gov | Compliance status, inspections, violations, and enforcement actions |
 | Safe Drinking Water (SDWIS) | EPA | https://sdwis.epa.gov | Public water system violations, contaminant monitoring, health advisories |
-| Greenhouse Gas Reporting (GHGRP) | EPA | https://ghgdata.epa.gov | Facility-level GHG emissions by gas type, industry, and methodology |
+| Greenhouse Gas Reporting (GHGRP) | EPA | https://ghgdata.epa.gov/flight/ | Facility-level GHG emissions by gas type, industry, and methodology |
 
 ### Supporting Sources
 
@@ -52,7 +52,7 @@ Microsoft Fabric transforms EPA environmental compliance analysis by providing a
 |--------|--------|-----|------------------|
 | NEI Emissions Inventory | EPA | https://www.epa.gov/air-emissions-inventories | Comprehensive emissions estimates by source category |
 | Envirofacts API | EPA | https://enviro.epa.gov | Consolidated EPA facility data and cross-program linkage |
-| EJSCREEN | EPA | https://www.epa.gov/ejscreen | Environmental justice demographic and environmental indicators |
+| EJSCREEN | EPA | https://19january2025snapshot.epa.gov/ejscreen/ | Environmental justice demographic and environmental indicators. EPA removed the live tool in February 2025; the link is EPA's archived snapshot |
 | Census TIGER/Line | Census | https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html | Geographic boundary files for spatial analysis |
 | NAICS Codes | Census | https://www.census.gov/naics | Industry classification for facility sector analysis |
 | Energy Information (EIA) | DOE | https://www.eia.gov/opendata | Energy production and consumption for intensity normalization |
@@ -530,7 +530,7 @@ ORDER BY j.fine_amount DESC
 |----------|-----|-----------|
 | Microsoft Cloud for Sustainability | https://learn.microsoft.com/en-us/industry/sustainability/overview | Sustainability data modeling patterns applicable to EPA emissions analytics |
 | Azure Well-Architected Framework – Security | https://learn.microsoft.com/en-us/azure/well-architected/security/ | Security patterns for protecting sensitive environmental enforcement data |
-| Cloud-Scale Analytics with Microsoft Fabric | https://learn.microsoft.com/en-us/azure/architecture/solution-ideas/articles/analytics-end-to-end | End-to-end analytics architecture reference for multi-source environmental data |
+| Cloud-Scale Analytics with Microsoft Fabric | https://learn.microsoft.com/en-us/azure/architecture/example-scenario/dataplate2e/data-platform-end-to-end | End-to-end analytics architecture reference for multi-source environmental data |
 | Power BI Deployment and Governance White Paper | https://learn.microsoft.com/en-us/power-bi/guidance/whitepaper-powerbi-enterprise-deployment | Enterprise BI deployment patterns for multi-agency dashboards |
 | Azure IoT Reference Architecture | https://learn.microsoft.com/en-us/azure/architecture/reference-architectures/iot | IoT sensor ingestion patterns applicable to AQS real-time monitoring |
 | Microsoft Fabric Security White Paper | https://learn.microsoft.com/en-us/fabric/security/white-paper-landing-page | Data protection for sensitive enforcement and compliance data |
@@ -544,7 +544,6 @@ ORDER BY j.fine_amount DESC
 | EPA AQS API Documentation | https://aqs.epa.gov/aqsweb/documents/data_api.html | Complete API reference for Air Quality System data access |
 | TRI National Analysis | https://www.epa.gov/trinationalanalysis | EPA's annual analysis of TRI trends and findings |
 | ECHO Data Downloads | https://echo.epa.gov/tools/data-downloads | Bulk compliance and enforcement data files |
-| EJSCREEN Technical Documentation | https://www.epa.gov/ejscreen/technical-information-about-ejscreen | Methodology for environmental justice screening |
 | GHGRP Data Publication | https://www.epa.gov/ghgreporting/data-sets | Greenhouse Gas Reporting Program public datasets |
 | EPA AQI Breakpoint Tables | https://aqs.epa.gov/aqsweb/documents/codetables/aqi_breakpoints.html | Official AQI calculation breakpoints and methodology |
 | 40 CFR Part 58 Appendix G | https://www.ecfr.gov/current/title-40/chapter-I/subchapter-C/part-58/appendix-Appendix%20G%20to%20Part%2058 | Federal regulation defining AQI uniform index |

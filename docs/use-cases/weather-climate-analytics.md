@@ -54,7 +54,7 @@ Despite this wealth of data, most analysis remains siloed: storm events in one s
 | GHCN-Daily | NOAA/NCEI | https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily | Global daily observations for trend analysis |
 | NEXRAD Radar | NOAA/NWS | https://www.ncdc.noaa.gov/nexradinv/ | Radar imagery archive for storm tracking |
 | International Best Track (IBTrACS) | NOAA/NCEI | https://www.ncei.noaa.gov/products/international-best-track-archive | Global tropical cyclone track data |
-| FEMA Disaster Declarations | FEMA | https://www.fema.gov/api/open/v2/DisasterDeclarations | Federal disaster declarations for damage correlation |
+| FEMA Disaster Declarations | FEMA | https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries | Federal disaster declarations for damage correlation |
 | SHELDUS | CEMHS | https://cemhs.asu.edu/sheldus | County-level hazard loss data |
 
 ---
@@ -680,7 +680,7 @@ Coverage rows: `analytics-spark-nee-json-acceleration`.
 | CO-OPS Tides and Currents API | NOAA | https://tidesandcurrents.noaa.gov/api/ |
 | NDBC Observation Data | NOAA | https://www.ndbc.noaa.gov/data/ |
 | Weather.gov API Documentation | NWS | https://www.weather.gov/documentation/services-web-api |
-| Sea Level Trends | NOAA/CO-OPS | https://tidesandcurrents.noaa.gov/sltrends/ |
+| Sea Level Trends | NOAA/CO-OPS | https://tidesandcurrents.noaa.gov/trends-and-extremes/ |
 
 ---
 

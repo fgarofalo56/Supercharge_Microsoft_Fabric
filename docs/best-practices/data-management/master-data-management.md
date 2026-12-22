@@ -586,7 +586,7 @@ Before declaring an MDM domain "production":
 
 ### Microsoft Fabric Documentation
 - [OneLake Catalog](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview)
-- [Translytical Task Flows](https://learn.microsoft.com/fabric/real-time-analytics/translytical-task-flows)
+- [Translytical Task Flows](https://learn.microsoft.com/power-bi/create-reports/translytical-task-flow-overview)
 - [Mirroring](https://learn.microsoft.com/fabric/database/mirrored-database/overview)
 
 ### Industry Standards & Tools

@@ -1361,9 +1361,9 @@ usda_sas_migration = {
 
 ### Microsoft Documentation
 
-- [Fabric data migration overview](https://learn.microsoft.com/fabric/get-started/migrate-to-fabric)
-- [Copy Activity performance tuning](https://learn.microsoft.com/fabric/data-factory/copy-activity-performance)
-- [Self-Hosted Integration Runtime](https://learn.microsoft.com/fabric/data-factory/create-self-hosted-integration-runtime)
+- [Fabric data migration overview](https://learn.microsoft.com/fabric/fundamentals/migration)
+- [Copy Activity performance tuning](https://learn.microsoft.com/fabric/data-factory/copy-activity-performance-and-scalability-guide)
+- [Self-Hosted Integration Runtime](https://learn.microsoft.com/fabric/data-factory/how-to-access-on-premises-data)
 - [Fabric Mirroring overview](https://learn.microsoft.com/fabric/database/mirrored-database/overview)
 - [Delta Lake optimization](https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order)
 - [Fabric Warehouse T-SQL reference](https://learn.microsoft.com/fabric/data-warehouse/tsql-surface-area)
@@ -1374,7 +1374,7 @@ usda_sas_migration = {
 
 - [Azure Database Migration Service](https://learn.microsoft.com/azure/dms/dms-overview)
 - [fabric-cicd Python package](https://pypi.org/project/fabric-cicd/)
-- [SQL Server Migration Assistant (SSMA)](https://learn.microsoft.com/sql/ssma/ssma-overview)
+- [SQL Server Migration Assistant (SSMA)](https://learn.microsoft.com/sql/ssma/sql-server-migration-assistant)
 - [SAS to Python migration guide](https://pandas.pydata.org/docs/getting_started/comparison/comparison_with_sas.html)
 
 ### Industry Resources

@@ -66,7 +66,7 @@ The variety column is the real challenge. Claims data is not just structured rec
 
 P&C carriers operate under extensive state and federal regulation:
 
-- **NAIC Model Audit Rule (MAR):** Requires annual audit of financial statements and internal controls over financial reporting. Adopted in all 50 states. Carriers with >$500M in premium must maintain a formal enterprise risk management (ERM) function and file an Own Risk and Solvency Assessment (ORSA). See [NAIC Model Audit Rule](https://content.naic.org/cipr-topics/model-audit-rule).
+- **NAIC Model Audit Rule (MAR):** Requires annual audit of financial statements and internal controls over financial reporting. Adopted in all 50 states. Carriers with >$500M in premium must maintain a formal enterprise risk management (ERM) function and file an Own Risk and Solvency Assessment (ORSA). See [NAIC Model Audit Rule](https://content.naic.org/sites/default/files/model-law-205.pdf).
 - **State Department of Insurance (DOI):** Each state DOI requires quarterly and annual statutory financial statements filed via NAIC Financial Data Repository. Rate filings, market conduct exams, and complaint tracking are state-specific.
 - **Risk-Based Capital (RBC):** NAIC RBC formula determines minimum capital adequacy. Data quality in loss reserves directly impacts RBC ratios -- reserve deficiencies trigger regulatory action levels.
 - **NAIC Statistical Agent Reporting:** Carriers report premium and loss data to statistical agents (ISO, NCCI for workers' comp) for industry-wide ratemaking.
@@ -500,9 +500,9 @@ The KPI set is deliberately balanced across the four things a claims operation m
 
 ## References
 
-- [NAIC Model Audit Rule (Model #205)](https://content.naic.org/cipr-topics/model-audit-rule)
-- [NAIC Risk-Based Capital](https://content.naic.org/cipr-topics/risk-based-capital)
-- [NAIC Own Risk and Solvency Assessment (ORSA)](https://content.naic.org/cipr-topics/own-risk-and-solvency-assessment-orsa)
+- [NAIC Model Audit Rule (Model #205)](https://content.naic.org/sites/default/files/model-law-205.pdf)
+- [NAIC Risk-Based Capital](https://content.naic.org/insurance-topics/risk-based-capital)
+- [NAIC Own Risk and Solvency Assessment (ORSA)](https://content.naic.org/insurance-topics/own-risk-and-solvency-assessment)
 - [Coalition Against Insurance Fraud - By the Numbers](https://insurancefraud.org/fraud-stats/)
 - [NAIC Unfair Claims Settlement Practices Act (Model #900)](https://content.naic.org/sites/default/files/model-law-900.pdf)
 - [ISO ClaimSearch](https://www.verisk.com/insurance/products/claimsearch/)

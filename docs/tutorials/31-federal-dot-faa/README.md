@@ -813,7 +813,7 @@ Use the Azure Maps visual to plot safety incidents by airport location.
 4. **Drag** `incident_type` to **Legend**
 5. **Configure** bubble layer with color gradient from green (few incidents) to red (many incidents)
 
-![Azure Maps Visual in Power BI](https://learn.microsoft.com/en-us/azure/azure-maps/media/power-bi-visual/add-bubble-layer.png)
+![Azure Maps Visual in Power BI](https://learn.microsoft.com/en-us/azure/azure-maps/media/power-bi-visual/marker-layer-no-legend.png)
 
 *Source: [Azure Maps Power BI visual](https://learn.microsoft.com/en-us/azure/azure-maps/power-bi-visual-get-started)*
 
@@ -936,7 +936,7 @@ Congratulations! You have built a complete DOT/FAA aviation analytics pipeline o
 **Review & Consolidate:**
 - Revisit [Tutorial 00: Environment Setup](../00-environment-setup/README.md) through Tutorial 31 to ensure all components are deployed and validated
 - Run the full regression test suite in `validation/unit_tests/` to confirm end-to-end data quality
-- Review the [Phase 7 PRP](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/.claude/phase7-prp.md) for any remaining feature items
+- Review the [Phase 7 regression report](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/validation/phase7_regression_report.md) for any open items
 
 **Related Tutorials:**
 - [Tutorial 07: Governance & Purview](../07-governance-purview/README.md) -- Apply Purview data classification and lineage to DOT/FAA datasets
@@ -952,10 +952,10 @@ Congratulations! You have built a complete DOT/FAA aviation analytics pipeline o
 | BTS On-Time Performance Data | [transtats.bts.gov](https://transtats.bts.gov/) |
 | FAA Wildlife Strike Database | [wildlife.faa.gov](https://wildlife.faa.gov/) |
 | FAA Safety Data (ASIAS) | [asias.faa.gov](https://www.asias.faa.gov/) |
-| FAA Service Difficulty Reports | [av-info.faa.gov](https://av-info.faa.gov/sdrx/) |
+| FAA Service Difficulty Reports | [av-info.faa.gov](https://sdrs.faa.gov/) |
 | FedRAMP Authorization | [fedramp.gov](https://www.fedramp.gov/) |
-| Microsoft Fabric for Government | [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/admin/fabric-government) |
-| Azure Government Cloud | [azure.microsoft.com/government](https://azure.microsoft.com/en-us/global-infrastructure/government/) |
+| Microsoft Fabric for Government | [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/enterprise/us-government-community-cloud-medium) |
+| Azure Government Cloud | [azure.microsoft.com/solutions/government](https://azure.microsoft.com/en-us/solutions/government) |
 | NIST 800-53 Security Controls | [csrc.nist.gov](https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final) |
 | Fabric Lakehouse Overview | [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-overview) |
 | DOT/FAA Schema Reference | `data_generation/schemas/federal/dot_faa_schema.json` |

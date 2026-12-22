@@ -902,7 +902,7 @@ Continue to **[Tutorial 08: Database Mirroring](../08-database-mirroring/README.
 |----------|------|
 | Microsoft Purview Documentation | [Microsoft Docs](https://learn.microsoft.com/purview/) |
 | Fabric + Purview Integration | [Governance Guide](https://learn.microsoft.com/fabric/governance/) |
-| Data Governance Best Practices | [Purview Best Practices](https://learn.microsoft.com/purview/concept-best-practices) |
+| Data Governance Best Practices | [Purview Best Practices](https://learn.microsoft.com/purview/data-governance-overview) |
 | Classification Reference | [Built-in Classifications](https://learn.microsoft.com/purview/supported-classifications) |
 | Sensitivity Labels | [Information Protection](https://learn.microsoft.com/purview/information-protection) |
 | OneLake catalog (Fabric-native discovery and governance) | [Learn](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview) |

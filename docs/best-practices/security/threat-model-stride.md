@@ -294,7 +294,7 @@ Boundary crossed: internal (within workspace), but with **external code executio
 | **T** | Malicious dependency injects code at build/import time | Pinned dependency hashes; private feed (Artifact Registry) + signed artifacts | [Supply Chain Security](supply-chain-security.md) |
 | **R** | Pipeline run executed but no audit record | Pipeline run history retained; emitted to Workspace Monitoring | [Workspace Monitoring](../../features/workspace-monitoring.md) |
 | **I** | Exception stack traces leak data values into logs | Structured logging with PII redaction; log scrubbing rules | [Observability](../monitoring-observability.md) |
-| **D** | Misconfigured pipeline schedule storms the source system | Source-side rate limiting; pipeline concurrency caps | [Pipeline Bicep](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/infra/modules/fabric/fabric-pipeline.bicep) |
+| **D** | Misconfigured pipeline schedule storms the source system | Source-side rate limiting; pipeline concurrency caps | [fabric-cicd deployment](../fabric-cicd-deployment.md) (pipelines are deployed as Fabric items, not Bicep) |
 | **E** | Notebook calls `mssparkutils.credentials.getSecret()` for a secret it shouldn't access | Key Vault access policy scoped to Workspace Identity + secret-name pattern | [CMK](../customer-managed-keys.md) |
 
 ### Component 5 — External Data Ingestion (SHIR / Mirroring / Eventstream)
@@ -692,7 +692,6 @@ Before declaring "threat model ready" for SOC 2 / ISO / FedRAMP review:
 ### Bicep Modules Referenced
 - `infra/main.bicep` — root orchestration
 - `infra/modules/security/workspace-identity.bicep` — Workspace Identity (Component 7 control plane)
-- `infra/modules/fabric/fabric-pipeline.bicep` — Pipelines (Component 4)
 - `infra/modules/fabric/fabric-capacity.bicep` — Capacity (Components 3, 5, 6 DoS controls)
 
 ---

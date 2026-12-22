@@ -252,7 +252,7 @@ user-assigned managed identity:
 
 ## Related Resources
 
-- [Fabric SQL endpoint documentation](https://learn.microsoft.com/fabric/data-warehouse/sql-endpoint)
+- [Fabric SQL endpoint documentation](https://learn.microsoft.com/fabric/data-engineering/lakehouse-sql-analytics-endpoint)
 - [pyodbc + Azure AD token auth](https://learn.microsoft.com/sql/connect/odbc/using-azure-active-directory)
-- [Streamlit deployment on Azure](https://learn.microsoft.com/azure/developer/python/tutorial-deploy-python-web-app-azure-container-apps)
+- [Streamlit deployment on Azure](https://learn.microsoft.com/azure/developer/python/tutorial-deploy-python-web-app-azure-container-apps-01)
 - [Casino POC Gold Layer](../../notebooks/gold/README.md)

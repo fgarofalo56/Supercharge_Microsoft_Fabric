@@ -254,7 +254,7 @@ type: reference
 
 ### Compliance Resources
 
-- [NIGC Minimum Internal Control Standards (MICS)](https://www.nigc.gov/compliance-enforcement/regulations)
+- [NIGC Minimum Internal Control Standards (MICS)](https://www.nigc.gov/office-of-general-counsel/laws-and-regulations/commission-regulations/)
 - [FinCEN BSA Requirements](https://www.fincen.gov/resources/statutes-and-regulations/bank-secrecy-act)
 - [IRS W-2G Gambling Winnings](https://www.irs.gov/forms-pubs/about-form-w-2-g)
 - [PCI-DSS Standards](https://www.pcisecuritystandards.org/)

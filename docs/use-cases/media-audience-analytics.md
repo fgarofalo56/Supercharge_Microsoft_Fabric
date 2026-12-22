@@ -649,7 +649,7 @@ Azure Maps support in Azure Government (GCC and GCC High) is GA per the Power BI
 
 - [Microsoft Fabric Eventstream Documentation](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/overview)
 - [Eventhouse KQL Best Practices](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/eventhouse)
-- [COPPA Rule (16 CFR Part 312)](https://www.ftc.gov/legal-library/browse/rules/childrens-online-privacy-protection-rule-coppa)
+- [COPPA Rule (16 CFR Part 312)](https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-312)
 - [GDPR Article 17 - Right to Erasure](https://gdpr-info.eu/art-17-gdpr/)
 - [Direct Lake Mode in Power BI](https://learn.microsoft.com/en-us/power-bi/enterprise/directlake-overview)
 - [Delta Lake Deletion Vectors](https://docs.delta.io/latest/delta-deletion-vectors.html)

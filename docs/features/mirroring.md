@@ -818,14 +818,14 @@ The DOT/FAA mirrors its operational databases to provide near-real-time flight d
 | Mirroring Overview | https://learn.microsoft.com/fabric/database/mirrored-database/overview |
 | Mirror Azure SQL Database | https://learn.microsoft.com/fabric/database/mirrored-database/azure-sql-database |
 | Mirror Cosmos DB | https://learn.microsoft.com/fabric/database/mirrored-database/azure-cosmos-db |
-| Mirror Oracle | https://learn.microsoft.com/fabric/database/mirrored-database/oracle |
+| Mirror Oracle | https://learn.microsoft.com/fabric/mirroring/oracle |
 | Mirror SAP (SAP Datasphere) | https://learn.microsoft.com/fabric/mirroring/sap |
 | Mirror Snowflake | https://learn.microsoft.com/fabric/database/mirrored-database/snowflake |
 | Mirror Azure Databricks | https://learn.microsoft.com/fabric/database/mirrored-database/azure-databricks |
 | Open Mirroring | https://learn.microsoft.com/fabric/database/mirrored-database/open-mirroring |
 | Mirroring Monitoring | https://learn.microsoft.com/fabric/database/mirrored-database/monitor |
-| Mirroring Troubleshooting | https://learn.microsoft.com/fabric/database/mirrored-database/troubleshoot |
-| Mirroring Security | https://learn.microsoft.com/fabric/database/mirrored-database/security |
+| Mirroring Troubleshooting | https://learn.microsoft.com/fabric/mirroring/troubleshooting |
+| Mirroring Security | https://learn.microsoft.com/fabric/mirroring/share-and-manage-permissions |
 | On-Premises Data Gateway | https://learn.microsoft.com/data-integration/gateway/service-gateway-onprem |
 | Delta Lake MERGE | https://docs.delta.io/latest/delta-update.html#upsert-into-a-table-using-merge |
 

@@ -95,7 +95,7 @@ The entity diagram renders exactly this shape from your live database metadata â
 |-------------|--------|
 | **Workspace** | Fabric-enabled capacity with a KQL database |
 | **View diagram** | Database **view** permissions |
-| **Ingestion details** | Database **Admin** or **Monitor** role to see per-entity ingestion stats (see [KQL role-based access control](https://learn.microsoft.com/fabric/real-time-intelligence/manage-database-permissions)) |
+| **Ingestion details** | Database **Admin** or **Monitor** role to see per-entity ingestion stats (see [KQL role-based access control](https://learn.microsoft.com/kusto/access-control/role-based-access-control?view=microsoft-fabric)) |
 
 ---
 

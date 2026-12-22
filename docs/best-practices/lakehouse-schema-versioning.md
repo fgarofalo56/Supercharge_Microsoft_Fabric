@@ -608,7 +608,7 @@ Coverage rows: `analytics-lakehouse-schemas`, `analytics-lakehouse-delta-column-
 ## 📚 References
 
 - [Delta Lake Schema Evolution](https://docs.delta.io/latest/delta-update.html#schema-evolution)
-- [ALTER TABLE in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/delta-lake-table-optimization)
+- [ALTER TABLE in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/delta-optimization-and-v-order)
 - [Delta Lake Schema Enforcement](https://docs.delta.io/latest/delta-update.html#schema-enforcement)
 - [Fabric Lakehouse Schemas](https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-schemas)
 

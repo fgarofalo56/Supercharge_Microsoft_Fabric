@@ -20,7 +20,7 @@
 
 This hands-on tutorial guides you through implementing workspace organization patterns in Microsoft Fabric. You'll learn to structure workspaces for different team sizes, implement environment separation strategies, and apply governance best practices.
 
-![Microsoft Fabric Workspace](https://learn.microsoft.com/en-us/fabric/get-started/media/workspaces/fabric-workspace-items.png)
+![Microsoft Fabric Workspace](https://learn.microsoft.com/en-us/fabric/fundamentals/media/workspaces/fabric-workspace-page.png)
 
 *Source: [Workspaces in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/get-started/workspaces)*
 

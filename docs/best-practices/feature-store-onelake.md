@@ -675,7 +675,7 @@ Cohesive feature group describing player behavior. Consumed by churn, LTV, and m
 
 ### Notebook
 
-See [`notebooks/ml/feature_store/01_fs_player_engagement_compute.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/ml/feature_store/) (Phase 14 deliverable).
+See [`notebooks/ml/06_feature_store_demo.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/ml/06_feature_store_demo.py) (Phase 14 deliverable).
 
 ---
 
