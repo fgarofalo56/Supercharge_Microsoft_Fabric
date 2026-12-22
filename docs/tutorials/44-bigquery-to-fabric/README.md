@@ -975,7 +975,7 @@ If `EXPORT DATA` was run and you want to abandon the migration, delete the GCS e
 - [GCP Network Service Tiers](https://cloud.google.com/network-tiers)
 
 ### Microsoft Fabric Documentation
-- [BigQuery to Fabric migration overview](https://learn.microsoft.com/fabric/migrate/bigquery)
+- [BigQuery to Fabric migration overview](https://learn.microsoft.com/fabric/mirroring/google-bigquery)
 - [Fabric Warehouse T-SQL surface area](https://learn.microsoft.com/fabric/data-warehouse/data-warehousing)
 - [OneLake shortcuts (Google Cloud Storage)](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts)
 - [Fabric Pipelines](https://learn.microsoft.com/fabric/data-factory/)

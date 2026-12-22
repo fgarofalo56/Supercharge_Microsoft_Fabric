@@ -857,7 +857,7 @@ SlotEvents
 
 **[Screenshot: Purview Portal home]**
 
-![Purview Governance Portal](https://learn.microsoft.com/en-us/purview/media/purview-governance-portal/purview-hub.png)
+![Purview Governance Portal](https://learn.microsoft.com/en-us/purview/media/purview-portal.png)
 
 *Source: [Microsoft Purview Governance Portal](https://learn.microsoft.com/en-us/purview/use-microsoft-purview-governance-portal)*
 

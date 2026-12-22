@@ -887,17 +887,17 @@ union backup_freshness, keyvault_health
 
 ### Microsoft Documentation
 
-- [Fabric reliability and disaster recovery](https://learn.microsoft.com/fabric/security/reliability)
+- [Fabric reliability and disaster recovery](https://learn.microsoft.com/fabric/security/reliability-fabric)
 - [OneLake disaster recovery guidance](https://learn.microsoft.com/fabric/onelake/onelake-disaster-recovery)
 - [Azure Storage redundancy](https://learn.microsoft.com/azure/storage/common/storage-redundancy)
 - [Azure paired regions](https://learn.microsoft.com/azure/reliability/cross-region-replication-azure)
-- [Delta Lake time travel](https://learn.microsoft.com/fabric/data-engineering/lakehouse-delta-time-travel)
+- [Delta Lake time travel](https://learn.microsoft.com/fabric/data-engineering/delta-lake-time-travel)
 - [Fabric git integration](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration)
 
 ### Compliance Standards
 
-- [FedRAMP CP controls family](https://www.fedramp.gov/assets/resources/documents/FedRAMP_Security_Controls_Baseline.xlsx)
-- [Federal Continuity Directive 1 (FCD-1)](https://www.fema.gov/emergency-managers/national-preparedness/continuity/directives)
+- [FedRAMP CP controls family](https://www.fedramp.gov/2026/reference/rev5-control-guidance/)
+- [Federal Executive Branch Continuity Program Management Requirements (FEMA, August 2024)](https://www.fema.gov/sites/default/files/documents/fema_oncp_fcd-federal-executive-branch-continuity-program-management-requirements.pdf)
 - [NIST SP 800-34 Contingency Planning Guide](https://csrc.nist.gov/publications/detail/sp/800-34/rev-1/final)
 - [NIGC MICS §542.17](https://www.nigc.gov/compliance/minimum-internal-control-standards)
 - [FinCEN BSA requirements](https://www.fincen.gov/resources/statutes-regulations)

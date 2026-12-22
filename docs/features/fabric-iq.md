@@ -757,7 +757,7 @@ FabricAuditLogs
 |----------|-----|
 | Microsoft Fabric Copilot Overview | https://learn.microsoft.com/fabric/get-started/copilot-fabric-overview |
 | Q&A in Power BI | https://learn.microsoft.com/power-bi/natural-language/q-and-a-intro |
-| Semantic Model Best Practices | https://learn.microsoft.com/fabric/fundamentals/semantic-models-best-practices |
+| Semantic Model Best Practices | https://learn.microsoft.com/power-bi/guidance/star-schema |
 | Row-Level Security in Fabric | https://learn.microsoft.com/fabric/security/service-admin-row-level-security |
 | Fabric Admin Settings for Copilot | https://learn.microsoft.com/fabric/admin/service-admin-portal-copilot |
 

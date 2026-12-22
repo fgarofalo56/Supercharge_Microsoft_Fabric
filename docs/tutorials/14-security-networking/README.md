@@ -22,7 +22,7 @@
 
 ## 🔐 Tutorial 14: Security & Network Configuration
 
-![Microsoft Fabric Security Layers](https://learn.microsoft.com/en-us/fabric/security/media/security-overview/fabric-security-layers.svg)
+![Microsoft Fabric Security Layers](https://learn.microsoft.com/en-us/fabric/security/media/security-fundamentals/fabric-security-architectural-diagram.svg)
 
 *Source: [Security in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/security/security-overview)*
 

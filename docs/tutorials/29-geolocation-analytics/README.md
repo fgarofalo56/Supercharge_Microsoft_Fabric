@@ -1345,7 +1345,7 @@ Configure Power BI with Direct Lake connection to visualize geolocation data on 
    - Drag `unique_patrons` to **Size**
    - Drag `matched_geofence_name` to **Legend**
 
-![Azure Maps Visual in Power BI](https://learn.microsoft.com/en-us/azure/azure-maps/media/power-bi-visual/add-bubble-layer.png)
+![Azure Maps Visual in Power BI](https://learn.microsoft.com/en-us/azure/azure-maps/media/power-bi-visual/marker-layer-no-legend.png)
 
 *Source: [Azure Maps Power BI visual](https://learn.microsoft.com/en-us/azure/azure-maps/power-bi-visual-get-started)*
 
@@ -1569,7 +1569,7 @@ Continue your learning journey:
 | Azure Maps Power BI Visual | [Microsoft Learn](https://learn.microsoft.com/en-us/azure/azure-maps/power-bi-visual-get-started) |
 | Fabric Eventstreams | [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/create-manage-an-eventstream) |
 | Fabric Lakehouse Overview | [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-overview) |
-| ArcGIS for Microsoft Fabric | [esri.com](https://www.esri.com/en-us/arcgis/products/arcgis-for-microsoft-fabric) |
+| ArcGIS for Microsoft Fabric | [esri.com](https://www.esri.com/en-us/arcgis/products/arcgis-for-microsoft/arcgis-for-microsoft-fabric) |
 | Azure IoT Hub Documentation | [Microsoft Learn](https://learn.microsoft.com/en-us/azure/iot-hub/) |
 | Geolocation Schema Reference | `data_generation/schemas/analytics/geolocation_schema.json` |
 

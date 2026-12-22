@@ -62,7 +62,7 @@ Use this matrix as your first move. The identity type drives every downstream st
 | **Service Principal** (CI/CD) | fabric-cicd-deploy.py, GitHub Actions, ADO pipelines | Secret expired/rotated; client_id wrong; lost workspace Contributor role; CA policy excluded SP | Check Entra app registration → Certificates & secrets; check workspace role assignments |
 | **System-Assigned Managed Identity** | Azure Function calling Fabric REST API | Function app MI not granted Fabric workspace access; resource lacks `system-assigned` enabled | `az resource show ... --query identity` |
 | **User-Assigned Managed Identity** | Azure VM, Logic App, Container App | Role assignment missing on target Fabric workspace or downstream Azure resource | `az identity show` + `az role assignment list --assignee <principalId>` |
-| **User OAuth (Entra ID)** | Power BI Desktop, Fabric portal, interactive notebook | Token expired; MFA challenge in headless context; CA blocks device | Refresh credentials; inspect token claims at jwt.ms |
+| **User OAuth (Entra ID)** | Power BI Desktop, Fabric portal, interactive notebook | Token expired; MFA challenge in headless context; CA blocks device | Refresh credentials; decode the token locally and inspect its claims |
 | **Conditional Access** | All identities | Policy change blocks legitimate access; missing exclusion; geo-block | List CA policies via Graph API; check sign-in log `conditionalAccessStatus` |
 | **IP Firewall** | Workspace, tenant | New VPN egress IP not allowlisted; firewall rules drift | Compare `api.ipify.org` to firewall ranges |
 | **Cross-Tenant Guest (B2B)** | External auditors, partners (e.g., NIGC, regulators) | Guest user removed; cross-tenant access settings changed; consent revoked | Check guest user state in target tenant; verify cross-tenant access policy |
@@ -127,7 +127,7 @@ AADServicePrincipalSignInLogs
 
 ### 2. Inspect Token Claims
 
-For interactive debugging, copy a token (never paste production tokens publicly) and decode at <https://jwt.ms>. Verify:
+For interactive debugging, copy a token and decode it locally: the payload is base64url-encoded JSON. Never paste production tokens into a website. Verify:
 
 - `aud` (audience) matches `https://api.fabric.microsoft.com` or `https://analysis.windows.net/powerbi/api`
 - `appid` matches expected Service Principal client_id

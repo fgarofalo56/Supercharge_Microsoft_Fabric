@@ -43,7 +43,7 @@
 
 ---
 
-![Microsoft Fabric Capacity SKUs](https://learn.microsoft.com/en-us/fabric/enterprise/media/licenses/fabric-capacities.png)
+![Microsoft Fabric Capacity SKUs](https://learn.microsoft.com/en-us/fabric/enterprise/media/licenses/tenants-capacities.png)
 
 *Source: [Microsoft Fabric Licenses](https://learn.microsoft.com/en-us/fabric/enterprise/licenses)*
 
@@ -423,7 +423,7 @@ The Microsoft Fabric Capacity Metrics app provides detailed insights into capaci
 
 ### 2.1 Install the Capacity Metrics App
 
-1. Navigate to [Microsoft AppSource](https://appsource.microsoft.com/)
+1. Navigate to [Microsoft AppSource](https://marketplace.microsoft.com/en-us/)
 2. Search for **"Microsoft Fabric Capacity Metrics"**
 3. Click **Get it now**
 4. Select your workspace for installation
@@ -1597,9 +1597,9 @@ Continue to **[Tutorial 16: Performance Tuning](../16-performance-tuning/README.
 - [Azure Pricing Calculator](https://azure.microsoft.com/pricing/calculator/)
 - [Capacity Metrics App Documentation](https://learn.microsoft.com/fabric/enterprise/metrics-app)
 - [Fabric Capacity Administration](https://learn.microsoft.com/fabric/admin/capacity-settings)
-- [Azure Cost Management Best Practices](https://learn.microsoft.com/azure/cost-management-billing/costs/cost-management-best-practices)
+- [Azure Cost Management Best Practices](https://learn.microsoft.com/azure/cost-management-billing/costs/cost-mgt-best-practices)
 - [Fabric Reserved Capacity](https://learn.microsoft.com/fabric/enterprise/buy-subscription)
-- [Pause and Resume Fabric Capacity](https://learn.microsoft.com/fabric/admin/pause-resume)
+- [Pause and Resume Fabric Capacity](https://learn.microsoft.com/fabric/enterprise/pause-resume)
 - [Manage surge protection](https://learn.microsoft.com/fabric/enterprise/surge-protection)
 - [Enable capacity overage](https://learn.microsoft.com/fabric/enterprise/enable-capacity-overage)
 - [Capacity surge, billing and cost governance (feature page)](../../features/capacity-surge-and-billing.md)

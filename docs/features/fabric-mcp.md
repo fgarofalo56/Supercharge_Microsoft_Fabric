@@ -818,11 +818,10 @@ for item in all_items["items"]:
 
 | Resource | URL |
 |----------|-----|
-| Fabric MCP Server Overview | https://learn.microsoft.com/fabric/governance/mcp-server-overview |
 | Model Context Protocol Specification | https://modelcontextprotocol.io/specification |
-| Entra ID OAuth for Fabric | https://learn.microsoft.com/fabric/security/fabric-api-permissions |
-| Fabric REST API Reference | https://learn.microsoft.com/rest/api/fabric/core |
-| Purview Data Governance | https://learn.microsoft.com/purview/governance-overview |
+| Entra ID OAuth for Fabric | https://learn.microsoft.com/rest/api/fabric/articles/scopes |
+| Fabric REST API Reference | https://learn.microsoft.com/rest/api/fabric/articles/ |
+| Purview Data Governance | https://learn.microsoft.com/purview/data-governance-overview |
 | Fabric Unified Audit Log | https://learn.microsoft.com/fabric/admin/track-user-activities |
 | MCP Python SDK | https://github.com/modelcontextprotocol/python-sdk |
 | Azure AI Foundry Agents | https://learn.microsoft.com/azure/ai-services/agents/overview |

@@ -1244,11 +1244,11 @@ Continue your learning journey:
 
 | Resource | Link |
 |----------|------|
-| USDA Data Portal | [usda.gov/topics/data](https://www.usda.gov/topics/data) |
+| USDA Data Portal | [usda.gov/topics/data](https://www.usda.gov/about-usda/reports-and-data/data) |
 | NASS QuickStats API | [quickstats.nass.usda.gov/api](https://quickstats.nass.usda.gov/api) |
 | FSIS Recall Archive | [fsis.usda.gov/recalls](https://www.fsis.usda.gov/recalls) |
-| CIPSEA (Public Law 107-347) | [bjs.gov/cipsea](https://bjs.ojp.gov/cipsea) |
-| FSMA Overview | [fda.gov/fsma](https://www.fda.gov/food/food-safety-modernization-act-fsma) |
+| CIPSEA (Public Law 107-347) | [bjs.gov/cipsea](https://bjs.ojp.gov/sites/bjs/files/media/document/cipsea_final.pdf) |
+| FSMA Overview | [fda.gov/fsma](https://www.fda.gov/food/guidance-regulation-food-and-dietary-supplements/food-safety-modernization-act-fsma) |
 | Fabric Direct Lake | [Microsoft Learn](https://learn.microsoft.com/en-us/fabric/get-started/direct-lake-overview) |
 | Bronze Notebook | [`notebooks/bronze/12_bronze_usda.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/12_bronze_usda.py) |
 | Silver Notebook | [`notebooks/silver/12_silver_usda.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/silver/12_silver_usda.py) |

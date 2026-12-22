@@ -646,7 +646,7 @@ def federal_cost_report(capacity_cost: float, ws_cu: dict) -> list[dict]:
 - [OMB Circular A-123](https://www.whitehouse.gov/omb/information-for-agencies/circulars/)
 - [FITARA scorecard](https://www.congress.gov/bill/113th-congress/house-bill/1232)
 - [TBM taxonomy](https://www.tbmcouncil.org/)
-- [Federal Cloud Smart strategy](https://cloud.cio.gov/strategy/)
+- [Federal Cloud Smart strategy](https://bidenwhitehouse.archives.gov/wp-content/uploads/2019/06/Cloud-Strategy.pdf)
 
 ---
 

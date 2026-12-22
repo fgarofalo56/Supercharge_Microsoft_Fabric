@@ -1231,10 +1231,9 @@ The unified view from all eight sources gives casino operations unprecedented si
 - [Azure SQL Mirroring in Fabric](https://learn.microsoft.com/en-us/fabric/database/mirrored-database/azure-sql-database)
 - [Cosmos DB Mirroring in Fabric](https://learn.microsoft.com/en-us/fabric/database/mirrored-database/azure-cosmos-db)
 - [SQL Server CDC documentation](https://learn.microsoft.com/en-us/sql/relational-databases/track-changes/about-change-data-capture-sql-server)
-- [Oracle GoldenGate for Big Data Kafka Handler](https://docs.oracle.com/en/middleware/goldengate/big-data/21.1/gadbd/using-kafka-handler.html)
+- [Oracle GoldenGate for Big Data Kafka Handler](https://docs.oracle.com/en/middleware/goldengate/big-data/21.1/gadbd/apache-kafka-target.html)
 - [Azure IoT Hub built-in Event Hub endpoint](https://learn.microsoft.com/en-us/azure/iot-hub/iot-hub-devguide-messages-read-builtin)
 - [Debezium Oracle Connector](https://debezium.io/documentation/reference/stable/connectors/oracle.html)
-- [SAS Protocol reference](https://www.gaming.nv.gov/modules/showdocument.aspx?documentid=12038)
 
 ---
 

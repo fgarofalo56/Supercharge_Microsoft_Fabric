@@ -277,7 +277,7 @@ Week 3:
 
 ### Sprint 2: Infrastructure Setup (Weeks 4-6)
 
-![Fabric Workspace Management](https://learn.microsoft.com/en-us/fabric/get-started/media/workspaces/workspace-item-list.png)
+![Fabric Workspace Management](https://learn.microsoft.com/en-us/fabric/fundamentals/media/workspaces/workspace-list-view.png)
 
 *Source: [Workspaces in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/get-started/workspaces)*
 
@@ -734,9 +734,7 @@ def migrate_dimension(
 
 ### Sprint 7: BI & Analytics (Weeks 19-21)
 
-![Power BI Semantic Models](https://learn.microsoft.com/en-us/fabric/data-warehouse/media/semantic-models/semantic-model-overview.png)
-
-*Source: [Semantic models in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/data-warehouse/semantic-models)*
+See [Semantic models in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/data-warehouse/semantic-models) on Microsoft Learn.
 
 **Objectives:**
 - Build production semantic models
@@ -1038,7 +1036,7 @@ flowchart TB
 
 ## 🔒 Security & Compliance
 
-![Fabric Security Overview](https://learn.microsoft.com/en-us/fabric/security/media/security-overview/security-overview.png)
+![Fabric Security Overview](https://learn.microsoft.com/en-us/fabric/security/media/security-fundamentals/fabric-security-architectural-diagram.svg)
 
 *Source: [Microsoft Fabric security overview](https://learn.microsoft.com/en-us/fabric/security/security-overview)*
 

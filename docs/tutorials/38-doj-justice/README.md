@@ -126,7 +126,7 @@ Before starting this tutorial, ensure you have:
 - [x] Completed [Tutorial 01-03: Bronze/Silver/Gold Layers](../01-bronze-layer/README.md)
 - [x] A Microsoft Fabric workspace with a Lakehouse
 - [x] Python 3.11.5+ with `numpy`, `faker`, `pandas` installed
-- [x] (Optional) FBI API key from [api.usa.gov](https://api.usa.gov/signup/) for live data
+- [x] (Optional) FBI API key from [api.usa.gov](https://api.data.gov/signup/) for live data
 
 ---
 
@@ -653,7 +653,7 @@ env_crime = crime.filter(F.col("offense_category") == "Society") \
 
 | Issue | Cause | Solution |
 |-------|-------|----------|
-| FBI API returns 403 | Missing/invalid API key | Sign up at [api.usa.gov](https://api.usa.gov/signup/) |
+| FBI API returns 403 | Missing/invalid API key | Sign up at [api.usa.gov](https://api.data.gov/signup/) |
 | `weighted_choice` error | Weight arrays don't sum to 1.0 | Regenerate with `seed=42` to use normalized weights |
 | HHI values null | Non-merger case type | HHI fields only populated for `case_type = "Merger Review"` |
 | Bronze table empty | Source path mismatch | Check `SOURCE_PATHS` in notebook match your data location |
@@ -673,7 +673,7 @@ env_crime = crime.filter(F.col("offense_category") == "Society") \
 | DOJ Open Data Portal | https://www.justice.gov/open/open-data | Cross-division datasets |
 | DOJ Antitrust Case Filings | https://www.justice.gov/atr/antitrust-case-filings | Merger reviews, cartel prosecutions |
 | 2023 Merger Guidelines | https://www.justice.gov/atr/2023-merger-guidelines | Current HHI thresholds and framework |
-| DEA Data & Statistics | https://www.dea.gov/data-and-statistics | Drug seizure data, scheduling |
+| DEA Data & Statistics | https://www.dea.gov/resources/data-and-statistics | Drug seizure data, scheduling |
 | BOP Statistics | https://www.bop.gov/about/statistics/ | Federal prison population data |
 | BJS (Bureau of Justice Statistics) | https://bjs.ojp.gov | NCVS, prosecution, courts data |
 | Vera Institute | https://github.com/vera-institute/incarceration-trends | County-level incarceration data |

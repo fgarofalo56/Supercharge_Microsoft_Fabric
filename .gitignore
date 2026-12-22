@@ -234,6 +234,8 @@ out/
 # Documentation build
 docs/_build/
 site/
+# lychee link-check cache (docs.yml restores it from actions/cache)
+.lycheecache
 
 # Serena AI
 .serena/

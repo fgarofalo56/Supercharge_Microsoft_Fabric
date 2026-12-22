@@ -617,16 +617,16 @@ def provision_usda_grant_workspaces(headers, capacity_id, fiscal_year):
 
 | Resource | URL |
 |----------|-----|
-| Fabric REST API Overview | https://learn.microsoft.com/rest/api/fabric/core |
+| Fabric REST API Overview | https://learn.microsoft.com/rest/api/fabric/articles/ |
 | Workspace API | https://learn.microsoft.com/rest/api/fabric/core/workspaces |
 | Items API | https://learn.microsoft.com/rest/api/fabric/core/items |
 | Long-Running Operations | https://learn.microsoft.com/rest/api/fabric/core/long-running-operations |
-| Admin API | https://learn.microsoft.com/rest/api/fabric/admin |
+| Admin API | https://learn.microsoft.com/rest/api/fabric/admin/items |
 | Capacity Management | https://learn.microsoft.com/rest/api/microsoftfabric/fabric-capacities |
 | Authentication Guide | https://learn.microsoft.com/rest/api/fabric/articles/get-started/fabric-api-quickstart |
 | Service Principal Setup | https://learn.microsoft.com/fabric/admin/service-admin-portal-developer |
 | Power BI REST APIs | https://learn.microsoft.com/rest/api/power-bi |
-| Error Codes | https://learn.microsoft.com/rest/api/fabric/articles/item-management/item-management-errors |
+| Error Codes | https://learn.microsoft.com/rest/api/fabric/articles/get-started/using-fabric-apis |
 
 ---
 

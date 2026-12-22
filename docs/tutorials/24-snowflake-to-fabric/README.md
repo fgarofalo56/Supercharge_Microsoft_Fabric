@@ -456,7 +456,7 @@ VERSION AS OF 42;
 
 ### 3.1 Snowflake Connector in Data Factory
 
-![Data Factory Pipeline Canvas](https://learn.microsoft.com/en-us/fabric/data-factory/media/create-first-pipeline-with-sample-data/select-pipeline-from-new-button.png)
+![Data Factory Pipeline Canvas](https://learn.microsoft.com/en-us/fabric/data-factory/media/create-first-pipeline/complete-copy-activity.png)
 
 *Source: [Create your first pipeline in Data Factory](https://learn.microsoft.com/en-us/fabric/data-factory/create-first-pipeline-with-sample-data)*
 
@@ -867,7 +867,7 @@ target.alias("t").merge(
 
 ### 5.1 Full Load via Data Factory Copy Activity
 
-![Copy Activity Configuration](https://learn.microsoft.com/en-us/fabric/data-factory/media/copy-data-activity/copy-data-to-lakehouse-copy-settings.png)
+![Copy Activity Configuration](https://learn.microsoft.com/en-us/fabric/data-factory/media/copy-data-activity/pipeline-with-copy-activity.png)
 
 *Source: [Copy activity in Data Factory](https://learn.microsoft.com/en-us/fabric/data-factory/copy-data-activity)*
 

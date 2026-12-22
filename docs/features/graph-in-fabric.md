@@ -572,12 +572,12 @@ Transactions
 
 | Resource | URL |
 |----------|-----|
-| Graph in Fabric Overview | https://learn.microsoft.com/fabric/real-time-intelligence/graph-overview |
+| Graph in Fabric Overview | https://learn.microsoft.com/fabric/graph/overview |
 | KQL graph-match Operator | https://learn.microsoft.com/kusto/query/graph-match-operator |
 | KQL make-graph Operator | https://learn.microsoft.com/kusto/query/make-graph-operator |
 | KQL graph-shortest-paths | https://learn.microsoft.com/kusto/query/graph-shortest-paths-operator |
 | Eventhouse Documentation | https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse |
-| FabCon Atlanta 2026 Announcements | https://blog.fabric.microsoft.com/blog/fabcon-atlanta-2026 |
+| FabCon Atlanta 2026 Announcements | https://azure.microsoft.com/en-us/blog/fabcon-and-sqlcon-2026-unifying-databases-and-fabric-on-a-single-data-platform/ |
 | Data Activator Overview | https://learn.microsoft.com/fabric/data-activator/data-activator-introduction |
 
 ---

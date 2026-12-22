@@ -47,10 +47,10 @@ Fabric collapses that fragmentation by putting every bureau's data into one lake
 | Source | Agency | URL | Data Available |
 |--------|--------|-----|----------------|
 | USGS Earthquake API (FDSN) | USGS | https://earthquake.usgs.gov/fdsnws/event/1/ | Real-time and historical earthquake catalog (magnitude, depth, location) |
-| National Water Information System | USGS | https://waterservices.usgs.gov/rest/IV-Service.html | Real-time and historical streamflow, groundwater, water quality |
+| National Water Information System | USGS | https://waterservices.usgs.gov/docs/instantaneous-values/ | Real-time and historical streamflow, groundwater, water quality |
 | 3D Elevation Program (3DEP) | USGS | https://www.usgs.gov/3d-elevation-program | High-resolution elevation data for terrain and flood analysis |
 | ECOS Species Listings | FWS | https://ecos.fws.gov/ecp/services | Endangered/threatened species, critical habitat designations |
-| NPS Visitor Statistics | NPS | https://irma.nps.gov/Stats/ | Monthly/annual visitation by park unit |
+| NPS Visitor Statistics | NPS | https://www.nps.gov/subjects/socialscience/visitor-use-statistics-dashboard.htm | Monthly/annual visitation by park unit |
 | NPS Developer API | NPS | https://developer.nps.gov/api/v1/ | Park details, alerts, events, campgrounds, activities |
 
 ### Supporting Sources
@@ -631,7 +631,7 @@ ORDER BY s.composite_risk_score DESC
 | Azure Maps Documentation | https://learn.microsoft.com/en-us/azure/azure-maps/about-azure-maps | Geospatial visualization for earthquake, habitat, and park mapping |
 | Azure IoT Reference Architecture | https://learn.microsoft.com/en-us/azure/architecture/reference-architectures/iot | Real-time sensor ingestion for USGS streamflow and seismic monitoring |
 | Microsoft Fabric Security White Paper | https://learn.microsoft.com/en-us/fabric/security/white-paper-landing-page | Data protection for sensitive species location and land management data |
-| Cloud-Scale Analytics with Microsoft Fabric | https://learn.microsoft.com/en-us/azure/architecture/solution-ideas/articles/analytics-end-to-end | End-to-end analytics architecture for multi-bureau DOI data |
+| Cloud-Scale Analytics with Microsoft Fabric | https://learn.microsoft.com/en-us/azure/architecture/example-scenario/dataplate2e/data-platform-end-to-end | End-to-end analytics architecture for multi-bureau DOI data |
 | Power BI Embedded Analytics | https://learn.microsoft.com/en-us/power-bi/developer/embedded/embedding | Embedding DOI dashboards into public-facing portals and field apps |
 | Azure Synapse Analytics for Government | https://learn.microsoft.com/en-us/azure/architecture/industries/government | Government cloud analytics patterns for DOI workloads |
 
@@ -645,7 +645,7 @@ ORDER BY s.composite_risk_score DESC
 | NWIS Web Services | https://waterservices.usgs.gov | REST API for real-time and historical water data |
 | ECOS Species Profile API | https://ecos.fws.gov/ecp/services | Programmatic access to ESA species listings |
 | NPS Developer API | https://developer.nps.gov/api/v1/ | Park information, alerts, and visitor resources |
-| NPS Visitor Statistics | https://irma.nps.gov/Stats/ | Official NPS visitation reporting system |
+| NPS Visitor Statistics | https://www.nps.gov/subjects/socialscience/visitor-use-statistics-dashboard.htm | Official NPS visitation reporting system |
 | USGS 3DEP Data | https://www.usgs.gov/3d-elevation-program | National elevation and terrain data program |
 | Protected Areas Database (PAD-US) | https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-data-overview | Authoritative U.S. protected areas inventory |
 

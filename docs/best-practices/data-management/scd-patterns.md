@@ -1022,9 +1022,9 @@ Before promoting a SCD-pattern dim to production:
 ## 📚 References
 
 ### Microsoft Fabric Documentation
-- [Delta Lake on Fabric](https://learn.microsoft.com/fabric/onelake/onelake-delta-lake)
+- [Delta Lake on Fabric](https://learn.microsoft.com/fabric/fundamentals/delta-lake-interoperability)
 - [MERGE INTO syntax](https://learn.microsoft.com/azure/databricks/sql/language-manual/delta-merge-into)
-- [Optimistic concurrency on Delta](https://learn.microsoft.com/azure/databricks/optimizations/isolation-level)
+- [Optimistic concurrency on Delta](https://learn.microsoft.com/azure/databricks/optimizations/isolation/)
 - [V-Order optimization](https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order)
 - [Time travel in Delta](https://learn.microsoft.com/azure/databricks/delta/history)
 

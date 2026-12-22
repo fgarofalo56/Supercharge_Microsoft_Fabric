@@ -705,9 +705,9 @@ This section maps the grid analytics scenario above to the Fabric capabilities a
 - [IEEE 1366 - Electric Power Distribution Reliability Indices](https://standards.ieee.org/standard/1366-2012.html)
 - [ANSI C84.1 - Electric Power Systems and Equipment Voltage Ratings](https://www.nema.org/standards/view/ansi-c84-1)
 - [NERC CIP Standards](https://www.nerc.com/pa/Stand/Pages/CIPStandards.aspx)
-- [FERC Order 2222 - DER Participation](https://www.ferc.gov/media/ferc-order-no-2222)
+- [FERC Order 2222 - DER Participation](https://www.ferc.gov/ferc-order-no-2222-explainer-facilitating-participation-electricity-markets-distributed-energy)
 - [Microsoft Fabric Real-Time Intelligence](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/)
-- [Eventstream for IoT Ingestion](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/)
+- [Eventstream for IoT Ingestion](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/overview)
 
 ---
 

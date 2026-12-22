@@ -639,10 +639,10 @@ Before promoting any model to production use:
 ## 📚 References
 
 ### Microsoft Fabric Documentation
-- [MLflow Tracking in Fabric](https://learn.microsoft.com/fabric/data-science/mlflow-experiments-overview)
+- [MLflow Tracking in Fabric](https://learn.microsoft.com/fabric/data-science/machine-learning-experiment)
 - [ML Model Items](https://learn.microsoft.com/fabric/data-science/machine-learning-model)
 - [ML Model Endpoints](https://learn.microsoft.com/fabric/data-science/model-endpoints) (Preview)
-- [AutoML in Fabric](https://learn.microsoft.com/fabric/data-science/automated-ml/automl-overview)
+- [AutoML in Fabric](https://learn.microsoft.com/fabric/data-science/automated-ml-fabric)
 
 ### Industry Standards
 - Google SRE Book — [SLO/SLI principles applied to ML](https://sre.google/sre-book/)

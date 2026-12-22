@@ -81,7 +81,7 @@ All data in this use case is classified as **PUBLIC** or **CONTROLLED UNCLASSIFI
 
 | Source | Agency | URL | Data Available |
 |--------|--------|-----|----------------|
-| IHS Fact Sheets & Statistics | IHS/HHS | https://www.ihs.gov/newsroom/factsheets/ | Aggregate IHS service population, funding, workload statistics |
+| IHS Fact Sheets & Statistics | IHS/HHS | https://www.ihs.gov/newsroom/factsheets/quicklook/ | Aggregate IHS service population, funding, workload statistics |
 | CDC WONDER | CDC | https://wonder.cdc.gov | Mortality data, natality, population estimates by race/ethnicity |
 | BRFSS Annual Survey | CDC | https://www.cdc.gov/brfss/ | Behavioral risk factors, chronic disease prevalence by demographics |
 | HCUP Statistical Briefs | AHRQ | https://hcup-us.ahrq.gov | Hospital utilization, costs, and outcomes data |
@@ -91,7 +91,7 @@ All data in this use case is classified as **PUBLIC** or **CONTROLLED UNCLASSIFI
 
 | Source | Agency | URL | Use In Analytics |
 |--------|--------|-----|------------------|
-| EJSCREEN | EPA | https://www.epa.gov/ejscreen | Environmental justice indicators for AI/AN areas |
+| EJSCREEN | EPA | https://19january2025snapshot.epa.gov/ejscreen/ | Environmental justice indicators for AI/AN areas. EPA removed the live tool in February 2025; the link is EPA's archived snapshot |
 | Food Access Research Atlas | USDA | https://www.ers.usda.gov/data-products/food-access-research-atlas/ | Food desert identification in tribal service areas |
 | SDOH Data | HHS | https://health.gov/healthypeople | Social determinants of health framework and benchmarks |
 | Area Health Resource Files | HRSA | https://data.hrsa.gov/topics/health-workforce/ahrf | Health workforce availability by county |
@@ -666,10 +666,10 @@ Hands-on walkthroughs: [Network isolation and keys](../tutorials/capability-refr
 
 | Resource | URL | Relevance |
 |----------|-----|-----------|
-| Azure Health Data Services | https://learn.microsoft.com/en-us/azure/health-data-services/ | FHIR-compliant health data platform for interoperability |
+| Azure Health Data Services | https://learn.microsoft.com/en-us/azure/healthcare-apis/healthcare-apis-overview | FHIR-compliant health data platform for interoperability |
 | HIPAA Compliance on Azure | https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-hipaa-us | HIPAA implementation guidance for health data workloads |
 | Microsoft Fabric Security White Paper | https://learn.microsoft.com/en-us/fabric/security/white-paper-landing-page | Data protection for sensitive health analytics |
-| Cloud-Scale Analytics with Microsoft Fabric | https://learn.microsoft.com/en-us/azure/architecture/solution-ideas/articles/analytics-end-to-end | End-to-end analytics architecture for health data |
+| Cloud-Scale Analytics with Microsoft Fabric | https://learn.microsoft.com/en-us/azure/architecture/example-scenario/dataplate2e/data-platform-end-to-end | End-to-end analytics architecture for health data |
 | Power BI for Healthcare | https://learn.microsoft.com/en-us/power-bi/guidance/whitepaper-powerbi-enterprise-deployment | Enterprise BI deployment for health system dashboards |
 | Azure Government Compliance | https://learn.microsoft.com/en-us/azure/azure-government/documentation-government-overview-itar | Government cloud compliance for federal health data |
 
@@ -679,13 +679,13 @@ Hands-on walkthroughs: [Network isolation and keys](../tutorials/capability-refr
 
 | Reference | URL | Description |
 |-----------|-----|-------------|
-| IHS Fact Sheets | https://www.ihs.gov/newsroom/factsheets/ | Official IHS statistics on service population and health outcomes |
+| IHS Fact Sheets | https://www.ihs.gov/newsroom/factsheets/quicklook/ | Official IHS statistics on service population and health outcomes |
 | IHS Disparities Report | https://www.ihs.gov/newsroom/factsheets/disparities/ | IHS-published health disparity data for AI/AN populations |
 | CDC WONDER Documentation | https://wonder.cdc.gov/wonder/help/main.html | Mortality and population data query system documentation |
 | BRFSS Annual Survey Data | https://www.cdc.gov/brfss/annual_data/annual_data.htm | Behavioral Risk Factor Surveillance System methodology |
 | AHRQ HCUP Overview | https://hcup-us.ahrq.gov/overview.jsp | Healthcare Cost and Utilization Project data overview |
 | CMS Data Portal | https://data.cms.gov | Centers for Medicare & Medicaid Services open data |
-| CARE Principles for Indigenous Data | https://www.gida-global.org/care | CARE Principles for Indigenous Data Governance |
+| CARE Principles for Indigenous Data | https://www.gida-global.org/care-principles-copy | CARE Principles for Indigenous Data Governance |
 | Tribal Self-Governance | https://www.tribalselfgov.org | Resources on tribal self-determination in health care |
 
 ---

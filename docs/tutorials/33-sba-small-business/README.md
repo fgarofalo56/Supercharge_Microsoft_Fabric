@@ -289,7 +289,7 @@ For production analytics with real SBA data, download directly from the SBA open
 ```python
 # Download real SBA data from data.sba.gov
 # PPP data: https://data.sba.gov/dataset/ppp-foia
-# 7(a)/504: https://data.sba.gov/dataset/7-a-504-foia
+# 7(a)/504: https://data.sba.gov/dataset/7a-504-foia
 
 import requests
 import os
@@ -1209,7 +1209,7 @@ Continue your learning journey:
 |----------|------|
 | SBA Open Data Portal | [data.sba.gov](https://data.sba.gov/) |
 | PPP FOIA Data | [SBA PPP FOIA](https://data.sba.gov/dataset/ppp-foia) |
-| 7(a)/504 FOIA Data | [SBA 7a/504 FOIA](https://data.sba.gov/dataset/7-a-504-foia) |
+| 7(a)/504 FOIA Data | [SBA 7a/504 FOIA](https://data.sba.gov/dataset/7a-504-foia) |
 | SBIR/STTR Awards | [sbir.gov](https://www.sbir.gov/) |
 | NAICS Code Reference | [Census Bureau NAICS](https://www.census.gov/naics/) |
 | SBA Loan Schema | [`data_generation/schemas/federal/sba_loan_schema.json`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/data_generation/schemas/federal/sba_loan_schema.json) |

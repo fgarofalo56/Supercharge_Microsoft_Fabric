@@ -27,7 +27,7 @@ Use-case page: [Insurance claims analytics](../../../../use-cases/insurance-clai
 | `dm-dataflow-mdf-upgrade` | Built-in Mapping Data Flow migration experience (ADF/Synapse pipelines) | **GA** | [Learn](https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-mapping-data-flows-transforms-upgrade) |
 | `dm-dataflow-gen1-upgrade-wizard` | Upgrade Dataflow Gen1 to Gen2 with the Upgrade Wizard | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-factory/migrate-to-dataflow-gen2-using-upgrade-wizard) |
 | `dm-adf-migration-assessment` | Fabric Migration Assessment for Data Factory (ADF pipelines) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-factory/how-to-upgrade-your-azure-data-factory-pipelines-to-fabric-data-factory) |
-| `dm-synapse-ai-migration-skills` | AI-assisted Synapse to Fabric migration skills | **Public preview** | [Learn](https://learn.microsoft.com/fabric/skills-for-fabric-overview) |
+| `dm-synapse-ai-migration-skills` | AI-assisted Synapse to Fabric migration skills | **Public preview** | [Learn](https://learn.microsoft.com/fabric/fundamentals/skills-for-fabric-overview) |
 | `dm-warehouse-migration-assistant-teradata` | Fabric Migration Assistant for Data Warehouse (Teradata) | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-warehouse/migration-assistant) |
 | `dm-adf-factory-item-view-in-fabric` | View in Fabric (Preview): Azure Data Factory item in a Fabric workspace and Start upgrade | **Public preview** | [Learn](https://learn.microsoft.com/fabric/data-factory/how-to-upgrade-your-azure-data-factory-pipelines-to-fabric-data-factory) |
 
@@ -146,7 +146,7 @@ Each section states the mode, what to do, what you should observe and how to ver
 
 #### `dm-synapse-ai-migration-skills`: AI-assisted Synapse to Fabric migration skills
 
-- **Availability**: Public preview ([official article](https://learn.microsoft.com/fabric/skills-for-fabric-overview))
+- **Availability**: Public preview ([official article](https://learn.microsoft.com/fabric/fundamentals/skills-for-fabric-overview))
 - **Mode**: Portal (manual)
 - **Restrictions**: Command line + REST; read-only assessment step; lift-and-shift vs modernize
 - **Do**: Follow the Skills for Fabric overview (command line plus REST) for the assessment step only, against a scratch Synapse workspace. Choose lift-and-shift or modernize and write the choice down. Do not run any apply step.

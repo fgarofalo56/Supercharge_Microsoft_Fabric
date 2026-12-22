@@ -194,7 +194,7 @@ HIPAA Security Rule safeguards mapped to Microsoft Fabric implementations:
 - [HIPAA Security Rule (45 CFR §164)](https://www.hhs.gov/hipaa/for-professionals/security/index.html)
 - [HHS HIPAA Guidance](https://www.hhs.gov/hipaa/for-professionals/index.html)
 - [Microsoft HIPAA/HITECH Offering](https://learn.microsoft.com/en-us/compliance/regulatory/offering-hipaa-hitech)
-- [Microsoft Trust Center — HIPAA](https://www.microsoft.com/en-us/trust-center/compliance/hipaa)
+- [Microsoft Trust Center — HIPAA](https://learn.microsoft.com/en-us/compliance/regulatory/offering-hipaa-hitech)
 - [42 CFR Part 2 — Substance Abuse Records](https://www.ecfr.gov/current/title-42/chapter-I/subchapter-A/part-2)
 
 ---

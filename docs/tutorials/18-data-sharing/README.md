@@ -58,7 +58,7 @@
 
 ## 🎯 Overview
 
-![OneLake Architecture](https://learn.microsoft.com/en-us/fabric/onelake/media/onelake-overview/onelake-architecture.png)
+![OneLake Architecture](https://learn.microsoft.com/en-us/fabric/onelake/media/onelake-overview/onelake-foundation-for-fabric.png)
 
 *Source: [What is OneLake?](https://learn.microsoft.com/en-us/fabric/onelake/onelake-overview)*
 
@@ -1589,15 +1589,15 @@ Continue to **[Tutorial 19: Fabric Copilot & AI Features](../19-copilot-ai/READM
 
 ### Architecture Patterns
 
-- [Data Mesh with Microsoft Fabric](https://learn.microsoft.com/azure/architecture/example-scenario/data/data-mesh-fabric)
-- [Multi-Tenant SaaS on Fabric](https://learn.microsoft.com/fabric/governance/multi-tenancy)
+- [Data Mesh with Microsoft Fabric](https://learn.microsoft.com/fabric/governance/domains)
+- [Multi-Tenant SaaS on Fabric](https://learn.microsoft.com/power-bi/developer/embedded/embed-multi-tenancy)
 - [Cross-Workspace Data Sharing](https://learn.microsoft.com/fabric/data-engineering/lakehouse-sharing)
 
 ### APIs and Automation
 
-- [OneLake API Reference](https://learn.microsoft.com/rest/api/fabric/onelake)
+- [OneLake API Reference](https://learn.microsoft.com/fabric/onelake/onelake-access-api)
 - [Fabric REST APIs](https://learn.microsoft.com/rest/api/fabric/articles/)
-- [Shortcuts API](https://learn.microsoft.com/rest/api/fabric/shortcuts)
+- [Shortcuts API](https://learn.microsoft.com/rest/api/fabric/core/onelake-shortcuts)
 
 ---
 

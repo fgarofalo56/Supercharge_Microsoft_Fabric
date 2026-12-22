@@ -573,10 +573,10 @@ flowchart TB
 | Warehouse Overview | https://learn.microsoft.com/fabric/data-warehouse/data-warehousing |
 | SQL Database in Fabric | https://learn.microsoft.com/fabric/database/sql/overview |
 | Direct Lake Overview | https://learn.microsoft.com/fabric/get-started/direct-lake-overview |
-| Cross-Database Queries | https://learn.microsoft.com/fabric/data-warehouse/cross-database-query |
+| Cross-Database Queries | https://learn.microsoft.com/fabric/data-warehouse/query-warehouse |
 | OneLake Shortcuts | https://learn.microsoft.com/fabric/onelake/onelake-shortcuts |
 | Mirroring Overview | https://learn.microsoft.com/fabric/database/mirrored-database/overview |
-| Fabric Decision Guide | https://learn.microsoft.com/fabric/get-started/decision-guide |
+| Fabric Decision Guide | https://learn.microsoft.com/fabric/fundamentals/decision-guide-data-store |
 
 ---
 

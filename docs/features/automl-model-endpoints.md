@@ -1147,14 +1147,14 @@ Verified 2026-12-04 against [Serve real-time predictions with ML model endpoints
 
 | Resource | URL |
 |----------|-----|
-| AutoML in Fabric Overview | https://learn.microsoft.com/fabric/data-science/automl-overview |
+| AutoML in Fabric Overview | https://learn.microsoft.com/fabric/data-science/automated-ml-fabric |
 | ML Model Items | https://learn.microsoft.com/fabric/data-science/machine-learning-model |
-| ML Model Endpoints (Preview) | https://learn.microsoft.com/fabric/data-science/machine-learning-model-endpoint |
+| ML Model Endpoints (Preview) | https://learn.microsoft.com/fabric/data-science/model-endpoints |
 | MLflow in Fabric | https://learn.microsoft.com/fabric/data-science/mlflow-autologging |
 | Fabric Data Science Overview | https://learn.microsoft.com/fabric/data-science/data-science-overview |
 | Azure ML Managed Endpoints (comparison) | https://learn.microsoft.com/azure/machine-learning/concept-endpoints |
 | Fabric Capacity Planning | https://learn.microsoft.com/fabric/enterprise/licenses |
-| BSA/AML Compliance (FinCEN) | https://www.fincen.gov/resources/statutes-and-regulations |
+| BSA/AML Compliance (FinCEN) | https://www.fincen.gov/resources/statutes-regulations |
 | EPA Safe Drinking Water Act | https://www.epa.gov/sdwa |
 
 ---

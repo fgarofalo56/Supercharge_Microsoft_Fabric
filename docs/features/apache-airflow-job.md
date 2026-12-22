@@ -420,8 +420,8 @@ def cross_agency_quality_report(agency_results: list):
 
 ## References
 
-- [Apache Airflow Job in Fabric](https://learn.microsoft.com/en-us/fabric/data-factory/apache-airflow-jobs-overview)
-- [Fabric Airflow operators](https://learn.microsoft.com/en-us/fabric/data-factory/apache-airflow-jobs-operators)
+- [Apache Airflow Job in Fabric](https://learn.microsoft.com/en-us/fabric/data-factory/apache-airflow-jobs-concepts)
+- [Fabric Airflow operators](https://learn.microsoft.com/en-us/fabric/data-factory/apache-airflow-jobs-run-fabric-item-job)
 - [Airflow best practices](https://airflow.apache.org/docs/apache-airflow/stable/best-practices.html)
 - [Fabric Pipeline comparison](https://learn.microsoft.com/en-us/fabric/data-factory/pipeline-overview)
-- [Git sync for Airflow DAGs](https://learn.microsoft.com/en-us/fabric/data-factory/apache-airflow-jobs-git-sync)
+- [Git sync for Airflow DAGs](https://learn.microsoft.com/en-us/fabric/data-factory/apache-airflow-jobs-sync-git-repo)

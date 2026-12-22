@@ -79,7 +79,7 @@ What makes DOI data uniquely compelling for a Fabric tutorial is the **geospatia
 
 > **📋 DOI Data Access**
 >
-> All DOI data used in this tutorial is freely available. USGS earthquake and water APIs require no authentication. NPS visitation data is published annually on [irma.nps.gov](https://irma.nps.gov/Stats/). FWS species data is available via [ECOS](https://ecos.fws.gov/ecp/). No API keys or registrations are required for any DOI data source.
+> All DOI data used in this tutorial is freely available. USGS earthquake and water APIs require no authentication. NPS visitation data is published annually on the [NPS Visitor Use Statistics](https://www.nps.gov/subjects/socialscience/visitor-use-statistics-dashboard.htm) site. FWS species data is available via [ECOS](https://ecos.fws.gov/ecp/). No API keys or registrations are required for any DOI data source.
 
 ---
 
@@ -1225,9 +1225,9 @@ Continue your learning journey:
 |----------|------|
 | USGS Earthquake Hazards | [earthquake.usgs.gov](https://earthquake.usgs.gov/) |
 | USGS NWIS Water Data | [waterdata.usgs.gov](https://waterdata.usgs.gov/nwis) |
-| NPS Visitation Statistics | [irma.nps.gov/Stats](https://irma.nps.gov/Stats/) |
+| NPS Visitation Statistics | [NPS Visitor Use Statistics](https://www.nps.gov/subjects/socialscience/visitor-use-statistics-dashboard.htm) |
 | FWS ECOS Species | [ecos.fws.gov](https://ecos.fws.gov/ecp/) |
-| BLM Public Land Statistics | [blm.gov/about/data](https://www.blm.gov/about/data) |
+| BLM Public Land Statistics | [blm.gov/about/data](https://www.blm.gov/about/data/public-land-statistics) |
 | USGS Data Citation Guide | [usgs.gov/data-management/data-citation](https://www.usgs.gov/data-management/data-citation) |
 | Earthquake Schema | [`data_generation/schemas/federal/doi_earthquake_schema.json`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/data_generation/schemas/federal/doi_earthquake_schema.json) |
 | Land Use Schema | [`data_generation/schemas/federal/doi_land_use_schema.json`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/data_generation/schemas/federal/doi_land_use_schema.json) |

@@ -54,7 +54,7 @@ Before starting, confirm you have:
 
 | Requirement | How to Get It |
 |-------------|---------------|
-| Azure subscription with Fabric enabled | [Sign up for Azure](https://azure.microsoft.com/free/) |
+| Azure subscription with Fabric enabled | [Sign up for Azure](https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account) |
 | Fabric capacity (F64 recommended, F2 minimum) | [Start a free 60-day trial](https://learn.microsoft.com/fabric/get-started/fabric-trial) |
 | Access to [app.fabric.microsoft.com](https://app.fabric.microsoft.com) | Sign in with your Microsoft Entra ID account |
 | Python 3.11.5+ *(optional, for local data generation)* | [Download from python.org](https://www.python.org/downloads/) |

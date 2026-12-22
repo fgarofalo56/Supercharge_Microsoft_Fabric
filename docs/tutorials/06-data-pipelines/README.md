@@ -54,7 +54,7 @@ This tutorial covers creating orchestrated data pipelines in Microsoft Fabric. Y
 
 Microsoft Fabric Data Factory provides data integration capabilities to orchestrate your data workflows:
 
-![Data Factory in Fabric](https://learn.microsoft.com/en-us/fabric/data-factory/media/data-factory-overview/data-factory-overview.png)
+![Data Factory in Fabric](https://learn.microsoft.com/en-us/fabric/data-factory/media/data-factory-overview/data-integration-stack.png)
 
 *Source: [What is Data Factory in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/data-factory/data-factory-overview)*
 

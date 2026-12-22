@@ -1061,8 +1061,8 @@ az network firewall rule-collection-group list \
 
 ### Compliance
 
-- [FedRAMP SC control family](https://www.fedramp.gov/assets/resources/documents/FedRAMP_Security_Controls_Baseline.xlsx)
-- [TIC 3.0 reference architecture](https://www.cisa.gov/sites/default/files/publications/CISA_TIC%203.0_Vol.%203_Cloud_Use_Case.pdf)
+- [FedRAMP SC control family](https://www.fedramp.gov/2026/reference/rev5-control-guidance/)
+- [TIC 3.0 reference architecture](https://www.cisa.gov/sites/default/files/2023-05/tic_3.0_cloud_use_case_508c.pdf)
 - [PCI DSS v4.0 network requirements](https://www.pcisecuritystandards.org/)
 - [NIGC MICS §542.17 IT standards](https://www.nigc.gov/compliance/minimum-internal-control-standards)
 - [NIST SP 800-53 SC controls](https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final)

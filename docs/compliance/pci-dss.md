@@ -213,9 +213,9 @@ PCI DSS v4.0 requirements mapped to Microsoft Fabric implementations:
 ### External References
 
 - [PCI DSS v4.0 Standard](https://www.pcisecuritystandards.org/document_library/)
-- [PCI DSS Cloud Computing Guidelines](https://www.pcisecuritystandards.org/documents/PCI_DSS_v2_Cloud_Guidelines.pdf)
+- [PCI DSS Cloud Computing Guidelines](https://listings.pcisecuritystandards.org/pdfs/PCI_SSC_Cloud_Guidelines_v3.pdf)
 - [Microsoft PCI DSS Attestation](https://learn.microsoft.com/en-us/compliance/regulatory/offering-pci-dss)
-- [Azure PCI DSS Blueprint](https://learn.microsoft.com/en-us/azure/compliance/blueprints/pci-dss)
+- [Azure PCI DSS Blueprint](https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-pci-dss)
 
 ---
 

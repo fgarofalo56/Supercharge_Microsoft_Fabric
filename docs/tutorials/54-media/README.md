@@ -276,7 +276,7 @@ DROP TABLE IF EXISTS lh_gold.gold_content_affinity;
 - [Tutorial 00: Environment Setup](../00-environment-setup/README.md)
 - [Tutorial 04: Real-Time Analytics](../04-real-time-analytics/README.md)
 - [Fabric Eventstream Docs](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/event-streams/overview)
-- [COPPA Rule (FTC)](https://www.ftc.gov/legal-library/browse/rules/childrens-online-privacy-protection-rule-coppa)
+- [COPPA Rule (FTC)](https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-312)
 - [GDPR Right to Erasure](https://gdpr-info.eu/art-17-gdpr/)
 
 ---

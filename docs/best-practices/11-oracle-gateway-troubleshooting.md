@@ -49,7 +49,7 @@ Before starting, ensure you have:
    - Minimum required: `3000.214.2` or newer
 
 2. **Download latest version:**
-   - Go to: https://powerbi.microsoft.com/gateway/
+   - Go to: https://www.microsoft.com/en-us/microsoft-fabric/features/power-bi/gateway
    - Click **Download standard mode**
    - Run the installer and follow prompts
 
@@ -298,7 +298,7 @@ Minimum: 3000.214.2 or newer
 Recommended: Latest available
 ```
 
-Download: [On-premises data gateway](https://powerbi.microsoft.com/gateway/)
+Download: [On-premises data gateway](https://www.microsoft.com/en-us/microsoft-fabric/features/power-bi/gateway)
 
 ### Step 2: Mashup Container Configuration
 

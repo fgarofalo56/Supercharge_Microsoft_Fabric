@@ -869,14 +869,14 @@ Before declaring "audit immutability ready":
 - [GDPR Article 30 — Records of processing activities](https://gdpr-info.eu/art-30-gdpr/)
 - [PCI-DSS v4.0 — Requirement 10](https://www.pcisecuritystandards.org/document_library/)
 - [21 CFR Part 11 — Electronic Records; Electronic Signatures](https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-11)
-- [FedRAMP Security Controls Baseline — AU family](https://www.fedramp.gov/documents-templates/)
+- [FedRAMP Security Controls Baseline — AU family](https://www.fedramp.gov/legacy/)
 - [NIGC MICS — Tier A/B/C](https://www.nigc.gov/compliance/minimum-internal-control-standards)
 
 ### Microsoft Resources
 
 - [Azure Storage Immutable Blob Storage](https://learn.microsoft.com/azure/storage/blobs/immutable-storage-overview)
 - [Azure Confidential Ledger](https://learn.microsoft.com/azure/confidential-ledger/overview)
-- [Microsoft Fabric Workspace Monitoring](https://learn.microsoft.com/fabric/admin/workspace-monitoring-overview)
+- [Microsoft Fabric Workspace Monitoring](https://learn.microsoft.com/fabric/fundamentals/workspace-monitoring-overview)
 - [Microsoft Fabric OneLake Security](https://learn.microsoft.com/fabric/onelake/security/get-started-security)
 - [Log Analytics archive tier](https://learn.microsoft.com/azure/azure-monitor/logs/data-retention-archive)
 - [Microsoft Purview Audit](https://learn.microsoft.com/purview/audit-solutions-overview)

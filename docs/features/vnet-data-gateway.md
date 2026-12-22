@@ -535,8 +535,8 @@ epa_connection = {
 | VNet Data Gateway Overview | https://learn.microsoft.com/data-integration/vnet/overview |
 | Create a VNet Data Gateway | https://learn.microsoft.com/data-integration/vnet/create-data-gateways |
 | VNet Gateway Architecture | https://learn.microsoft.com/data-integration/vnet/data-gateway-architecture |
-| Supported Data Sources | https://learn.microsoft.com/data-integration/vnet/supported-data-sources |
-| Network Requirements | https://learn.microsoft.com/data-integration/vnet/data-gateway-power-platform-prerequisites |
+| Supported Data Sources | https://learn.microsoft.com/data-integration/vnet/overview |
+| Network Requirements | https://learn.microsoft.com/data-integration/vnet/create-data-gateways |
 | On-Premises Gateway Comparison | https://learn.microsoft.com/data-integration/gateway/service-gateway-onprem |
 | ExpressRoute Documentation | https://learn.microsoft.com/azure/expressroute/expressroute-introduction |
 | Subnet Delegation | https://learn.microsoft.com/azure/virtual-network/subnet-delegation-overview |

@@ -90,9 +90,7 @@ By the end of this tutorial, you will be able to:
 
 ## Monitoring Architecture
 
-![Microsoft Fabric Capacity Metrics App](https://learn.microsoft.com/en-us/fabric/enterprise/media/metrics-app/metrics-compute-ribbon-chart.png)
-
-*Source: [Microsoft Fabric Capacity Metrics App](https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app)*
+See [Microsoft Fabric Capacity Metrics App](https://learn.microsoft.com/en-us/fabric/enterprise/metrics-app) on Microsoft Learn.
 
 ```mermaid
 flowchart TB
@@ -184,7 +182,7 @@ Before starting this tutorial, ensure you have:
 
 The **Microsoft Fabric Capacity Metrics** app provides out-of-the-box monitoring for capacity utilization.
 
-1. Navigate to [Microsoft AppSource](https://appsource.microsoft.com)
+1. Navigate to [Microsoft Marketplace](https://marketplace.microsoft.com/en-us/)
 2. Search for "Microsoft Fabric Capacity Metrics"
 3. Click **Get it now**
 4. Select your workspace for installation
@@ -1688,7 +1686,7 @@ Continue to **[Tutorial 18: Data Sharing and Collaboration](../18-data-sharing/R
 - [Azure Monitor Overview](https://learn.microsoft.com/azure/azure-monitor/overview)
 - [Log Analytics Workspace](https://learn.microsoft.com/azure/azure-monitor/logs/log-analytics-workspace-overview)
 - [KQL Reference](https://learn.microsoft.com/azure/data-explorer/kusto/query/)
-- [Power BI Monitoring](https://learn.microsoft.com/power-bi/admin/service-admin-portal-monitoring)
+- [Power BI Monitoring](https://learn.microsoft.com/fabric/admin/monitoring-workspace)
 - [Fabric Capacity Metrics App](https://learn.microsoft.com/fabric/enterprise/metrics-app)
 - [Azure Monitor Alerts](https://learn.microsoft.com/azure/azure-monitor/alerts/alerts-overview)
 - [Spark UI Documentation](https://spark.apache.org/docs/latest/web-ui.html)

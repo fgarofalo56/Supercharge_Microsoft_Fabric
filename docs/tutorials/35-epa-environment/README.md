@@ -1187,7 +1187,7 @@ Continue your learning journey:
 | AirNow API | [airnowapi.org](https://docs.airnowapi.org/) |
 | Toxic Release Inventory | [epa.gov/tri](https://www.epa.gov/toxics-release-inventory-tri-program) |
 | ECHO Compliance | [echo.epa.gov](https://echo.epa.gov/) |
-| EJScreen | [epa.gov/ejscreen](https://www.epa.gov/ejscreen) |
+| EJScreen (EPA removed the live tool in February 2025) | [EPA archive snapshot, 19 Jan 2025](https://19january2025snapshot.epa.gov/ejscreen/) |
 | GHGRP | [epa.gov/ghgreporting](https://www.epa.gov/ghgreporting) |
 | Air Quality Schema | [`data_generation/schemas/federal/epa_air_quality_schema.json`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/data_generation/schemas/federal/epa_air_quality_schema.json) |
 | Water Quality Schema | [`data_generation/schemas/federal/epa_water_quality_schema.json`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/data_generation/schemas/federal/epa_water_quality_schema.json) |

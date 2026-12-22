@@ -240,7 +240,7 @@ quadrantChart
 
 ### 2.1 Create Teradata Connection in Data Factory
 
-![Data Factory Pipeline Canvas](https://learn.microsoft.com/en-us/fabric/data-factory/media/create-first-pipeline-with-sample-data/select-pipeline-from-new-button.png)
+![Data Factory Pipeline Canvas](https://learn.microsoft.com/en-us/fabric/data-factory/media/create-first-pipeline/complete-copy-activity.png)
 
 *Source: [Create your first pipeline in Data Factory](https://learn.microsoft.com/en-us/fabric/data-factory/create-first-pipeline-with-sample-data)*
 
@@ -507,7 +507,7 @@ df_sample = spark.table("casino.large_table").sample(0.01)
 
 ### 4.1 Create Migration Pipeline
 
-![Copy Activity Configuration](https://learn.microsoft.com/en-us/fabric/data-factory/media/copy-data-activity/copy-data-to-lakehouse-copy-settings.png)
+![Copy Activity Configuration](https://learn.microsoft.com/en-us/fabric/data-factory/media/copy-data-activity/pipeline-with-copy-activity.png)
 
 *Source: [Copy activity in Data Factory](https://learn.microsoft.com/en-us/fabric/data-factory/copy-data-activity)*
 
@@ -816,9 +816,7 @@ WITH (
 
 ### 6.1 Fabric Migration Assistant Overview
 
-![Fabric Migration Assistant](https://learn.microsoft.com/en-us/fabric/data-warehouse/media/migration-assistant/migration-assistant-overview.png)
-
-*Source: [Migration assistant for Fabric data warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/migration-assistant)*
+See [Migration assistant for Fabric data warehouse](https://learn.microsoft.com/en-us/fabric/data-warehouse/migration-assistant) on Microsoft Learn.
 
 The **Fabric Migration Assistant** is a migration experience built into Fabric Data Warehouse. Per Microsoft Learn it copies metadata (and, for supported sources, data), converts the source schema to Fabric Data Warehouse, and offers AI-assisted fixes for objects that cannot be converted automatically.
 
@@ -901,7 +899,7 @@ Per the vendor's public documentation, Raven automates code conversion for SQL, 
 
 ## 🛠️ Step 7: Validate Migrated Data
 
-![Lakehouse Explorer](https://learn.microsoft.com/en-us/fabric/data-engineering/media/lakehouse-overview/lakehouse-overview.png)
+![Lakehouse Explorer](https://learn.microsoft.com/en-us/fabric/data-engineering/media/lakehouse-overview/lakehouse-overview.gif)
 
 *Source: [What is a lakehouse in Microsoft Fabric?](https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-overview)*
 

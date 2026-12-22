@@ -481,7 +481,7 @@ while True:
 
 **1. Purview Value**
 
-![Purview Governance Portal](https://learn.microsoft.com/en-us/purview/media/purview-governance-portal/purview-hub.png)
+![Purview Governance Portal](https://learn.microsoft.com/en-us/purview/media/purview-portal.png)
 
 *Source: [Microsoft Purview Governance Portal](https://learn.microsoft.com/en-us/purview/use-microsoft-purview-governance-portal)*
 
@@ -675,7 +675,7 @@ Scan shows errors
 | Resource | Link |
 |----------|------|
 | Microsoft Fabric Overview | [learn.microsoft.com/fabric](https://learn.microsoft.com/fabric/get-started/microsoft-fabric-overview) |
-| Medallion Architecture | [Lakehouse Medallion](https://learn.microsoft.com/fabric/data-engineering/lakehouse-medallion-architecture) |
+| Medallion Architecture | [Lakehouse Medallion](https://learn.microsoft.com/fabric/onelake/onelake-medallion-lakehouse-architecture) |
 | Direct Lake Mode | [Direct Lake Docs](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
 
 ### Reference Cards (Print/PDF)

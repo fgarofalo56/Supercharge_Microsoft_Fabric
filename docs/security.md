@@ -32,7 +32,7 @@ type: deep-dive
 
 Microsoft Fabric provides comprehensive security features built on Azure's enterprise-grade security foundation:
 
-![Fabric Security Overview](https://learn.microsoft.com/en-us/fabric/security/media/security-overview/fabric-security-layers.svg)
+![Fabric Security Overview](https://learn.microsoft.com/en-us/fabric/security/media/security-fundamentals/fabric-security-architectural-diagram.svg)
 
 *Source: [Security in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/security/security-overview)*
 
@@ -256,11 +256,9 @@ sequenceDiagram
 
 ### Role-Based Access Control (RBAC)
 
-Fabric implements a layered permission model that controls access at the workspace, item, and data levels:
+Fabric implements a layered permission model that controls access at the workspace, item, and data levels.
 
-![Fabric Permissions Model](https://learn.microsoft.com/en-us/fabric/security/media/permission-model/permission-model-overview.svg)
-
-*Source: [Permission model in Fabric](https://learn.microsoft.com/en-us/fabric/security/permission-model)*
+See [Permission model in Fabric](https://learn.microsoft.com/en-us/fabric/security/permission-model) on Microsoft Learn.
 
 #### Fabric Workspace Roles
 
@@ -816,7 +814,7 @@ flowchart LR
 | Standard | Link |
 |----------|------|
 | 🎰 NIGC MICS Standards | [nigc.gov/compliance](https://www.nigc.gov/compliance/minimum-internal-control-standards) |
-| 💰 FinCEN BSA Regulations | [fincen.gov/resources](https://www.fincen.gov/resources/statutes-and-regulations) |
+| 💰 FinCEN BSA Regulations | [fincen.gov/resources](https://www.fincen.gov/resources/statutes-regulations) |
 | 💳 PCI-DSS Requirements | [pcisecuritystandards.org](https://www.pcisecuritystandards.org/) |
 
 ---

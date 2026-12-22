@@ -1497,11 +1497,11 @@ Continue your learning journey:
 | Resource | Link |
 |----------|------|
 | Eventhouse vector search | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/vector-database) |
-| `series_cosine_similarity_fl()` | [learn.microsoft.com](https://learn.microsoft.com/en-us/kusto/query/series-cosine-similarity-fl) |
+| `series_cosine_similarity()` | [learn.microsoft.com](https://learn.microsoft.com/en-us/kusto/query/series-cosine-similarity-function) |
 | `ai_embeddings` plugin (preview) | [learn.microsoft.com](https://learn.microsoft.com/kusto/query/ai-embeddings-plugin?view=microsoft-fabric) |
 | Vector indexes in SQL database in Fabric (GA) | [learn.microsoft.com](https://learn.microsoft.com/fabric/database/sql/overview) |
 | Release status of AI and Copilot experiences | [learn.microsoft.com](https://learn.microsoft.com/fabric/fundamentals/copilot-ai-feature-state) |
-| Fabric Data Agents overview | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-agents/) |
+| Fabric Data Agents overview | [learn.microsoft.com](https://learn.microsoft.com/en-us/fabric/data-science/concept-data-agent) |
 | Azure OpenAI embeddings | [learn.microsoft.com](https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/models#embeddings) |
 | AI Functions in Fabric | [learn.microsoft.com](https://learn.microsoft.com/fabric/data-science/ai-functions/overview) |
 

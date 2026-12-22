@@ -1653,7 +1653,7 @@ flowchart TB
 | Eventhouse Documentation | https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse |
 | KQL Reference | https://learn.microsoft.com/kusto/query/ |
 | Real-Time Dashboards | https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-real-time-create |
-| Data Activator | https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/data-activator-introduction |
+| Data Activator | https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction |
 | Materialized Views | https://learn.microsoft.com/kusto/management/materialized-views/materialized-view-overview |
 | Caching Policy | https://learn.microsoft.com/kusto/management/cache-policy |
 

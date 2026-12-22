@@ -618,7 +618,7 @@ RLS applies independently per storage mode:
 | Aggregations in Power BI | https://learn.microsoft.com/power-bi/transform-model/desktop-aggregations |
 | Manage Relationships | https://learn.microsoft.com/power-bi/transform-model/desktop-relationships-understand |
 | Composite Models with Direct Lake | https://learn.microsoft.com/fabric/get-started/direct-lake-overview#composite-models |
-| DirectQuery for Eventhouse | https://learn.microsoft.com/fabric/real-time-intelligence/power-bi-connector |
+| DirectQuery for Eventhouse | https://learn.microsoft.com/fabric/real-time-intelligence/power-bi-data-connector |
 | Performance Analyzer | https://learn.microsoft.com/power-bi/create-reports/desktop-performance-analyzer |
 
 ---

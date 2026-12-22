@@ -916,7 +916,7 @@ Continue to **[Tutorial 02: Silver Layer](../02-silver-layer/README.md)** to lea
 
 ## 📚 Resources
 
-- [Delta Lake in Fabric](https://learn.microsoft.com/fabric/data-engineering/delta-lake)
+- [Delta Lake in Fabric](https://learn.microsoft.com/fabric/data-engineering/lakehouse-and-delta-tables)
 - [Lakehouse Tables](https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview)
 - [PySpark DataFrame API](https://spark.apache.org/docs/latest/api/python/)
 - [Medallion Architecture](https://learn.microsoft.com/azure/databricks/lakehouse/medallion)

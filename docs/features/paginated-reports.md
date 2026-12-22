@@ -617,13 +617,13 @@ flowchart LR
 
 | Resource | URL |
 |----------|-----|
-| Paginated Reports in Fabric | https://learn.microsoft.com/fabric/paginated-reports/paginated-reports-report-builder-power-bi |
+| Paginated Reports in Fabric | https://learn.microsoft.com/power-bi/paginated-reports/paginated-reports-report-builder-power-bi |
 | Power BI Report Builder | https://learn.microsoft.com/power-bi/paginated-reports/report-builder-power-bi |
 | Paginated Report Data Sources | https://learn.microsoft.com/power-bi/paginated-reports/paginated-reports-data-sources |
 | Parameters in Paginated Reports | https://learn.microsoft.com/power-bi/paginated-reports/parameters/report-builder-parameters |
 | Subscriptions for Paginated Reports | https://learn.microsoft.com/power-bi/consumer/paginated-reports-subscriptions |
 | Export Paginated Reports via REST API | https://learn.microsoft.com/power-bi/developer/embedded/export-paginated-report |
-| RLS with Paginated Reports | https://learn.microsoft.com/power-bi/paginated-reports/paginated-reports-row-level-security |
+| RLS with Paginated Reports | https://learn.microsoft.com/power-bi/paginated-reports/paginated-reports-rls |
 
 ---
 

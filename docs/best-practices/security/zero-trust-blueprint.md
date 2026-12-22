@@ -1119,7 +1119,7 @@ Before declaring "zero-trust ready":
 
 ### Microsoft Zero Trust
 - [Microsoft Zero Trust adoption framework](https://learn.microsoft.com/security/zero-trust/)
-- [Conditional Access for Fabric](https://learn.microsoft.com/fabric/admin/service-admin-conditional-access)
+- [Conditional Access for Fabric](https://learn.microsoft.com/fabric/security/security-conditional-access)
 - [Continuous Access Evaluation (CAE)](https://learn.microsoft.com/entra/identity/conditional-access/concept-continuous-access-evaluation)
 - [Entra ID Protection — risk policies](https://learn.microsoft.com/entra/id-protection/concept-identity-protection-policies)
 - [Privileged Identity Management (PIM)](https://learn.microsoft.com/entra/id-governance/privileged-identity-management/pim-configure)

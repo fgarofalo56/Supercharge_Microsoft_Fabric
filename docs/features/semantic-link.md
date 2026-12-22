@@ -1030,12 +1030,12 @@ print(relationships)
 | Resource | URL |
 |----------|-----|
 | Semantic Link Overview | https://learn.microsoft.com/fabric/data-science/semantic-link-overview |
-| SemPy Python API Reference | https://learn.microsoft.com/python/api/sempy/sempy.fabric |
+| SemPy Python API Reference | https://learn.microsoft.com/python/api/semantic-link-sempy/sempy.fabric |
 | Semantic Link GA Announcement | https://learn.microsoft.com/fabric/data-science/semantic-link-overview#general-availability |
 | FabricDataFrame Documentation | https://learn.microsoft.com/fabric/data-science/tutorial-power-bi-dependencies |
-| evaluate_measure() Reference | https://learn.microsoft.com/python/api/sempy/sempy.fabric#evaluate-measure |
-| evaluate_dax() Reference | https://learn.microsoft.com/python/api/sempy/sempy.fabric#evaluate-dax |
-| SemPy Labs Statistical Functions | https://learn.microsoft.com/fabric/data-science/sempy-labs |
+| evaluate_measure() Reference | https://learn.microsoft.com/python/api/semantic-link-sempy/sempy.fabric |
+| evaluate_dax() Reference | https://learn.microsoft.com/python/api/semantic-link-sempy/sempy.fabric |
+| SemPy Labs Statistical Functions | https://learn.microsoft.com/fabric/data-science/semantic-link-overview |
 | Power BI XMLA Endpoint | https://learn.microsoft.com/power-bi/enterprise/service-premium-connect-tools |
 | Direct Lake Mode | https://learn.microsoft.com/fabric/get-started/direct-lake-overview |
 | Semantic Model Refresh API | https://learn.microsoft.com/rest/api/fabric/core/items |

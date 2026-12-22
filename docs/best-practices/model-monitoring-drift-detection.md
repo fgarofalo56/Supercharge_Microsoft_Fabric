@@ -791,7 +791,7 @@ Before declaring a model "monitored":
 - [Workspace Monitoring](https://learn.microsoft.com/fabric/admin/monitoring-workspace)
 - [Eventhouse and KQL Database](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse)
 - [ML Model Endpoints — Monitoring](https://learn.microsoft.com/fabric/data-science/model-endpoints) (Preview)
-- [MLflow Tracking in Fabric](https://learn.microsoft.com/fabric/data-science/mlflow-experiments-overview)
+- [MLflow Tracking in Fabric](https://learn.microsoft.com/fabric/data-science/machine-learning-experiment)
 - [Real-Time Dashboards](https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-real-time-create)
 
 ### Industry Standards & Papers

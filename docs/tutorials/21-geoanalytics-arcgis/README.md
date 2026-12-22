@@ -836,9 +836,9 @@ def generate_global_casinos(count: int = 50) -> List[dict]:
 
 ## 📖 Additional Resources
 
-- [ArcGIS for Microsoft Fabric](https://www.esri.com/en-us/arcgis/products/arcgis-for-microsoft-fabric)
+- [ArcGIS for Microsoft Fabric](https://www.esri.com/en-us/arcgis/products/arcgis-for-microsoft/arcgis-for-microsoft-fabric)
 - [Azure Maps Documentation](https://docs.microsoft.com/en-us/azure/azure-maps/)
-- [PySpark GeoSpatial](https://spark.apache.org/docs/latest/sql-ref-functions-udf.html)
+- [PySpark GeoSpatial](https://spark.apache.org/docs/latest/sql-ref-functions-udf-scalar.html)
 
 ---
 

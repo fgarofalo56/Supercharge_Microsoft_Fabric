@@ -34,7 +34,7 @@
 |--------|-----|-------------|---------|
 | U.S. Sentencing Commission (USSC) | https://www.ussc.gov/research | Federal sentencing data, guidelines analysis, annual reports | CSV, PDF |
 | USSC Interactive Data Analyzer | https://ida.ussc.gov/analytics/saw.dll?Dashboard | Interactive tool for federal sentencing statistics | Web, Export |
-| USSC Annual Reports & Sourcebooks | https://www.ussc.gov/research/annual-reports-and-sourcebooks | Comprehensive annual sentencing statistics | PDF, CSV |
+| USSC Sourcebook Archive | https://www.ussc.gov/research/sourcebook/archive | Comprehensive annual sentencing statistics | PDF, CSV |
 
 ---
 
@@ -53,8 +53,8 @@
 
 | Source | URL | Description | Formats |
 |--------|-----|-------------|---------|
-| DEA Data & Statistics | https://www.dea.gov/data-and-statistics | Drug seizure data, national drug threat assessments, ARCOS | PDF, CSV |
-| DEA National Drug Threat Assessment | https://www.dea.gov/documents/2024/05/dea-2024-national-drug-threat-assessment | Annual assessment of drug trafficking trends and threats | PDF |
+| DEA Data & Statistics | https://www.dea.gov/resources/data-and-statistics | Drug seizure data, national drug threat assessments, ARCOS | PDF, CSV |
+| DEA National Drug Threat Assessment | https://www.dea.gov/documents/2024/2024-05/2024-05-24/national-drug-threat-assessment-2024 | Annual assessment of drug trafficking trends and threats | PDF |
 | ONDCP Drug Policy Data | https://www.whitehouse.gov/ondcp/ | White House Office of National Drug Control Policy datasets | PDF, CSV |
 
 ---
@@ -76,7 +76,7 @@
 |--------|-----|-------------|---------|
 | ICPSR NACJD | https://www.icpsr.umich.edu/web/pages/NACJD/index.html | National Archive of Criminal Justice Data — largest criminal justice data archive | SAS, SPSS, CSV |
 | ICPSR General | https://www.icpsr.umich.edu | Inter-university Consortium for Political and Social Research | Multiple |
-| National Institute of Justice (NIJ) | https://nij.ojp.gov/funding/data-resources-program | DOJ research arm — grants data and criminal justice research datasets | CSV, PDF |
+| National Institute of Justice (NIJ) | https://nij.ojp.gov/library/datasets-nij-funded-research | DOJ research arm — grants data and criminal justice research datasets | CSV, PDF |
 | Urban Institute Justice Policy Center | https://www.urban.org/policy-centers/justice-policy-center | Research on corrections, policing, courts, and reentry | PDF, CSV |
 
 ---
@@ -108,7 +108,6 @@ Official Microsoft-published white papers, reference architectures, and technica
 | Resource | URL | Description |
 |----------|-----|-------------|
 | Real-Time Fraud Detection with Stream Analytics | https://learn.microsoft.com/en-us/azure/stream-analytics/stream-analytics-real-time-fraud-detection | Step-by-step tutorial: Event Hubs + Stream Analytics + Power BI for fraud detection |
-| Azure Real-Time Fraud Detection Reference Architecture | https://github.com/microsoft/azure-real-time-fraud-detection | GitHub reference implementation for real-time fraud analytics on Azure |
 
 ### Government & Public Safety
 

@@ -1210,10 +1210,10 @@ See the **Availability** section near the top of this page for the verified stag
 | Direct Lake Overview | https://learn.microsoft.com/fabric/get-started/direct-lake-overview |
 | Direct Lake Semantic Models | https://learn.microsoft.com/power-bi/enterprise/directlake-overview |
 | Direct Lake Fixed Identity (Workspace Identity) | https://learn.microsoft.com/fabric/get-started/direct-lake-fixed-identity |
-| Guardrails for Direct Lake | https://learn.microsoft.com/fabric/get-started/direct-lake-guardrails |
-| Framing in Direct Lake | https://learn.microsoft.com/fabric/get-started/direct-lake-analyze-framing |
+| Guardrails for Direct Lake | https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview |
+| Framing in Direct Lake | https://learn.microsoft.com/fabric/fundamentals/direct-lake-understand-storage |
 | Analyze Query Processing (Fallback) | https://learn.microsoft.com/fabric/get-started/direct-lake-analyze-query-processing |
-| Direct Lake on Warehouse | https://learn.microsoft.com/fabric/get-started/direct-lake-power-bi-models |
+| Direct Lake on Warehouse | https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview |
 | Default Semantic Model | https://learn.microsoft.com/fabric/data-warehouse/default-power-bi-semantic-model |
 | V-Order Optimization | https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order |
 | Delta Table Maintenance | https://learn.microsoft.com/fabric/data-engineering/lakehouse-table-maintenance |

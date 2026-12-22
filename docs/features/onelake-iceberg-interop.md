@@ -710,13 +710,13 @@ This page makes no measured performance claim. Both formats read the same physic
 
 | Resource | URL |
 |----------|-----|
-| OneLake Iceberg Support Announcement | https://learn.microsoft.com/fabric/onelake/onelake-iceberg |
+| OneLake Iceberg Support Announcement | https://learn.microsoft.com/fabric/onelake/onelake-iceberg-tables |
 | OneLake Table APIs | https://learn.microsoft.com/fabric/onelake/table-apis/table-apis-overview |
 | Iceberg REST Catalog Spec | https://iceberg.apache.org/spec/#iceberg-rest-catalog |
 | Apache Iceberg Format Specification | https://iceberg.apache.org/spec/ |
 | Snowflake Iceberg Tables | https://docs.snowflake.com/en/user-guide/tables-iceberg |
 | Snowflake External Volumes (Azure) | https://docs.snowflake.com/en/sql-reference/sql/create-external-volume |
-| Delta Lake to Iceberg Interop Blog | https://blog.fabric.microsoft.com/blog/delta-iceberg-interoperability |
+| Delta Lake to Iceberg Interop Blog | https://community.fabric.microsoft.com/blog/fbc_fabricupdatesblogs/new-in-onelake-access-your-delta-lake-tables-as-iceberg-automatically-preview/5172685 |
 | PyIceberg Documentation | https://py.iceberg.apache.org/ |
 | OneLake Shortcuts | https://learn.microsoft.com/fabric/onelake/onelake-shortcuts |
 | Fabric Lakehouse Architecture | https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview |

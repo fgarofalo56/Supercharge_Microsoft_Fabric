@@ -23,9 +23,7 @@
 
 This hands-on tutorial walks you through implementing enterprise networking for Microsoft Fabric, including Private Endpoints, ExpressRoute, VPN configurations, and multi-cloud connectivity. Essential for organizations with hybrid infrastructure or strict compliance requirements.
 
-![Fabric Security Layers](https://learn.microsoft.com/en-us/fabric/security/media/security-overview/fabric-security-overview.svg)
-
-*Source: [Microsoft Fabric Security Overview](https://learn.microsoft.com/en-us/fabric/security/security-overview)*
+See [Microsoft Fabric Security Overview](https://learn.microsoft.com/en-us/fabric/security/security-overview) on Microsoft Learn.
 
 **Duration:** 3-4 hours
 **Level:** Advanced

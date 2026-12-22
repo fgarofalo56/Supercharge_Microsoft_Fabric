@@ -614,8 +614,8 @@ spark_properties:
 
 ## References
 
-- [Notebook resource files](https://learn.microsoft.com/en-us/fabric/data-engineering/notebook-resource)
-- [%run magic command](https://learn.microsoft.com/en-us/fabric/data-engineering/notebook-run-magic)
+- [Notebook resource files](https://learn.microsoft.com/en-us/fabric/data-engineering/how-to-use-notebook)
+- [%run magic command](https://learn.microsoft.com/en-us/fabric/data-engineering/author-execute-notebook)
 - [Fabric Environments overview](https://learn.microsoft.com/en-us/fabric/data-engineering/environment-manage-library)
 - [Library management best practices](https://learn.microsoft.com/en-us/fabric/data-engineering/environment-manage-library)
-- [Spark configuration in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/spark-configuration)
+- [Spark configuration in Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/environment-manage-compute)

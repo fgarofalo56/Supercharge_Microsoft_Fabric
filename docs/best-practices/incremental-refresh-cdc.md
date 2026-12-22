@@ -1285,7 +1285,7 @@ class TestIncrementalPipeline:
 
 ### Microsoft Documentation
 
-- [Delta Lake MERGE documentation](https://learn.microsoft.com/fabric/data-engineering/delta-lake-merge)
+- [Delta Lake MERGE documentation](https://learn.microsoft.com/fabric/data-engineering/low-shuffle-merge)
 - [Incremental refresh for semantic models](https://learn.microsoft.com/power-bi/connect-data/incremental-refresh-overview)
 - [Direct Lake overview](https://learn.microsoft.com/fabric/get-started/direct-lake-overview)
 - [Delta Lake optimization in Fabric](https://learn.microsoft.com/fabric/data-engineering/delta-optimization-and-v-order)

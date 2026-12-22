@@ -1,0 +1,121 @@
+# lychee configuration for the "Check external links (lychee)" step in
+# .github/workflows/docs.yml. That step is blocking: any error fails the job.
+#
+# Run it locally the same way (lychee 0.24.2, the version lychee-action v2 pins):
+#   lychee --config lychee.toml './docs/**/*.md'
+#
+# Before adding an exclusion, open the URL in a real browser. Exclude a host
+# only when the page is right and the host refuses automated clients; fix or
+# remove the link otherwise. Every exclusion below says why it is there.
+# Exclusions were last verified in a browser on 2026-12-21 (issue #273).
+
+timeout = 20
+max_retries = 2
+accept = ["200", "204", "301", "302", "307", "308", "429"]
+exclude_loopback = true
+
+# Many sites answer lychee's default user agent with 403/503 but serve a
+# browser user agent normally (medium.com, mcr.microsoft.com, aka.ms,
+# portal.azure.com, samhsa.gov, waterdata.usgs.gov and others).
+user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+
+# mkdocs serves docs/foo/bar.md at foo/bar/, so raw-HTML hrefs written for the
+# rendered site ("../../runbooks/disaster-recovery-execution/") are right on
+# the site but point at a directory in the source tree. Trying ".md" mirrors
+# mkdocs' own mapping.
+fallback_extensions = ["md"]
+
+# Do not keep transient server failures in the cache between runs.
+max_cache_age = "1d"
+cache_exclude_status = "429, 500.."
+
+exclude = [
+  # Social sites that require sign-in or rate-limit anonymous clients.
+  '^https?://(www\.)?linkedin\.com/',
+  '^https?://(www\.)?twitter\.com/',
+
+  # API base URLs shown in tables and prose. They are endpoints, not pages,
+  # and answer 404/401 at the root by design.
+  '^https://api\.fabric\.microsoft\.com/?$',
+  '^https://aqs\.epa\.gov/data/api/?$',
+  '^https://developer\.nps\.gov/api/v1/?$',
+
+  # The server sends only its leaf certificate, without the intermediate.
+  # Browsers fetch the intermediate themselves; lychee's TLS stack does not,
+  # so every request fails with UnknownIssuer on the CI runner. Pages load in
+  # a browser. (Checked with openssl s_client: 1 certificate sent.)
+  '^https?://(www\.)?nigc\.gov/',
+  '^https?://(www\.)?ihs\.gov/',
+  '^https?://(www\.)?cga\.ct\.gov/',
+
+  # Bot protection (Akamai, Cloudflare, Azure WAF or similar): these hosts
+  # return 403, 404 or a 202 challenge to any non-browser client, including
+  # curl with a browser user agent. Every linked page on them loaded in a
+  # real browser on 2026-12-21.
+  '^https://community\.fabric\.microsoft\.com/',
+  '^https://marketplace\.microsoft\.com/',
+  '^https://content\.naic\.org/',
+  '^https://documentation\.sas\.com/',
+  '^https://dodcio\.defense\.gov/',
+  '^https://eur-lex\.europa\.eu/',
+  '^https://ico\.org\.uk/',
+  '^https://leginfo\.legislature\.ca\.gov/',
+  '^https://stackoverflow\.com/',
+  '^https://wonder\.cdc\.gov/',
+  '^https://www\.cdc\.gov/',
+  '^https://www-fars\.nhtsa\.dot\.gov/',
+  '^https://crashviewer\.nhtsa\.dot\.gov/',
+  '^https://www\.bls\.gov/',
+  '^https://www\.bts\.gov/',
+  '^https://www\.eia\.gov/',
+  '^https://www\.fbi\.gov/',
+  '^https://www\.fdic\.gov/',
+  '^https://www\.fsis\.usda\.gov/',
+  '^https://www\.usda\.gov/',
+  '^https://www\.dea\.gov/',
+  '^https://www\.fema\.gov/',
+  '^https://www\.ferc\.gov/',
+  '^https://www\.tmforum\.org/',
+  '^https://www\.gao\.gov/',
+  '^https://www\.hhs\.gov/',
+  '^https://www\.ibm\.com/docs/',
+  '^https://www\.iec\.ch/',
+  '^https://www\.iso\.org/',
+  '^https://www\.nccoe\.nist\.gov/',
+  '^https://www\.ofcom\.org\.uk/',
+  '^https://www\.sec\.gov/',
+  '^https://www\.w3\.org/',
+  # ftc.gov and ussc.gov return 404 (not 403) to every automated request,
+  # homepage included.
+  '^https://www\.ftc\.gov/',
+  '^https://www\.ussc\.gov/',
+  # congress.gov shows a Cloudflare challenge even to a browser session; the
+  # link is the canonical bill URL format.
+  '^https://www\.congress\.gov/',
+
+  # These answer normally from a workstation (200 with the user agent above)
+  # but block GitHub-hosted runner IP ranges: 403 (medium.com, gsma.com),
+  # a 202 challenge or connection reset (USGS water services), a redirect
+  # to an "abuse detection" page (fda.gov) or 404 (justice.gov). Seen in the
+  # PR #274 docs runs.
+  '^https://([a-z0-9-]+\.)?medium\.com/',
+  '^https://www\.gsma\.com/',
+  '^https://water(data|services)\.usgs\.gov/',
+  '^https://www\.fda\.gov/',
+  '^https://www\.justice\.gov/',
+
+  # This repo's own published site. It lags every PR (a page added in the PR
+  # 404s until deployed) and GitHub Pages returns transient 503s; the mkdocs
+  # build already fails on missing pages. Copied source READMEs link here
+  # with absolute URLs so they also work on GitHub.
+  '^https://fgarofalo56\.github\.io/Supercharge_Microsoft_Fabric/',
+
+  # Unreachable from the CI runner, from curl and from a browser on
+  # 2026-12-21 (every fhwa.dot.gov URL timed out, homepage included). Search
+  # results still list this as FHWA's Highway Statistics page. Re-check and
+  # drop this exclusion once the host answers again.
+  '^https://www\.fhwa\.dot\.gov/policyinformation/statistics\.cfm$',
+  # eCFR showed "Title undergoing maintenance" (503) for Title 47 on
+  # 2026-12-21; other titles load. Drop this once Title 47 is back.
+  '^https://www\.ecfr\.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-U$',
+]

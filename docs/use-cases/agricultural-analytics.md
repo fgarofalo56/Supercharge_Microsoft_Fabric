@@ -54,7 +54,7 @@ This use case demonstrates how the Supercharge Microsoft Fabric POC's PySpark no
 |--------|--------|-----|------------------|
 | NOAA Climate Data | NOAA | https://www.ncei.noaa.gov/cdo-web | Weather and climate conditions for crop yield correlation |
 | EPA Watershed Data | EPA | https://www.epa.gov/waterdata | Agricultural runoff and water quality impact analysis |
-| SBA Lending Data | SBA | https://data.sba.gov/dataset/7-a-504-foia | Rural small business lending patterns in agricultural regions |
+| SBA Lending Data | SBA | https://data.sba.gov/dataset/7a-504-foia | Rural small business lending patterns in agricultural regions |
 | ERS Food Environment Atlas | USDA-ERS | https://www.ers.usda.gov/data-products/food-environment-atlas | County-level food access, store availability, food assistance |
 | ARMS Farm Financial Data | USDA-ERS | https://www.ers.usda.gov/data-products/arms-farm-financial-and-crop-production-practices | Farm income, expenses, and production practices survey |
 | FAS Global Trade Data | USDA-FAS | https://apps.fas.usda.gov/gats/default.aspx | U.S. agricultural export/import data for trade analysis |
@@ -609,7 +609,7 @@ Coverage rows: `analytics-onelake-shortcuts-core`, `analytics-onelake-access-fil
 | 2022 Census of Agriculture | https://www.nass.usda.gov/AgCensus | Complete census of 1.9M U.S. farms — demographics, production, economics |
 | NASS CropScape Cropland Data Layer | https://nassgeodata.gmu.edu/CropScape | Geospatial crop-type classification imagery at 30m resolution |
 | ERS Food Environment Atlas | https://www.ers.usda.gov/data-products/food-environment-atlas | County-level food access, food assistance, and health indicators |
-| USDA Open Data Catalog | https://www.usda.gov/content/usda-open-data-catalog | Centralized catalog of all USDA publicly available datasets |
+| USDA Open Data Catalog | https://www.usda.gov/about-usda/reports-and-data/data/usda-open-data-catalog | Centralized catalog of all USDA publicly available datasets |
 
 ---
 

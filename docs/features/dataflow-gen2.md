@@ -806,10 +806,10 @@ With staging enabled, Dataflow Gen2 first loads data into a temporary Lakehouse 
 | Power Query M Reference | https://learn.microsoft.com/powerquery-m/power-query-m-function-reference |
 | Query Folding Guide | https://learn.microsoft.com/power-query/query-folding-basics |
 | Data Destinations | https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-data-destinations-and-managed-settings |
-| Dataflow Gen2 in Pipelines | https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-in-pipelines |
+| Dataflow Gen2 in Pipelines | https://learn.microsoft.com/fabric/data-factory/dataflow-activity |
 | Incremental Refresh | https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-incremental-refresh |
-| Fast Copy | https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-fast-copy |
-| Staging Lakehouse | https://learn.microsoft.com/fabric/data-factory/dataflow-gen2-staging |
+| Fast Copy | https://learn.microsoft.com/fabric/data-factory/dataflows-gen2-fast-copy |
+| Staging Lakehouse | https://learn.microsoft.com/fabric/data-factory/data-in-staging-items |
 | Connectors List | https://learn.microsoft.com/fabric/data-factory/connector-overview |
 
 ---

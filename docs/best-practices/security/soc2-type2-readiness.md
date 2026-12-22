@@ -510,7 +510,7 @@ Before declaring "SOC 2 Type II ready":
 
 ### AICPA & Industry Standards
 - [AICPA SOC 2 Guide](https://www.aicpa-cima.com/topic/audit-assurance/audit-and-assurance-greater-than-soc-2)
-- [Trust Services Criteria](https://www.aicpa-cima.com/resources/download/trust-services-criteria)
+- [Trust Services Criteria](https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022)
 - [AICPA Service Organization Control Reports](https://us.aicpa.org/interestareas/frc/assuranceadvisoryservices/socforserviceorganizations.html)
 
 ### Microsoft Resources

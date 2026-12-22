@@ -1166,7 +1166,7 @@ Set-AzStorageBlobContent -File $csvPath `
 ### External — AICPA & Regulatory
 
 - [AICPA SOC 2 Guide](https://www.aicpa-cima.com/topic/audit-assurance/audit-and-assurance-greater-than-soc-2)
-- [AICPA Trust Services Criteria (2017, with 2022 revisions)](https://www.aicpa-cima.com/resources/download/trust-services-criteria)
+- [AICPA Trust Services Criteria (2017, with 2022 revisions)](https://www.aicpa-cima.com/resources/download/2017-trust-services-criteria-with-revised-points-of-focus-2022)
 - [AICPA Description Criteria (DC Section 200)](https://us.aicpa.org/interestareas/frc/assuranceadvisoryservices/description-criteria)
 
 ### External — Microsoft

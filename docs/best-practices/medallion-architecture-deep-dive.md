@@ -1094,7 +1094,7 @@ df_cross_agency.write.format("delta").mode("overwrite").saveAsTable(
 - [NIGC MICS - §542.17 (Record retention)](https://www.nigc.gov/compliance/minimum-internal-control-standards)
 - [Federal Records Act - 44 U.S.C. Chapter 31](https://www.archives.gov/records-mgmt/laws)
 - [HIPAA §164.530(j) (Retention)](https://www.hhs.gov/hipaa/for-professionals/security/)
-- [FedRAMP Data Classification](https://www.fedramp.gov/assets/resources/documents/FedRAMP_Security_Controls_Baseline.xlsx)
+- [FedRAMP Data Classification](https://www.fedramp.gov/2026/reference/rev5-control-guidance/)
 
 ---
 

@@ -140,7 +140,7 @@ This tutorial covers implementing the **Silver layer** - the heart of data clean
 
 The Silver layer is built using Microsoft Fabric's data engineering capabilities with PySpark notebooks:
 
-![Data Engineering Overview](https://learn.microsoft.com/en-us/fabric/data-engineering/media/data-engineering-overview/data-engineering-overview.png)
+![Data Engineering Overview](https://learn.microsoft.com/en-us/fabric/data-engineering/media/data-engineering-overview/data-engineering-artifacts.png)
 
 *Source: [What is Data Engineering in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/data-engineering/data-engineering-overview)*
 
@@ -1287,7 +1287,7 @@ Continue to **[Tutorial 03: Gold Layer](../03-gold-layer/README.md)** to learn:
 | Resource | Description |
 |----------|-------------|
 | [Delta Lake Merge](https://docs.delta.io/latest/delta-update.html) | Official Delta Lake merge documentation |
-| [SCD Type 2 Patterns](https://learn.microsoft.com/fabric/data-engineering/tutorial-lakehouse-data-engineering) | Microsoft Fabric SCD implementation |
+| [SCD Type 2 Patterns](https://learn.microsoft.com/fabric/data-engineering/tutorial-lakehouse-introduction) | Microsoft Fabric SCD implementation |
 | [Data Quality in Fabric](https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview) | Lakehouse data quality best practices |
 | [PySpark Window Functions](https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/window.html) | Window function reference |
 

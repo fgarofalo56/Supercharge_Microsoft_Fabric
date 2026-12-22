@@ -43,7 +43,7 @@ Microsoft Fabric provides a unified SaaS experience that integrates all data and
 
 OneLake serves as the single, unified data lake for your entire organization. All Fabric workloads automatically store data in OneLake using the Delta Lake format:
 
-![OneLake Architecture](https://learn.microsoft.com/en-us/fabric/onelake/media/onelake-overview/onelake-architecture.png)
+![OneLake Architecture](https://learn.microsoft.com/en-us/fabric/onelake/media/onelake-overview/onelake-foundation-for-fabric.png)
 
 *Source: [OneLake Overview](https://learn.microsoft.com/en-us/fabric/onelake/onelake-overview)*
 
@@ -243,7 +243,7 @@ flowchart LR
 
 Microsoft Fabric Real-Time Intelligence provides end-to-end streaming analytics capabilities. The architecture below shows how real-time data flows through the platform:
 
-![Real-Time Intelligence Overview](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/media/overview/product-view.png)
+![Real-Time Intelligence Overview](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/media/overview/overview-schematic.png)
 
 *Source: [Real-Time Intelligence Overview](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/overview)*
 

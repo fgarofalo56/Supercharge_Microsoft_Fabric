@@ -920,15 +920,15 @@ Every Task Flow execution generates an audit record:
 
 | Resource | URL |
 |----------|-----|
-| Task Flows Overview | https://learn.microsoft.com/fabric/data-factory/task-flows-overview |
-| Write-Back in Power BI | https://learn.microsoft.com/power-bi/transform-model/write-back |
+| Task Flows Overview | https://learn.microsoft.com/fabric/fundamentals/task-flow-overview |
+| Write-Back in Power BI | https://learn.microsoft.com/power-bi/create-reports/translytical-task-flow-overview |
 | Delta Lake MERGE | https://docs.delta.io/latest/delta-update.html |
 | Direct Lake Mode | https://learn.microsoft.com/fabric/get-started/direct-lake-overview |
 | Power BI Semantic Models | https://learn.microsoft.com/power-bi/connect-data/service-datasets-understand |
-| Data Activator | https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/data-activator-introduction |
+| Data Activator | https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction |
 | Fabric Capacity Planning | https://learn.microsoft.com/fabric/enterprise/licenses |
 | NIGC MICS (Gaming Compliance) | https://www.nigc.gov/compliance/minimum-internal-control-standards |
-| USDA NASS Crop Conditions | https://www.nass.usda.gov/Publications/Todays_Reports/reports/crop0526.pdf |
+| USDA NASS Crop Conditions | https://www.nass.usda.gov/Publications/National_Crop_Progress/ |
 
 ---
 

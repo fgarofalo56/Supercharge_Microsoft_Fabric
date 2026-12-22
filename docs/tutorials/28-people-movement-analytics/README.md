@@ -74,7 +74,7 @@ This tutorial teaches you how to build a complete **people movement analytics pi
 
 Fabric's **Eventstreams**, **Lakehouse**, and **Eventhouse** handle the high-volume, low-latency nature of sensor data, while **Direct Lake** mode in Power BI enables sub-second dashboard refresh over the movement analytics gold layer.
 
-![Fabric Real-Time Intelligence](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/media/overview/product-view.png)
+![Fabric Real-Time Intelligence](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/media/overview/overview-schematic.png)
 
 *Source: [Real-Time Intelligence in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/overview)*
 
@@ -236,7 +236,6 @@ The zone configuration below models a three-floor casino property with 30 distin
 
 ```python
 # Zone configuration for people movement analytics
-# File: data_generation/generators/analytics/zone_config.py
 
 ZONE_CONFIG = {
     # --- Floor 1: Main Gaming Floor ---
@@ -1133,7 +1132,6 @@ The people movement analytics pipeline gives casino operations a spatial awarene
 |----------|-------------|
 | [`data_generation/schemas/analytics/movement_event_schema.json`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/data_generation/schemas/analytics/movement_event_schema.json) | JSON Schema for movement events |
 | [`data_generation/generators/analytics/people_movement_generator.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/data_generation/generators/analytics/people_movement_generator.py) | Synthetic movement data generator |
-| [`data_generation/generators/analytics/zone_config.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/data_generation/generators/analytics/zone_config.py) | Zone configuration model |
 
 **External Documentation:**
 

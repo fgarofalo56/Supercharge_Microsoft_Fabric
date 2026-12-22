@@ -765,7 +765,7 @@ Fix:    git rm --cached <file>
 - [Fabric Git Integration](https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration)
 - [fabric-cicd Deployment](https://learn.microsoft.com/fabric/cicd/manage-deployment)
 - [Conventional Commits](https://www.conventionalcommits.org/)
-- [GitHub Branch Protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-a-branch-protection-rule/about-protected-branches)
+- [GitHub Branch Protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 - [This POC: fabric-cicd Deployment Guide](../fabric-cicd-deployment.md)
 - [This POC: CI/CD Workflow](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/.github/workflows/deploy-fabric.yml)
 - [This POC: VS Code Workflow](./vscode-fabric-workflow.md)

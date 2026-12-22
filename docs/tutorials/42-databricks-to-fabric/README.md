@@ -853,11 +853,11 @@ If your assessment ran against a real Databricks workspace, the read-only API ca
 - [MLflow on Databricks](https://docs.databricks.com/mlflow/index.html)
 
 ### Microsoft Documentation
-- [Fabric migration guide (Databricks)](https://learn.microsoft.com/fabric/migrate/)
+- [Fabric migration guide (Databricks)](https://learn.microsoft.com/fabric/fundamentals/migration)
 - [OneLake shortcuts](https://learn.microsoft.com/fabric/onelake/onelake-shortcuts)
 - [Fabric Spark runtime](https://learn.microsoft.com/fabric/data-engineering/runtime)
 - [Fabric MLflow](https://learn.microsoft.com/fabric/data-science/mlflow-autologging)
-- [Materialized Lake Views](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views)
+- [Materialized Lake Views](https://learn.microsoft.com/fabric/data-engineering/materialized-lake-views/overview-materialized-lake-view)
 
 ### Related Tutorials & Docs
 - [Tutorial 41 — Synapse → Fabric](../41-synapse-to-fabric/README.md) (Wave 4 anchor)

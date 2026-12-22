@@ -61,7 +61,7 @@ The antitrust domain is unusual in that its central questions are inherently cro
 | BJS Statistics | DOJ | https://bjs.ojp.gov | Federal prosecution pipeline |
 | USAspending | Treasury | https://www.usaspending.gov | Government contract concentration |
 | SBA Lending Data | SBA | https://data.sba.gov | Small business lending by market |
-| SEC EDGAR | SEC | https://www.sec.gov/edgar | Public company filings, M&A disclosures |
+| SEC EDGAR | SEC | https://www.sec.gov/search-filings | Public company filings, M&A disclosures |
 
 ---
 
@@ -804,7 +804,7 @@ df_cross_epa.show()
   https://www.ftc.gov/legal-library/browse/cases-proceedings
 
 - **HSR Filing Statistics** — Hart-Scott-Rodino Annual Reports
-  https://www.ftc.gov/policy/reports/policy-reports/annual-competition-reports
+  https://www.ftc.gov/policy/reports/annual-competition-reports
 
 ### Data Sources
 
@@ -835,7 +835,7 @@ df_cross_epa.show()
   https://github.com/vera-institute/incarceration-trends
 
 - **DEA Data and Statistics**
-  https://www.dea.gov/data-and-statistics
+  https://www.dea.gov/resources/data-and-statistics
 
 - **Bureau of Prisons (BOP) Statistics**
   https://www.bop.gov/about/statistics/

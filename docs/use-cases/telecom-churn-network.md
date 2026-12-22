@@ -658,9 +658,9 @@ A sensible starting design for this use case: put the NOC and churn-scoring work
 | Source | URL |
 |--------|-----|
 | FCC CPNI Rules (47 CFR 64) | https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-U |
-| 3GPP TS 32.298 (CDR format) | https://www.3gpp.org/specifications/32-series |
-| TM Forum Revenue Assurance (GB941) | https://www.tmforum.org/resources/standard/gb941-revenue-assurance-guidebook/ |
+| 3GPP TS 32.298 (CDR format) | https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=1915 |
+| TM Forum Revenue Assurance (GB941) | https://www.tmforum.org/resources/standard/gb941-main-revenue-assurance-guidebook-v3-6-0/ |
 | Microsoft Fabric Eventstream | https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview |
 | Microsoft Fabric Eventhouse | https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse |
 | GSMA 5G Implementation Guidelines | https://www.gsma.com/futurenetworks/technology/5g/ |
-| Ofcom Quality of Service (UK ref) | https://www.ofcom.org.uk/research-and-data/telecoms-research |
+| Ofcom Quality of Service (UK ref) | https://www.ofcom.org.uk/content/research-statistics-and-data/telecoms-research |

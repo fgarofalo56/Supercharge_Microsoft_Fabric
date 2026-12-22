@@ -993,11 +993,11 @@ The following capabilities are not in scope for Digital Twin Builder and should 
 
 | Resource | URL |
 |----------|-----|
-| Digital Twin Builder Overview | https://learn.microsoft.com/fabric/real-time-intelligence/digital-twin-builder |
+| Digital Twin Builder Overview | https://learn.microsoft.com/fabric/real-time-intelligence/digital-twin-builder/overview |
 | Real-Time Intelligence Overview | https://learn.microsoft.com/fabric/real-time-intelligence/overview |
 | Eventhouse Documentation | https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse |
 | Eventstream Documentation | https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview |
-| Data Activator | https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/data-activator-introduction |
+| Data Activator | https://learn.microsoft.com/fabric/real-time-intelligence/data-activator/activator-introduction |
 | Azure Digital Twins (for comparison) | https://learn.microsoft.com/azure/digital-twins/overview |
 | KQL Reference | https://learn.microsoft.com/kusto/query/ |
 | Fabric Capacity Planning | https://learn.microsoft.com/fabric/enterprise/licenses |

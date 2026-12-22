@@ -200,7 +200,7 @@ By the end of this tutorial, you will be able to:
 
 ## 🏗️ Real-Time Intelligence Architecture
 
-![Microsoft Fabric Real-Time Intelligence](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/media/overview/product-view.png)
+![Microsoft Fabric Real-Time Intelligence](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/media/overview/overview-schematic.png)
 
 *Source: [What is Real-Time Intelligence in Microsoft Fabric?](https://learn.microsoft.com/en-us/fabric/real-time-intelligence/overview)*
 
@@ -1271,7 +1271,7 @@ Continue your learning journey:
 |----------|------|
 | Real-Time Intelligence Overview | [Microsoft Learn](https://learn.microsoft.com/fabric/real-time-intelligence/) |
 | KQL Quick Reference | [KQL Docs](https://learn.microsoft.com/azure/data-explorer/kusto/query/) |
-| Eventstreams Documentation | [Eventstreams Guide](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/) |
+| Eventstreams Documentation | [Eventstreams Guide](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview) |
 | Real-Time Dashboard | [Dashboard Docs](https://learn.microsoft.com/fabric/real-time-intelligence/dashboard-real-time-create) |
 | Eventstream supported sources (stage labels per source) | [Learn](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/add-manage-eventstream-sources) |
 

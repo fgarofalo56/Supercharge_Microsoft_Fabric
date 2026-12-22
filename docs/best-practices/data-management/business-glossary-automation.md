@@ -747,10 +747,10 @@ Before declaring the glossary "production":
 ## 📚 References
 
 ### Microsoft Purview Documentation
-- [Microsoft Purview Unified Catalog overview](https://learn.microsoft.com/purview/purview-unified-catalog)
+- [Microsoft Purview Unified Catalog overview](https://learn.microsoft.com/purview/unified-catalog)
 - [Glossary terms in Purview](https://learn.microsoft.com/purview/concept-business-glossary)
 - [Connect Microsoft Fabric to Purview](https://learn.microsoft.com/fabric/governance/microsoft-purview-fabric)
-- [Purview classifiers reference](https://learn.microsoft.com/purview/classifier-reference)
+- [Purview classifiers reference](https://learn.microsoft.com/purview/data-map-classification-supported-list)
 - [Purview REST API — glossary endpoints](https://learn.microsoft.com/rest/api/purview/datamapdataplane/glossary)
 
 ### Microsoft Fabric Feature Docs

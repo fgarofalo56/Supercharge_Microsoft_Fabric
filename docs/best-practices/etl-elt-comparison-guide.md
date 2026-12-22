@@ -405,7 +405,7 @@ flowchart LR
 | Copy Activity | https://learn.microsoft.com/fabric/data-factory/copy-data-activity |
 | Dataflow Gen2 | https://learn.microsoft.com/fabric/data-factory/create-first-dataflow-gen2 |
 | Spark Notebooks | https://learn.microsoft.com/fabric/data-engineering/how-to-use-notebook |
-| Copy Job | https://learn.microsoft.com/fabric/data-factory/copy-job-overview |
+| Copy Job | https://learn.microsoft.com/fabric/data-factory/what-is-copy-job |
 | Mirroring | https://learn.microsoft.com/fabric/database/mirrored-database/overview |
 
 ---

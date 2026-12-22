@@ -99,7 +99,7 @@ az provider list --query "[?namespace=='Microsoft.Fabric'].registrationState" -o
 |-------------|---------|
 | **Fabric enabled** | Must be enabled in Microsoft Entra ID tenant |
 | **Capacity available** | F64 SKU recommended for POC |
-| **Region support** | Check [region availability](https://learn.microsoft.com/fabric/enterprise/region-availability) |
+| **Region support** | Check [region availability](https://learn.microsoft.com/fabric/admin/region-availability) |
 
 #### Enable Fabric in Tenant
 
@@ -107,9 +107,7 @@ az provider list --query "[?namespace=='Microsoft.Fabric'].registrationState" -o
 2. Or [Fabric Admin Portal](https://app.fabric.microsoft.com/admin-portal)
 3. Ensure Fabric is enabled for your organization
 
-![Fabric Admin Center](https://learn.microsoft.com/en-us/fabric/admin/media/admin-center/admin-center.png)
-
-*Source: [Microsoft Fabric Admin Center](https://learn.microsoft.com/en-us/fabric/admin/admin-center)*
+See [Microsoft Fabric Admin Center](https://learn.microsoft.com/en-us/fabric/admin/admin-center) on Microsoft Learn.
 
 > ⚠️ **Warning:** Enabling Fabric requires Microsoft Entra ID Global Administrator or Fabric Administrator permissions. Contact your tenant admin if you don't have these roles.
 
@@ -122,11 +120,9 @@ az quota show \
   --resource-name "F64"
 ```
 
-You can also view capacity settings in the Azure portal:
+You can also view capacity settings in the Azure portal.
 
-![Fabric Capacity Settings in Azure Portal](https://learn.microsoft.com/en-us/fabric/admin/media/service-admin-portal-capacity-settings/capacity-settings.png)
-
-*Source: [Capacity Settings in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-capacity-settings)*
+See [Capacity Settings in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-capacity-settings) on Microsoft Learn.
 
 ---
 

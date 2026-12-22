@@ -83,7 +83,7 @@ domain-marketing/
 
 Access workspace settings by clicking the settings cog in the workspace:
 
-![Fabric Workspace Settings](https://learn.microsoft.com/en-us/fabric/fundamentals/media/workspaces/workspace-settings-cog.png)
+![Fabric Workspace Settings](https://learn.microsoft.com/en-us/fabric/fundamentals/media/workspaces/open-workspace-settings.png)
 
 *Source: [Microsoft Fabric Workspaces Documentation](https://learn.microsoft.com/en-us/fabric/fundamentals/workspaces)*
 
@@ -104,11 +104,9 @@ Development Workspaces -> Shared capacity or smaller SKU (F4-F16)
 POC/Sandbox           -> Trial or shared capacity
 ```
 
-Manage your Fabric capacities from the admin portal:
+Manage your Fabric capacities from the admin portal.
 
-![Fabric Capacity Settings](https://learn.microsoft.com/en-us/fabric/admin/media/service-admin-portal-capacity-settings/capacity-settings.png)
-
-*Source: [Capacity Settings in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-capacity-settings)*
+See [Capacity Settings in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/admin/service-admin-portal-capacity-settings) on Microsoft Learn.
 
 ---
 

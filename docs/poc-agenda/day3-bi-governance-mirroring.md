@@ -444,7 +444,7 @@ AVERAGEX(
 
 ### 📝 Activity 11.1: Connect Purview to Fabric (20 min)
 
-![Purview Governance Portal](https://learn.microsoft.com/en-us/purview/media/purview-governance-portal/purview-hub.png)
+![Purview Governance Portal](https://learn.microsoft.com/en-us/purview/media/purview-portal.png)
 
 *Source: [Microsoft Purview Governance Portal](https://learn.microsoft.com/en-us/purview/use-microsoft-purview-governance-portal)*
 
@@ -569,7 +569,7 @@ Database mirroring in Microsoft Fabric provides near real-time replication of op
 
 ![CI/CD and Workspace Git](https://learn.microsoft.com/en-us/fabric/data-factory/media/cicd-data-pipelines/workspace-git-status.png)
 
-*Source: [CI/CD for Data Pipelines](https://learn.microsoft.com/en-us/fabric/data-factory/cicd-data-pipelines)*
+*Source: [CI/CD for Data Pipelines](https://learn.microsoft.com/en-us/fabric/data-factory/cicd-pipelines)*
 
 ```
 Source Database → Source-specific change capture → OneLake → Delta Tables
@@ -885,7 +885,7 @@ flowchart TB
 | Microsoft Fabric Docs | [learn.microsoft.com/fabric](https://learn.microsoft.com/fabric/) |
 | Direct Lake Overview | [Direct Lake Mode](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) |
 | Microsoft Purview | [Purview Docs](https://learn.microsoft.com/purview/) |
-| Database Mirroring | [Mirroring Docs](https://learn.microsoft.com/fabric/database/mirrored-database/) |
+| Database Mirroring | [Mirroring Docs](https://learn.microsoft.com/fabric/mirroring/overview) |
 
 ### Support Contacts
 

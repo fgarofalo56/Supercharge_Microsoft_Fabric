@@ -1134,7 +1134,7 @@ See the [CI Integration](#ci-integration) section above for the canonical `llm-e
 - [Eventhouse and KQL](https://learn.microsoft.com/fabric/real-time-intelligence/eventhouse)
 - [Lakehouse Schemas](https://learn.microsoft.com/fabric/data-engineering/lakehouse-schemas)
 - [Direct Lake](https://learn.microsoft.com/fabric/get-started/direct-lake-overview)
-- [Fabric Data Agents](https://learn.microsoft.com/fabric/data-science/data-agents-overview)
+- [Fabric Data Agents](https://learn.microsoft.com/fabric/data-science/concept-data-agent)
 - [Azure OpenAI in Fabric](https://learn.microsoft.com/fabric/data-science/ai-services/ai-services-overview)
 
 ### Eval Frameworks

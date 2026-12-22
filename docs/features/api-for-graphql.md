@@ -1199,11 +1199,11 @@ ON dbo.gaming_sessions;
 |----------|-----|
 | API for GraphQL Overview | https://learn.microsoft.com/fabric/data-engineering/api-graphql-overview |
 | Create a GraphQL API | https://learn.microsoft.com/fabric/data-engineering/get-started-api-graphql |
-| Connect Data Sources | https://learn.microsoft.com/fabric/data-engineering/connect-data-source-graphql |
-| GraphQL Schema Editor | https://learn.microsoft.com/fabric/data-engineering/graphql-schema-editor |
-| Authentication and Authorization | https://learn.microsoft.com/fabric/data-engineering/graphql-authentication |
-| GraphQL Mutations | https://learn.microsoft.com/fabric/data-engineering/graphql-mutations |
-| fabric-cicd for GraphQL | https://learn.microsoft.com/fabric/cicd/fabric-cicd |
+| Connect Data Sources | https://learn.microsoft.com/fabric/data-engineering/api-graphql-overview |
+| GraphQL Schema Editor | https://learn.microsoft.com/fabric/data-engineering/graphql-schema-view |
+| Authentication and Authorization | https://learn.microsoft.com/fabric/data-engineering/connect-apps-api-graphql |
+| GraphQL Mutations | https://learn.microsoft.com/fabric/data-engineering/api-graphql-editor |
+| fabric-cicd for GraphQL | https://learn.microsoft.com/fabric/cicd/tutorial-fabric-cicd-azure-devops |
 | Git Integration | https://learn.microsoft.com/fabric/cicd/git-integration/intro-to-git-integration |
 | Fabric REST API | https://learn.microsoft.com/rest/api/fabric/ |
 | GraphQL Specification | https://spec.graphql.org/ |

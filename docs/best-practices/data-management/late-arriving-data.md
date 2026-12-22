@@ -917,7 +917,7 @@ Before declaring a pipeline "production" with respect to late-arrival handling:
 - [Delta Lake MERGE](https://learn.microsoft.com/azure/databricks/delta/merge)
 - [Structured Streaming Watermarks](https://learn.microsoft.com/azure/databricks/structured-streaming/watermarks)
 - [Eventstream Late Arrival Tolerance](https://learn.microsoft.com/fabric/real-time-intelligence/event-streams/overview)
-- [Direct Lake Refresh](https://learn.microsoft.com/fabric/data-warehouse/direct-lake-overview)
+- [Direct Lake Refresh](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview)
 
 ### Industry Patterns
 - Tyler Akidau, *"Streaming Systems"* (O'Reilly) — the canonical text on event-time vs. processing-time

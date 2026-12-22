@@ -32,7 +32,7 @@ To create a new warehouse in Microsoft Fabric:
 3. Enter a name following the naming conventions below
 4. Click **Create**
 
-![Creating a New Warehouse in Fabric](https://learn.microsoft.com/en-us/fabric/data-warehouse/media/create-warehouse/new-warehouse.png)
+![Creating a New Warehouse in Fabric](https://learn.microsoft.com/en-us/fabric/data-warehouse/media/create-warehouse/warehouse-home-hub.png)
 
 *Source: [Create a Warehouse in Microsoft Fabric](https://learn.microsoft.com/en-us/fabric/data-warehouse/create-warehouse)*
 
@@ -463,7 +463,7 @@ WHEN NOT MATCHED THEN
 
 Use the Fabric workspace to manage your warehouse. Access settings via the workspace settings cog:
 
-![Fabric Workspace Settings](https://learn.microsoft.com/en-us/fabric/fundamentals/media/workspaces/workspace-settings-cog.png)
+![Fabric Workspace Settings](https://learn.microsoft.com/en-us/fabric/fundamentals/media/workspaces/open-workspace-settings.png)
 
 *Source: [Microsoft Fabric Workspaces Documentation](https://learn.microsoft.com/en-us/fabric/fundamentals/workspaces)*
 

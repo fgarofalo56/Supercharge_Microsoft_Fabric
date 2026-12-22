@@ -404,7 +404,7 @@ casino-fabric/
 | Git integration limitations | https://learn.microsoft.com/fabric/cicd/git-integration/git-integration-process#considerations-and-limitations |
 | Supported Items | https://learn.microsoft.com/fabric/cicd/git-integration/git-integration-process |
 | Conflict Resolution | https://learn.microsoft.com/fabric/cicd/git-integration/conflict-resolution |
-| Best Practices | https://learn.microsoft.com/fabric/cicd/git-integration/git-best-practices |
+| Best Practices | https://learn.microsoft.com/fabric/cicd/best-practices-cicd |
 
 ---
 

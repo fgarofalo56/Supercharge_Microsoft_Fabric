@@ -1117,9 +1117,9 @@ TestResults
 ### Microsoft Documentation
 
 - [Fabric testing best practices](https://learn.microsoft.com/fabric/cicd/best-practices-cicd)
-- [Delta Lake testing patterns](https://learn.microsoft.com/fabric/data-engineering/lakehouse-delta-lake)
-- [Power BI DAX patterns](https://learn.microsoft.com/power-bi/guidance/dax-sample-model)
-- [Fabric REST API reference](https://learn.microsoft.com/rest/api/fabric/core)
+- [Delta Lake testing patterns](https://learn.microsoft.com/fabric/data-engineering/lakehouse-and-delta-tables)
+- [Power BI DAX patterns](https://learn.microsoft.com/dax/dax-sample-model)
+- [Fabric REST API reference](https://learn.microsoft.com/rest/api/fabric/articles/)
 
 ### Testing Libraries
 
@@ -1132,7 +1132,7 @@ TestResults
 
 - [FinCEN CTR requirements](https://www.fincen.gov/resources/filing-information)
 - [IRS W-2G requirements](https://www.irs.gov/forms-pubs/about-form-w-2g)
-- [Federal DQAF](https://www.whitehouse.gov/omb/information-regulatory-affairs/information-quality/)
+- [Federal DQAF](https://bidenwhitehouse.archives.gov/omb/information-regulatory-affairs/information-policy/)
 - [NIGC MICS](https://www.nigc.gov/compliance/minimum-internal-control-standards)
 
 ---

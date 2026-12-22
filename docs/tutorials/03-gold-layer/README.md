@@ -1565,8 +1565,8 @@ Continue to **[Tutorial 04: Real-Time Analytics](../04-real-time-analytics/READM
 | [Gold Layer Best Practices](https://learn.microsoft.com/fabric/data-engineering/lakehouse-overview) | Microsoft Fabric medallion patterns |
 | [Direct Lake Mode](https://learn.microsoft.com/fabric/fundamentals/direct-lake-overview) | Power BI Direct Lake optimization |
 | [Star Schema Design](https://learn.microsoft.com/power-bi/guidance/star-schema) | Dimensional modeling guidance |
-| [Delta Lake Optimization](https://docs.delta.io/latest/optimizations.html) | OPTIMIZE and Z-ORDER |
-| [Gaming Analytics KPIs](https://www.unlv.edu/international-gaming-institute) | Industry standard metrics |
+| [Delta Lake Optimization](https://docs.delta.io/optimizations-oss/) | OPTIMIZE and Z-ORDER |
+| [Gaming Analytics KPIs](https://www.unlv.edu/igi) | Industry standard metrics |
 
 ---
 

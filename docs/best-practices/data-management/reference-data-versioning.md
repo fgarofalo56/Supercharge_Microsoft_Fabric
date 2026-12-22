@@ -784,8 +784,8 @@ Before declaring a reference data set "production-ready":
 
 ### Microsoft Fabric Documentation
 - [Lakehouse Schemas](https://learn.microsoft.com/fabric/data-engineering/lakehouse-schemas)
-- [Cross-Database Query](https://learn.microsoft.com/fabric/data-warehouse/cross-database-query)
-- [Translytical Task Flows](https://learn.microsoft.com/fabric/real-time-analytics/translytical-task-flows)
+- [Cross-Database Query](https://learn.microsoft.com/fabric/data-warehouse/query-warehouse)
+- [Translytical Task Flows](https://learn.microsoft.com/power-bi/create-reports/translytical-task-flow-overview)
 - [OneLake Catalog](https://learn.microsoft.com/fabric/governance/onelake-catalog-overview)
 
 ### Industry Standards

@@ -675,7 +675,7 @@ Reconciled against the current `docs/features/` inventory (55 feature docs). **A
 - [Microsoft Fabric What's New](https://learn.microsoft.com/en-us/fabric/fundamentals/whats-new)
 - [Power BI What's New - March 2026](https://learn.microsoft.com/en-us/power-bi/fundamentals/whats-new)
 - [Microsoft Fabric Roadmap](https://roadmap.fabric.microsoft.com/)
-- [Fabric Blog](https://blog.fabric.microsoft.com/)
+- [Fabric Blog](https://community.fabric.microsoft.com/category/fabricupdatesblogs/blog/fbc_fabricupdatesblogs)
 - [Workspace Identity Documentation](https://learn.microsoft.com/en-us/fabric/security/workspace-identity)
 - [API for GraphQL Overview](https://learn.microsoft.com/en-us/fabric/data-engineering/api-graphql-overview)
 - [SQL Database in Fabric Overview](https://learn.microsoft.com/en-us/fabric/database/sql/overview)
