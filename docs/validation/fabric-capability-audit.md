@@ -505,7 +505,7 @@ Counts now, recounted by script from the matrix and checked by `test_counts_equa
 
 ## Open stages re-read (2026-12-21)
 
-Issue #253 took the 10 conflict entries that the 2026-12-17 follow-ups left open (nine topics; external data sharing is recorded twice) and re-read each one on 2026-12-21: the specific Learn articles, the release tracker (last updated 2026-11-16), the tenant settings index, and the full bodies of the 20 monthly feature summary posts for 2026, loaded in a browser and searched for each topic. Every entry's `decision` in `validation/capability-matrix-walk-2026-12-15/conflicts.yaml` now carries the date and what each source said. Nothing was run in Fabric.
+Issue #253 took the 10 conflict entries that the 2026-12-17 follow-ups left open (nine topics; external data sharing is recorded twice) and re-read each one on 2026-12-21: the specific Learn articles, the release tracker (ms.date 2026-11-16), the tenant settings index, and the full bodies of the 20 monthly feature summary posts for 2026, loaded in a browser and searched for each topic. Every entry's `decision` in `validation/capability-matrix-walk-2026-12-15/conflicts.yaml` now carries the date and what each source said. Nothing was run in Fabric.
 
 Settled:
 
@@ -521,6 +521,12 @@ Still open, with what would settle each in its `decision`: the Dremio, AWS Glue 
 The post bodies were searched only for these topics. They were not re-matched against every other row, and the `open` note of the monthly summaries section says so.
 
 Counts now, recounted by script and checked by `test_counts_equal_a_recount`: **587 rows**. Availability: deprecated 6; ga 317; public-preview 246; retired 3; roadmap 1; unconfirmed 14. Action: add 337; blocked 14; retain 87; roadmap 1; update 148. Gap: incomplete 115; incorrect 18; missing 332; none 92; stale-status 30. Authoring disposition: authored-demo-bundle 450; authored-feature-page 63; blocked-no-demo 14; no-demo-by-design 59; roadmap-isolated 1. The matrix cutoff moved to 2026-12-21.
+
+## Open stages re-read (2026-12-22)
+
+Issue #253's seven open entries (six topics) were re-read on 2026-12-22. No stage changed and nothing settled. The Learn articles state what they stated on 2026-12-21, and the release tracker, whose `updated_at` is 2026-12-21, has no entry for any of the six topics. The 2026-12-21 notes gave the tracker date as 2026-11-16, which is its `ms.date`; those notes now say so.
+
+The bodies of the 20 monthly summary posts were read again in full, plus the Power BI January 2026 post and "2026 in review" (2026-12-15). No Fabric feature summary exists for May, October or December 2026; the November post says there is no December summary. The review post repeats that Fabric apps became generally available at Ignite 2026. That is the product-level claim the 2026-12-21 Fabric Apps decision already weighed: the tracker still lists the Apps entries as preview, so the four open Apps rows stay open.
 
 ## Gap-fill pass
 
@@ -800,6 +806,7 @@ Run on the first working week of each month, or when a monthly summary names a f
 
 ### Recheck log
 
+- 2026-12-22, open stages (issue #253). 7 open entries re-read with no change; the tracker date in the 2026-12-21 notes corrected to `ms.date`. Details: [Open stages re-read (2026-12-22)](#open-stages-re-read-2026-12-22).
 - 2026-12-21, open stages (issue #253). 10 open conflict entries re-read: 3 settled (one with no stage change), the Fabric Apps entry settled for one of its five rows, and 7 entries (6 topics) still open. 3 row stages changed. Details: [Open stages re-read (2026-12-21)](#open-stages-re-read-2026-12-21).
 - 2026-12-19, demo groups (PRP `capability-demo-groups`, issues #249 to #252). 13 rows got a demo group, no stage changed, and `metadata.counts` was recounted. Details: [Demo groups for 13 rows (2026-12-19)](#demo-groups-for-13-rows-2026-12-19).
 - 2026-12-18, SAP paths (PRP `sap-to-fabric-migration`, issue #257). 8 rows added, 6 rechecked with no stage change. Details: [SAP paths recheck (2026-12-18)](#sap-paths-recheck-2026-12-18).
