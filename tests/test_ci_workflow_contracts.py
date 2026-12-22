@@ -78,13 +78,21 @@ def test_docs_link_checks_are_blocking() -> None:
     steps = workflow["jobs"]["build"]["steps"]
     internal = next(s for s in steps if s.get("name") == "Validate internal links")
     assert internal["run"].strip() == "python scripts/check_internal_links.py docs"
-    lychee = next(
+    first, recheck = (
         s for s in steps if s.get("uses", "").startswith("lycheeverse/lychee-action@")
     )
-    for step in (internal, lychee):
+    # The first lychee pass may fail on a one-off server error; the re-check
+    # runs whenever it fails and is the blocking step.
+    assert first["id"] == "lychee"
+    assert first["continue-on-error"] is True
+    assert recheck["if"] == "steps.lychee.outcome == 'failure'"
+    for step in (internal, recheck):
         assert "continue-on-error" not in step
-    assert lychee["with"]["fail"] is True
-    assert "--config lychee.toml" in lychee["with"]["args"]
+    for step in (first, recheck):
+        assert step["with"]["fail"] is True
+        assert "--config lychee.toml" in step["with"]["args"]
+        assert "--cache" in step["with"]["args"]
+    assert first["with"]["args"] == recheck["with"]["args"]
     assert (ROOT / "lychee.toml").is_file()
     # PRs run the checks but never deploy or upload a Pages artifact.
     assert "pull_request" in workflow["on"]
