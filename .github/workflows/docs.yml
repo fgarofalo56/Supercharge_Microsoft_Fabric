@@ -112,9 +112,14 @@ jobs:
           restore-keys: lychee-
 
       - name: Check external links (lychee)
-        # Blocking. Settings, accepted statuses and every exclusion (with the
-        # reason for it) live in lychee.toml. Locally:
+        # Settings, accepted statuses and every exclusion (with the reason for
+        # it) live in lychee.toml. Locally:
         #   lychee --config lychee.toml './docs/**/*.md'
+        # Across ~13k links, almost every run hits a one-off 5xx or reset from
+        # some host that answers fine a minute later. So a failure here goes
+        # to the re-check below, which is the blocking step.
+        id: lychee
+        continue-on-error: true
         uses: lycheeverse/lychee-action@v2
         with:
           args: >-
@@ -126,6 +131,27 @@ jobs:
           fail: true
         env:
           # Authenticated GitHub requests avoid 429s on github.com links.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Wait before re-checking failed links
+        if: steps.lychee.outcome == 'failure'
+        run: sleep 60
+
+      - name: Re-check failed external links (lychee)
+        # Blocking. The first pass cached every success (lychee writes the
+        # cache even when it fails, and never caches 5xx), so this pass only
+        # re-requests what failed. A dead link fails both passes.
+        if: steps.lychee.outcome == 'failure'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --config lychee.toml
+            --cache
+            --verbose
+            --no-progress
+            './docs/**/*.md'
+          fail: true
+        env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build documentation
