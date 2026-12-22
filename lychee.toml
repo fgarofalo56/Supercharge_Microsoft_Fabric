@@ -93,6 +93,22 @@ exclude = [
   # link is the canonical bill URL format.
   '^https://www\.congress\.gov/',
 
+  # These answer normally from a workstation (200 with the user agent above)
+  # but block GitHub-hosted runner IP ranges: 403 (medium.com, gsma.com),
+  # a 202 challenge (waterdata.usgs.gov), a redirect to an "abuse detection"
+  # page (fda.gov) or 404 (justice.gov). Seen in the PR #274 docs run.
+  '^https://([a-z0-9-]+\.)?medium\.com/',
+  '^https://www\.gsma\.com/',
+  '^https://waterdata\.usgs\.gov/',
+  '^https://www\.fda\.gov/',
+  '^https://www\.justice\.gov/',
+
+  # This repo's own published site. It lags every PR (a page added in the PR
+  # 404s until deployed) and GitHub Pages returns transient 503s; the mkdocs
+  # build already fails on missing pages. Copied source READMEs link here
+  # with absolute URLs so they also work on GitHub.
+  '^https://fgarofalo56\.github\.io/Supercharge_Microsoft_Fabric/',
+
   # Unreachable from the CI runner, from curl and from a browser on
   # 2026-12-21 (every fhwa.dot.gov URL timed out, homepage included). Search
   # results still list this as FHWA's Highway Statistics page. Re-check and

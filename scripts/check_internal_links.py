@@ -51,9 +51,9 @@ def strip_code(text: str) -> list[tuple[int, str]]:
             match
             and match.group(1)[0] == fence[0]
             and len(match.group(1)) >= len(fence)
+            and not line.strip().lstrip(fence[0])
         ):
-            if not line.strip().lstrip(fence[0]):
-                fence = None
+            fence = None
     return out
 
 
