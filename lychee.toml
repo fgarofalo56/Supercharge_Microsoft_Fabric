@@ -95,11 +95,12 @@ exclude = [
 
   # These answer normally from a workstation (200 with the user agent above)
   # but block GitHub-hosted runner IP ranges: 403 (medium.com, gsma.com),
-  # a 202 challenge (waterdata.usgs.gov), a redirect to an "abuse detection"
-  # page (fda.gov) or 404 (justice.gov). Seen in the PR #274 docs run.
+  # a 202 challenge or connection reset (USGS water services), a redirect
+  # to an "abuse detection" page (fda.gov) or 404 (justice.gov). Seen in the
+  # PR #274 docs runs.
   '^https://([a-z0-9-]+\.)?medium\.com/',
   '^https://www\.gsma\.com/',
-  '^https://waterdata\.usgs\.gov/',
+  '^https://water(data|services)\.usgs\.gov/',
   '^https://www\.fda\.gov/',
   '^https://www\.justice\.gov/',
 
