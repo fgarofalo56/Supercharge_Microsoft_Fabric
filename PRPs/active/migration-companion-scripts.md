@@ -353,7 +353,7 @@ Baseline on 2026-12-22: `validation/unit_tests/migration` and `tests/test_docume
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
 | 1 | merged | worktree-agent-a0f47113345249e2f | sonnet | 96+35 tests pass, ruff clean, Snyk 0 on the helper and 4 Low path-traversal on the checker CLI; d10c7e3, merge 54d4bfe9 | 2026-12-22 |
-| 2 | in-progress | item-2 worktree | sonnet | dispatched | 2026-12-22 |
+| 2 | merged | worktree-agent-addf328dcd573e15a | sonnet | 34 tests pass, checker and ruff clean, Snyk 0 on new scripts; merge f58d4137 | 2026-12-22 |
 | 3 | merged | worktree-agent-af734b19d82ff8167 | sonnet | 41 tests pass, checker and ruff clean, Snyk 0 on new scripts; merge 4aca9e72 | 2026-12-22 |
 | 4 | merged | worktree-agent-a97c4333099fbb3a8 | sonnet | 55 tests pass, checker and ruff clean, Snyk 1 Medium (schema names are validated and quoted); merge 30c9ef49 | 2026-12-22 |
 | 5 | merged | worktree-agent-acdf17e2fdcd178c2 | sonnet | 99 tests pass, checker and ruff clean, Snyk 0; merge b5d12fda | 2026-12-22 |
