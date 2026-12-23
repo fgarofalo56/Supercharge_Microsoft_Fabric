@@ -311,10 +311,22 @@ def test_dialect_rules(source: str, expected: str) -> None:
         "SELECT a || b FROM t",
         "SELECT * FROM (SELECT a FROM t LIMIT 3) s",
         "SELECT (a + b)::int FROM t",
+        "SELECT weird_fn(a) FROM t",
+        "SELECT REGEXP_SUBSTR(a, 'x') FROM t",
+        "SELECT DECODE(a, 1, 'x') FROM t",
     ],
 )
 def test_unsettled_dialect_is_marked_for_review(source: str) -> None:
     assert schema.translate_sql(source).review
+
+
+def test_nvl_becomes_coalesce_and_known_calls_need_no_review() -> None:
+    result = schema.translate_sql(
+        "SELECT NVL(a, 'weird_fn(x)'), a::decimal(18,2), SUM(b) OVER (PARTITION BY c) "
+        "FROM t WHERE c IN (1, 2) AND (d > 1)"
+    )
+    assert "COALESCE(a, 'weird_fn(x)')" in result.sql
+    assert result.review == []
 
 
 def test_live_conversion_uses_the_assessment_reader(

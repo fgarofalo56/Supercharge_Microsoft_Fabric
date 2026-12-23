@@ -738,6 +738,7 @@ Redshift speaks a PostgreSQL-flavored dialect. Fabric speaks T-SQL. Most product
 | Date arithmetic | `DATEADD('day', 7, col)` | `DATEADD(day, 7, col)` (no quotes) |
 | Date diff | `DATEDIFF('day', a, b)` | `DATEDIFF(day, a, b)` (no quotes) |
 | Current timestamp | `GETDATE()` / `SYSDATE` / `CURRENT_TIMESTAMP` | `GETDATE()` / `SYSUTCDATETIME()` |
+| Default for NULL | `NVL(a, b)` | `COALESCE(a, b)` |
 | String position | `POSITION(sub IN str)` or `STRPOS()` | `CHARINDEX(sub, str)` |
 | Cast | `col::INT` (PG cast) | `CAST(col AS int)` |
 | Boolean literal | `TRUE` / `FALSE` | `1` / `0` (T-SQL `bit`) |

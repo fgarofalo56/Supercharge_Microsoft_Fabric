@@ -162,6 +162,97 @@ def _split_args(text: str) -> list[str]:
     return [*args, text[start:].strip()]
 
 
+# Functions that need no rule: same name and meaning in T-SQL, or written by a rule.
+_KNOWN_FUNCTIONS = frozenset(
+    [
+        "ABS",
+        "APPROX_COUNT_DISTINCT",
+        "AVG",
+        "CAST",
+        "CEILING",
+        "CHARINDEX",
+        "COALESCE",
+        "CONCAT",
+        "COUNT",
+        "DATEADD",
+        "DATEDIFF",
+        "DENSE_RANK",
+        "FIRST_VALUE",
+        "FLOOR",
+        "GETDATE",
+        "LAG",
+        "LAST_VALUE",
+        "LEAD",
+        "LEFT",
+        "LEN",
+        "LOWER",
+        "LTRIM",
+        "MAX",
+        "MIN",
+        "NTILE",
+        "NULLIF",
+        "PERCENTILE_CONT",
+        "RANK",
+        "REPLACE",
+        "RIGHT",
+        "ROW_NUMBER",
+        "RTRIM",
+        "SQRT",
+        "STRING_AGG",
+        "SUBSTRING",
+        "SUM",
+        "SYSUTCDATETIME",
+        "TOP",
+        "TRIM",
+        "UPPER",
+    ]
+)
+# Words that can stand before "(" without being a function call.
+_NOT_FUNCTIONS = frozenset(
+    [
+        "ALL",
+        "AND",
+        "ANY",
+        "AS",
+        "BETWEEN",
+        "BY",
+        "CASE",
+        "CHAR",
+        "DECIMAL",
+        "DISTINCT",
+        "ELSE",
+        "EXCEPT",
+        "EXISTS",
+        "FROM",
+        "GROUP",
+        "HAVING",
+        "IN",
+        "INTERSECT",
+        "JOIN",
+        "LIKE",
+        "NOT",
+        "NUMERIC",
+        "ON",
+        "OR",
+        "OVER",
+        "SELECT",
+        "THEN",
+        "UNION",
+        "USING",
+        "VALUES",
+        "VARBINARY",
+        "VARCHAR",
+        "WHEN",
+        "WHERE",
+    ]
+)
+
+
+def _unknown_functions(sql: str) -> list[str]:
+    calls = (name.upper() for name in re.findall(r"\b([A-Za-z_]\w*)\s*\(", sql))
+    return sorted(set(calls) - _KNOWN_FUNCTIONS - _NOT_FUNCTIONS)
+
+
 def _rewrite_calls(
     sql: str, name: str, build: Callable[[list[str]], str | None]
 ) -> str:
@@ -231,6 +322,7 @@ def translate_sql(sql: str) -> Translation:
         flags=re.IGNORECASE,
     )
     text = re.sub(r"\bLISTAGG\s*\(", "STRING_AGG(", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bNVL\s*\(", "COALESCE(", text, flags=re.IGNORECASE)
     text = re.sub(r"\bSYSDATE\b", "SYSUTCDATETIME()", text, flags=re.IGNORECASE)
     text = re.sub(r"\bTRUE\b", "1", text, flags=re.IGNORECASE)
     text = re.sub(r"\bFALSE\b", "0", text, flags=re.IGNORECASE)
@@ -268,14 +360,14 @@ def translate_sql(sql: str) -> Translation:
     if re.search(r"\b(LIMIT|OFFSET)\b", text, re.IGNORECASE):
         review.append("LIMIT or OFFSET needs a hand rewrite (TOP or OFFSET FETCH)")
     for pattern, message in (
-        (r"!?~\*?|\bREGEXP_\w+|\bSIMILAR\s+TO\b", "regular expressions"),
-        (r"\bDECODE\s*\(", "DECODE"),
-        (r"\bNVL2\s*\(", "NVL2"),
+        (r"!?~\*?|\bSIMILAR\s+TO\b", "regular expressions"),
         (r"\bILIKE\b", "ILIKE (case-insensitive match)"),
         (r"\bPIVOT\b|\bCONNECT\s+BY\b", "PIVOT or CONNECT BY"),
     ):
         if re.search(pattern, text, re.IGNORECASE):
             review.append(f"{message}: no rule, port by hand")
+    for name in _unknown_functions(text):
+        review.append(f"function {name}: no rule, check it in T-SQL")
     text = re.sub(_HELD, lambda m: held[int(m.group(1))], text)
     return Translation(text, review)
 
