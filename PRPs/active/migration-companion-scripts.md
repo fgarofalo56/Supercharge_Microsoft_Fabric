@@ -352,12 +352,17 @@ Baseline on 2026-12-22: `validation/unit_tests/migration` and `tests/test_docume
 
 | Item | Status | Branch | Model | Evidence | Updated |
 |------|--------|--------|-------|----------|---------|
-| 1 | in-progress | item-1 worktree | sonnet | dispatched | 2026-12-22 |
+| 1 | merged | worktree-agent-a0f47113345249e2f | sonnet | 96+35 tests pass, ruff clean, Snyk 0 on the helper and 4 Low path-traversal on the checker CLI; d10c7e3, merge 54d4bfe9 | 2026-12-22 |
 | 2 | todo | | | | |
-| 3 | todo | | | | |
-| 4 | todo | | | | |
-| 5 | todo | | | | |
-| 6 | todo | | | | |
+| 3 | in-progress | item-3 worktree | sonnet | dispatched | 2026-12-22 |
+| 4 | in-progress | item-4 worktree | sonnet | dispatched | 2026-12-22 |
+| 5 | in-progress | item-5 worktree | sonnet | dispatched | 2026-12-22 |
+| 6 | in-progress | item-6 worktree | sonnet | dispatched | 2026-12-22 |
 | 7 | todo | | | | |
+
+Deltas found while running:
+
+- Item 1: the checker also reports `39-mlops-end-to-end` line 408 (`validation/ml/test_validation_gates.py` does not exist). Item 7 fixes it with the other Tutorial 39 lines.
+- Item 1: the checker cannot report `21-geoanalytics-arcgis` line 420 (a Lakehouse runtime path in `exec(open(...))`). Item 7 still fixes it by hand.
 
 ## Completion note (filled at ship)
