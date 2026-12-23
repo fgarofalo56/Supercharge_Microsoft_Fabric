@@ -215,7 +215,7 @@ Run the assessment script to inventory datasets, tables, query patterns, and slo
 Add `--mock-mode` to any script command on this page to run it on built-in sample data, with no network or credentials. The live paths have not been run against a real BigQuery project or Fabric tenant, so test them on a nonproduction system first.
 
 ```bash
-cd tutorials/44-bigquery-to-fabric/
+cd docs/tutorials/44-bigquery-to-fabric/
 python 01_assessment.py \
     --gcp-project "my-analytics-prod" \
     --regions "US,EU" \

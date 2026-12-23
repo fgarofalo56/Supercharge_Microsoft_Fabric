@@ -1154,7 +1154,7 @@ on:
     paths:
       - 'notebooks/ml/07_rag_eventhouse_vector.py'
       - 'docs/features/rag-patterns-deep-dive.md'
-      - 'tutorials/40-rag-production/**'
+      - 'docs/tutorials/40-rag-production/**'
 
 jobs:
   eval:

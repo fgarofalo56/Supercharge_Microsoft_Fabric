@@ -281,7 +281,7 @@ Run the MSBI inventory script to catalog every cube, package, and report.
 Every companion script in this tutorial accepts `--mock-mode`, which uses built-in sample data, so you can see the output before you connect a source. The live paths have not been run against a real source. Test them on a nonproduction system first.
 
 ```bash
-cd tutorials/45-onprem-ssas-ssis-ssrs/
+cd docs/tutorials/45-onprem-ssas-ssis-ssrs/
 
 python 01_msbi_inventory.py \
     --ssas-server "tcp://onprem-ssas01" \

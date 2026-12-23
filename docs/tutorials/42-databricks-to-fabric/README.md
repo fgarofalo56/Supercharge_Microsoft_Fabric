@@ -218,7 +218,7 @@ Inventory notebooks, jobs, clusters, Unity Catalog tables, and MLflow models.
 Every script command in this tutorial also accepts `--mock-mode`, which runs it on built-in sample data with no network, credentials or vendor SDK. The live paths (without `--mock-mode`) have not been run against a real Databricks workspace or Fabric tenant, so try them on a nonproduction system first.
 
 ```bash
-cd tutorials/42-databricks-to-fabric/
+cd docs/tutorials/42-databricks-to-fabric/
 python 01_assessment.py \
     --databricks-host "https://adb-1234567890123456.1.azuredatabricks.net" \
     --databricks-token-env DATABRICKS_TOKEN \

@@ -207,7 +207,7 @@ Run the assessment script to inventory tables, distribution keys, sort keys, Spe
 Every script in this tutorial accepts `--mock-mode`, which replaces the source, the target and the input files with built-in sample data. The live path (without `--mock-mode`) has not been run against a real Redshift cluster or Fabric tenant, so try it on a nonproduction system first. The database password is read from the `REDSHIFT_PASSWORD` environment variable (change the name with `--password-env`), or use `--iam` for temporary IAM credentials.
 
 ```bash
-cd tutorials/43-redshift-to-fabric/
+cd docs/tutorials/43-redshift-to-fabric/
 python 01_assessment.py \
     --redshift-host "prod-cluster.abc123.us-east-1.redshift.amazonaws.com" \
     --redshift-db "analytics" \
