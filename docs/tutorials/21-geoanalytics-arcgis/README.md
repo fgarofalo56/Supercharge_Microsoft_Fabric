@@ -406,7 +406,7 @@ if __name__ == "__main__":
 
 ### Step 1.3: Load Data into Fabric
 
-Create a notebook to load the generated data:
+First upload `data_generation/generators/geo/casino_locations.py` from this repository to `Files/generators/` in the notebook's default Lakehouse. Then create a notebook to load the generated data:
 
 ```python
 # Notebook: nb_geo_data_load
@@ -418,7 +418,7 @@ from pyspark.sql.functions import *
 
 # Generate casino data
 exec(open('/lakehouse/default/Files/generators/casino_locations.py').read())
-casinos = generate_casino_locations(100)
+casinos = generate_us_casino_locations(100)
 
 # Define schema
 casino_schema = StructType([

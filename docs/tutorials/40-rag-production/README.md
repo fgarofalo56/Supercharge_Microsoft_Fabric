@@ -1159,39 +1159,77 @@ on:
 jobs:
   eval:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install dependencies
-        run: pip install -r validation/requirements-eval.txt
-
-      - name: Run eval harness via Fabric REST
+      - name: Run the evaluation notebook
+        shell: python
         env:
-          FABRIC_TENANT_ID:    ${{ secrets.FABRIC_TENANT_ID }}
-          FABRIC_CLIENT_ID:    ${{ secrets.FABRIC_CLIENT_ID }}
+          FABRIC_TENANT_ID:     ${{ secrets.FABRIC_TENANT_ID }}
+          FABRIC_CLIENT_ID:     ${{ secrets.FABRIC_CLIENT_ID }}
           FABRIC_CLIENT_SECRET: ${{ secrets.FABRIC_CLIENT_SECRET }}
-          AOAI_ENDPOINT:       ${{ secrets.AOAI_ENDPOINT }}
-          GIT_SHA:             ${{ github.sha }}
+          FABRIC_WORKSPACE_ID:  ${{ secrets.FABRIC_WORKSPACE_ID }}
+          EVAL_NOTEBOOK_ID:     ${{ secrets.EVAL_NOTEBOOK_ID }}
         run: |
-          python scripts/run_rag_eval.py \
-            --set-version v1.0 \
-            --baseline-recall 0.95 \
-            --baseline-faithfulness 0.85 \
-            --baseline-p99-latency-ms 3000
+          import json, os, sys, time
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+
+          env = os.environ
+          login = f"https://login.microsoftonline.com/{env['FABRIC_TENANT_ID']}/oauth2/v2.0/token"
+          form = urlencode({
+              "grant_type": "client_credentials",
+              "client_id": env["FABRIC_CLIENT_ID"],
+              "client_secret": env["FABRIC_CLIENT_SECRET"],
+              "scope": "https://api.fabric.microsoft.com/.default",
+          }).encode()
+          with urlopen(login, data=form, timeout=60) as reply:
+              headers = {"Authorization": f"Bearer {json.load(reply)['access_token']}"}
+
+          url = (
+              "https://api.fabric.microsoft.com/v1/workspaces/"
+              f"{env['FABRIC_WORKSPACE_ID']}/items/{env['EVAL_NOTEBOOK_ID']}"
+              "/jobs/RunNotebook/instances"
+          )
+          request = Request(url, data=b"", headers=headers, method="POST")
+          with urlopen(request, timeout=60) as reply:
+              job_url = reply.headers["Location"]
+              wait = int(reply.headers.get("Retry-After", 30))
+
+          deadline = time.monotonic() + 45 * 60
+          while time.monotonic() < deadline:
+              time.sleep(wait)
+              with urlopen(Request(job_url, headers=headers), timeout=60) as reply:
+                  job = json.load(reply)
+              if job["status"] not in ("NotStarted", "InProgress"):
+                  break
+          else:
+              sys.exit("Timed out after 45 minutes waiting for the evaluation notebook")
+
+          print("Notebook job status:", job["status"])
+          if job["status"] != "Completed":
+              sys.exit(json.dumps(job.get("failureReason")))
 
       - name: Block merge on regression
         if: failure()
         run: |
-          echo "::error::RAG eval regressed below baseline. See lh_evals.run_summary for details."
+          echo "::error::RAG eval job failed. See the notebook run and lh_evals.run_summary."
           exit 1
 ```
 
-The `run_rag_eval.py` script invokes the Fabric notebook via the [Fabric REST API](https://learn.microsoft.com/en-us/rest/api/fabric/), reads the resulting metrics row from `lh_evals.run_summary`, and exits non-zero if any baseline is breached.
+The job starts your evaluation notebook with the [Run On Demand Item Job](https://learn.microsoft.com/en-us/rest/api/fabric/core/job-scheduler/run-on-demand-item-job) API and checks its status until it finishes or 45 minutes pass. The service principal needs permission to run the notebook. The notebook that runs is the one saved in the workspace, so publish the pull request's version there first.
+
+The job fails only if the notebook does, so end the notebook with a cell that raises on a regression. It reads `metrics_row` from Step 14.5, where you should first replace the example faithfulness and latency numbers with computed ones. Faithfulness is on the judge's 5-point scale.
+
+```python
+checks = {
+    "recall_at_5": metrics_row["recall_at_5"] >= 0.95,
+    "faithfulness_avg": metrics_row["faithfulness_avg"] >= 4.25,
+    "p99_latency_ms": metrics_row["p99_latency_ms"] <= 3000,
+}
+failed = [name for name, passed in checks.items() if not passed]
+if failed:
+    raise ValueError(f"RAG eval regressed: {failed}")
+```
 
 ---
 
