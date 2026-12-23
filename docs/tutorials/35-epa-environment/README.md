@@ -336,7 +336,7 @@ print(f"AQS records: {len(aqs_data.get('Data', []))}")
 
 The Bronze layer captures raw environmental monitoring data from all four EPA domains with facility registry identifiers and measurement metadata.
 
-> **📓 Notebook Reference**: [`notebooks/bronze/15_bronze_epa.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/15_bronze_epa.py) *(coming soon)*
+> **📓 Notebook Reference**: [`notebooks/bronze/15_bronze_epa.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/bronze/15_bronze_epa.py)
 
 ### 2.1 Air Quality Schema
 
@@ -495,7 +495,7 @@ print(f"Bronze water compliance: {df_water_bronze.count():,}")
 
 The Silver layer standardizes pollutant concentrations, calculates the Air Quality Index (AQI) from raw measurements, normalizes TRI release quantities, and validates water compliance records against regulatory thresholds.
 
-> **📓 Notebook Reference**: [`notebooks/silver/15_silver_epa.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/silver/15_silver_epa.py) *(coming soon)*
+> **📓 Notebook Reference**: [`notebooks/silver/15_silver_epa.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/silver/15_silver_epa.py)
 
 ### 3.1 AQI Calculation from Raw Concentrations
 
@@ -765,7 +765,7 @@ epa_aqi_stream
 
 The Gold layer builds decision-ready aggregations: AQI indices by geography, facility risk profiles, water compliance scorecards, and environmental justice indicators.
 
-> **📓 Notebook Reference**: [`notebooks/gold/15_gold_epa_analytics.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/gold/15_gold_epa_analytics.py) *(coming soon)*
+> **📓 Notebook Reference**: [`notebooks/gold/15_gold_epa_analytics.py`](https://github.com/fgarofalo56/Supercharge_Microsoft_Fabric/blob/main/notebooks/gold/15_gold_epa_analytics.py)
 
 ### 5.1 AQI Index by Geography
 

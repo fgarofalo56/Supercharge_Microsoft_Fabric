@@ -1108,6 +1108,10 @@ def _print_findings(findings: list[CompatibilityFinding]) -> None:
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point. Returns a process exit code."""
 
+    # The help text has arrows, which Windows cp1252 consoles cannot encode.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
     parser = _build_parser()
     args = parser.parse_args(argv)
     command = args.command or "full-report"

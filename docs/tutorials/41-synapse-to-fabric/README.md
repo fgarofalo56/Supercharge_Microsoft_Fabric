@@ -179,8 +179,10 @@ flowchart LR
 Run the assessment script to inventory tables, pipelines, notebooks, and complexity.
 
 ```bash
-cd tutorials/41-synapse-to-fabric/
-python 01_assessment.py \
+cd docs/tutorials/41-synapse-to-fabric/
+pip install azure-mgmt-synapse azure-synapse-artifacts azure-identity six
+export AZURE_SUBSCRIPTION_ID="<subscription-id>"
+python 01_assessment.py inventory \
     --synapse-workspace "syn-prod-ws01" \
     --resource-group "rg-analytics-prod" \
     --output-dir "./assessment-output"
@@ -199,7 +201,7 @@ python 01_assessment.py \
 Use the dependency graph to plan migration waves. Migrate leaves first, roots last.
 
 ```bash
-python 01_assessment.py --command wave-plan \
+python 01_assessment.py wave-plan \
     --inventory ./assessment-output/inventory.csv \
     --max-wave-effort-days 10
 ```
@@ -379,7 +381,7 @@ Pipeline parameters do not automatically become variable library entries. Evalua
 ### Step 7 — Size Fabric Capacity from Synapse Consumption
 
 ```bash
-python 01_assessment.py --command capacity-recommendation \
+python 01_assessment.py capacity-recommendation \
     --inventory ./assessment-output/inventory.csv \
     --dwu-baseline 5000 \
     --spark-pool-vcores 200 \

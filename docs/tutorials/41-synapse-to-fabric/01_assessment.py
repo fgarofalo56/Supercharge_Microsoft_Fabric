@@ -69,7 +69,10 @@ from collections import defaultdict, deque
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 # ---------------------------------------------------------------------------
 # Defensive imports
@@ -85,12 +88,14 @@ _AZURE_IMPORT_ERROR: str | None = None
 try:  # pragma: no cover -- exercised only when SDK is installed
     from azure.identity import DefaultAzureCredential  # type: ignore[import-not-found]
     from azure.mgmt.synapse import SynapseManagementClient  # type: ignore[import-not-found]
+    from azure.synapse.artifacts import ArtifactsClient  # type: ignore[import-not-found]
 
     _AZURE_SDK_AVAILABLE = True
 except ImportError as exc:  # pragma: no cover -- offline path
     _AZURE_IMPORT_ERROR = str(exc)
     DefaultAzureCredential = None  # type: ignore[assignment, misc]
     SynapseManagementClient = None  # type: ignore[assignment, misc]
+    ArtifactsClient = None  # type: ignore[assignment, misc]
 
 
 logger = logging.getLogger("synapse_assessment")
@@ -346,7 +351,8 @@ def inventory_synapse_workspace(
 
     When ``mock=True`` a synthetic inventory is generated; no Azure calls are
     made. When ``mock=False`` the function authenticates with
-    DefaultAzureCredential and queries the Synapse management plane.
+    DefaultAzureCredential and queries the Synapse management plane (SQL pools)
+    and the workspace development endpoint (pipelines and notebooks).
 
     Args
     ----
@@ -372,7 +378,7 @@ def inventory_synapse_workspace(
             raise RuntimeError(
                 "Azure SDK not available "
                 f"(import error: {_AZURE_IMPORT_ERROR}). "
-                "Install with: pip install azure-mgmt-synapse azure-identity\n"
+                "Install with: pip install azure-mgmt-synapse azure-synapse-artifacts azure-identity six\n"
                 "Or pass --mock-mode for offline testing."
             )
         records = _inventory_via_azure(workspace, rg)
@@ -414,9 +420,10 @@ def inventory_synapse_workspace(
 
 
 def _inventory_via_azure(workspace: str, rg: str) -> dict[str, list[Any]]:  # pragma: no cover
-    """Pull live inventory from Synapse management plane.
+    """Pull live inventory from the Synapse management and artifacts planes.
 
-    NOTE: This walks the management API. For per-row table sizing it would
+    SQL pools come from the management API; pipelines and notebooks come from
+    the workspace development endpoint. For per-row table sizing it would
     additionally need a Dedicated SQL Pool connection (pyodbc) and a Spark
     metrics extraction step. For Phase 14 Wave 4 we capture the topology and
     leave the deep T-SQL stats to ``02_schema_conversion.py``.
@@ -426,8 +433,6 @@ def _inventory_via_azure(workspace: str, rg: str) -> dict[str, list[Any]]:  # pr
     client = SynapseManagementClient(credential, sub_id)
 
     tables: list[TableInventoryEntry] = []
-    pipelines: list[PipelineInventoryEntry] = []
-    notebooks: list[NotebookInventoryEntry] = []
 
     # SQL pools and Spark pools -- topology only at this layer.
     for pool in client.sql_pools.list_by_workspace(rg, workspace):
@@ -446,15 +451,75 @@ def _inventory_via_azure(workspace: str, rg: str) -> dict[str, list[Any]]:  # pr
             )
         )
 
-    # Pipelines and notebooks live on the artifacts plane; the management SDK
-    # exposes them indirectly. The Wave 9 follow-up integrates the Synapse
-    # artifacts SDK; here we leave a TODO and rely on mock-mode for the demo.
-    logger.warning(
-        "Live pipeline/notebook enumeration requires the Synapse artifacts SDK "
-        "(planned for Wave 9). Use --mock-mode for a complete demo inventory."
-    )
+    # Pipelines and notebooks live on the workspace development endpoint, which
+    # uses Synapse RBAC and not the Azure RBAC role that covers the SQL pools.
+    artifacts = ArtifactsClient(credential, f"https://{workspace}.dev.azuresynapse.net")
+    try:
+        pipelines, notebooks = _inventory_artifacts(artifacts)
+    except Exception as exc:
+        raise RuntimeError(
+            f"Could not list pipelines and notebooks in workspace {workspace}: {exc}. "
+            "The identity needs a Synapse RBAC role that can read published "
+            "artifacts (Synapse Artifact User or higher) and network access to "
+            "the workspace development endpoint."
+        ) from exc
 
     return {"tables": tables, "pipelines": pipelines, "notebooks": notebooks}
+
+
+def _iter_activities(activities: list[Any] | None) -> Iterator[Any]:
+    """Yield every activity, including those nested in ForEach, Until, If and Switch."""
+    for activity in activities or []:
+        yield activity
+        for attr in (
+            "activities",  # ForEach, Until
+            "if_true_activities",
+            "if_false_activities",
+            "default_activities",  # Switch
+        ):
+            yield from _iter_activities(getattr(activity, attr, None))
+        for case in getattr(activity, "cases", None) or []:
+            yield from _iter_activities(case.activities)
+
+
+def _pipeline_entry(pipeline: Any) -> PipelineInventoryEntry:
+    """Convert a Synapse ``PipelineResource`` to an inventory entry."""
+    activities = list(_iter_activities(pipeline.activities))
+    called = {a.pipeline.reference_name for a in activities if a.type == "ExecutePipeline"}
+    return PipelineInventoryEntry(
+        name=pipeline.name,
+        activity_count=len(activities),
+        has_data_flow=any(a.type == "ExecuteDataFlow" for a in activities),
+        dependency_count=len(called),
+    )
+
+
+def _notebook_entry(resource: Any) -> NotebookInventoryEntry:
+    """Convert a Synapse ``NotebookResource`` to an inventory entry."""
+    notebook = resource.properties
+    cells = notebook.cells or []
+    magics = sum(
+        line.lstrip().startswith("%")
+        for cell in cells
+        if cell.cell_type == "code"
+        for line in "".join(cell.source or []).splitlines()
+    )
+    info = notebook.metadata.language_info if notebook.metadata else None
+    return NotebookInventoryEntry(
+        name=resource.name,
+        cell_count=len(cells),
+        magic_command_count=magics,
+        language=info.name.lower() if info and info.name else "unknown",
+    )
+
+
+def _inventory_artifacts(
+    client: Any,
+) -> tuple[list[PipelineInventoryEntry], list[NotebookInventoryEntry]]:
+    """List the published pipelines and notebooks through an ``ArtifactsClient``."""
+    pipelines = [_pipeline_entry(p) for p in client.pipeline.get_pipelines_by_workspace()]
+    notebooks = [_notebook_entry(n) for n in client.notebook.get_notebooks_by_workspace()]
+    return pipelines, notebooks
 
 
 def _resolve_subscription_id() -> str:  # pragma: no cover -- requires Azure SDK
