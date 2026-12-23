@@ -64,7 +64,7 @@ The table below summarizes differences based on each vendor's publicly available
 | **Governance** | Unity Catalog (Databricks-native, mature) | OneLake Catalog + Microsoft Purview (org-wide) |
 | **MLOps** | MLflow (managed) + Model Serving | Fabric MLflow + AutoML + Real-Time Endpoints |
 | **DBSQL Warehouses** | Photon-accelerated SQL warehouses (separately billed) | Fabric Warehouse + SQL endpoint over Lakehouse |
-| **Notebook UX** | Databricks notebooks | Fabric notebooks (similar; `mssparkutils` API differences) |
+| **Notebook UX** | Databricks notebooks | Fabric notebooks (similar; `notebookutils` API differences) |
 | **Workflows** | Databricks Workflows / Jobs | Fabric Data Pipelines |
 | **DLT (Declarative)** | Delta Live Tables | Materialized Lake Views (Wave 9) |
 | **Cost shape** | Variable (per-DBU + storage + serverless DBSQL surcharge) | Fixed monthly F-SKU — predictability differs by workload pattern |
@@ -75,7 +75,7 @@ The table below summarizes differences based on each vendor's publicly available
 1. Inventory + complexity scoring of your Databricks workspace
 2. Mapping Unity Catalog → OneLake Catalog (governance migration)
 3. Moving Delta tables to OneLake (in-place via shortcut, OR rewrite for V-Order)
-4. Notebook conversion: `dbutils` → `mssparkutils`, magic command parity, library management
+4. Notebook conversion: `dbutils` → `notebookutils`, magic command parity, library management
 5. Databricks Workflows → Fabric Data Pipelines
 6. Delta Live Tables → Materialized Lake Views (or scheduled notebooks)
 7. MLflow registry export + import to Fabric MLflow
@@ -94,7 +94,7 @@ By the end of this tutorial, you will be able to:
 - [ ] Run a comprehensive Databricks workspace inventory (notebooks, jobs, clusters, tables, models)
 - [ ] Map Unity Catalog three-level namespace to OneLake Catalog
 - [ ] Migrate Delta tables to OneLake using shortcuts (zero-copy) or rewrite (V-Order optimized)
-- [ ] Convert Databricks notebooks to Fabric notebooks with mssparkutils shim
+- [ ] Convert Databricks notebooks to Fabric notebooks with a `notebookutils` shim
 - [ ] Translate Databricks Workflows into Fabric Data Pipelines
 - [ ] Map Delta Live Tables to Materialized Lake Views or scheduled notebooks
 - [ ] Export an MLflow model registry from Databricks and import into Fabric MLflow
@@ -174,7 +174,7 @@ flowchart LR
 | Delta tables on ADLS Gen2 | Delta in OneLake | **Shortcut (zero-copy)** OR rewrite for V-Order |
 | Delta tables on S3 / GCS | Delta in OneLake | OneLake S3/GCS shortcut OR copy |
 | Iceberg tables (UniForm) | OneLake Iceberg shortcut | Direct — see [Iceberg Interop](../../features/onelake-iceberg-interop.md) |
-| Databricks Notebooks | Fabric Notebooks | Port code; `dbutils` → `mssparkutils` shim |
+| Databricks Notebooks | Fabric Notebooks | Port code; `dbutils` → `notebookutils` |
 | Databricks Workflows / Jobs | Fabric Data Pipelines | Activity translation (see Step 5) |
 | Delta Live Tables (DLT) | Materialized Lake Views | Declarative SQL maps directly; Python DLT rewrites |
 | DBR Runtime (e.g., 14.3 LTS) | Fabric Spark Runtime 1.3 / 2.0 | Most code portable; see [runtime migration](../../best-practices/spark-runtime-migration.md) |
@@ -215,13 +215,18 @@ flowchart LR
 
 Inventory notebooks, jobs, clusters, Unity Catalog tables, and MLflow models.
 
+Every script command in this tutorial also accepts `--mock-mode`, which runs it on built-in sample data with no network, credentials or vendor SDK. The live paths (without `--mock-mode`) have not been run against a real Databricks workspace or Fabric tenant, so try them on a nonproduction system first.
+
 ```bash
 cd tutorials/42-databricks-to-fabric/
 python 01_assessment.py \
     --databricks-host "https://adb-1234567890123456.1.azuredatabricks.net" \
-    --databricks-token "$DATABRICKS_TOKEN" \
+    --databricks-token-env DATABRICKS_TOKEN \
+    --warehouse-id "$DATABRICKS_WAREHOUSE_ID" \
     --output-dir "./assessment-output"
 ```
+
+Table sizes, lineage, DBU usage and shares come from SQL, so they need `--warehouse-id`. Without it those columns and `dbu_consumption_30d.csv` are empty, and `unsupported_features.md` says so.
 
 > ✅ **Verification**: Output directory contains:
 > - `notebooks_inventory.csv` — every notebook with size, last-run, language, dependencies
@@ -249,18 +254,18 @@ python 01_assessment.py --command wave-plan \
     --max-wave-effort-days 10
 ```
 
-The tool produces `migration-waves.md` with:
+The tool writes `migration-waves.md` into the inventory folder. A wave that goes over the effort limit is split, so the numbers can run past eight. The labels are:
 
 - **Wave 1** — Independent reference tables (dimensions with no consumers)
 - **Wave 2** — Bronze tables (raw ingestion → Fabric Bronze Lakehouse)
 - **Wave 3** — Silver / cleansed dimension tables
 - **Wave 4** — Gold / fact tables + aggregations
-- **Wave 5** — DLT pipelines → Materialized Lake Views
+- **Wave 5**: DLT pipelines → Materialized Lake Views, plus jobs and notebooks
 - **Wave 6** — MLflow models + serving endpoints
 - **Wave 7** — DBSQL workloads + Power BI rebinding
 - **Wave 8** — Decommission Databricks workspace
 
-> ⚠️ **Gotcha**: Cross-workspace Delta Sharing creates hidden dependencies. If Workspace A consumes a share from Workspace B, migrate the producer first, then the consumer. The assessment script checks for `system.information_schema.shares` and surfaces these.
+> ⚠️ **Gotcha**: Cross-workspace Delta Sharing creates hidden dependencies. If Workspace A consumes a share from Workspace B, migrate the producer first, then the consumer. The assessment script reads `system.information_schema.shares` and lists these in `unsupported_features.md`.
 
 ### Step 3 — Migrate Delta Tables to OneLake
 
@@ -270,32 +275,26 @@ This is the easiest part of the migration. Both Databricks and Fabric speak Delt
 
 If your Databricks Delta tables live on ADLS Gen2 (Azure) or S3 (AWS), create a OneLake shortcut. **No data movement.**
 
+Create the shortcut in the Lakehouse UI (**Get data > New shortcut**), or with the OneLake shortcuts REST API ([Create Shortcut](https://learn.microsoft.com/rest/api/fabric/core/onelake-shortcuts/create-shortcut)). A shortcut under `Tables/` should point at one Delta table folder:
+
 ```bash
-# ADLS Gen2 shortcut
-az fabric onelake-shortcut create \
-    --workspace-id "$WS_ID" \
-    --lakehouse-id "$LH_ID" \
-    --name "databricks-bronze" \
-    --path "Tables/databricks_bronze" \
-    --target-adls-uri "abfss://databricks-data@adlsgendb01.dfs.core.windows.net/bronze/"
-```
-
-Or via Bicep:
-
-```bicep
-resource shortcut 'Microsoft.Fabric/workspaces/items/shortcuts@2024-01-01' = {
-  name: 'databricks-bronze'
-  properties: {
-    target: {
-      adlsGen2: {
-        location: 'https://${storageAccount}.dfs.core.windows.net/'
-        path: '/databricks-data/bronze'
-        subpath: '/'
+# ADLS Gen2 shortcut (REST; $TOKEN is a Fabric API access token you obtained)
+curl -X POST "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$LH_ID/shortcuts" \
+    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -d '{
+      "path": "Tables",
+      "name": "fact_slot_revenue",
+      "target": {
+        "adlsGen2": {
+          "location": "https://adlsgendb01.dfs.core.windows.net",
+          "subpath": "/databricks-data/gold/fact_slot_revenue",
+          "connectionId": "'"$ADLS_CONNECTION_ID"'"
+        }
       }
-    }
-  }
-}
+    }'
 ```
+
+For S3, use an `amazonS3` target with the same three fields. Do not use an `az fabric onelake-shortcut` command or a `Microsoft.Fabric/workspaces/items/shortcuts` Bicep resource: neither is documented.
 
 **Why shortcuts are huge here:**
 - Petabyte-scale Delta tables are **not copied**
@@ -338,7 +337,7 @@ spark.sql(f"OPTIMIZE {target_table} VORDER")
 > ✅ **Verification**:
 > ```python
 > # In Fabric notebook
-> df = spark.read.format("delta").load("Tables/databricks-bronze/fact_slot_revenue")
+> df = spark.read.format("delta").load("Tables/fact_slot_revenue")
 > print(f"Row count: {df.count()}")
 >
 > # Compare against Databricks notebook output
@@ -357,43 +356,56 @@ Databricks and Fabric notebooks are very similar. Most port with mechanical chan
 
 | Databricks Pattern | Fabric Pattern |
 |--------------------|----------------|
-| `dbutils.fs.ls(...)` | `mssparkutils.fs.ls(...)` |
-| `dbutils.fs.cp(...)` | `mssparkutils.fs.cp(...)` |
-| `dbutils.secrets.get(scope=..., key=...)` | `mssparkutils.credentials.getSecret(akv_uri, secret_name)` |
-| `dbutils.notebook.run(...)` | `mssparkutils.notebook.run(...)` (same API) |
-| `dbutils.widgets.text(...)` | `mssparkutils.notebook.exit(...)` + Pipeline parameters |
-| `%pip install pkg` | `%pip install pkg` (works) — prefer Environment file |
+| `dbutils.fs.ls(...)` | `notebookutils.fs.ls(...)` |
+| `dbutils.fs.cp(...)` | `notebookutils.fs.cp(...)` |
+| `dbutils.secrets.get(scope=..., key=...)` | `notebookutils.credentials.getSecret(vault_url, secret_name)` |
+| `dbutils.notebook.run(...)` | `notebookutils.notebook.run(...)` |
+| `dbutils.notebook.exit(...)` | `notebookutils.notebook.exit(...)` |
+| `dbutils.widgets.text(...)` | A parameter cell, filled by pipeline parameters |
+| `%pip install pkg` | `%pip install pkg` (works); prefer an Environment file |
 | `%conda install pkg` | Environment file conda_dependencies block |
 | `%sql` magic | `%%sql` magic (note double percent) |
-| `%md` magic | `%%md` magic (double percent) |
-| `%run ./other_notebook` | `%run ./other_notebook` (works) |
+| `%md` magic | Markdown cell, or `%%markdown` |
+| `%run ./other_notebook` | `%run other_notebook` (same workspace only) |
 | `display(df)` | `display(df)` (works in Fabric) |
 | `spark.conf.set("spark.databricks.delta...")` | Map to `spark.conf.set("spark.microsoft.delta...")` where applicable |
 | Cluster init script | Environment custom library or pip requirements |
 | `/Workspace/Repos/...` paths | Fabric Git Integration paths |
 | `/dbfs/...` paths | OneLake `Files/` paths |
 
+Microsoft says the older `mssparkutils` namespace will be retired, so new code should use [`notebookutils`](https://learn.microsoft.com/fabric/data-engineering/notebook-utilities).
+
 #### Code-Level Shim
 
-Add this small shim at the top of each migrated notebook for backwards-compatible code that uses `dbutils`:
+`dbutils.secrets.get(scope, key)` takes a scope name, while `notebookutils.credentials.getSecret` takes a Key Vault URL. A small class can map one to the other:
 
 ```python
 # Fabric notebook compatibility shim
-try:
-    dbutils  # Already defined in Databricks
-except NameError:
-    from notebookutils import mssparkutils
-    # Lightweight dbutils proxy
-    class _DBUtilsShim:
-        fs = mssparkutils.fs
-        notebook = mssparkutils.notebook
-        secrets = mssparkutils.credentials  # API differences — see migration script
-    dbutils = _DBUtilsShim()
+import notebookutils
+
+# Secret scope name -> Key Vault URL
+VAULT_URLS = {
+    "casino-kv": "https://<vault-name>.vault.azure.net/",
+}
+
+
+class _Secrets:
+    def get(self, scope, key):
+        return notebookutils.credentials.getSecret(VAULT_URLS[scope], key)
+
+
+class _DBUtils:
+    fs = notebookutils.fs
+    notebook = notebookutils.notebook
+    secrets = _Secrets()
+
+
+dbutils = _DBUtils()
 ```
 
 > ✅ **Verification**: Run the migrated notebook end-to-end. Output must match Databricks output (row counts exact; aggregations within float tolerance).
 
-> 💡 **Tip**: Run the conversion script in batch mode. It rewrites known patterns automatically and produces a list of manual-review hotspots:
+> 💡 **Tip**: Run the conversion script over a folder of `.py`, `.sql` and `.ipynb` exports. It writes one `.ipynb` per notebook, plus `manual-review.md` listing every widget, unmapped call and path to check, by line. `--apply-shim` adds the shim above to notebooks that still need `dbutils`:
 > ```bash
 > python 02_notebook_migration.py \
 >     --source-export ./databricks-export/Workspace/ \
@@ -401,11 +413,13 @@ except NameError:
 >     --apply-shim
 > ```
 
-> ⚠️ **Gotcha**: `dbutils.widgets` and Fabric notebook parameters are not 1:1. Fabric uses notebook **parameter cells** (tagged with `parameters`) and pipeline activity parameters. The conversion script flags every widget and recommends a parameter-cell rewrite.
+> ⚠️ **Gotcha**: `dbutils.widgets` and Fabric notebook parameters are not 1:1. Fabric uses notebook **parameter cells** (tagged with `parameters`) and pipeline activity parameters. The conversion script moves widgets with literal names into a parameter cell and lists each one for review.
 
 ### Step 5 — Migrate Databricks Workflows → Fabric Data Pipelines
 
 Workflows JSON definitions translate to Fabric Pipeline JSON via the conversion script. Most task types have direct Fabric activity equivalents.
+
+For each job the script writes `<job>.pipeline.json` and the create request `<job>.request.json`, and sends the request only with `--apply`. Notebook, Spark job definition and child pipeline IDs are placeholders that you fill in, and `manual-review.md` lists them with schedules, triggers and tasks that have no mapping. An unmapped task stays in the pipeline as an inactive activity that reports Failed.
 
 ```bash
 python 03_workflow_migration.py \
@@ -504,22 +518,23 @@ Databricks MLflow → Fabric MLflow is a registry export-import.
 
 ```bash
 # Step 7a: Export from Databricks
+# mlflow-export-import reads DATABRICKS_HOST and DATABRICKS_TOKEN from the environment
 pip install mlflow-export-import
+export MLFLOW_TRACKING_URI=databricks
 
-mlflow-export-import export-models \
+export-models \
     --output-dir ./mlflow-export/ \
     --models "fraud_detection,player_ltv,slot_anomaly" \
     --stages "Production,Staging" \
-    --notebook-formats SOURCE \
-    --databricks-host "$DATABRICKS_HOST" \
-    --databricks-token "$DATABRICKS_TOKEN"
+    --notebook-formats SOURCE
 
 # Step 7b: Import to Fabric MLflow
-mlflow-export-import import-models \
-    --input-dir ./mlflow-export/ \
-    --tracking-uri "$FABRIC_MLFLOW_URI" \
-    --experiment-name-prefix "migrated_"
+export MLFLOW_TRACKING_URI="$FABRIC_MLFLOW_URI"
+
+import-models --input-dir ./mlflow-export/
 ```
+
+`01_delta_compatibility.py` also has an `mlflow-sync` command; `python 01_delta_compatibility.py --mock-mode mlflow-sync` shows its output.
 
 | Item | Databricks | Fabric | Migration |
 |------|-----------|--------|-----------|
@@ -538,10 +553,10 @@ Score the same hold-out dataset on both platforms; predictions must match within
 # Validate model parity
 import mlflow
 
-src_model = mlflow.pyfunc.load_model("models:/fraud_detection/Production",
-                                     tracking_uri=DATABRICKS_TRACKING_URI)
-tgt_model = mlflow.pyfunc.load_model("models:/migrated_fraud_detection/Production",
-                                     tracking_uri=FABRIC_TRACKING_URI)
+mlflow.set_tracking_uri(DATABRICKS_TRACKING_URI)
+src_model = mlflow.pyfunc.load_model("models:/fraud_detection/Production")
+mlflow.set_tracking_uri(FABRIC_TRACKING_URI)
+tgt_model = mlflow.pyfunc.load_model("models:/fraud_detection/Production")
 
 src_pred = src_model.predict(holdout_df)
 tgt_pred = tgt_model.predict(holdout_df)
@@ -575,6 +590,8 @@ python 04_dbsql_ddl_conversion.py \
     --output-ddl ./output-ddl/
 ```
 
+The script reads table definitions from Unity Catalog with the token in `DATABRICKS_TOKEN` and writes one `.sql` file per table. It creates nothing. `manual-review.md` lists views, unmapped types and the tables it refused.
+
 | DBSQL Type | Fabric Warehouse Type | Notes |
 |-----------|----------------------|-------|
 | `BIGINT` | `BIGINT` | Direct |
@@ -585,6 +602,10 @@ python 04_dbsql_ddl_conversion.py \
 | `TIMESTAMP` | `DATETIME2(6)` | Recommended |
 | `DATE` | `DATE` | Direct |
 | `BINARY` | `VARBINARY(MAX)` | Direct |
+| `TINYINT`, `SMALLINT` | `SMALLINT` | Warehouse has no `TINYINT` |
+| `FLOAT` | `REAL` | Direct |
+| `DOUBLE` | `FLOAT` | Direct |
+| `TIMESTAMP_NTZ` | `DATETIME2(6)` | No time zone on either side |
 | `ARRAY<T>` | NOT SUPPORTED in Warehouse | Move to Lakehouse + Spark; or normalize |
 | `MAP<K,V>` | NOT SUPPORTED | Convert to JSON `VARCHAR(MAX)` |
 | `STRUCT<...>` | NOT SUPPORTED | Convert to JSON `VARCHAR(MAX)` |
@@ -593,23 +614,28 @@ python 04_dbsql_ddl_conversion.py \
 
 ### Step 9 — Iceberg Interoperability (UniForm Tables)
 
-If your Databricks tables use **Delta UniForm** (write Delta, expose as Iceberg), Fabric reads them directly via [OneLake Iceberg shortcuts](../../features/onelake-iceberg-interop.md). No conversion required.
+If your Databricks tables use **Delta UniForm** (write Delta, expose as Iceberg), the files are still Delta, so a shortcut to the table folder is enough. For a table that exists only as Iceberg, a table shortcut to its folder (the one holding `metadata` and `data`) makes OneLake [generate Delta metadata](https://learn.microsoft.com/fabric/onelake/onelake-iceberg-tables) for it.
 
 ```bash
-# Create an Iceberg shortcut
-az fabric onelake-shortcut create \
-    --workspace-id "$WS_ID" \
-    --lakehouse-id "$LH_ID" \
-    --name "databricks-iceberg" \
-    --type "iceberg" \
-    --path "Tables/databricks_iceberg" \
-    --target-uri "abfss://uniform@adlsdb01.dfs.core.windows.net/iceberg-tables/"
+curl -X POST "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$LH_ID/shortcuts" \
+    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -d '{
+      "path": "Tables",
+      "name": "databricks_iceberg",
+      "target": {
+        "adlsGen2": {
+          "location": "https://adlsdb01.dfs.core.windows.net",
+          "subpath": "/uniform/iceberg-tables/fact_table",
+          "connectionId": "'"$ADLS_CONNECTION_ID"'"
+        }
+      }
+    }'
 ```
 
 > ✅ **Verification**:
 > ```python
-> df = spark.read.format("iceberg").load("Tables/databricks-iceberg/fact_table")
-> print(df.count())  # Match Databricks Iceberg query
+> df = spark.read.format("delta").load("Tables/databricks_iceberg")
+> print(df.count())  # Match the Databricks query
 > ```
 
 > 💡 **Tip**: For read-only consumption from Snowflake, BigQuery, or Trino in parallel, UniForm + Iceberg shortcut means **one copy of data, three engines**.
@@ -645,6 +671,7 @@ Unity Catalog organizes objects as `catalog.schema.table` with grants and lineag
 | Tags / labels | Sensitivity labels (M365) | Re-apply via Purview |
 
 ```bash
+# Reads DATABRICKS_HOST and DATABRICKS_TOKEN; lineage also needs --warehouse-id
 python 05_unity_catalog_export.py \
     --metastore-id "$UC_METASTORE_ID" \
     --output-dir ./uc-export/
@@ -667,7 +694,7 @@ python 01_assessment.py --command capacity-recommendation \
     --dbu-30d ./assessment-output/dbu_consumption_30d.csv
 ```
 
-Output: F-SKU recommendation with rationale.
+The script writes `capacity-recommendation.md` with the F-SKU and the rationale. It averages DBU over the hours that had any usage, then rounds up to the next row of the table below.
 
 #### DBU → CU Rough Sizing (Starting Point — Validate Empirically)
 
@@ -694,18 +721,48 @@ Validation runs four categories of checks: row counts, content hashes, query par
 ```bash
 python 06_validation_suite.py \
     --source-databricks-host "$DATABRICKS_HOST" \
-    --source-databricks-token "$DATABRICKS_TOKEN" \
+    --source-databricks-token-env DATABRICKS_TOKEN \
+    --source-warehouse-id "$DATABRICKS_WAREHOUSE_ID" \
     --target-workspace "$FABRIC_WS_ID" \
+    --target-warehouse "$FABRIC_WAREHOUSE_ID" \
     --tables-yaml ./tables-to-validate.yaml \
     --models-yaml ./models-to-validate.yaml \
     --output-report ./validation-report.html
 ```
 
+`tables-to-validate.yaml` lists the tables. `key` orders and matches the sample, and `columns` and `aggregates` are optional:
+
+```yaml
+tables:
+  - source: main.gold.fact_slot_revenue   # Databricks name
+    target: gold.fact_slot_revenue        # Fabric name
+    key: [machine_id, day]
+    columns: [machine_id, day, revenue]
+    aggregates:
+      - name: total revenue
+        source_sql: SELECT SUM(revenue) FROM main.gold.fact_slot_revenue
+        target_sql: SELECT SUM(revenue) FROM gold.fact_slot_revenue
+```
+
+`models-to-validate.yaml` lists the models. `holdout` is a CSV file that both models score:
+
+```yaml
+models:
+  - name: fraud_detection
+    type: classification                  # or regression
+    source_uri: models:/fraud_detection/Production
+    target_uri: models:/fraud_detection/Production
+    target_tracking_uri: <your Fabric MLflow URI>
+    holdout: ./holdout.csv
+```
+
+The content hash covers a key-ordered sample (`--sample-size`, default 1000 rows), with values normalised in Python because the two engines format numbers and timestamps differently. The report states the sample size. A model counts as one asset in the 95% rule.
+
 #### Four-Tier Validation
 
 ```
 Tier 1: ROW COUNT       ──▶  count(*) match per table
-Tier 2: CONTENT HASH    ──▶  sha2(concat_ws('|', columns)) match per row
+Tier 2: CONTENT HASH    ──▶  hash of a key-ordered sample, computed in Python
 Tier 3: QUERY PARITY    ──▶  representative aggregations match within tolerance
 Tier 4: MODEL PARITY    ──▶  predictions on hold-out match within tolerance
 ```
@@ -713,7 +770,7 @@ Tier 4: MODEL PARITY    ──▶  predictions on hold-out match within toleranc
 | Check | Pass Threshold | Action on Fail |
 |-------|----------------|----------------|
 | Row count | exact match | Re-run incremental load, check filter predicates |
-| Content hash | 100% match | Investigate type conversion / NULL handling / collation |
+| Content hash | 100% match of the sample | Investigate type conversion / NULL handling / collation |
 | Aggregation parity | within 0.001% | Type precision review |
 | Query latency | within 2× source p95 | Tune V-Order, partitioning, NEE-eligible rewrites |
 | Model prediction parity (classification) | exact match | Investigate Photon-only function in featurization |
@@ -759,12 +816,14 @@ databricks warehouses list --output JSON | jq -r '.warehouses[].id' \
 # 3. Backup workspace metadata for audit
 python 07_backup_databricks_metadata.py \
     --databricks-host "$DATABRICKS_HOST" \
-    --databricks-token "$DATABRICKS_TOKEN" \
+    --databricks-token-env DATABRICKS_TOKEN \
     --output ./databricks-backup/
 
 # 4. After 90 more days, delete clusters + DBSQL warehouses
 # 5. After 180 days total, delete workspace if no other workloads remain
 ```
+
+> ⚠️ **Gotcha**: The backup replaces values under secret-like names with `***`, but saves notebook source as it is. Keep the folder private.
 
 > ⚠️ **Gotcha**: ADLS Gen2 / S3 storage referenced by OneLake shortcuts is **NOT decommissioned** — Fabric reads in place. Only the Databricks compute + control plane is removed. If you also want to retire the storage account, copy data to OneLake first via Step 3 Option B.
 
@@ -775,7 +834,7 @@ python 07_backup_databricks_metadata.py \
 - [ ] All in-scope Databricks Delta tables accessible via Fabric Lakehouse / Warehouse
 - [ ] Four-tier validation (row count + hash + query + model) green for 7+ consecutive days
 - [ ] OneLake shortcuts to ADLS Gen2 / S3 reading at performance parity
-- [ ] All Databricks notebooks ported, `dbutils` replaced with `mssparkutils`
+- [ ] All Databricks notebooks ported, `dbutils` replaced with `notebookutils`
 - [ ] All Databricks Workflows converted to Fabric Pipelines
 - [ ] All DLT pipelines mapped to Materialized Lake Views or scheduled notebooks
 - [ ] MLflow registry exported from Databricks and imported to Fabric MLflow
@@ -815,7 +874,7 @@ If your assessment ran against a real Databricks workspace, the read-only API ca
 | Issue | Cause | Resolution |
 |-------|-------|------------|
 | OneLake shortcut shows 0 rows from ADLS | Workspace Identity lacks Storage Blob Data Reader | Grant role on storage account or container |
-| `dbutils` is undefined in Fabric notebook | Databricks-specific module | Apply shim from Step 4 OR replace with `mssparkutils` |
+| `dbutils` is undefined in Fabric notebook | Databricks-specific module | Apply shim from Step 4 OR replace with `notebookutils` |
 | `%conda install` fails in Fabric | `%conda` not supported | Use Environment file conda dependencies, or `%pip install` |
 | Photon-only function fails on Fabric | Function not in NEE coverage | Rewrite using portable Spark SQL; flag in assessment |
 | MLflow import errors on `models/<n>/MLmodel` | Stage encoding differences across MLflow versions | Pin `mlflow-export-import` to same major MLflow version on both sides |
@@ -831,15 +890,16 @@ If your assessment ran against a real Databricks workspace, the read-only API ca
 
 | Step | File |
 |------|------|
-| 1, 2, 12 | `tutorials/42-databricks-to-fabric/01_assessment.py` (planned, batch 4b) |
+| 1, 2, 12 | `tutorials/42-databricks-to-fabric/01_assessment.py` |
 | 3 | `tutorials/42-databricks-to-fabric/01_delta_compatibility.py` |
-| 4 | `tutorials/42-databricks-to-fabric/02_notebook_migration.py` (planned, batch 4b) |
+| 4 | `tutorials/42-databricks-to-fabric/02_notebook_migration.py` |
 | 5 | `tutorials/42-databricks-to-fabric/02_workflow_migration.md` |
-| 7 | `tutorials/42-databricks-to-fabric/03_mlflow_migration.py` (planned, batch 4b) |
-| 8 | `tutorials/42-databricks-to-fabric/04_dbsql_ddl_conversion.py` (planned, batch 4b) |
-| 11 | `tutorials/42-databricks-to-fabric/05_unity_catalog_export.py` (planned, batch 4b) |
-| 13 | `tutorials/42-databricks-to-fabric/06_validation_suite.py` (planned, batch 4b) |
-| 16 | `tutorials/42-databricks-to-fabric/07_backup_databricks_metadata.py` (planned, batch 4b) |
+| 5 | `tutorials/42-databricks-to-fabric/03_workflow_migration.py` |
+| 7 | `mlflow-export-import` (Step 7), or `tutorials/42-databricks-to-fabric/01_delta_compatibility.py ... mlflow-sync` |
+| 8 | `tutorials/42-databricks-to-fabric/04_dbsql_ddl_conversion.py` |
+| 11 | `tutorials/42-databricks-to-fabric/05_unity_catalog_export.py` |
+| 13 | `tutorials/42-databricks-to-fabric/06_validation_suite.py` |
+| 16 | `tutorials/42-databricks-to-fabric/07_backup_databricks_metadata.py` |
 | All | `data_generation/generators/migration/databricks_workload_inventory.py` |
 
 ---
