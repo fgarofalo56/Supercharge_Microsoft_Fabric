@@ -358,7 +358,7 @@ Baseline on 2026-12-22: `validation/unit_tests/migration` and `tests/test_docume
 | 4 | merged | worktree-agent-a97c4333099fbb3a8 | sonnet | 55 tests pass, checker and ruff clean, Snyk 1 Medium (schema names are validated and quoted); merge 30c9ef49 | 2026-12-22 |
 | 5 | merged | worktree-agent-acdf17e2fdcd178c2 | sonnet | 99 tests pass, checker and ruff clean, Snyk 0; merge b5d12fda | 2026-12-22 |
 | 6 | merged | worktree-agent-a1c9a681a95e67166 | sonnet | 48 tests pass, checker and ruff clean, Snyk 1 Medium (XML parser on Python before 3.11; DOCTYPE refused); merge 9c6243b3 | 2026-12-22 |
-| 7 | in-progress | item-7 worktree | sonnet | dispatched | 2026-12-22 |
+| 7 | merged | worktree-agent-a1003bbb42f3e8716 | sonnet | 77 contract tests pass, checker reports nothing missing, renaming 43/03_pipeline_copy.py fails the contract at README lines 445 and 831, Snyk 0; merge e335bda5 | 2026-12-22 |
 
 Deltas found while running:
 
