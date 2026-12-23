@@ -198,6 +198,7 @@ flowchart LR
 - [ ] `gcloud` CLI ≥ 470, `bq` CLI included
 - [ ] Azure CLI ≥ 2.60 with `fabric` extension
 - [ ] PowerShell 7.x with `Az.Fabric` module
+- [ ] Python 3.11 or later with PyYAML. Live runs also need `google-cloud-bigquery`, `azure-identity`, `pyodbc` and ODBC Driver 18 for SQL Server
 - [ ] **Egress budget** approved by FinOps — see [GCP Egress section](#special-section-gcp-network-egress-costs) below
 - [ ] Estimated 3-5 hours active time + multi-day coexistence period
 
@@ -211,6 +212,8 @@ flowchart LR
 
 Run the assessment script to inventory datasets, tables, query patterns, and slot consumption.
 
+Add `--mock-mode` to any script command on this page to run it on built-in sample data, with no network or credentials. The live paths have not been run against a real BigQuery project or Fabric tenant, so test them on a nonproduction system first.
+
 ```bash
 cd tutorials/44-bigquery-to-fabric/
 python 01_assessment.py \
@@ -219,32 +222,33 @@ python 01_assessment.py \
     --output-dir "./assessment-output"
 ```
 
-The script issues these underlying queries (you can also run them in the BigQuery console):
+The script reads `TABLES`, `TABLE_STORAGE`, `COLUMNS`, `PARTITIONS`, `ROUTINES` and `JOBS_BY_PROJECT`. These are the main queries (you can also run them in the BigQuery console):
 
 ```sql
--- Dataset and table inventory with size
+-- Table inventory with size. TABLE_STORAGE needs a region qualifier.
 SELECT
-  table_catalog AS project_id,
+  project_id,
   table_schema  AS dataset_id,
   table_name,
-  row_count,
-  size_bytes / POW(1024, 3) AS size_gb,
-  type AS table_type
-FROM `region-us`.INFORMATION_SCHEMA.TABLE_STORAGE
-WHERE table_schema NOT IN ('INFORMATION_SCHEMA');
+  total_rows,
+  total_logical_bytes / POW(1024, 3) AS size_gb,
+  table_type
+FROM `my-analytics-prod`.`region-us`.INFORMATION_SCHEMA.TABLE_STORAGE
+WHERE deleted = FALSE;
 
--- Last 30 days of slot consumption per query
+-- Last 30 days of slot consumption
 SELECT
   user_email,
   job_type,
   statement_type,
-  TIMESTAMP_TRUNC(creation_time, DAY) AS day,
+  DATE(creation_time) AS day,
   SUM(total_slot_ms) / 1000 / 60 / 60 AS slot_hours,
   COUNT(*) AS query_count,
   SUM(total_bytes_processed) / POW(1024, 4) AS tb_processed
-FROM `region-us`.INFORMATION_SCHEMA.JOBS_BY_PROJECT
+FROM `my-analytics-prod`.`region-us`.INFORMATION_SCHEMA.JOBS_BY_PROJECT
 WHERE creation_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
   AND state = 'DONE'
+  AND (statement_type IS NULL OR statement_type != 'SCRIPT')  -- avoids counting child jobs twice
 GROUP BY 1, 2, 3, 4
 ORDER BY day DESC, slot_hours DESC;
 
@@ -258,12 +262,13 @@ SELECT * FROM `my-analytics-prod`.region-us.INFORMATION_SCHEMA.MATERIALIZED_VIEW
 
 > ✅ **Verification**: Output directory contains:
 > - `inventory.csv` — every dataset, table, view, routine with size + last-modified
+> - `in-scope-tables.yaml`: the tables and partitions Step 4 exports
 > - `slot_consumption.csv` — daily slot-hours per workload (used for F-SKU sizing)
 > - `complexity_scores.csv` — per-table classification: Easy / Medium / Hard / Very Hard
 > - `udfs.json` — all routines with body + language (SQL or JS)
 > - `unsupported_features.md` — BigQuery features without a 1:1 Fabric equivalent
 
-> 💡 **Tip**: If you have multiple regions (US + EU), run the script per region. BigQuery `INFORMATION_SCHEMA` is regional.
+> 💡 **Tip**: BigQuery `INFORMATION_SCHEMA` is regional. `--regions "US,EU"` queries each region in turn.
 
 ### Step 2 — Plan Migration Waves
 
@@ -278,7 +283,7 @@ python 01_assessment.py --command wave-plan \
 
 The `--max-wave-egress-tb` flag is unique to BigQuery: each wave is also capped on egress so the GCP bill is predictable per pay period.
 
-The tool produces `migration-waves.md` with:
+The tool produces `./assessment-output/migration-waves.md` with:
 - Wave 1: Reference dimensions (small, no consumers)
 - Wave 2: Bronze tables (raw event tables, partition-aligned)
 - Wave 3: Silver / curated tables
@@ -287,11 +292,13 @@ The tool produces `migration-waves.md` with:
 - Wave 6: BigQuery ML retraining
 - Wave 7: Decommission BigQuery datasets
 
+Tables are sorted into waves 1 to 4 by dataset and table names. A wave that hits the effort or egress limit is split, so the numbers can run past seven. Waves 5 to 7 are placeholders with no inventory items. Egress is estimated from logical bytes.
+
 > ⚠️ **Gotcha**: BigQuery cross-region (e.g., `US` to `EU`) charges its own egress *within* GCP. If you have multi-region datasets, copy them to a single region before exporting to Fabric.
 
 ### Step 3 — Convert BigQuery Standard SQL → T-SQL
 
-This is the core engineering effort. The translator handles ~80% mechanically; the remaining 20% needs manual review.
+This is the core engineering effort. The translator applies the rules in the dialect tables below. Constructs it recognises as outside them are left in place with a `/* REVIEW: ... */` comment. It is not a SQL parser, so a file with no comments still has to be run against the Warehouse.
 
 ```bash
 python 02_sql_translator.py \
@@ -313,12 +320,12 @@ See the [BigQuery Standard SQL → T-SQL dialect table](#special-section-bigquer
 
 ### Step 4 — Export BigQuery → GCS
 
-Use BigQuery's native `EXPORT DATA` to land Parquet files in GCS. Parquet is the optimal format for downstream Delta conversion.
+Use BigQuery's native `EXPORT DATA` to land Parquet files in GCS, one folder per dataset and table. Parquet is the optimal format for downstream Delta conversion.
 
 ```sql
 -- Run in BigQuery console for each in-scope table
 EXPORT DATA OPTIONS(
-  uri = 'gs://my-fabric-export-bucket/customers/part-*.parquet',
+  uri = 'gs://my-fabric-export-bucket/warehouse/customers/part-*.parquet',
   format = 'PARQUET',
   compression = 'SNAPPY',
   overwrite = true
@@ -331,17 +338,17 @@ For partitioned tables, export per partition to preserve the partitioning scheme
 ```sql
 -- Partitioned export (one file set per date)
 EXPORT DATA OPTIONS(
-  uri = 'gs://my-fabric-export-bucket/events/dt=2026-04-01/part-*.parquet',
+  uri = 'gs://my-fabric-export-bucket/warehouse/events/dt=2026-04-01/part-*.parquet',
   format = 'PARQUET',
   compression = 'SNAPPY',
   overwrite = true
 ) AS
-SELECT * EXCEPT(_PARTITIONDATE)
+SELECT *
 FROM `my-analytics-prod.warehouse.events`
 WHERE _PARTITIONDATE = DATE '2026-04-01';
 ```
 
-A driver script automates this for all in-scope tables and date ranges:
+A driver script writes these statements for every table and partition in `in-scope-tables.yaml` to `./export-sql/export-data.sql`. It runs them only when you add `--apply`. Integer-range partitioned tables are exported as one set.
 
 ```bash
 python 03_export_to_gcs.py \
@@ -359,34 +366,26 @@ python 03_export_to_gcs.py \
 
 This is the **single biggest egress-saving move** in the entire migration. Shortcuts read in place — no data is copied across clouds during coexistence.
 
+Create a Google Cloud Storage connection in Fabric with the bucket's HMAC key, then create the shortcut in the Lakehouse UI (**Get data > New shortcut > Google Cloud Storage**) or with the OneLake shortcuts REST API ([Create Shortcut](https://learn.microsoft.com/rest/api/fabric/core/onelake-shortcuts/create-shortcut)):
+
 ```bash
-# Create a OneLake shortcut to a GCS bucket
-az fabric onelake-shortcut create \
-    --workspace-id "$WS_ID" \
-    --lakehouse-id "$LH_ID" \
-    --name "bigquery-export" \
-    --path "Files/bigquery-export" \
-    --target-gcs-uri "gs://my-fabric-export-bucket/" \
-    --gcs-access-key-id "$GCS_KEY_ID" \
-    --gcs-secret-access-key "$GCS_SECRET"
-```
-
-Or via Bicep:
-
-```bicep
-resource shortcutGcs 'Microsoft.Fabric/workspaces/items/shortcuts@2024-01-01' = {
-  name: 'bigquery-export'
-  properties: {
-    target: {
-      googleCloudStorage: {
-        bucket: 'my-fabric-export-bucket'
-        subpath: '/'
-        connectionId: connectionId
+# $TOKEN is a Fabric API access token; the HMAC key stays in the Fabric connection
+curl -X POST "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$LH_ID/shortcuts" \
+    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -d '{
+      "path": "Files",
+      "name": "bigquery-export",
+      "target": {
+        "googleCloudStorage": {
+          "location": "https://my-fabric-export-bucket.storage.googleapis.com",
+          "subpath": "/",
+          "connectionId": "'"$GCS_CONNECTION_ID"'"
+        }
       }
-    }
-  }
-}
+    }'
 ```
+
+Do not use an `az fabric onelake-shortcut` command or a `Microsoft.Fabric/workspaces/items/shortcuts` Bicep resource. Neither is documented. The request shape above follows the Learn example and has not been run against Fabric.
 
 **What this gives you:**
 - Petabyte-scale data is *not* copied
@@ -397,7 +396,7 @@ resource shortcutGcs 'Microsoft.Fabric/workspaces/items/shortcuts@2024-01-01' = 
 
 > ✅ **Verification**: From a Fabric notebook:
 > ```python
-> df = spark.read.parquet("Files/bigquery-export/customers/")
+> df = spark.read.parquet("Files/bigquery-export/warehouse/customers/")
 > print(df.count())   # Should match BigQuery row count
 > df.printSchema()    # Should match BigQuery schema
 > ```
@@ -411,7 +410,7 @@ For Warehouse workloads (T-SQL analytics), load the GCS-backed shortcut data int
 ```sql
 -- Option A: COPY INTO from OneLake shortcut
 COPY INTO dbo.customers
-FROM 'https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>.Lakehouse/Files/bigquery-export/customers/'
+FROM 'https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>.Lakehouse/Files/bigquery-export/warehouse/customers/'
 WITH (
     FILE_TYPE = 'PARQUET',
     CREDENTIAL = (IDENTITY = 'Workspace Identity')
@@ -427,7 +426,7 @@ SELECT
     -- BigQuery returned numeric as STRING; cast to DECIMAL
     TRY_CAST(lifetime_value AS decimal(18,2)) AS lifetime_value
 FROM OPENROWSET(
-    BULK 'https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>.Lakehouse/Files/bigquery-export/customers/',
+    BULK 'https://onelake.dfs.fabric.microsoft.com/<workspace>/<lakehouse>.Lakehouse/Files/bigquery-export/warehouse/customers/',
     FORMAT = 'PARQUET'
 ) AS src;
 ```
@@ -521,7 +520,7 @@ spark.sql("""
 
 ### Step 9 — Convert Dataflow Pipelines → Fabric Pipelines or Notebook
 
-Dataflow pipelines (Apache Beam Java/Python) translate to one of two Fabric patterns:
+Dataflow pipelines (Apache Beam Java/Python) and the Airflow DAGs that run them translate to these Fabric patterns:
 
 | Dataflow Pattern | Fabric Pattern | When to Use |
 |------------------|----------------|-------------|
@@ -531,12 +530,14 @@ Dataflow pipelines (Apache Beam Java/Python) translate to one of two Fabric patt
 | Cloud Composer (Airflow DAG) | Fabric Pipeline OR Apache Airflow Job (preview) | Keep DAG syntax, swap engine |
 
 ```bash
-# Run the Dataflow → Fabric Pipeline converter
+# Convert Cloud Composer (Airflow) DAG files to Fabric pipeline skeletons
 python 04_dataflow_to_fabric.py \
     --source-dag-folder ./airflow-dags/ \
     --target-workspace "$FABRIC_WS_ID" \
     --output-dir ./fabric-pipelines/
 ```
+
+The script reads Airflow DAG files, not Beam code. It parses them without running them and keeps task names and dependencies. `EmptyOperator` tasks become Wait activities. Every other task becomes a Fail activity whose message names the activity to put there, so a half-converted pipeline cannot report success. For each DAG it writes `<dag_id>.pipeline-content.json` and `<dag_id>.request.json`, plus `conversion-report.md` with schedules and items to check. Nothing is created in Fabric unless you add `--apply`. Rewrite the Beam jobs themselves by hand, using the table above.
 
 > 💡 **Tip**: For Cloud Composer DAGs you'd rather not rewrite, the [Apache Airflow Job (preview)](https://learn.microsoft.com/fabric/data-factory/apache-airflow-jobs-concepts) lets you import DAGs almost as-is. Good for big DAG portfolios.
 
@@ -591,6 +592,8 @@ python 01_assessment.py --command capacity-recommendation \
     --target-utilization 0.65
 ```
 
+The command prints a starting F-SKU and writes `capacity-recommendation.md` to the output folder. It takes the larger of the reservation and the p95 daily average slots divided by the target utilization.
+
 See the [Slot → CU sizing section](#special-section-slot-consumption--cu-sizing) below for the rationale.
 
 ### Step 13 — Validate Migration
@@ -600,6 +603,7 @@ Same three-tier framework used in [Tutorial 41 (Synapse → Fabric)](../41-synap
 ```bash
 python 05_validation_suite.py \
     --source-bq-project "my-analytics-prod" \
+    --target-workspace "$FABRIC_WS_ID" \
     --target-warehouse "$FAB_WH_ID" \
     --tables-yaml ./tables-to-validate.yaml \
     --output-report ./validation-report.html
@@ -607,11 +611,27 @@ python 05_validation_suite.py \
 
 ```
 Tier 1: ROW COUNT     ─────▶  count(*) match per table
-Tier 2: CONTENT HASH  ─────▶  sha256 of canonicalized rows match
+Tier 2: CONTENT HASH  ─────▶  sha256 of a key-ordered sample of rows match
 Tier 3: QUERY PARITY  ─────▶  representative aggregations match within 0.001%
 ```
 
-> ⚠️ **Gotcha**: BigQuery hashes (`FARM_FINGERPRINT`, `MD5`) are not portable to T-SQL. Use canonicalized concat-and-SHA256 in both engines for parity.
+`tables.yaml` lists what to compare:
+
+```yaml
+tables:
+  - source: warehouse.fact_sales      # one to three part name
+    target: dbo.fact_sales
+    key: [sale_id]                    # required list; orders and matches the sample
+    columns: [sale_id, amount]        # optional; default is every column
+    aggregates:                       # optional
+      - name: total amount
+        source_sql: SELECT SUM(amount) FROM warehouse.fact_sales
+        target_sql: SELECT SUM(amount) FROM dbo.fact_sales
+```
+
+The script also times each aggregate query: the target p95 must be no more than 2 times the source p95. It exits 3 when fewer than 95% of tables pass.
+
+> ⚠️ **Gotcha**: Hashing inside each engine fails on number and timestamp formatting. The script reads a key-ordered sample (1,000 rows by default, `--sample-size`) from both sides, normalises the values in Python and hashes there. Rows outside the sample are not compared, and the report states the sample size.
 
 > ✅ **Verification**: All three tiers pass for ≥ 95% of in-scope tables before declaring migration complete.
 
@@ -638,14 +658,25 @@ When validation has been green for 7 consecutive days:
 6. **Monitor for 48 hours** — close on-call bridge after no incidents
 7. **Decommission BigQuery** — see below
 
-```bash
-# Materialize a shortcut into managed OneLake (ends GCS egress)
-python 06_materialize_shortcut.py \
-    --shortcut-path "Files/bigquery-export/customers" \
-    --target-table "Tables/customers" \
-    --partition-by "dt" \
-    --zorder "customer_id"
+Materialize each shortcut table into a managed Delta table (this ends GCS egress). Run this cell in a Fabric notebook with the Lakehouse attached:
 
+```python
+source_path = "Files/bigquery-export/warehouse/customers"
+target_table = "customers"
+partition_by = []  # for example ["dt"]
+zorder_by = ["customer_id"]
+
+df = spark.read.parquet(source_path)
+writer = df.write.format("delta").mode("overwrite")
+if partition_by:
+    writer = writer.partitionBy(*partition_by)
+writer.saveAsTable(target_table)
+if zorder_by:
+    spark.sql(f"OPTIMIZE {target_table} ZORDER BY ({', '.join(zorder_by)})")
+assert spark.table(target_table).count() == df.count()
+```
+
+```bash
 # After 30-day grace period with all validation green:
 # 1. Pause BigQuery dataset (no compute charges; storage only)
 bq update --description "Decommissioned 2026-04-30" my-analytics-prod:warehouse
@@ -676,10 +707,11 @@ This is the most useful single table in the tutorial. It's the dialect cheat-she
 | `SAFE_CAST(x AS INT64)` | `TRY_CAST(x AS BIGINT)` | Returns NULL on failure |
 | `CAST(x AS FLOAT64)` | `CAST(x AS FLOAT)` | |
 | `CAST(x AS NUMERIC)` | `CAST(x AS DECIMAL(38,9))` | NUMERIC = DECIMAL(38,9) |
-| `CAST(x AS BIGNUMERIC)` | `CAST(x AS DECIMAL(38,38))` | DECIMAL precision capped at 38 |
+| `CAST(x AS BIGNUMERIC)` | `CAST(x AS DECIMAL(38,9))` | BIGNUMERIC has about 76 digits and scale 38; Warehouse stops at 38 digits. Marked for review |
 | `CAST(x AS STRING)` | `CAST(x AS VARCHAR(MAX))` | UTF-8 native in Fabric |
 | `CAST(x AS BYTES)` | `CAST(x AS VARBINARY(MAX))` | |
 | `CAST(x AS BOOL)` | `CAST(x AS BIT)` | |
+| `CAST(x AS TIMESTAMP)` | `CAST(x AS DATETIME2(6))` | Store UTC; `datetimeoffset` is not a Warehouse column type |
 | `PARSE_DATE('%Y-%m-%d', s)` | `TRY_PARSE(s AS DATE USING 'en-US')` or `CONVERT(DATE, s, 23)` | Use CONVERT for ISO dates |
 | `PARSE_TIMESTAMP('%Y-%m-%d %H:%M:%S', s)` | `TRY_CAST(s AS DATETIME2(6))` | ISO formats parse natively |
 | `FORMAT_DATE('%Y-%m', d)` | `FORMAT(d, 'yyyy-MM')` | |
@@ -693,8 +725,8 @@ This is the most useful single table in the tutorial. It's the dialect cheat-she
 | `CURRENT_TIMESTAMP()` | `SYSUTCDATETIME()` | |
 | `DATE_ADD(d, INTERVAL 7 DAY)` | `DATEADD(DAY, 7, d)` | |
 | `DATE_DIFF(d1, d2, DAY)` | `DATEDIFF(DAY, d2, d1)` | Argument order flipped |
-| `DATE_TRUNC(d, MONTH)` | `DATEFROMPARTS(YEAR(d), MONTH(d), 1)` | No direct DATE_TRUNC; use DATETRUNC in Fabric |
-| `TIMESTAMP_TRUNC(t, HOUR)` | `DATETRUNC(HOUR, t)` | Fabric supports DATETRUNC |
+| `DATE_TRUNC(d, MONTH)` | `DATETRUNC(MONTH, d)` | `WEEK` depends on `@@DATEFIRST` |
+| `TIMESTAMP_TRUNC(t, HOUR)` | `DATETRUNC(HOUR, t)` | |
 | `EXTRACT(DAYOFWEEK FROM d)` | `DATEPART(WEEKDAY, d)` | DOW numbering may differ |
 | `LAST_DAY(d, MONTH)` | `EOMONTH(d)` | |
 | `UNIX_SECONDS(t)` | `DATEDIFF_BIG(SECOND, '1970-01-01', t)` | |
@@ -725,7 +757,7 @@ This is the most useful single table in the tutorial. It's the dialect cheat-she
 | `IFNULL(x, y)` | `ISNULL(x, y)` or `COALESCE(x, y)` | |
 | `NULLIF(x, y)` | `NULLIF(x, y)` | Direct |
 | `COALESCE(...)` | `COALESCE(...)` | Direct |
-| `SAFE_DIVIDE(a, b)` | `CASE WHEN b = 0 THEN NULL ELSE a / b END` | No SAFE_ namespace |
+| `SAFE_DIVIDE(a, b)` | `CASE WHEN b = 0 THEN NULL ELSE CAST(a AS FLOAT) / b END` | No SAFE_ namespace; the cast stops integer division |
 | `MOD(x, y)` | `x % y` | |
 | `APPROX_COUNT_DISTINCT(x)` | `APPROX_COUNT_DISTINCT(x)` | T-SQL has it (HyperLogLog) |
 | `APPROX_QUANTILES(x, 100)` | `PERCENTILE_CONT(...)` | Approx not exact-equivalent |
@@ -768,21 +800,14 @@ Most window functions translate directly. Watch for:
 | `OVER (PARTITION BY x ORDER BY y ROWS BETWEEN ...)` | `OVER (PARTITION BY x ORDER BY y ROWS BETWEEN ...)` | Direct |
 | `LAG(x, 1, 0) OVER (...)` | `LAG(x, 1, 0) OVER (...)` | Direct |
 | `LEAD(x, 1, 0) OVER (...)` | `LEAD(x, 1, 0) OVER (...)` | Direct |
-| `QUALIFY row_number() OVER (...) = 1` | Wrap in CTE + WHERE | T-SQL has no QUALIFY |
+| `QUALIFY row_number() OVER (...) = 1` | Same | Fabric Warehouse supports [`QUALIFY`](https://learn.microsoft.com/sql/t-sql/queries/select-qualify-clause-transact-sql?view=fabric) |
 | `RANGE BETWEEN INTERVAL 7 DAY PRECEDING AND CURRENT ROW` | `RANGE BETWEEN ... ROWS` only | T-SQL window has limited RANGE |
 
 ```sql
--- BigQuery with QUALIFY
+-- Valid in BigQuery and in Fabric Warehouse
 SELECT *
 FROM events
 QUALIFY ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY ts DESC) = 1;
-
--- T-SQL equivalent
-WITH ranked AS (
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY ts DESC) AS rn
-    FROM events
-)
-SELECT * FROM ranked WHERE rn = 1;
 ```
 
 ---
@@ -826,15 +851,19 @@ python 01_assessment.py --command egress-estimate \
     --strategy compressed-parquet
 ```
 
-Output:
+Output with `--mock-mode`:
 
 ```
 === Egress Estimate ===
-In-scope dataset size:         18.4 TB (Snappy Parquet)
-Estimated egress on full copy: $1,840 - $2,210 (one-time)
-With shortcuts during coexist: $185 (read-on-demand only)
-Recommended budget:            $2,500 (includes 20% buffer)
+BigQuery logical size:         18.4 TB
+Assumed export size:           18.4 TB (compressed-parquet, to eastus)
+Estimated egress on full copy: $1,782 - $2,208 (one-time)
+With shortcuts during coexist: $221 (assumes 10% is read)
+Recommended budget:            $2,650 (includes 20% buffer)
+Prices are the README's table. Check current GCP prices.
 ```
+
+The low figure applies the tiers above and the high figure prices every byte at the first-tier rate. `compressed-parquet` assumes the export is as large as the BigQuery logical size, which errs high; `csv` assumes five times that. Export one table and measure it before you fix the budget. `--target-region` only labels the output.
 
 > ⚠️ **Gotcha**: Egress is **per project**. If your data spans multiple GCP projects, sum across all of them.
 
@@ -870,17 +899,14 @@ BigQuery uses slots; Fabric uses Capacity Units (CUs). They're fundamentally dif
 
 ### Empirical Sizing — The Right Way
 
-```bash
-# During coexistence, monitor CU usage
-python 08_capacity_telemetry.py \
-    --workspace "$FABRIC_WS_ID" \
-    --window-days 7 \
-    --output ./capacity-telemetry.csv
-```
+No documented API returns capacity usage history. During coexistence, use two things:
+
+- The [Microsoft Fabric Capacity Metrics app](https://learn.microsoft.com/fabric/enterprise/metrics-app) for CU consumption by item over the past 14 days.
+- [Capacity overview events](https://learn.microsoft.com/fabric/real-time-hub/explore-fabric-capacity-overview-events) from Real-Time hub, sent through an eventstream to an eventhouse, when you need a longer stored history. Start this before the period you want to measure.
 
 Read the [Capacity Planning best practices doc](../../best-practices/capacity-planning-cost-optimization.md) for the full framework.
 
-> 💡 **Tip**: Fabric's capacity metrics app is free and shows hour-by-hour CU usage. After the first week, you'll know whether your initial F-SKU pick was right.
+> 💡 **Tip**: After the first week, you'll know whether your initial F-SKU pick was right.
 
 ---
 
@@ -938,15 +964,14 @@ If `EXPORT DATA` was run and you want to abandon the migration, delete the GCS e
 | Row counts off by exactly partition size | Partition not exported (`_PARTITIONDATE` filter dropped a day) | Re-export missing partition; verify `EXPORT DATA` predicate |
 | `STRUCT` column lost on import | Parquet logical type not mapped | Read into Lakehouse with PySpark; flatten before Warehouse load |
 | `ARRAY` column unreadable in T-SQL | T-SQL has no native array | Land as JSON `VARCHAR(MAX)`; use `OPENJSON` |
-| Timestamps off by 4-8 hours | BigQuery TIMESTAMP is UTC; T-SQL DATETIME2 has no TZ | Cast at ingest; or use `DATETIMEOFFSET` consistently |
+| Timestamps off by 4-8 hours | BigQuery TIMESTAMP is UTC; T-SQL DATETIME2 has no TZ | Convert to UTC at ingest and store `datetime2(6)` |
 | `PARSE_DATE` translations failing | Locale-dependent format strings | Use `CONVERT(DATE, s, <style>)` with explicit ISO style |
-| `QUALIFY` translations missed | T-SQL has no QUALIFY clause | Wrap in CTE + `WHERE rn = 1` |
 | Shortcut returns 0 rows after working yesterday | GCS HMAC key rotated or expired | Refresh credentials; recreate connection |
 | BigQuery ML model metrics differ from Fabric AutoML | Different algorithms, different feature engineering defaults | Validate against business KPIs, not ML metrics |
 | F-SKU throttling after migration | Concurrent BI + Spark + Warehouse contention | Scale up; review [capacity throttling runbook](../../runbooks/capacity-throttling-response.md) |
 | Looker dashboard expressions don't translate | LookML PDTs not in Fabric | Recreate PDT logic as Lakehouse table or DAX measure |
 | Cross-cloud query latency unacceptable | Shortcut reads pulling fresh from GCS each query | Materialize hot tables to managed Delta; rely on V-Order |
-| Time zone columns off by hours | BigQuery `TIMESTAMP` is always UTC; T-SQL `DATETIME2` is naive | Standardize on `DATETIMEOFFSET` or always-UTC convention |
+| Time zone columns off by hours | BigQuery `TIMESTAMP` is always UTC; T-SQL `DATETIME2` is naive | Store UTC in `datetime2(6)`; `datetimeoffset` is not a Warehouse column type |
 
 ---
 
@@ -959,9 +984,7 @@ If `EXPORT DATA` was run and you want to abandon the migration, delete the GCS e
 | 4 | `tutorials/44-bigquery-to-fabric/03_export_to_gcs.py` |
 | 9 | `tutorials/44-bigquery-to-fabric/04_dataflow_to_fabric.py` |
 | 13 | `tutorials/44-bigquery-to-fabric/05_validation_suite.py` |
-| 15 | `tutorials/44-bigquery-to-fabric/06_materialize_shortcut.py` |
 | 15 | `tutorials/44-bigquery-to-fabric/07_backup_bq_metadata.py` |
-| 12 | `tutorials/44-bigquery-to-fabric/08_capacity_telemetry.py` |
 
 ---
 
