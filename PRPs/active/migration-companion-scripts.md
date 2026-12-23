@@ -358,11 +358,14 @@ Baseline on 2026-12-22: `validation/unit_tests/migration` and `tests/test_docume
 | 4 | merged | worktree-agent-a97c4333099fbb3a8 | sonnet | 55 tests pass, checker and ruff clean, Snyk 1 Medium (schema names are validated and quoted); merge 30c9ef49 | 2026-12-22 |
 | 5 | merged | worktree-agent-acdf17e2fdcd178c2 | sonnet | 99 tests pass, checker and ruff clean, Snyk 0; merge b5d12fda | 2026-12-22 |
 | 6 | merged | worktree-agent-a1c9a681a95e67166 | sonnet | 48 tests pass, checker and ruff clean, Snyk 1 Medium (XML parser on Python before 3.11; DOCTYPE refused); merge 9c6243b3 | 2026-12-22 |
-| 7 | todo | | | | |
+| 7 | in-progress | item-7 worktree | sonnet | dispatched | 2026-12-22 |
 
 Deltas found while running:
 
 - Item 1: the checker also reports `39-mlops-end-to-end` line 408 (`validation/ml/test_validation_gates.py` does not exist). Item 7 fixes it with the other Tutorial 39 lines.
 - Item 1: the checker cannot report `21-geoanalytics-arcgis` line 420 (a Lakehouse runtime path in `exec(open(...))`). Item 7 still fixes it by hand.
+- Items 2 to 6: ruff rejects `# noqa: E402` after `sys.path.insert` (RUF100), so the scripts and the helper README leave it out.
+- Item 4: the Redshift view translator passed unknown functions through unmarked; fixed on the item branch before merge (`NVL` becomes `COALESCE`, other unknown calls get a review line).
+- Item 2: the backup kept storage keys set with `spark.conf.set` in notebook code; fixed on the item branch before merge.
 
 ## Completion note (filled at ship)

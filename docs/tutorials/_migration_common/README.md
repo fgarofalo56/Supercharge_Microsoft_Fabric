@@ -4,7 +4,7 @@ The scripts in Tutorials 41 to 45 import this package:
 
 ```python
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from _migration_common import cli, outputs  # noqa: E402
+from _migration_common import cli, outputs
 ```
 
 It needs Python 3.11 and PyYAML. `azure-identity` and `pyodbc` are imported only
