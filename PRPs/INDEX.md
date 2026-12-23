@@ -6,7 +6,7 @@
 
 | PRP | Priority | Progress | Items | Models | Review |
 |---|---|---|---|---|---|
-| [migration-companion-scripts](active/migration-companion-scripts.md) | P2 | 1/7 (14%) | todo 2, in-progress 4, merged 1 | opus / sonnet | none |
+| [migration-companion-scripts](active/migration-companion-scripts.md) | P2 | 5/7 (71%) | todo 1, in-progress 1, merged 5 | opus / sonnet | none |
 
 ## Backlog
 
