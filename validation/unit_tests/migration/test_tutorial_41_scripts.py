@@ -165,6 +165,33 @@ def test_converted_lengths(source: str, length: int | None, target: str) -> None
     assert column.target_type == target
 
 
+@pytest.mark.parametrize(
+    ("digits", "target", "warns"),
+    [
+        (0, "datetime2(0)", False),
+        (3, "datetime2(3)", False),
+        (6, "datetime2(6)", False),
+        (7, "datetime2(6)", True),
+        (None, "datetime2(6)", True),
+    ],
+)
+def test_datetime2_precision(digits: int | None, target: str, warns: bool) -> None:
+    column = SCRIPTS["02_schema_conversion.py"].convert_column(
+        {"column_name": "c", "data_type": "datetime2", "dt_precision": digits}
+    )
+    assert column.target_type == target
+    assert bool(column.warning) is warns
+
+
+def test_tinyint_becomes_smallint() -> None:
+    # INFORMATION_SCHEMA reports a numeric precision for integer types.
+    column = SCRIPTS["02_schema_conversion.py"].convert_column(
+        {"column_name": "c", "data_type": "tinyint", "num_precision": 3}
+    )
+    assert column.target_type == "smallint"
+    assert "no tinyint type" in column.warning
+
+
 def test_widened_column_warning_names_both_lengths() -> None:
     column = SCRIPTS["02_schema_conversion.py"].convert_column(
         {"column_name": "c", "data_type": "nvarchar", "max_length": 100}

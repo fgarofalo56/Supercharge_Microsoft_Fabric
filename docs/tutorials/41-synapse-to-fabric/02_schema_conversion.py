@@ -126,6 +126,7 @@ def _require_driver() -> str:
 #   conversion_action: one of
 #     - "DIRECT"                    (1:1 type)
 #     - "DIRECT_WITH_PRECISION"     (preserve precision/scale, e.g. decimal)
+#     - "TIME_PRECISION"            (preserve fractional digits, at most 6)
 #     - "DIRECT_WITH_LENGTH"        (preserve declared length, e.g. nvarchar(50))
 #     - "UTF8_WIDEN"                (n counts UTF-16 units in Synapse, bytes in
 #                                    Fabric; widen so any value fits)
@@ -138,7 +139,7 @@ TYPE_CONVERSIONS: dict[str, tuple[str | None, str]] = {
     "bigint": ("bigint", "DIRECT"),
     "int": ("int", "DIRECT"),
     "smallint": ("smallint", "DIRECT"),
-    "tinyint": ("tinyint", "DIRECT"),
+    "tinyint": ("smallint", "RECOMMENDED_UPGRADE"),
     "bit": ("bit", "DIRECT"),
     "decimal": ("decimal", "DIRECT_WITH_PRECISION"),
     "numeric": ("decimal", "DIRECT_WITH_PRECISION"),
@@ -160,7 +161,7 @@ TYPE_CONVERSIONS: dict[str, tuple[str | None, str]] = {
     # Temporal
     "date": ("date", "DIRECT"),
     "datetime": ("datetime2(6)", "RECOMMENDED_UPGRADE"),
-    "datetime2": ("datetime2", "DIRECT_WITH_PRECISION"),
+    "datetime2": ("datetime2", "TIME_PRECISION"),
     "datetimeoffset": ("datetime2(6)", "RECOMMENDED_UPGRADE"),
     "smalldatetime": ("datetime2(0)", "RECOMMENDED_UPGRADE"),
     "time": ("time(6)", "RECOMMENDED_UPGRADE"),
@@ -180,6 +181,7 @@ TYPE_CONVERSIONS: dict[str, tuple[str | None, str]] = {
 # and 4 bytes), so n * 3 bytes always holds what nvarchar(n) / nchar(n) held.
 UTF8_BYTES_PER_UNIT = 3
 MAX_SIZED_BYTES = 8000  # largest n for char(n) / varchar(n)
+MAX_TIME_PRECISION = 6  # Fabric keeps at most 6 fractional digits
 
 # Recommended fallback target types when an unsupported type is rewritten
 UNSUPPORTED_FALLBACKS: dict[str, str] = {
@@ -681,6 +683,17 @@ def convert_column(col: dict[str, Any]) -> ColumnSpec:
             target_type = target_template
             warning = "precision metadata missing; defaulted"
 
+    elif action == "TIME_PRECISION":
+        digits = col.get("dt_precision")
+        if digits is None:
+            digits = 7  # the source default when no precision is declared
+        target_type = f"{target_template}({min(digits, MAX_TIME_PRECISION)})"
+        if digits > MAX_TIME_PRECISION:
+            warning = (
+                f"{source_type}({digits}) -> {target_type}: Fabric Warehouse keeps "
+                f"at most {MAX_TIME_PRECISION} fractional digits."
+            )
+
     elif action == "DIRECT_WITH_LENGTH":
         max_length = col.get("max_length")
         if max_length == -1 or max_length is None:
@@ -714,6 +727,8 @@ def convert_column(col: dict[str, Any]) -> ColumnSpec:
                 f"binary -> {target_type}: Fabric Warehouse has no fixed-length "
                 "binary type."
             )
+        elif source_type == "tinyint":
+            warning = f"tinyint -> {target_type}: Fabric Warehouse has no tinyint type."
         else:
             warning = (
                 f"{source_type} upgraded to {target_type} for higher precision / "
