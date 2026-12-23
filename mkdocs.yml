@@ -36,6 +36,7 @@ not_in_nav: |
   /tutorials/*/diagrams/
   /tutorials/*/templates/
   /tutorials/templates/
+  /tutorials/_migration_common/
 
 # Link validation — surfaces the off-site / .md / 404 / bad-anchor class of bug
 # at build time. Kept at `warn` (deploy does not use --strict) so the build

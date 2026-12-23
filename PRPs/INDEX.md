@@ -4,9 +4,7 @@
 
 ## Active
 
-| PRP | Priority | Progress | Items | Models | Review |
-|---|---|---|---|---|---|
-| [migration-companion-scripts](active/migration-companion-scripts.md) | P2 | 7/7 (100%) | merged 7 | opus / sonnet | none |
+_none_
 
 ## Backlog
 
@@ -20,6 +18,7 @@ _none_
 
 | PRP | Shipped | PR |
 |---|---|---|
+| [migration-companion-scripts](shipped/migration-companion-scripts.md) | 2026-12-22 | #282 |
 | [capability-demo-groups](shipped/capability-demo-groups.md) | 2026-12-19 | #260 |
 | [demo-data-depth-and-maps](shipped/demo-data-depth-and-maps.md) | 2026-12-18 | #247 |
 | [demo-governance-automation](shipped/demo-governance-automation.md) | 2026-12-18 | #246 |

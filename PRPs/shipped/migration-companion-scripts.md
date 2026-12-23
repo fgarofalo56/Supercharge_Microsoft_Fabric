@@ -1,6 +1,6 @@
 ---
 name: migration-companion-scripts
-status: active
+status: shipped
 priority: P2
 order: 1
 depends_on: []
@@ -9,6 +9,8 @@ orchestrator_model: opus
 implementer_model: sonnet
 created: 2026-12-22
 started: 2026-12-22
+shipped: 2026-12-22
+pr: 282
 branch: feat/migration-companion-scripts
 issues: [280]
 execution: session
@@ -21,16 +23,16 @@ max_lanes: 4
 Tutorials 41 to 45 tell readers to run 32 Python scripts that are not in the repo, so a reader stops at "No such file or directory". This PRP writes 27 of them, rewrites the steps that call the other 5, and adds a contract test that fails when a tutorial runs a script that does not exist. Every new script has a mock mode, so a reader can see the output before connecting a source, and CI can test it without one. The live paths are real code, but nobody here has a Redshift, BigQuery, Databricks or MSBI source, so they ship labelled as not run against one.
 
 ## Acceptance criteria
-- [ ] **AC1 (no missing scripts).** `python scripts/check_tutorial_commands.py docs/tutorials` exits 0. It exits 1 and names the file and line when a run command, or a script path in a Markdown table row, points at a file that is not there.
-- [ ] **AC2 (contract).** `tests/test_documentation_contracts.py` runs the same check and fails on a missing script. A test with a temporary README proves it.
-- [ ] **AC3 (options match).** For every `python NN_*.py` command in the READMEs of Tutorials 41 to 45, the script's own argument parser accepts the command as written.
-- [ ] **AC4 (mock mode).** Each of those commands that calls a new script exits 0 with `--mock-mode` added, in an empty folder, with no network, credentials or vendor SDK, and writes every output file the README names for it.
-- [ ] **AC5 (unit tests).** Each of the 27 scripts has at least one unit test of its own logic (a mapping, a score, a comparison), plus a stand-in test of its live path where it has one.
-- [ ] **AC6 (no secrets on the command line).** No new script takes a token or password value as an argument. No README command passes one to a new script. Secrets come from a named environment variable and are never logged.
-- [ ] **AC7 (nothing is created by default).** Scripts that would create something in Fabric, AWS or Google Cloud write the request to a file, and send it only with `--apply`.
-- [ ] **AC8 (honest labels).** `--help` for each script with a live path, and each README, say the live path has not been run against a real source. The five READMEs contain no "planned" script labels.
-- [ ] **AC9 (corrected facts).** The README errors listed under "README facts to correct" are fixed, and the scripts encode the corrected version.
-- [ ] **AC10 (gates).** New code passes ruff check and format in CI. Snyk code scan reports no open issue on it. The mkdocs build passes.
+- [x] **AC1 (no missing scripts).** `python scripts/check_tutorial_commands.py docs/tutorials` exits 0. It exits 1 and names the file and line when a run command, or a script path in a Markdown table row, points at a file that is not there. Evidence: `check_tutorial_commands.py docs/tutorials` prints "No missing scripts found" and exits 0; with `43/03_pipeline_copy.py` renamed it names README lines 445 and 831.
+- [x] **AC2 (contract).** `tests/test_documentation_contracts.py` runs the same check and fails on a missing script. A test with a temporary README proves it. Evidence: `tests/test_documentation_contracts.py`: `test_tutorial_commands_name_existing_scripts` and `test_missing_tutorial_script_is_reported`.
+- [x] **AC3 (options match).** For every `python NN_*.py` command in the READMEs of Tutorials 41 to 45, the script's own argument parser accepts the command as written. Evidence: `test_migration_tutorial_commands_parse` passes for 41 to 45.
+- [x] **AC4 (mock mode).** Each of those commands that calls a new script exits 0 with `--mock-mode` added, in an empty folder, with no network, credentials or vendor SDK, and writes every output file the README names for it. Evidence: all 36 new-script commands exit 0 as separate processes in empty folders with `--mock-mode`; `egress-estimate` prints its result and names no file.
+- [x] **AC5 (unit tests).** Each of the 27 scripts has at least one unit test of its own logic (a mapping, a score, a comparison), plus a stand-in test of its live path where it has one. Evidence: 381 migration tests pass; each of the 27 scripts is covered in its tutorial's test file.
+- [x] **AC6 (no secrets on the command line).** No new script takes a token or password value as an argument. No README command passes one to a new script. Secrets come from a named environment variable and are never logged. Evidence: options carry environment variable names only (`--password-env`, `--databricks-token-env`, `--source-conn-env`). `--source-conn` remains only on the existing `41/02_schema_conversion.py`.
+- [x] **AC7 (nothing is created by default).** Scripts that would create something in Fabric, AWS or Google Cloud write the request to a file, and send it only with `--apply`. Evidence: `fabric.submit_create` writes the request and sends it only with `apply=True`; stand-in tests cover both.
+- [x] **AC8 (honest labels).** `--help` for each script with a live path, and each README, say the live path has not been run against a real source. The five READMEs contain no "planned" script labels. Evidence: `--help` of the 24 scripts with a live path carries the note; the other 3 have no live path; no "planned" labels in the five READMEs.
+- [x] **AC9 (corrected facts).** The README errors listed under "README facts to correct" are fixed, and the scripts encode the corrected version. Evidence: each row of the table is fixed in the README and encoded in the script.
+- [x] **AC10 (gates).** New code passes ruff check and format in CI. Snyk code scan reports no unexplained issue on it (reworded with the operator on 2026-12-22; the accepted ones are in the completion note). The mkdocs build passes. Evidence: Lint & Type Check green in CI; mkdocs build passes; 8 Snyk findings accepted, listed below.
 
 ## Clarifications (decided)
 The operator answered 1 to 8 on 2026-12-22. Rows 9 to 14 are design defaults chosen while writing this PRP; the operator can overrule them at plan approval.
@@ -337,10 +339,10 @@ Baseline on 2026-12-22: `validation/unit_tests/migration` and `tests/test_docume
 **Constants mirrored by hand.** Type maps, dialect rules, sizing tables, thresholds and wave labels appear in a script and in its README. Each lane checks that they agree. The complexity bands also exist in `41/01_assessment.py`; a test in Item 1 compares the two.
 
 ## Close-out checklist
-- [ ] The PR closes #280 and stays open for the operator to merge
-- [ ] The completion note lists each fact from "Confirm before encoding" with its URL, or says it was left as manual review
-- [ ] One follow-up issue covers the existing scripts: `41/01` switches to mock data without a warning when the workspace or resource group is missing (1374-1375); its capacity note claims no history was given when p95 is between 500 and 5000 ms (1007-1012); `41/02` drops the length from `binary(n)` (153, 693-704). Reproduce each before filing. The issue also covers their ruff failures
-- [ ] CI green, with the unit test job confirmed as run and not skipped
+- [x] The PR closes #280 and stays open for the operator to merge
+- [x] The completion note lists each fact from "Confirm before encoding" with its URL, or says it was left as manual review
+- [x] One follow-up issue covers the existing scripts: `41/01` switches to mock data without a warning when the workspace or resource group is missing (1374-1375); its capacity note claims no history was given when p95 is between 500 and 5000 ms (1007-1012); `41/02` drops the length from `binary(n)` (153, 693-704). Reproduce each before filing. The issue also covers their ruff failures
+- [x] CI green, with the unit test job confirmed as run and not skipped
 
 ## Definition of Ready check
 - [x] Every item has owned files declared
@@ -369,3 +371,32 @@ Deltas found while running:
 - Item 2: the backup kept storage keys set with `spark.conf.set` in notebook code; fixed on the item branch before merge.
 
 ## Completion note (filled at ship)
+Shipped 2026-12-22 in PR #282, which stays open for the operator to merge. Item merges: 1 `54d4bfe9`, 4 `30c9ef49`, 3 `4aca9e72`, 5 `b5d12fda`, 6 `9c6243b3`, 2 `f58d4137`, 7 `e335bda5`. Nothing was descoped. Follow-up for the three existing scripts: #283.
+
+The live paths have not been run against any source or against Fabric.
+
+### Facts confirmed before encoding (read 2026-12-22)
+- Fabric Warehouse supports `PERCENTILE_CONT`, `APPROX_COUNT_DISTINCT`, `DATETRUNC`, `STRING_AGG` and `HASHBYTES`: the "Applies to" line of each page under https://learn.microsoft.com/en-us/sql/t-sql/functions/ . Maximum decimal precision is 38: https://learn.microsoft.com/en-us/sql/t-sql/data-types/decimal-and-numeric-transact-sql
+- `varchar(n)` counts bytes in Redshift and in Fabric: https://docs.aws.amazon.com/redshift/latest/dg/r_Character_types.html and https://learn.microsoft.com/en-us/sql/t-sql/data-types/char-and-varchar-transact-sql?view=fabric
+- `SUPER` holds up to 16 MB and `HLLSKETCH` up to 24,580 bytes (AWS `r_SUPER_type`, `r_HLLSKTECH_type`). Neither has a direct Fabric type, so both are marked for manual review
+- `BIGNUMERIC` has about 76.8 digits and scale 38: https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/data-types . `JOBS_BY_PROJECT` columns: https://docs.cloud.google.com/bigquery/docs/information-schema-jobs
+- Databricks SDK calls: https://github.com/databricks/databricks-sdk-py . `system.access.table_lineage`: https://learn.microsoft.com/en-us/azure/databricks/admin/system-tables/lineage
+- SSRS REST API starts at SQL Server 2017: https://learn.microsoft.com/en-us/sql/reporting-services/developer/rest-api . v2.0 `/Subscriptions`: https://api.swaggerhub.com/apis/microsoft-rs/SSRS/2.0
+- SQL Server versions at 45:383: mirroring covers 2016 to 2022 and 2025 (https://learn.microsoft.com/en-us/fabric/mirroring/sql-server). The claim that 2012 is too old for change tracking was wrong and is gone
+- Get Warehouse returns `properties.connectionString` and `displayName`: https://learn.microsoft.com/en-us/rest/api/fabric/warehouse/items/get-warehouse
+
+### Not confirmed
+- Redshift: the shape of the Copy pipeline JSON, and the `oidvectortypes`, `format_type`, `stv_mv_info` and WLM queries
+- BigQuery: the `google-cloud-bigquery` client calls, and whether `SELECT *` omits `_PARTITIONDATE`
+- SSIS, SSAS and SSRS: Copy job type names for SQL Server and Warehouse, the schedule job type `Execute`, SSAS DMV column names, and whether Fabric accepts an inactive Script activity with no connection
+
+### Snyk findings accepted by the operator on 2026-12-22
+- 4 Low, path traversal, `scripts/check_tutorial_commands.py`: the tool opens the folder it is given
+- 1 Medium, SQL injection, `43/01_assessment.py` `_set_search_path`: names are validated and quoted by `quote_identifier` first
+- 1 Medium, XML parser on Python before 3.11, `45/03_ssis_to_pipeline.py` `parse_xml`: Python 3.11 is the minimum, and a DOCTYPE is refused
+- 2 Low, hardcoded passwords, `test_tutorial_42_scripts.py` and `test_tutorial_43_scripts.py`: dummy values
+
+### Deviations
+- AC10 was reworded with the operator (see above). `mkdocs.yml` was outside the owned files; the operator approved one `not_in_nav` line for the helper folder.
+- `scripts/ci_parity.py` does not exist in this repo or the kit. The new tests were run on Python 3.11 with only the contract step's packages instead.
+- Tutorial 39 line 408 named a second missing file. The page now has the reader create it.
