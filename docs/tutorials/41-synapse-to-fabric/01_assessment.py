@@ -369,7 +369,9 @@ def inventory_synapse_workspace(
     """
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    logger.info("Inventorying Synapse workspace %s (rg=%s, mock=%s)", workspace, rg, mock)
+    logger.info(
+        "Inventorying Synapse workspace %s (rg=%s, mock=%s)", workspace, rg, mock
+    )
 
     if mock:
         records = generate_mock_inventory(out)
@@ -393,7 +395,9 @@ def inventory_synapse_workspace(
             pipeline.to_csv_row()
         )
     for nb in records["notebooks"]:
-        nb.complexity_score, nb.complexity_band = compute_complexity_score(nb.to_csv_row())
+        nb.complexity_score, nb.complexity_band = compute_complexity_score(
+            nb.to_csv_row()
+        )
 
     unsupported = _detect_unsupported_features(records)
 
@@ -419,7 +423,9 @@ def inventory_synapse_workspace(
     }
 
 
-def _inventory_via_azure(workspace: str, rg: str) -> dict[str, list[Any]]:  # pragma: no cover
+def _inventory_via_azure(
+    workspace: str, rg: str
+) -> dict[str, list[Any]]:  # pragma: no cover
     """Pull live inventory from the Synapse management and artifacts planes.
 
     SQL pools come from the management API; pipelines and notebooks come from
@@ -485,7 +491,9 @@ def _iter_activities(activities: list[Any] | None) -> Iterator[Any]:
 def _pipeline_entry(pipeline: Any) -> PipelineInventoryEntry:
     """Convert a Synapse ``PipelineResource`` to an inventory entry."""
     activities = list(_iter_activities(pipeline.activities))
-    called = {a.pipeline.reference_name for a in activities if a.type == "ExecutePipeline"}
+    called = {
+        a.pipeline.reference_name for a in activities if a.type == "ExecutePipeline"
+    }
     return PipelineInventoryEntry(
         name=pipeline.name,
         activity_count=len(activities),
@@ -517,8 +525,12 @@ def _inventory_artifacts(
     client: Any,
 ) -> tuple[list[PipelineInventoryEntry], list[NotebookInventoryEntry]]:
     """List the published pipelines and notebooks through an ``ArtifactsClient``."""
-    pipelines = [_pipeline_entry(p) for p in client.pipeline.get_pipelines_by_workspace()]
-    notebooks = [_notebook_entry(n) for n in client.notebook.get_notebooks_by_workspace()]
+    pipelines = [
+        _pipeline_entry(p) for p in client.pipeline.get_pipelines_by_workspace()
+    ]
+    notebooks = [
+        _notebook_entry(n) for n in client.notebook.get_notebooks_by_workspace()
+    ]
     return pipelines, notebooks
 
 
@@ -709,7 +721,9 @@ def _write_unsupported_md(path: Path, unsupported: list[dict[str, str]]) -> None
         "",
     ]
     if not unsupported:
-        lines.append("None detected. All Synapse constructs have a 1:1 Fabric equivalent.")
+        lines.append(
+            "None detected. All Synapse constructs have a 1:1 Fabric equivalent."
+        )
     else:
         lines.extend(
             [
@@ -780,21 +794,20 @@ def plan_migration_waves(
 
         # Cannot start a wave until all dependencies are already placed.
         deps = dep_map.get(item_id, [])
-        if any(d not in placed for d in deps if d in items):
+        if current_wave_items and any(d not in placed for d in deps if d in items):
             # Force a wave boundary -- finalize current wave first.
-            if current_wave_items:
-                waves.append(
-                    WavePlan(
-                        wave_number=wave_number,
-                        items=list(current_wave_items),
-                        estimated_effort_days=round(current_wave_effort, 2),
-                        dependencies=[],
-                    )
+            waves.append(
+                WavePlan(
+                    wave_number=wave_number,
+                    items=list(current_wave_items),
+                    estimated_effort_days=round(current_wave_effort, 2),
+                    dependencies=[],
                 )
-                placed.update(current_wave_items)
-                wave_number += 1
-                current_wave_items = []
-                current_wave_effort = 0.0
+            )
+            placed.update(current_wave_items)
+            wave_number += 1
+            current_wave_items = []
+            current_wave_effort = 0.0
 
         if current_wave_effort + item_effort > max_effort_days and current_wave_items:
             waves.append(
@@ -828,7 +841,9 @@ def plan_migration_waves(
         for item_id in wave.items:
             for dep in dep_map.get(item_id, []):
                 if dep not in items:
-                    wave.blockers.append(f"{item_id} depends on external object `{dep}`")
+                    wave.blockers.append(
+                        f"{item_id} depends on external object `{dep}`"
+                    )
 
     output_md = inv_path.parent / "migration-waves.md"
     _write_waves_md(output_md, waves)
@@ -961,7 +976,7 @@ def recommend_capacity(
     2. If Spark vCore footprint implies a higher F-SKU floor, lift the
        recommendation to cover the unified CU pool.
     3. If query history shows p95 latency > 5s on common queries, suggest one
-       step up; if p95 < 500ms across the board, leave headroom.
+       step up; otherwise hold the current size.
     4. Always emit a fallback (one step down) and a scaling strategy.
 
     Args
@@ -1007,6 +1022,16 @@ def recommend_capacity(
     elif p95_ms is not None and p95_ms < 500:
         latency_note = (
             f"Query p95 latency = {p95_ms:.0f}ms is comfortable; current band held."
+        )
+    elif p95_ms is not None:
+        latency_note = (
+            f"Query p95 latency = {p95_ms:.0f}ms is between 500ms and 5s; "
+            f"no latency adjustment."
+        )
+    elif query_history_csv:
+        latency_note = (
+            "The query history file is missing or has no usable durations; "
+            "sized from DWU + Spark only."
         )
     else:
         latency_note = "No query history provided; sized from DWU + Spark only."
@@ -1109,7 +1134,9 @@ def _sum_inventory_size_gb(inv_path: Path) -> float:
 def _query_history_p95_ms(path: Path) -> float | None:
     """Compute p95 of the ``duration_ms`` column from a query history export."""
     if not path.exists():
-        logger.warning("Query history CSV not found: %s -- skipping latency adjustment", path)
+        logger.warning(
+            "Query history CSV not found: %s -- skipping latency adjustment", path
+        )
         return None
     durations: list[float] = []
     with path.open("r", encoding="utf-8", newline="") as fh:
@@ -1137,7 +1164,7 @@ def _write_capacity_md(
     size_gb: float,
 ) -> None:
     """Render the human-readable capacity recommendation report."""
-    p95_text = f"{p95_ms:.0f} ms" if p95_ms is not None else "not provided"
+    p95_text = f"{p95_ms:.0f} ms" if p95_ms is not None else "not available"
     body = f"""# Fabric Capacity Recommendation
 
 _Generated {_utcnow_iso()} by 01_assessment.py_
@@ -1221,11 +1248,13 @@ def generate_mock_inventory(
         deps: list[str] = []
         if layer == "silver" and layer_tables["bronze"]:
             deps = rng.sample(
-                layer_tables["bronze"], k=rng.randint(1, min(3, len(layer_tables["bronze"])))
+                layer_tables["bronze"],
+                k=rng.randint(1, min(3, len(layer_tables["bronze"]))),
             )
         elif layer == "gold" and layer_tables["silver"]:
             deps = rng.sample(
-                layer_tables["silver"], k=rng.randint(1, min(2, len(layer_tables["silver"])))
+                layer_tables["silver"],
+                k=rng.randint(1, min(2, len(layer_tables["silver"]))),
             )
 
         rows = rng.choice([1_000, 100_000, 10_000_000, 1_000_000_000])
@@ -1303,7 +1332,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "inventory",
         help="Catalog Synapse tables/pipelines/notebooks and score complexity.",
     )
-    p_inv.add_argument("--synapse-workspace", default=None, help="Synapse workspace name.")
+    p_inv.add_argument(
+        "--synapse-workspace", default=None, help="Synapse workspace name."
+    )
     p_inv.add_argument("--resource-group", default=None, help="Resource group name.")
     p_inv.add_argument(
         "--output-dir",
@@ -1357,22 +1388,38 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entry point. Returns process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.command is None:
+        # `inventory` is the default mode; re-parse so its options exist.
+        given = sys.argv[1:] if argv is None else argv
+        args = parser.parse_args([*given, "inventory"])
 
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
 
-    command = args.command or "inventory"
+    command = args.command
 
     try:
         if command == "inventory":
+            missing = [
+                option
+                for option, value in (
+                    ("--synapse-workspace", args.synapse_workspace),
+                    ("--resource-group", args.resource_group),
+                )
+                if not value
+            ]
+            if missing and not args.mock_mode:
+                raise ValueError(
+                    f"missing {' and '.join(missing)}. "
+                    "Pass --mock-mode for a synthetic inventory."
+                )
             result = inventory_synapse_workspace(
                 workspace=args.synapse_workspace or "mock-workspace",
                 rg=args.resource_group or "mock-rg",
                 output_dir=args.output_dir,
-                mock=args.mock_mode
-                or not (args.synapse_workspace and args.resource_group),
+                mock=args.mock_mode,
             )
             if result["unsupported"]:
                 logger.warning(
