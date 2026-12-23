@@ -313,3 +313,17 @@ def test_workspace_must_be_a_name(monkeypatch: pytest.MonkeyPatch) -> None:
     endpoints = _fake_sdk(monkeypatch, None)
     assert backup.main(["--workspace", "evil.example/x"]) == 1
     assert endpoints == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "spark.conf.set('fs.azure.account.key.a.dfs.core.windows.net', 'S3CRET')",
+        'spark.conf.set("fs.azure.sas.c.a.blob.core.windows.net", "S3CRET")',
+        'props = {"user": "u", "password": "S3CRET"}',
+        "sig = 'S3CRET'",
+        "Uid=u;PWD={x}S3CRET};",
+    ],
+)
+def test_backup_strips_secrets_written_in_notebook_code(line: str) -> None:
+    assert "S3CRET" not in backup.strip_text(line)

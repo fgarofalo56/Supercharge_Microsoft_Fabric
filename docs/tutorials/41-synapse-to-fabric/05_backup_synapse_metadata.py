@@ -43,10 +43,15 @@ _SECRET_KEY = re.compile(
 _QUOTED = r""""(?:[^"]|"")*"|'(?:[^']|'')*'|\{(?:[^}]|\}\})*\}"""
 _SECRET_PAIRS = (
     # A SAS signature ends at the next query parameter.
-    re.compile(r"(?i)\b(sig=)([^;&\"'\s]+)"),
+    re.compile(r"(?i)\b(sig\s*=\s*[\"']?)([^;&\"'\s]+)"),
+    # spark.conf.set("fs.azure.account.key.<account>...", "<key>")
+    re.compile(
+        r"(?i)(\bfs\.azure\.(?:account\.key|account\.oauth2\.client\.secret|sas)"
+        r"[^\"'\s]*[\"']?\s*[,:=]?\s*)([^\r\n]+)"
+    ),
     re.compile(
         r"(?i)\b((?:password|pwd|accountkey|sharedaccesskey|sharedaccesssignature|"
-        rf"clientsecret|secret)\s*=\s*)({_QUOTED}|[^;\r\n]+)"
+        rf"clientsecret|secret)[\"']?\s*[=:]\s*)((?:{_QUOTED})?[^;\r\n]*)"
     ),
 )
 _URL_PASSWORD = re.compile(r"(://[^/\s:@]+:)[^/\s@]+@")
