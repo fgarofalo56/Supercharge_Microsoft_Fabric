@@ -401,6 +401,30 @@ Expected output:
 
 The five gates (defined in [`mlops-fabric-production.md` § Validation Gates](../../best-practices/mlops-fabric-production.md#model-validation-gates)) must all pass before any model enters Production.
 
+This repository does not include the gate tests, so write them yourself. Gate 1 is below. It compares the `val_r2` metric that `04_mlops_model_registry.py` logs.
+
+**Create file:** `validation/ml/test_validation_gates.py`
+
+```python
+import os
+
+from mlflow.tracking import MlflowClient
+
+
+def val_r2(name: str, version: str) -> float:
+    client = MlflowClient()
+    run_id = client.get_model_version(name, version).run_id
+    return client.get_run(run_id).data.metrics["val_r2"]
+
+
+def test_gate_1_performance_threshold():
+    new = val_r2(os.environ["MODEL_NAME"], os.environ["MODEL_VERSION"])
+    base = val_r2("casino-slot-revenue-forecast-baseline", "1")
+    assert new >= 0.95 * base, f"R2 {new:.2f} is below 95% of baseline {base:.2f}"
+```
+
+Run it where the MLflow client can reach your workspace registry:
+
 ```bash
 # From repo root
 export MODEL_NAME=casino-slot-revenue-forecast-challenger
@@ -408,20 +432,9 @@ export MODEL_VERSION=2
 pytest validation/ml/test_validation_gates.py -v
 ```
 
-```text
-Expected output:
-  test_gate_1_performance_threshold[v2]      PASSED   (R²=0.88 ≥ 0.95 × baseline 0.74)
-  test_gate_2_holdout_stability[v2]          PASSED   (drift 1.8% < 5% tol)
-  test_gate_3_fairness[v2]                   SKIPPED  (slot revenue is non-regulated)
-  test_gate_4_latency_p99[v2]                PASSED   (p99 47ms < 200ms target)
-  test_gate_5_calibration[v2]                PASSED   (ECE 0.06 < 0.10)
+Add one test each for gates 2, 4 and 5 (and gate 3 for regulated models), following the best-practices page. Do not proceed until every gate that applies passes.
 
-  ============================ 4 passed, 1 skipped in 18.3s ============================
-```
-
-If any gate fails, the test prints the exact metric, threshold, and remediation hint. Do not proceed until all non-skipped gates pass.
-
-> ✅ **Verification**: `pytest` exits 0; the GitHub Actions check `ML Model Promotion Gate` is green on the open PR.
+> ✅ **Verification**: `pytest` exits 0.
 
 > ⚠️ **Gotcha**: Gate 4 (latency) tests against a **local** load of the model, not a live endpoint. A model that passes Gate 4 locally can still time out on the endpoint due to instance sizing — you'll re-test in Step 13.
 
@@ -567,17 +580,32 @@ Use the endpoint's test experience in the portal, or the client method documente
 
 The response should contain one numeric prediction. Do **not** assert an exact value: it depends on the model version you trained. Assert the shape (one numeric value) and that the call succeeds.
 
-Run a small load test if you need latency evidence:
+If you need latency evidence, time repeated calls. Put the client call you used above inside `call_endpoint`:
 
-```bash
-python validation/ml/load_test_endpoint.py --uri "${SCORING_URI}" --n 1000 --concurrency 8
+```python
+import statistics
+import time
+
+
+def call_endpoint() -> None:
+    raise NotImplementedError("paste your endpoint call here")
+
+
+times_ms = []
+for _ in range(100):
+    start = time.perf_counter()
+    call_endpoint()
+    times_ms.append((time.perf_counter() - start) * 1000)
+
+cuts = statistics.quantiles(times_ms, n=100)
+print(f"p50={cuts[49]:.0f} ms  p95={cuts[94]:.0f} ms  p99={cuts[98]:.0f} ms")
 ```
 
-Record the p50, p95 and p99 your run reports and compare them with **your own** latency objective. The numbers from an earlier draft of this tutorial were illustrative, not measured, and have been removed. Check that script's options before use; it was not run for this reconciliation.
+Compare the result with **your own** latency objective. The calls run one at a time, so this says nothing about behaviour under concurrent load.
 
 > ✅ **Verification**: Every request succeeds, and the measured p99 meets the objective you set for this workload.
 
-> 💡 **Tip**: Capture the load-test results as evidence for the Production Readiness Checklist (Step 20).
+> 💡 **Tip**: Capture the timing results as evidence for the Production Readiness Checklist (Step 20).
 
 ---
 

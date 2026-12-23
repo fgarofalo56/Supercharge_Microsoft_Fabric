@@ -259,6 +259,12 @@ This is the most important table in the tutorial. Every component on the left ma
   - Power BI Report Builder (latest)
   - Microsoft SSIS Migration Assessment tool ([download](https://learn.microsoft.com/sql/integration-services/lift-shift/ssis-azure-lift-shift-ssis-packages-overview))
   - PowerShell 7.x with `SqlServer` and `Az.Fabric` modules
+- [ ] **For the companion scripts**: Python 3.11 or later. A live run also needs, depending on the script:
+  - `pyodbc` with ODBC Driver 18 for SQL Server (SSIS inventory)
+  - `pyadomd` with the ADOMD.NET client libraries, their folder added to `PYTHONPATH` (SSAS inventory)
+  - `requests` and `requests-ntlm` (SSRS)
+  - `azure-identity` (anything that calls Fabric or Power BI)
+  - `pypdfium2`, licensed BSD-3-Clause or Apache-2.0 (PDF comparison)
 - [ ] Service Principal with Workspace Admin on target Fabric workspace
 - [ ] Entra ID tenant with AD groups synced (Entra Connect)
 - [ ] Estimated 4-6 hours active time per workload + multi-week coexistence period
@@ -272,29 +278,34 @@ This is the most important table in the tutorial. Every component on the left ma
 
 Run the MSBI inventory script to catalog every cube, package, and report.
 
+Every companion script in this tutorial accepts `--mock-mode`, which uses built-in sample data, so you can see the output before you connect a source. The live paths have not been run against a real source. Test them on a nonproduction system first.
+
 ```bash
-cd tutorials/45-onprem-ssas-ssis-ssrs/
+cd docs/tutorials/45-onprem-ssas-ssis-ssrs/
 
 python 01_msbi_inventory.py \
     --ssas-server "tcp://onprem-ssas01" \
     --ssis-server "onprem-sql01" \
     --ssis-catalog "SSISDB" \
-    --ssrs-url "http://onprem-ssrs01/reportserver" \
+    --ssrs-url "http://onprem-ssrs01/reports" \
+    --ssrs-user 'CONTOSO\svc_ssrs' \
     --output-dir "./assessment-output"
 ```
 
+`--ssrs-url` is the web portal URL (`/reports`). The SSRS password comes from the `SSRS_PASSWORD` environment variable, or from the variable you name with `--ssrs-password-env`.
+
 > ✅ **Verification**: Output directory contains:
-> - `ssas_inventory.csv` — every database, cube/model, measure group, partition, role, last-process-time
-> - `ssis_inventory.csv` — every package, project, parameter, environment reference, last-execution-time
-> - `ssrs_inventory.csv` — every report, shared dataset, subscription, last-render-time
-> - `mdx_dax_translation_report.md` — auto-flagged MDX expressions that need DAX rewrite
-> - `complexity_scores.csv` — per-artifact "Easy / Medium / Hard / Very Hard" classification
-> - `dependency_graph.json` — what depends on what (used for migration ordering)
-> - `unsupported_features.md` — MSBI features without a clean Fabric equivalent
+> - `ssas_inventory.csv`: databases, models, measure groups, partitions, measures, roles and last process time (partitions and roles for Tabular databases only)
+> - `ssis_inventory.csv`: every package, its project, parameter count, environment references and last execution time
+> - `ssrs_inventory.csv`: reports, shared datasets and subscriptions
+> - `mdx_dax_translation_report.md`: each MDX calculation, translated or marked for manual review
+> - `complexity_scores.csv`: "Easy / Medium / Hard / Very Hard" per artifact, scored from object counts as a starting point
+> - `dependency_graph.json`: what depends on what (used for migration ordering)
+> - `unsupported_features.md`: features to check before migrating
 
-> 💡 **Tip**: Run inventory **monthly** during the migration project. New reports show up here, and stale reports flagged for `last-render-time > 365d` are decommissioning candidates instead of migration candidates.
+> 💡 **Tip**: Run inventory **monthly** during the migration project to pick up new reports. The `last_rendered` column is empty on a live run because the SSRS REST API does not return it. Query `ExecutionLog3` in the ReportServer database to find reports unused for a year, which are candidates to retire.
 
-> ⚠️ **Gotcha**: The script connects to SSAS via XMLA, SSIS via T-SQL against `SSISDB.catalog.*`, and SSRS via the SOAP `ReportService2010` endpoint. Each may require a separate service account with appropriate read permissions.
+> ⚠️ **Gotcha**: The script reads SSAS through ADOMD.NET and SSIS through `SSISDB.catalog` views, both as the signed-in Windows account. It reads SSRS through the REST API v2.0, which needs [SQL Server 2017 Reporting Services or later](https://learn.microsoft.com/sql/reporting-services/developer/rest-api). It cannot inventory an older report server.
 
 ### Step 2 — Plan Migration Waves
 
@@ -306,7 +317,7 @@ python 01_msbi_inventory.py --command wave-plan \
     --max-wave-effort-days 15
 ```
 
-The tool produces `migration-waves.md` with this canonical order:
+The tool writes `./assessment-output/migration-waves.md` in this order. A stage with more than `--max-wave-effort-days` of work is split into several numbered waves.
 
 - **Wave 1 — Source Data**: SQL Server DBs migrated to Fabric (Mirroring or Copy Job CDC)
 - **Wave 2 — ETL**: SSIS packages converted to Fabric Pipelines (or Azure-SSIS bridge for hard ones)
@@ -380,17 +391,21 @@ curl -X POST \
 
 #### Option B — Copy Job CDC (batch incremental)
 
-For sources where Mirroring isn't feasible (e.g., SQL Server 2012 — too old for change tracking), use Copy Job CDC.
+For sources where Mirroring isn't available, use Copy Job CDC. [Mirroring needs SQL Server 2016 or later](https://learn.microsoft.com/fabric/mirroring/sql-server), so SQL Server 2012 and 2014 don't qualify. Change data capture must be enabled on the source database and tables, in an edition that supports it.
 
 ```bash
-# Create a Copy Job that reads CDC tables hourly
+# Write the requests for a Copy Job that reads CDC tables hourly
 python 02_create_copy_job.py \
     --source-server "onprem-sql01" \
     --source-database "Sales" \
     --tables "SalesOrderHeader,SalesOrderDetail,Customer" \
     --target-warehouse "$FAB_WH_ID" \
+    --workspace-id "$FABRIC_WS_ID" \
+    --source-connection-id "$SQL_CONNECTION_ID" \
     --schedule "hourly"
 ```
+
+The script writes `copyjob-content.json`, `copyjob.request.json` and `schedule.request.json` (every 60 minutes) to `./copy-job/`. Add `--apply` to send them. Table names without a schema are read from `dbo`. The connector type names it uses for SQL Server and Warehouse are not listed in the [Copy job definition reference](https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/copyjob-definition), so open the new job in Fabric and check the source, destination and key columns before you rely on it.
 
 See [Copy Job CDC](../../features/copy-job-cdc.md) for the full pattern.
 
@@ -536,12 +551,12 @@ This is the hardest part of MSBI migration. Common patterns:
 | `CROSSJOIN(...)` | `CROSSJOIN()` | Direct (DAX has the same function) |
 | Multidim Cell Security | Power BI OLS + RLS | **Re-design** |
 
-#### 6.3 Use the auto-translation report
+#### 6.3 Use the translation report
 
 The `01_msbi_inventory.py` script produces `mdx_dax_translation_report.md` with:
-- Every MDX expression in the cube
-- Auto-translated DAX where the pattern is unambiguous (about 60% of cases)
-- Flagged for manual review where it isn't (the remaining 40%)
+- Every calculated measure and named set expression it can read (not scope assignments or calculated members outside the Measures dimension)
+- DAX for expressions made only of measure references, numbers, arithmetic, comparisons and `IIF`
+- Everything else marked for manual review
 
 ```bash
 cat ./assessment-output/mdx_dax_translation_report.md | head -50
@@ -586,6 +601,8 @@ python 03_ssis_to_pipeline.py \
     --target-workspace "$FABRIC_WS_ID" \
     --output-dir "./fabric-pipelines/"
 ```
+
+The script rates each `.dtsx` file (saved by SQL Server 2012 or later) and writes `ssis_classification.csv` and `ssis_conversion_report.md`. Green and Yellow packages also get a `.pipeline-content.json` and a `.request.json` file, which `--apply` sends to Fabric. A Script Task or Script Component makes a package Yellow. A third-party task or component makes it Red, with no pipeline. Precedence constraints become `dependsOn`, and Sequence containers are flattened. A task with no mapping becomes an inactive placeholder that fails the run until you replace it, and the report lists it. Execute SQL activities are also inactive until you set their connection. Green means every task had a mapping, so test the pipeline anyway.
 
 Refer to the **Component Mapping table** above for the full activity-by-activity translation.
 
@@ -641,30 +658,39 @@ In Report Builder → Report Data → Data Sources → right-click the data sour
 
 #### 8.3 Test pixel-perfect output
 
-Critical for any report subject to regulatory or legal review. Render the RDL in both source and target, then compare PDFs visually and via `pdf-diff`.
+Critical for any report subject to regulatory or legal review. Render the RDL in both source and target, then compare the PDFs.
 
 ```bash
 # Bulk-render and compare 100 representative reports
 python 04_rdl_pixel_compare.py \
     --source-ssrs "http://onprem-ssrs01/reportserver" \
+    --ssrs-user 'CONTOSO\svc_ssrs' \
     --target-fabric-workspace "$FABRIC_WS_ID" \
     --report-list "./reports-to-compare.csv" \
     --output ./pixel-diff-report.html
 ```
+
+The report list is a CSV with the columns `report_path` (for example `/Finance/Monthly PnL`) and `target_report_id` (the ID of the published paginated report). Reports render with their default parameters. The target side uses the [Power BI export API](https://learn.microsoft.com/power-bi/developer/embedded/export-paginated-report), which needs a capacity-backed workspace. A report fails when more than 1% of the pixels on any page differ, a missing page counts as fully different, and the script exits with code 3.
+
+Open the failures side by side. The score compares exact pixels, so a small font or anti-aliasing difference can fail a report that reads the same.
 
 #### 8.4 Migrate subscriptions
 
 ```bash
 # Export SSRS subscriptions to a portable manifest
 python 04_export_ssrs_subscriptions.py \
-    --ssrs-url "http://onprem-ssrs01/reportserver" \
+    --ssrs-url "http://onprem-ssrs01/reports" \
+    --ssrs-user 'CONTOSO\svc_ssrs' \
     --output ./ssrs-subscriptions.json
-
-# Apply to Power BI Service
-python 04_create_pbi_subscriptions.py \
-    --workspace "$FABRIC_WS_ID" \
-    --manifest ./ssrs-subscriptions.json
 ```
+
+The manifest lists each subscription's report, owner, schedule, delivery settings and parameters, and marks data-driven ones. Passwords in delivery settings are left out. It does contain recipient addresses, so keep it out of source control.
+
+Then recreate the subscriptions in the Power BI service, using the manifest as a checklist. The [Power BI REST API](https://learn.microsoft.com/rest/api/power-bi/admin) lists only read operations for subscriptions, so there is no script for this step. For each entry with `data_driven` set to `false`:
+
+1. Open the paginated report in the workspace and create a subscription.
+2. Set the recipients, format, parameters and schedule from the manifest.
+3. Set `recreated` to `true` in your copy of the manifest.
 
 > ✅ **Verification**: All migrated reports render in Fabric within ±2% of SSRS render time. All subscriptions deliver to recipients within their existing schedule.
 
@@ -786,22 +812,11 @@ measure SalesYTD =
 
 Multidim → Tabular is the **#1 source of migration delays** in this tutorial. Two strategies to manage the risk:
 
-### Strategy A — Auto-translate the easy 60%
+### Strategy A: Take the simple translations from the report
 
-The `mdx_dax_translation_report.md` (from Step 1) auto-translates the patterns in the Component Mapping table. Apply these in bulk via a script:
+The `mdx_dax_translation_report.md` (from Step 1) translates `[Measures].[X]` to `[X]` and `IIF` to `IF` when the whole expression is simple arithmetic or comparison. It leaves functions such as `PARALLELPERIOD` to you, because the DAX depends on your date table. Use the pattern table in Step 6.2 for those.
 
-```python
-# Pseudocode of auto-translation
-patterns = {
-    r"\[Measures\]\.\[(\w+)\]": r"[\1]",
-    r"PARALLELPERIOD\(\[Date\]\.\[Calendar\], 1, .*\)": r"DATEADD(DimDate[Date], -1, YEAR)",
-    # ... 20+ more patterns
-}
-for mdx, dax in patterns.items():
-    dax_file = re.sub(mdx, dax, mdx_file)
-```
-
-### Strategy B — Manual rewrite the hard 40%
+### Strategy B: Rewrite the rest by hand
 
 Some MDX has no direct DAX equivalent:
 - `SCOPE` assignments (DAX has no SCOPE — re-think as `CALCULATE` with filter context override)
@@ -813,7 +828,7 @@ Budget **2-3 person-days per "hard" cube**. Test exhaustively against historical
 
 ### Strategy C — Don't migrate calcs that aren't used
 
-The inventory script captures the cube's **query log** (last 90 days from SSAS DMVs `$system.discover_command_objects`). Calculations with **zero queries** in 90 days are decommissioning candidates, not migration candidates. This typically eliminates 30-50% of the calc migration work.
+The inventory script does not read a query log. Capture usage with the SSAS query log or Extended Events for about 90 days. Calculations with **zero queries** in that window are candidates to retire instead of migrating.
 
 ---
 
@@ -951,8 +966,6 @@ If your assessment ran against a real MSBI estate, the read-only queries leave n
 | 7 | `tutorials/45-onprem-ssas-ssis-ssrs/03_ssis_to_pipeline.py` |
 | 8 | `tutorials/45-onprem-ssas-ssis-ssrs/04_rdl_pixel_compare.py` |
 | 8 | `tutorials/45-onprem-ssas-ssis-ssrs/04_export_ssrs_subscriptions.py` |
-| 8 | `tutorials/45-onprem-ssas-ssis-ssrs/04_create_pbi_subscriptions.py` |
-| All | `data_generation/generators/migration/msbi_workload_inventory.py` |
 
 ---
 

@@ -26,6 +26,7 @@ docs/               - Architecture, deployment, best practices, feature docs
   best-practices/   - Error handling, alerting, performance, governance, CI/CD, CMK, OAP, capacity, BCDR, testing, RBAC, network, medallion, migration, observability, multi-tenant, sharing, CDC
   features/         - 97 feature pages at 2026-12-14 (94 at 2026-12-05; incl. index, whats-new): Fabric IQ, RTI, Copilot, Data Mesh, DTB, Data Agents, OneLake Security, Mirroring, Direct Lake, SQL DB, GraphQL, Semantic Link, Catalog, AutoML, Translytical, MCP, Monitoring, Copy Job, Iceberg, dbt, MLV, Vector DB
   tutorials/        - 58 numbered tutorials (00-57) plus capability-refresh/ (4 bundles, 37 groups at 2026-12-19; 33 at 2026-12-14; 32 at 2026-12-05)
+    _migration_common/ - Shared code for the companion scripts in Tutorials 41 to 45
   poc-agenda/       - 3-day workshop materials
   validation/       - Capability coverage matrix, audit, ownership map, phase reports
 data_generation/    - 74 generator modules at 2026-12-14 (73 at 2026-12-05) (casino, federal, streaming, analytics, industry verticals, VA)

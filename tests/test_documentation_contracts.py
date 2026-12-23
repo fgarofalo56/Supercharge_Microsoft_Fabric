@@ -1,13 +1,83 @@
 """Regression checks for navigation and published sample documentation."""
 
 import csv
+import importlib.util
 import re
+import sys
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
+
+
+def _load_script(name: str, path: Path) -> ModuleType:
+    """Import a script by path. Dataclasses need it in ``sys.modules`` first."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader, path
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+CHECKER = _load_script(
+    "contract_check_tutorial_commands", ROOT / "scripts/check_tutorial_commands.py"
+)
+
+
+def _missing_tutorial_scripts(folder: Path, root: Path) -> list[str]:
+    return [
+        f"{page.relative_to(root).as_posix()}:{command.line}: {command.script}"
+        for page in sorted(folder.rglob("*.md"))
+        for command in CHECKER.missing_scripts(page, root)
+    ]
+
+
+def test_tutorial_commands_name_existing_scripts() -> None:
+    """A tutorial must not run a script that does not exist (#280)."""
+    missing = _missing_tutorial_scripts(DOCS / "tutorials", ROOT)
+    assert not missing, "Tutorials run missing scripts:\n" + "\n".join(missing)
+
+
+def test_missing_tutorial_script_is_reported(tmp_path: Path) -> None:
+    """The check above names the page and line of a missing script."""
+    page = tmp_path / "docs/tutorials/99-sample/README.md"
+    page.parent.mkdir(parents=True)
+    page.write_text("# Sample\n\n```bash\npython 01_gone.py\n```\n", "utf-8")
+    assert _missing_tutorial_scripts(tmp_path / "docs/tutorials", tmp_path) == [
+        "docs/tutorials/99-sample/README.md:4: 01_gone.py"
+    ]
+
+
+@pytest.mark.parametrize("number", ["41", "42", "43", "44", "45"])
+def test_migration_tutorial_commands_parse(number: str) -> None:
+    """Each script's own parser accepts the README's command as written (#280)."""
+    (page,) = (DOCS / "tutorials").glob(f"{number}-*/README.md")
+    commands = [
+        command
+        for command in CHECKER.find_commands(page)
+        if command.kind == "run" and re.match(r"\d{2}_\w+\.py$", command.script)
+    ]
+    assert commands, f"No script commands found in {page.relative_to(ROOT)}"
+    rejected: list[str] = []
+    for command in commands:
+        where = f"{page.relative_to(ROOT).as_posix()}:{command.line}: {command.script}"
+        script = page.parent / command.script
+        if not script.is_file():
+            rejected.append(f"{where} does not exist")
+            continue
+        module = _load_script(f"contract_{number}_{script.stem}", script)
+        try:
+            if hasattr(module, "_build_parser"):
+                module._build_parser().parse_args(list(command.args))
+            else:
+                module._parse_args(list(command.args))
+        except SystemExit:
+            rejected.append(f"{where} rejects {' '.join(command.args)}")
+    assert not rejected, "\n".join(rejected)
 
 
 def test_use_case_depth() -> None:

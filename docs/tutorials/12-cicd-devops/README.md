@@ -725,8 +725,15 @@ jobs:
           python scripts/validate_notebooks.py --path fabric/dev
 
       - name: Validate Pipeline JSON
+        shell: bash
         run: |
-          python scripts/validate_pipelines.py --path fabric/dev
+          find fabric/dev -name '*.json' -print0 |
+          while IFS= read -r -d '' file; do
+            python -m json.tool "$file" > /dev/null || {
+              echo "::error file=$file::Invalid JSON"
+              exit 1
+            }
+          done
 
       - name: Run Unit Tests
         run: |
@@ -791,9 +798,12 @@ jobs:
               -TargetStage "Test" `
               -WaitForCompletion $true
 
+      # These tests run on the runner against this repository's data generators
+      # and notebook sources. They do not query the Test workspace.
       - name: Run Integration Tests
         run: |
-          python tests/integration/run_tests.py --environment test
+          pip install -r requirements.txt pytest
+          pytest validation/integration_tests/
 
   # ============================================
   # Job 3: Deploy to Production
