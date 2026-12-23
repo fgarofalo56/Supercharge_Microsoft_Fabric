@@ -241,10 +241,12 @@ The script:
 |--------------|----------------------|-------|
 | `bigint` | `bigint` | Direct |
 | `int` | `int` | Direct |
+| `tinyint` | `smallint` | Fabric Warehouse has [no `tinyint`](https://learn.microsoft.com/fabric/data-warehouse/data-types) |
 | `decimal(p,s)` | `decimal(p,s)` | Direct |
 | `nvarchar(n)`, `nchar(n)` | `varchar(3n)`, `char(3n)` | Fabric counts `n` in [bytes](https://learn.microsoft.com/sql/t-sql/data-types/char-and-varchar-transact-sql?view=fabric), not characters. UTF-8 needs up to 3 bytes for each unit that `nvarchar` counts, so the script triples `n`, or uses `varchar(max)` when `3n` is over 8,000. If a column holds only ASCII, set it back to `n` |
 | `nvarchar(max)` | `varchar(max)` | Direct |
 | `datetime` | `datetime2(6)` | Recommended upgrade |
+| `datetime2(n)` | `datetime2(n)`, at most `datetime2(6)` | The script warns when it reduces `datetime2(7)` |
 | `time(n)` | `time(6)` | Direct |
 | `uniqueidentifier` | `uniqueidentifier` | Direct |
 | `binary(n)` | `varbinary(n)` | Recommended |
