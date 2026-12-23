@@ -192,7 +192,7 @@ flowchart LR
 - [ ] AWS CLI ≥ 2.15 with `redshift` and `s3` commands
 - [ ] Azure CLI ≥ 2.60 with `fabric` extension
 - [ ] PowerShell 7.x with `Az.Fabric` module
-- [ ] Python 3.11+ with `psycopg2-binary`, `boto3`, `azure-storage-file-datalake`
+- [ ] Python 3.11+ with `PyYAML`, `psycopg2-binary`, `boto3`, `azure-identity` and `pyodbc` (plus ODBC Driver 18 for SQL Server)
 - [ ] Cross-cloud network connectivity reviewed (public S3, S3 PrivateLink, or AWS Direct Connect → ExpressRoute)
 - [ ] Estimated 2-4 hours active time + multi-day coexistence period
 
@@ -203,6 +203,8 @@ flowchart LR
 ### Step 1 — Assess Your Redshift Cluster
 
 Run the assessment script to inventory tables, distribution keys, sort keys, Spectrum externals, UDFs, and query history.
+
+Every script in this tutorial accepts `--mock-mode`, which replaces the source, the target and the input files with built-in sample data. The live path (without `--mock-mode`) has not been run against a real Redshift cluster or Fabric tenant, so try it on a nonproduction system first. The database password is read from the `REDSHIFT_PASSWORD` environment variable (change the name with `--password-env`), or use `--iam` for temporary IAM credentials.
 
 ```bash
 cd tutorials/43-redshift-to-fabric/
@@ -223,10 +225,10 @@ FROM svv_table_info
 WHERE "schema" NOT IN ('information_schema', 'pg_catalog')
 ORDER BY size DESC;
 
--- Column-level definitions
-SELECT schemaname, tablename, "column", type, encoding, distkey, sortkey
-FROM pg_table_def
-WHERE schemaname NOT IN ('information_schema', 'pg_catalog');
+-- Columns (svv_columns), plus encoding and keys from pg_table_def.
+-- pg_table_def only lists schemas on the search_path, so the script sets it first.
+SELECT schemaname, tablename, "column", encoding, distkey, sortkey
+FROM pg_table_def;
 
 -- External (Spectrum) tables
 SELECT schemaname, tablename, location, input_format, output_format
@@ -239,23 +241,24 @@ JOIN pg_namespace n ON n.oid = p.pronamespace
 JOIN pg_language l ON l.oid = p.prolang
 WHERE n.nspname NOT IN ('pg_catalog', 'information_schema');
 
--- Query history (last 30 days, top 100 by elapsed)
-SELECT query, userid, starttime, endtime, aborted, elapsed
+-- Query history. STL views keep seven days, so there is no date filter.
+SELECT query, userid, starttime, endtime, aborted,
+       DATEDIFF(ms, starttime, endtime) AS elapsed_ms
 FROM stl_query
-WHERE starttime > DATEADD(day, -30, GETDATE())
-ORDER BY elapsed DESC
-LIMIT 100;
+ORDER BY elapsed_ms DESC;
 ```
 
-> ✅ **Verification**: Output directory contains:
-> - `inventory.csv` — every table, view, UDF, stored proc with size + row count + dependencies
-> - `distkey_sortkey_report.csv` — per-table DISTKEY/SORTKEY/ENCODE that will be **removed** during conversion
-> - `spectrum_externals.csv` — S3 prefixes that will become OneLake shortcuts
-> - `complexity_scores.csv` — per-workload "Easy / Medium / Hard / Very Hard" classification
-> - `wlm_queues.json` — current WLM rules for capacity-mapping
-> - `unsupported_features.md` — Redshift features that don't have a 1:1 Fabric equivalent
+> ✅ **Verification**: `./assessment-output/` contains:
+> - `inventory.csv`: every table, view, UDF and stored procedure with size, row count and dependencies
+> - `distkey_sortkey_report.csv`: per-table DISTKEY, SORTKEY and ENCODE that conversion removes
+> - `spectrum_externals.csv`: S3 prefixes that will become OneLake shortcuts
+> - `complexity_scores.csv`: "Easy / Medium / Hard / Very Hard" for each object
+> - `wlm_queues.json`: current WLM queues for capacity mapping
+> - `unsupported_features.md`: Redshift features with no direct Fabric equivalent
+> - `udfs.json`: UDF and procedure bodies, read by Step 8
+> - `query_history.csv`: query durations, read by Step 10
 
-> 💡 **Tip**: Re-run assessment **monthly**. Redshift `STL_*` views age out after a few days; use `STL_QUERY_METRICS` and `SVL_QLOG` for longer baselines.
+> 💡 **Tip**: [STL views keep seven days of history](https://docs.aws.amazon.com/redshift/latest/dg/c_intro_STL_tables.html). The script prints the window it found. For a longer baseline, run it weekly and keep the `query_history.csv` files.
 
 ### Step 2 — Plan Migration Wave Order
 
@@ -267,7 +270,7 @@ python 01_assessment.py --command wave-plan \
     --max-wave-effort-days 10
 ```
 
-The tool produces `migration-waves.md` with:
+The tool writes `./assessment-output/migration-waves.md`, with one or more waves for each of these groups:
 - **Wave 1**: Spectrum external tables (just shortcuts — fastest)
 - **Wave 2**: Independent reference / dimension tables
 - **Wave 3**: Bronze fact tables (UNLOAD then load)
@@ -275,7 +278,7 @@ The tool produces `migration-waves.md` with:
 - **Wave 5**: Gold / BI tables, materialized views → MLV
 - **Wave 6**: BI semantic models, QuickSight rebind, decommission
 
-> ⚠️ **Gotcha**: Redshift **late-binding views** (`WITH NO SCHEMA BINDING`) often hide cross-schema dependencies. Run `pg_get_viewdef()` on all views and parse the SQL — the assessment script does this for you, but spot-check before publishing the wave plan.
+> ⚠️ **Gotcha**: Redshift **late-binding views** (`WITH NO SCHEMA BINDING`) often hide cross-schema dependencies. The assessment finds dependencies by looking for object names in each view definition from `pg_views`, so spot-check them before publishing the wave plan.
 
 ### Step 3 — Convert Schemas (Redshift PostgreSQL → Fabric Warehouse T-SQL)
 
@@ -283,18 +286,21 @@ The tool produces `migration-waves.md` with:
 python 02_schema_conversion.py \
     --source-host "prod-cluster.abc123.us-east-1.redshift.amazonaws.com" \
     --source-db "analytics" \
+    --source-user "$REDSHIFT_USER" \
     --target-warehouse "wh-analytics-prod" \
     --target-workspace "ws-analytics-prod" \
     --output-ddl ./output-ddl/
 ```
 
 The script:
-1. Reads source schema via `pg_table_def` and `svv_columns`
-2. Translates types (most are direct; flags incompatibilities)
-3. **Removes** Redshift-specific physical clauses (`DISTSTYLE`, `DISTKEY`, `SORTKEY`, `ENCODE`, `INTERLEAVED SORTKEY`) — Fabric Warehouse handles these via V-Order automatically
-4. Translates `IDENTITY(1,1)` → T-SQL `IDENTITY(1,1)` (direct)
-5. Generates Fabric Warehouse DDL with comments noting changes
-6. Writes per-table `CREATE TABLE` to `output-ddl/{schema}.{table}.sql`
+1. Reads the source schema from `svv_columns` and `pg_table_def`
+2. Translates types and notes the ones that need review
+3. Leaves out `DISTSTYLE`, `DISTKEY`, `SORTKEY` and `ENCODE`
+4. Turns `IDENTITY(1,1)` on an integer column into `BIGINT IDENTITY`. Fabric Warehouse [takes `bigint` only, with no seed or increment](https://learn.microsoft.com/fabric/data-warehouse/identity); values are unique but can have gaps
+5. Drops column defaults and notes each one
+6. Writes `output-ddl/{schema}.{table}.sql` and `output-ddl/conversion_report.md`
+
+Add `--include-views` to translate view bodies too. Nothing is run against the warehouse; review the files and apply them yourself.
 
 #### Type Conversion Table (Redshift → Fabric Warehouse)
 
@@ -308,19 +314,19 @@ The script:
 | `DOUBLE PRECISION` / `FLOAT8` | `float` | Direct |
 | `BOOLEAN` | `bit` | T-SQL uses `bit` |
 | `CHAR(n)` | `char(n)` | Direct |
-| `VARCHAR(n)` | `varchar(n)` | Redshift is byte-length; T-SQL is char-length — see gotcha below |
-| `VARCHAR(MAX)` (Redshift max 65535) | `varchar(8000)` or `varchar(max)` | Cap depends on row size |
+| `VARCHAR(n)`, n up to 8000 | `varchar(n)` | Both count bytes |
+| `VARCHAR(n)` above 8000 (Redshift max 65535) | `varchar(max)` | Up to 16 MB in Fabric Warehouse |
 | `DATE` | `date` | Direct |
 | `TIMESTAMP` (without TZ) | `datetime2(6)` | Recommended upgrade |
-| `TIMESTAMPTZ` | `datetimeoffset(6)` | Direct |
+| `TIMESTAMPTZ` | `datetime2(6)` | Convert to UTC; `datetimeoffset` is not a column type |
 | `TIME` | `time(6)` | Direct |
 | `GEOMETRY` / `GEOGRAPHY` | NOT SUPPORTED in Warehouse | Use Lakehouse + `sedona` (Tutorial 21) |
-| `HLLSKETCH` | NOT SUPPORTED | Recompute via `APPROX_COUNT_DISTINCT` |
-| `SUPER` (semi-structured) | `varchar(max)` + JSON | Parse to JSON in Silver layer |
+| `HLLSKETCH` | NOT SUPPORTED | Manual review; recompute with `APPROX_COUNT_DISTINCT` |
+| `SUPER` (semi-structured) | `varchar(max)` + JSON | Manual review; parse in Silver layer |
 | `VARBYTE` | `varbinary(n)` | Direct |
 | `OID` | NOT SUPPORTED | Drop or convert to `bigint` |
 
-> ⚠️ **Gotcha — VARCHAR length semantics**: Redshift `VARCHAR(n)` is **bytes**; Fabric T-SQL `varchar(n)` is **characters** (single-byte) — for UTF-8 multi-byte data you may need `varchar(n*2)` or larger. The conversion script flags suspect columns.
+> ⚠️ **VARCHAR lengths**: `n` is a byte count in [Redshift](https://docs.aws.amazon.com/redshift/latest/dg/r_Character_types.html) and in [Fabric Warehouse](https://learn.microsoft.com/sql/t-sql/data-types/char-and-varchar-transact-sql?view=fabric), so lengths carry over unchanged.
 
 #### Redshift-Specific Features to Remove
 
@@ -441,14 +447,12 @@ python 03_pipeline_copy.py \
     --target-lakehouse "lh_bronze" \
     --target-table "bronze_player_session" \
     --workspace-id "$WS_ID" \
+    --lakehouse-id "$LH_ID" \
+    --s3-connection-id "$S3_CONNECTION_ID" \
     --copy-mode "delta"
 ```
 
-The pipeline:
-1. Reads S3 Parquet via the AWS S3 connector
-2. Writes Delta to OneLake Lakehouse Tables
-3. Applies V-Order automatically
-4. Records lineage in OneLake Catalog
+The script writes `./pipeline-output/pl_copy_bronze_player_session.pipeline-content.json` (one Copy activity from S3 Parquet to a Lakehouse table) and `pl_copy_bronze_player_session.request.json`. Nothing is created until you add `--apply`, which needs real IDs. `--copy-mode delta` appends to the table, for loading a new incremental UNLOAD prefix. The default, `full`, overwrites it.
 
 > 💡 **Tip**: Choose Path A by default. Only use Path B when there's a concrete reason (residency, write workload, severe latency).
 
@@ -495,25 +499,28 @@ python 04_spectrum_to_shortcut.py \
     --spectrum-inventory ./assessment-output/spectrum_externals.csv \
     --workspace-id "$WS_ID" \
     --lakehouse-id "$LH_ID" \
-    --s3-connection-id "$S3_CONNECTION_ID"
+    --s3-connection-id "$S3_CONNECTION_ID" \
+    --aws-region "us-east-1"
 ```
 
 The script:
-1. Reads each `svv_external_tables` row
-2. Creates a OneLake shortcut at `Files/spectrum/{schema}/{table}` pointing at the same S3 location
-3. Generates a Lakehouse SQL `CREATE TABLE` so it appears as a queryable Delta/Parquet table
+1. Reads each row of `spectrum_externals.csv`
+2. Writes a shortcut request for `Files/spectrum/{schema}/{table}` pointing at the same S3 location, and sends it only with `--apply`
+3. Lists each table and how to read it in `./shortcut-output/shortcuts.md`
 
-> ✅ **Verification**: Query a Spectrum-migrated table in Fabric and compare to the original Redshift Spectrum query.
-> ```sql
-> -- Fabric SQL endpoint
-> SELECT COUNT(*) FROM lh_bronze.spectrum_clickstream_2026_q1;
+A Parquet folder under `Files/` is not a registered Lakehouse table (Learn documents table shortcuts for Delta). Read it with Spark, or load it into a table with the [Load Table API](https://learn.microsoft.com/rest/api/fabric/lakehouse/tables/load-table) (preview).
+
+> ✅ **Verification**: Count rows in Fabric and compare with the Redshift Spectrum query.
+> ```python
+> # Fabric notebook
+> spark.read.parquet("Files/spectrum/spectrum/clickstream_2026_q1").count()
 > ```
 
 > 💡 **Tip**: Spectrum tables migrated this way require **zero data movement and zero AWS egress** — they're the cheapest, fastest part of the migration.
 
 ### Step 8 — Convert UDFs and Stored Procedures
 
-Redshift UDFs come in three flavors:
+Redshift UDFs come in three flavors. AWS [ended support for Python UDFs after June 30, 2026](https://docs.aws.amazon.com/redshift/latest/dg/udf-python-language-support.html), so port any that remain.
 
 | Source Pattern | Fabric Target | Approach |
 |----------------|---------------|----------|
@@ -521,19 +528,18 @@ Redshift UDFs come in three flavors:
 | `LANGUAGE sql` (SQL UDF) | T-SQL inline / scalar function | Mostly direct; rewrite `RETURNS TABLE` → T-SQL inline TVF |
 | `LANGUAGE plpgsql` (stored proc) | T-SQL stored procedure | Largely compatible — `RAISE NOTICE` → `PRINT`; cursor syntax differs |
 
-```python
-# Run the UDF analyzer
+```bash
 python 05_udf_conversion.py \
-    --inventory ./assessment-output/inventory.csv \
+    --udfs ./assessment-output/udfs.json \
     --output-dir ./udf-conversions/
 ```
 
-The script produces, per UDF:
-- `{schema}.{name}.original.sql` — Redshift source
-- `{schema}.{name}.fabric.sql` — best-effort T-SQL conversion
-- `{schema}.{name}.notes.md` — manual review checklist
+The script writes, for each UDF or procedure:
+- `{schema}.{name}.original.sql`: the Redshift source, rebuilt from `pg_proc`
+- `{schema}.{name}.fabric.sql`: a T-SQL draft (Python bodies are left as comments)
+- `{schema}.{name}.notes.md`: a review checklist
 
-> ⚠️ **Gotcha**: Redshift Python UDFs have access to a sandbox stdlib that includes `pandas`, `numpy`, etc. In Fabric, the equivalent runs in a notebook, **not** inline in SQL. Plan to refactor calling SQL into a notebook step where the UDF is replaced by a PySpark UDF or vectorized operation.
+> ⚠️ **Gotcha**: Redshift Python UDFs had access to a sandbox stdlib that includes `pandas`, `numpy`, etc. In Fabric, the equivalent runs in a notebook, **not** inline in SQL. Plan to refactor calling SQL into a notebook step where the UDF is replaced by a PySpark UDF or vectorized operation.
 
 ### Step 9 — Convert WLM Rules → Fabric Capacity Governance
 
@@ -554,7 +560,7 @@ python 01_assessment.py --command wlm-mapping \
     --output ./fabric-capacity-plan.md
 ```
 
-Output: a recommended workspace + capacity assignment plan, e.g.:
+Output: `./fabric-capacity-plan.md`, a workspace and capacity plan matched on queue names. For example:
 
 | Redshift Queue | Workload | Recommended Fabric Workspace | Capacity |
 |----------------|----------|------------------------------|----------|
@@ -575,7 +581,7 @@ python 01_assessment.py --command capacity-recommendation \
     --query-history-csv ./assessment-output/query_history.csv
 ```
 
-Output: F-SKU recommendation with rationale.
+Output: a starting F-SKU with its reasons, printed and saved to `./assessment-output/capacity-recommendation.md`. The script uses the table below and goes one SKU up when Concurrency Scaling ran more than 30% of a 730-hour month.
 
 #### RA3 / DC2 → F-SKU Rough Sizing (Starting Point — Validate Empirically)
 
@@ -603,29 +609,47 @@ Validation runs three categories of checks: row counts, content hashes, and quer
 python 06_validation_suite.py \
     --redshift-host "$RS_HOST" \
     --redshift-db "$RS_DB" \
+    --redshift-user "$REDSHIFT_USER" \
+    --target-workspace "$WS_ID" \
     --target-warehouse "$FAB_WH_ID" \
     --tables-yaml ./tables-to-validate.yaml \
     --output-report ./validation-report.html
 ```
 
+`tables-to-validate.yaml` lists what to compare. `source`, `target` and `key` are required; `columns` and `aggregates` are optional. Aggregate SQL must be one `SELECT` or `WITH` statement and runs as written, so use read-only credentials.
+
+```yaml
+tables:
+  - source: analytics.fact_player_session
+    target: analytics.fact_player_session
+    key: [session_id]
+    columns: [session_id, player_id, coin_in]
+    aggregates:
+      - name: total coin in
+        source_sql: SELECT SUM(coin_in) FROM analytics.fact_player_session
+        target_sql: SELECT SUM(coin_in) FROM analytics.fact_player_session
+```
+
+The report is written to `./validation-report.html`. The exit code is 0 when the run passes and 3 when it fails.
+
 #### Three-Tier Validation
 
 ```
    Tier 1: ROW COUNT     ─────▶  count(*) match per table
-   Tier 2: CONTENT HASH  ─────▶  fnv_hash() vs HASHBYTES('SHA2_256', ...) match per row
+   Tier 2: CONTENT HASH  ─────▶  key-ordered sample, normalised and hashed in Python
    Tier 3: QUERY PARITY  ─────▶  representative aggregations match within tolerance
 ```
 
 | Check | Pass Threshold | Action on Fail |
 |-------|----------------|----------------|
 | Row count | exact match | Re-run incremental UNLOAD; check filter predicates and watermark |
-| Content hash | 100% match | Investigate type conversion (esp. VARCHAR byte-vs-char), NULL handling, timestamp precision |
+| Content hash | every sampled row matches | Investigate type conversion (esp. VARCHAR byte-vs-char), NULL handling, timestamp precision |
 | Aggregation parity | within 0.001% (floating point) | Type precision review; Redshift `FLOAT` vs Fabric `decimal` |
 | Query latency | within 2× source p95 | Tune V-Order; review query plan; check if Spectrum-shortcut adds S3 read latency |
 
 > ✅ **Verification**: All three tiers pass for ≥ 95% of in-scope tables before declaring migration complete.
 
-> 💡 **Tip**: Redshift `FNV_HASH()` and Fabric `HASHBYTES('SHA2_256', ...)` produce different values — the validation suite normalizes by computing both hashes on a column-concatenated string row representation, not the source hash function.
+> 💡 **Tip**: The engines format numbers and timestamps differently, so the script reads up to `--sample-size` rows (default 1000) from each side in key order, normalises the values and hashes them in Python. Rows outside the sample are covered only by the row count and the aggregates.
 
 ### Step 12 — Coexistence Period (Run Both for 2-4 Weeks)
 
@@ -663,6 +687,7 @@ aws redshift create-cluster-snapshot \
 python 07_backup_redshift_metadata.py \
     --cluster prod-cluster \
     --output ./redshift-backup/
+#    Writes cluster.json, parameters.json, snapshots.json and manifest.json
 
 # 3. Pause the cluster (keep snapshots, no compute charges)
 aws redshift pause-cluster --cluster-identifier prod-cluster
@@ -713,19 +738,20 @@ Redshift speaks a PostgreSQL-flavored dialect. Fabric speaks T-SQL. Most product
 | Date arithmetic | `DATEADD('day', 7, col)` | `DATEADD(day, 7, col)` (no quotes) |
 | Date diff | `DATEDIFF('day', a, b)` | `DATEDIFF(day, a, b)` (no quotes) |
 | Current timestamp | `GETDATE()` / `SYSDATE` / `CURRENT_TIMESTAMP` | `GETDATE()` / `SYSUTCDATETIME()` |
+| Default for NULL | `NVL(a, b)` | `COALESCE(a, b)` |
 | String position | `POSITION(sub IN str)` or `STRPOS()` | `CHARINDEX(sub, str)` |
 | Cast | `col::INT` (PG cast) | `CAST(col AS int)` |
 | Boolean literal | `TRUE` / `FALSE` | `1` / `0` (T-SQL `bit`) |
-| Regex | `~` operator, `REGEXP_SUBSTR()` | T-SQL has no native regex — use CLR or move to PySpark |
+| Regex | `~` operator, `REGEXP_SUBSTR()` | Regex scalar functions are in preview in Fabric Warehouse; review each use |
 | `LISTAGG` | `LISTAGG(col, ',')` | `STRING_AGG(col, ',')` |
-| `MEDIAN()` | Native | `PERCENTILE_CONT(0.5)` |
+| `MEDIAN()` | Native | `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY col)` |
 | `APPROXIMATE COUNT(DISTINCT col)` | Native (HLL-backed) | `APPROX_COUNT_DISTINCT(col)` |
 | `UNLOAD` (export) | Native | `COPY INTO ... TO ...` (export) or notebook write |
 | `COPY` (load from S3) | Redshift COPY | Fabric `COPY INTO` (different syntax) |
 | Window without ORDER | Allowed | Required |
-| `IDENTITY(seed, step)` | At column or `IDENTITY(1,1)` | Same syntax |
+| `IDENTITY(seed, step)` | At column or `IDENTITY(1,1)` | `BIGINT IDENTITY`, no seed or step |
 
-> 💡 **Tip**: The `02_schema_conversion.py` script's `--include-views` flag attempts dialect translation on view bodies. Manually review every translated view — regex usage and `LISTAGG` are common breakage points.
+> 💡 **Tip**: `02_schema_conversion.py --include-views` translates view bodies with the rules above and marks what it cannot settle with `-- REVIEW:`. Read every translated view before you run it.
 
 ---
 
@@ -752,7 +778,7 @@ Redshift speaks a PostgreSQL-flavored dialect. Fabric speaks T-SQL. Most product
 
 ## 🧹 Cleanup
 
-This tutorial creates assessment artifacts in `./assessment-output/`, conversion artifacts in `./output-ddl/`, and UDF conversion drafts in `./udf-conversions/`. Retain for audit; archive to long-term storage.
+This tutorial writes `./assessment-output/`, `./output-ddl/`, `./udf-conversions/`, `./pipeline-output/`, `./shortcut-output/` and `./redshift-backup/`. Keep them for audit and archive them to long-term storage.
 
 If your assessment ran against a real Redshift cluster, the read-only queries leave no trace. `UNLOAD` runs do leave files on S3 — clean up the staging prefix when migration is complete and cutover has aged 30 days.
 
@@ -786,7 +812,7 @@ aws s3 rm s3://your-fabric-staging-bucket/redshift-export/ --recursive
 | Egress costs higher than expected | Cross-region UNLOAD or repeated full-table shortcut reads | Move staging bucket to cluster region; enable shortcut caching |
 | Aggregation off by 0.01% | Redshift `FLOAT` vs Fabric `decimal` | Cast aggregation column to decimal explicitly in both sides |
 | Spectrum-shortcut query slow | Cold S3 + cross-region | Enable OneLake shortcut caching; consider one-time copy to OneLake for hot tables |
-| `VARCHAR` truncation after migration | Redshift bytes vs T-SQL chars | Increase target `varchar(n)` size; re-run validation hashes |
+| `VARCHAR` truncation after migration | Target `n` is smaller than the source byte length | Increase the target `varchar(n)`; re-run validation |
 | Stored procedure compile error: `RAISE NOTICE` | plpgsql vs T-SQL | Replace with `PRINT` or `RAISERROR` |
 | Python UDF returns NULL in Fabric | Inline plpythonu has no T-SQL equivalent | Refactor calling SQL to call a notebook PySpark function |
 | F-SKU throttles after migration | Workload concurrency higher than Redshift WLM allowed | Scale F-SKU; use [capacity-throttling runbook](../../runbooks/capacity-throttling-response.md) |
@@ -805,9 +831,8 @@ aws s3 rm s3://your-fabric-staging-bucket/redshift-export/ --recursive
 | 5 (Path B) | `tutorials/43-redshift-to-fabric/03_pipeline_copy.py` |
 | 7 | `tutorials/43-redshift-to-fabric/04_spectrum_to_shortcut.py` |
 | 8 | `tutorials/43-redshift-to-fabric/05_udf_conversion.py` |
-| 11 | `tutorials/43-redshift-to-fabric/06_validation_suite.py` (planned in Wave 9) |
-| 14 | `tutorials/43-redshift-to-fabric/07_backup_redshift_metadata.py` (planned) |
-| All | `data_generation/generators/migration/redshift_workload_inventory.py` |
+| 11 | `tutorials/43-redshift-to-fabric/06_validation_suite.py` |
+| 14 | `tutorials/43-redshift-to-fabric/07_backup_redshift_metadata.py` |
 
 ---
 
