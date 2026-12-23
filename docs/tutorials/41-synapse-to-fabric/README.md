@@ -178,6 +178,8 @@ flowchart LR
 
 Run the assessment script to inventory tables, pipelines, notebooks, and complexity.
 
+To try the scripts without a Synapse workspace, add `--mock-mode` to `01_assessment.py inventory` (after the word `inventory`), `02_schema_conversion.py`, `04_validation_suite.py` or `05_backup_synapse_metadata.py`. The `wave-plan` and `capacity-recommendation` commands take no `--mock-mode`: they read the `inventory.csv` that a mock inventory writes.
+
 ```bash
 cd docs/tutorials/41-synapse-to-fabric/
 pip install azure-mgmt-synapse azure-synapse-artifacts azure-identity six
@@ -240,7 +242,7 @@ The script:
 | `bigint` | `bigint` | Direct |
 | `int` | `int` | Direct |
 | `decimal(p,s)` | `decimal(p,s)` | Direct |
-| `nvarchar(n)` | `varchar(n)` | UTF-8 default in Fabric |
+| `nvarchar(n)` | `varchar(n)` | Fabric counts `n` in [bytes](https://learn.microsoft.com/sql/t-sql/data-types/char-and-varchar-transact-sql?view=fabric), not characters. UTF-8 text outside ASCII takes 2 to 4 bytes per character, so widen `n` for such columns |
 | `nvarchar(max)` | `varchar(max)` | Direct |
 | `datetime` | `datetime2(6)` | Recommended upgrade |
 | `time(n)` | `time(6)` | Direct |
@@ -276,32 +278,26 @@ The script:
 
 This is the **biggest win** in the migration. Don't copy data. Use OneLake shortcuts.
 
+Create the shortcut in the Lakehouse UI (**Get data > New shortcut > Azure Data Lake Storage Gen2**), or with the OneLake shortcuts REST API ([Create Shortcut](https://learn.microsoft.com/rest/api/fabric/core/onelake-shortcuts/create-shortcut)):
+
 ```bash
-# Create a shortcut from your existing ADLS Gen2 path
-az fabric onelake-shortcut create \
-    --workspace-id "$WS_ID" \
-    --lakehouse-id "$LH_ID" \
-    --name "synapse-data-lake" \
-    --path "Tables/synapse_data_lake" \
-    --target-adls-uri "abfss://container@account.dfs.core.windows.net/path/"
-```
-
-Or via Bicep:
-
-```bicep
-resource shortcut 'Microsoft.Fabric/workspaces/items/shortcuts@2024-01-01' = {
-  name: 'synapse-data-lake'
-  properties: {
-    target: {
-      adlsGen2: {
-        location: 'https://${storageAccount}.dfs.core.windows.net/'
-        path: '/${container}/${path}'
-        subpath: '/'
+# REST; $TOKEN is a Fabric API access token you obtained
+curl -X POST "https://api.fabric.microsoft.com/v1/workspaces/$WS_ID/items/$LH_ID/shortcuts" \
+    -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+    -d '{
+      "path": "Files",
+      "name": "synapse-data-lake",
+      "target": {
+        "adlsGen2": {
+          "location": "https://youraccount.dfs.core.windows.net",
+          "subpath": "/yourcontainer/path",
+          "connectionId": "'"$ADLS_CONNECTION_ID"'"
+        }
       }
-    }
-  }
-}
+    }'
 ```
+
+Do not use an `az fabric onelake-shortcut` command or a `Microsoft.Fabric/workspaces/items/shortcuts` Bicep resource: neither is documented. The request shape above follows the AdlsGen2 example on the Create Shortcut page. It has not been run in Fabric.
 
 **Why this is huge:**
 - Petabyte-scale data is *not* copied
@@ -313,7 +309,7 @@ resource shortcut 'Microsoft.Fabric/workspaces/items/shortcuts@2024-01-01' = {
 > ✅ **Verification**: Query a sample table in Fabric and compare row count to Synapse.
 > ```python
 > # Fabric notebook
-> df = spark.read.format("delta").load("Tables/synapse-data-lake/customer")
+> df = spark.read.format("delta").load("Files/synapse-data-lake/customer")
 > print(df.count())
 > ```
 
@@ -348,7 +344,7 @@ data = mssparkutils.fs.ls("abfss://...")
 
 ### Step 6 — Migrate Synapse Pipelines → Fabric Data Pipelines
 
-Follow the [pipeline migration and cutover guide](03_pipeline_migration.md). This repository does not provide a `03_pipeline_migration.py` conversion script.
+Follow the [pipeline migration and cutover guide](03_pipeline_migration.md).
 
 Use the [official Synapse pipeline migration experience (preview)](https://learn.microsoft.com/azure/data-factory/how-to-upgrade-your-azure-synapse-analytics-pipelines-to-fabric-data-factory) to assess compatibility before migrating a nonproduction pilot:
 
@@ -407,32 +403,66 @@ Output: F-SKU recommendation with rationale.
 
 ### Step 8 — Validate Migration {#step-8--validate-migration}
 
-Validation runs three categories of checks: row counts, content hashes, and query parity.
+The validation script compares each table listed in a YAML file: row count, a hash of sampled rows, your aggregate queries and their latency.
 
 ```bash
+pip install pyodbc azure-identity PyYAML
+export SYN_CONN="Driver={ODBC Driver 18 for SQL Server};Server=tcp:syn-prod-ws01.sql.azuresynapse.net,1433;Database=<pool>;Authentication=ActiveDirectoryInteractive;Encrypt=yes"
 python 04_validation_suite.py \
-    --source-conn "$SYN_CONN" \
+    --source-conn-env SYN_CONN \
     --target-warehouse "$FAB_WH_ID" \
+    --target-workspace "$FAB_WS_ID" \
     --tables-yaml ./tables-to-validate.yaml \
     --output-report ./validation-report.html
 ```
+
+| Option | Meaning |
+|--------|---------|
+| `--source-conn-env` | Name of the environment variable that holds the Synapse ODBC connection string. Default `SYN_CONN` |
+| `--target-warehouse`, `--target-workspace` | Fabric warehouse ID and workspace ID (GUIDs) |
+| `--tables-yaml` | Tables to compare |
+| `--output-report` | HTML report path. Default `./validation-report.html`. It lists the key values of rows that differ |
+| `--sample-size` | Rows hashed per table. Default 1000 |
+| `--mock-mode` | Built-in sample data; no source, target or YAML file needed |
+
+The script exits 0 when at least 95% of the tables pass, 3 when fewer do, and 1 on bad input or a failed connection.
+
+`tables-to-validate.yaml` looks like this:
+
+```yaml
+tables:
+  - source: dbo.fact_sales          # one to three part name
+    target: dbo.fact_sales
+    key: [sale_id]                  # required list; orders and matches the sample
+    columns: [sale_id, amount]      # optional; default is every column
+    aggregates:                     # optional
+      - name: total amount
+        source_sql: SELECT SUM(amount) FROM dbo.fact_sales
+        target_sql: SELECT SUM(amount) FROM dbo.fact_sales
+```
+
+Aggregate SQL must be a single `SELECT` or `WITH` statement. It runs as written, so use read-only credentials.
+
+> ⚠️ **Not run against a real source.** The live path of this script has not been run against a Synapse pool or a Fabric warehouse. Try it on a nonproduction system first.
 
 #### Three-Tier Validation
 
 ```
    Tier 1: ROW COUNT     ─────▶  count(*) match per table
-   Tier 2: CONTENT HASH  ─────▶  hashbytes('SHA2_256', concat_ws('|', columns)) match per row
-   Tier 3: QUERY PARITY  ─────▶  representative aggregations match within tolerance
+   Tier 2: SAMPLED HASH  ─────▶  rows matched by key; values normalised in Python, then SHA-256 hashed
+   Tier 3: QUERY PARITY  ─────▶  your aggregate queries match within tolerance
 ```
+
+Tier 2 reads the first rows in key order from both sides and hashes them in Python, because number and timestamp formatting differs between engines. It does not cover rows outside the sample. If the two engines sort string keys differently, the samples can hold different rows and show as a mismatch.
 
 | Check | Pass Threshold | Action on Fail |
 |-------|----------------|----------------|
 | Row count | exact match | Re-run incremental load, check filter predicates |
-| Content hash | 100% match | Investigate type conversion or NULL handling |
+| Content hash | every sampled row matches | Investigate type conversion or NULL handling |
 | Aggregation parity | within 0.001% (floating point) | Type precision review |
-| Query latency | within 2× source p95 | Tune V-Order, partition strategy, query plan |
+| Query latency | target p95 within 2× source p95 (aggregate queries, 3 runs) | Tune V-Order, partition strategy, query plan |
 
-> ✅ **Verification**: All three tiers pass for ≥ 95% of in-scope tables before declaring migration complete.
+> ✅ **Verification**: At least 95% of in-scope tables pass every check before you declare the migration complete.
 
 ### Step 9 — Coexistence Period (Run Both for 2-4 Weeks)
 
@@ -471,6 +501,10 @@ az synapse sql pool delete --workspace-name $SYN_WS --name $POOL --yes
 
 # 4. After 180 days total, delete workspace if no other workloads
 ```
+
+The backup script writes one JSON file per pipeline, notebook, linked service, dataset and trigger into a folder for each type, plus `manifest.json` with the counts. It needs `pip install azure-synapse-artifacts azure-identity`, a Synapse RBAC role that can read published artifacts, and network access to the workspace development endpoint. `--workspace` takes the workspace name and `--output` the folder (default `./synapse-backup/`).
+
+It replaces `SecureString` values, secret-named properties and secrets inside connection strings (`password=`, `pwd=`, `AccountKey=`, `SharedAccessKey=`, `sig=`) with `***REMOVED***`, and keeps Key Vault references. The matching is pattern based. A secret written another way, for example in a notebook cell, can survive, so review the files before you share them. The live path of this script has not been run against a real Synapse workspace.
 
 > ⚠️ **Gotcha**: ADLS Gen2 data referenced by OneLake shortcuts is NOT decommissioned — Fabric reads in place. Only the Synapse compute layer is removed.
 
@@ -532,8 +566,8 @@ If your assessment ran against a real Synapse workspace, the read-only queries l
 | 1, 2, 7 | `tutorials/41-synapse-to-fabric/01_assessment.py` |
 | 3 | `tutorials/41-synapse-to-fabric/02_schema_conversion.py` |
 | 6 | `tutorials/41-synapse-to-fabric/03_pipeline_migration.md` |
-| 8 | `tutorials/41-synapse-to-fabric/04_validation_suite.py` (planned in Wave 9) |
-| 11 | `tutorials/41-synapse-to-fabric/05_backup_synapse_metadata.py` (planned) |
+| 8 | `tutorials/41-synapse-to-fabric/04_validation_suite.py` |
+| 11 | `tutorials/41-synapse-to-fabric/05_backup_synapse_metadata.py` |
 | All | `data_generation/generators/migration/synapse_workload_inventory.py` |
 
 ---
