@@ -127,7 +127,8 @@ def _require_driver() -> str:
 #     - "DIRECT"                    (1:1 type)
 #     - "DIRECT_WITH_PRECISION"     (preserve precision/scale, e.g. decimal)
 #     - "DIRECT_WITH_LENGTH"        (preserve declared length, e.g. nvarchar(50))
-#     - "UTF8_NOTE"                 (direct, but call out UTF-8 default)
+#     - "UTF8_WIDEN"                (n counts UTF-16 units in Synapse, bytes in
+#                                    Fabric; widen so any value fits)
 #     - "RECOMMENDED_UPGRADE"       (technically direct, prefer upgraded type)
 #     - "DEPRECATED_REPLACE"        (legacy type, replace with modern equivalent)
 #     - "NOT_SUPPORTED"             (no Fabric Warehouse equivalent)
@@ -148,8 +149,8 @@ TYPE_CONVERSIONS: dict[str, tuple[str | None, str]] = {
     # Strings
     "char": ("char", "DIRECT_WITH_LENGTH"),
     "varchar": ("varchar", "DIRECT_WITH_LENGTH"),
-    "nchar": ("char", "UTF8_NOTE"),
-    "nvarchar": ("varchar", "UTF8_NOTE"),
+    "nchar": ("char", "UTF8_WIDEN"),
+    "nvarchar": ("varchar", "UTF8_WIDEN"),
     "text": ("varchar(max)", "DEPRECATED_REPLACE"),
     "ntext": ("varchar(max)", "DEPRECATED_REPLACE"),
     # Binary
@@ -175,6 +176,11 @@ TYPE_CONVERSIONS: dict[str, tuple[str | None, str]] = {
     "timestamp": (None, "NOT_SUPPORTED"),  # rowversion alias
 }
 
+# UTF-8 needs at most 3 bytes per UTF-16 code unit (a surrogate pair is 2 units
+# and 4 bytes), so n * 3 bytes always holds what nvarchar(n) / nchar(n) held.
+UTF8_BYTES_PER_UNIT = 3
+MAX_SIZED_BYTES = 8000  # largest n for char(n) / varchar(n)
+
 # Recommended fallback target types when an unsupported type is rewritten
 UNSUPPORTED_FALLBACKS: dict[str, str] = {
     "xml": "varchar(max)",
@@ -182,8 +188,8 @@ UNSUPPORTED_FALLBACKS: dict[str, str] = {
     "geometry": "varchar(max)",
     "hierarchyid": "varchar(4000)",  # Materialized path string
     "sql_variant": "varchar(max)",
-    "rowversion": "binary(8)",
-    "timestamp": "binary(8)",
+    "rowversion": "varbinary(8)",
+    "timestamp": "varbinary(8)",
 }
 
 # ---------------------------------------------------------------------------
@@ -682,29 +688,37 @@ def convert_column(col: dict[str, Any]) -> ColumnSpec:
         else:
             target_type = f"{target_template}({max_length})"
 
-    elif action == "UTF8_NOTE":
+    elif action == "UTF8_WIDEN":
         max_length = col.get("max_length")
         if max_length == -1 or max_length is None:
-            target_type = f"{target_template}(max)"
+            target_type = "varchar(max)"
+            warning = f"{source_type}(max) -> {target_type}: stored as UTF-8 in Fabric."
         else:
-            target_type = f"{target_template}({max_length})"
-        warning = (
-            f"{source_type} -> {target_type}: Fabric Warehouse uses UTF-8 by default; "
-            "byte-length budgeting may differ from Synapse UCS-2."
-        )
+            size = max_length * UTF8_BYTES_PER_UNIT
+            target_type = (
+                f"{target_template}({size})"
+                if size <= MAX_SIZED_BYTES
+                else "varchar(max)"
+            )
+            warning = (
+                f"{source_type}({max_length}) -> {target_type}: Fabric counts bytes, "
+                f"and UTF-8 can need {size} bytes for this column. "
+                f"If it holds only ASCII, {target_template}({max_length}) is enough."
+            )
 
     elif action == "RECOMMENDED_UPGRADE":
-        precision = col.get("dt_precision") or col.get("num_precision")
-        if target_template and "(" in target_template:
-            target_type = target_template  # already has precision baked in
-        elif precision is not None:
-            target_type = f"{target_template}({precision})"
+        if source_type == "binary":
+            max_length = col.get("max_length")
+            target_type = f"{target_template}({max_length or 'max'})"
+            warning = (
+                f"binary -> {target_type}: Fabric Warehouse has no fixed-length "
+                "binary type."
+            )
         else:
-            target_type = target_template
-        warning = (
-            f"{source_type} upgraded to {target_type} for higher precision / "
-            "modern semantics."
-        )
+            warning = (
+                f"{source_type} upgraded to {target_type} for higher precision / "
+                "modern semantics."
+            )
 
     elif action == "DEPRECATED_REPLACE":
         target_type = target_template

@@ -76,6 +76,102 @@ def test_readme_command_runs_in_mock_mode(
         assert (tmp_path / output).is_file()
 
 
+# -------------------------------------------------------------------- assessment
+@pytest.mark.parametrize(
+    ("args", "missing", "present"),
+    [
+        (["inventory"], ["--synapse-workspace", "--resource-group"], []),
+        ([], ["--synapse-workspace", "--resource-group"], []),
+        (
+            ["inventory", "--synapse-workspace", "ws"],
+            ["--resource-group"],
+            ["--synapse-workspace"],
+        ),
+        (
+            ["inventory", "--resource-group", "rg"],
+            ["--synapse-workspace"],
+            ["--resource-group"],
+        ),
+    ],
+)
+def test_inventory_needs_its_options(
+    args: list[str],
+    missing: list[str],
+    present: list[str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert SCRIPTS["01_assessment.py"].main(args) == 1
+    assert all(option in caplog.text for option in missing)
+    assert not any(option in caplog.text for option in present)
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("durations", "sku", "note"),
+    [
+        (["499"], "F64", "499ms is comfortable"),
+        (["500"], "F64", "500ms is between 500ms and 5s"),
+        (["1000", "2000", "3000"], "F64", "2000ms is between 500ms and 5s"),
+        (["5000"], "F64", "5000ms is between 500ms and 5s"),
+        (["5001"], "F128", "5001ms exceeds the 5s"),
+        (["n/a"], "F64", "no usable durations"),
+        (None, "F64", "No query history provided"),
+    ],
+)
+def test_capacity_note_matches_the_history(
+    durations: list[str] | None, sku: str, note: str, tmp_path: Path
+) -> None:
+    inventory = tmp_path / "inventory.csv"
+    inventory.write_text("size_gb\n1\n", encoding="utf-8")
+    args = ["capacity-recommendation", "--inventory", str(inventory)]
+    args += ["--dwu-baseline", "1000"]
+    if durations is not None:
+        history = tmp_path / "q.csv"
+        history.write_text("\n".join(["duration_ms", *durations]), encoding="utf-8")
+        args += ["--query-history-csv", str(history)]
+    assert SCRIPTS["01_assessment.py"].main(args) == 0
+    report = (tmp_path / "capacity-recommendation.md").read_text(encoding="utf-8")
+    assert note in report
+    assert f"**{sku}**" in report
+    assert ("No query history provided" in report) is (durations is None)
+
+
+# ------------------------------------------------------------- schema conversion
+@pytest.mark.parametrize(
+    ("source", "length", "target"),
+    [
+        ("binary", 16, "varbinary(16)"),
+        ("varbinary", 16, "varbinary(16)"),
+        ("varbinary", -1, "varbinary(max)"),
+        ("rowversion", None, "varbinary(8)"),
+        ("varchar", 50, "varchar(50)"),
+        ("nvarchar", 100, "varchar(300)"),
+        ("nvarchar", 2666, "varchar(7998)"),
+        ("nvarchar", 2667, "varchar(max)"),
+        ("nvarchar", -1, "varchar(max)"),
+        ("nchar", 10, "char(30)"),
+        ("nchar", 4000, "varchar(max)"),
+        ("datetime", None, "datetime2(6)"),
+        ("money", None, "decimal(19,4)"),
+    ],
+)
+def test_converted_lengths(source: str, length: int | None, target: str) -> None:
+    column = SCRIPTS["02_schema_conversion.py"].convert_column(
+        {"column_name": "c", "data_type": source, "max_length": length}
+    )
+    assert column.target_type == target
+
+
+def test_widened_column_warning_names_both_lengths() -> None:
+    column = SCRIPTS["02_schema_conversion.py"].convert_column(
+        {"column_name": "c", "data_type": "nvarchar", "max_length": 100}
+    )
+    assert "varchar(300)" in column.warning and "varchar(100)" in column.warning
+
+
 # -------------------------------------------------------------------- validation
 class _Cursor:
     """Answers the COUNT_BIG and TOP queries for one two-row table."""

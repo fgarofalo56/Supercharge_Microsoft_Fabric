@@ -609,7 +609,7 @@ Azure Synapse → Fabric is one of the **most common enterprise migrations** bec
 
 | Synapse Type | Fabric Warehouse Type | Notes |
 |--------------|----------------------|-------|
-| `nvarchar(n)` | `varchar(n)` | UTF-8 default in Fabric |
+| `nvarchar(n)` | `varchar(3n)`, or `varchar(n)` if ASCII only | Fabric counts `n` in UTF-8 bytes; use `varchar(max)` when `3n` is over 8,000 |
 | `datetime` | `datetime2(6)` | Recommended upgrade |
 | `xml` | `varchar(max)` + JSON | Not supported — convert |
 | `geography`, `geometry` | Use Lakehouse + `sedona` | Not in Warehouse |

@@ -976,7 +976,7 @@ def recommend_capacity(
     2. If Spark vCore footprint implies a higher F-SKU floor, lift the
        recommendation to cover the unified CU pool.
     3. If query history shows p95 latency > 5s on common queries, suggest one
-       step up; if p95 < 500ms across the board, leave headroom.
+       step up; otherwise hold the current size.
     4. Always emit a fallback (one step down) and a scaling strategy.
 
     Args
@@ -1022,6 +1022,16 @@ def recommend_capacity(
     elif p95_ms is not None and p95_ms < 500:
         latency_note = (
             f"Query p95 latency = {p95_ms:.0f}ms is comfortable; current band held."
+        )
+    elif p95_ms is not None:
+        latency_note = (
+            f"Query p95 latency = {p95_ms:.0f}ms is between 500ms and 5s; "
+            f"no latency adjustment."
+        )
+    elif query_history_csv:
+        latency_note = (
+            "The query history file is missing or has no usable durations; "
+            "sized from DWU + Spark only."
         )
     else:
         latency_note = "No query history provided; sized from DWU + Spark only."
@@ -1154,7 +1164,7 @@ def _write_capacity_md(
     size_gb: float,
 ) -> None:
     """Render the human-readable capacity recommendation report."""
-    p95_text = f"{p95_ms:.0f} ms" if p95_ms is not None else "not provided"
+    p95_text = f"{p95_ms:.0f} ms" if p95_ms is not None else "not available"
     body = f"""# Fabric Capacity Recommendation
 
 _Generated {_utcnow_iso()} by 01_assessment.py_
@@ -1378,22 +1388,38 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entry point. Returns process exit code."""
     parser = _build_parser()
     args = parser.parse_args(argv)
+    if args.command is None:
+        # `inventory` is the default mode; re-parse so its options exist.
+        given = sys.argv[1:] if argv is None else argv
+        args = parser.parse_args([*given, "inventory"])
 
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     )
 
-    command = args.command or "inventory"
+    command = args.command
 
     try:
         if command == "inventory":
+            missing = [
+                option
+                for option, value in (
+                    ("--synapse-workspace", args.synapse_workspace),
+                    ("--resource-group", args.resource_group),
+                )
+                if not value
+            ]
+            if missing and not args.mock_mode:
+                raise ValueError(
+                    f"missing {' and '.join(missing)}. "
+                    "Pass --mock-mode for a synthetic inventory."
+                )
             result = inventory_synapse_workspace(
                 workspace=args.synapse_workspace or "mock-workspace",
                 rg=args.resource_group or "mock-rg",
                 output_dir=args.output_dir,
-                mock=args.mock_mode
-                or not (args.synapse_workspace and args.resource_group),
+                mock=args.mock_mode,
             )
             if result["unsupported"]:
                 logger.warning(

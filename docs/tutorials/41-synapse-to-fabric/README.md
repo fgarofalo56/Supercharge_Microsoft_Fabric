@@ -242,7 +242,7 @@ The script:
 | `bigint` | `bigint` | Direct |
 | `int` | `int` | Direct |
 | `decimal(p,s)` | `decimal(p,s)` | Direct |
-| `nvarchar(n)` | `varchar(n)` | Fabric counts `n` in [bytes](https://learn.microsoft.com/sql/t-sql/data-types/char-and-varchar-transact-sql?view=fabric), not characters. UTF-8 text outside ASCII takes 2 to 4 bytes per character, so widen `n` for such columns |
+| `nvarchar(n)`, `nchar(n)` | `varchar(3n)`, `char(3n)` | Fabric counts `n` in [bytes](https://learn.microsoft.com/sql/t-sql/data-types/char-and-varchar-transact-sql?view=fabric), not characters. UTF-8 needs up to 3 bytes for each unit that `nvarchar` counts, so the script triples `n`, or uses `varchar(max)` when `3n` is over 8,000. If a column holds only ASCII, set it back to `n` |
 | `nvarchar(max)` | `varchar(max)` | Direct |
 | `datetime` | `datetime2(6)` | Recommended upgrade |
 | `time(n)` | `time(6)` | Direct |
