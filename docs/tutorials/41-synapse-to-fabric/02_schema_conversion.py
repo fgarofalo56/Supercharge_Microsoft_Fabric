@@ -70,7 +70,10 @@ import sys
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 # ---------------------------------------------------------------------------
 # Logging setup (mirrors validate_data.py simple-stderr pattern)
@@ -349,7 +352,7 @@ def read_source_schema(conn_string: str, mock: bool = False) -> list[TableSpec]:
             cursor.execute(_DISTRIBUTION_QUERY)
             for row in cursor.fetchall():
                 distributions[(row[0], row[1])] = row[2]
-        except Exception as exc:  # noqa: BLE001 - defensive across drivers
+        except Exception as exc:
             logger.warning(
                 "Could not read sys.pdw_table_distribution_properties (%s). "
                 "Source may not be a Synapse Dedicated SQL pool.",
@@ -362,7 +365,7 @@ def read_source_schema(conn_string: str, mock: bool = False) -> list[TableSpec]:
             cursor.execute(_INDEX_QUERY)
             for row in cursor.fetchall():
                 indexes[(row[0], row[1])] = row[2]
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             logger.warning("Could not read sys.indexes (%s).", exc)
 
         return _rows_to_table_specs(info_rows, distributions, indexes)
@@ -791,9 +794,7 @@ def convert_table(source: TableSpec) -> TableSpec:
         elif "HEAP" in idx_upper:
             notes.append("HEAP option removed (not applicable in Fabric Warehouse).")
         elif "CLUSTERED" in idx_upper:
-            notes.append(
-                "CLUSTERED INDEX removed (Fabric Warehouse manages indexing)."
-            )
+            notes.append("CLUSTERED INDEX removed (Fabric Warehouse manages indexing).")
 
     for col in source.columns:
         if col.warning:
@@ -1118,9 +1119,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
 
     if not args.mock_mode and not args.source_conn:
-        logger.error(
-            "Either --source-conn (live Synapse) or --mock-mode is required."
-        )
+        logger.error("Either --source-conn (live Synapse) or --mock-mode is required.")
         return 2
 
     try:
@@ -1128,7 +1127,7 @@ def main(argv: list[str] | None = None) -> int:
     except RuntimeError as exc:
         logger.error("%s", exc)
         return 3
-    except Exception as exc:  # noqa: BLE001 - top-level CLI guard
+    except Exception as exc:
         logger.exception("Failed to read source schema: %s", exc)
         return 4
 
@@ -1147,9 +1146,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.validate:
         passed, failures = _validate_ddl_files(args.output_ddl)
-        logger.info(
-            "DDL sanity check: %d passed, %d failed.", passed, len(failures)
-        )
+        logger.info("DDL sanity check: %d passed, %d failed.", passed, len(failures))
         if failures:
             for fail in failures:
                 logger.error("DDL sanity check failed: %s", fail)

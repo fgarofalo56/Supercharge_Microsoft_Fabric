@@ -419,9 +419,11 @@ def _describe_detail(client: Any, fq_name: str) -> DeltaTableInfo | None:
             warehouse_id=os.environ.get("DATABRICKS_WAREHOUSE_ID", ""),
         )
         # The SDK shape varies; this is a best-effort extraction.
-        first = rows.result.data_array[0] if rows.result and rows.result.data_array else []
+        first = (
+            rows.result.data_array[0] if rows.result and rows.result.data_array else []
+        )
         # Best-effort positional read; fall back to defaults on missing columns.
-        catalog, schema, name = (fq_name.split(".") + ["", "", ""])[:3]
+        catalog, schema = [*fq_name.split("."), ""][:2]
         return DeltaTableInfo(
             name=fq_name,
             location=str(first[5]) if len(first) > 5 else "",
@@ -541,7 +543,9 @@ def validate_compatibility(tables: list[DeltaTableInfo]) -> list[CompatibilityFi
 
         # V-Order recommendation for Gold + non-VOrdered tables
         if not tbl.has_vorder and (
-            tbl.schema in {"gold", "silver"} or "fact_" in tbl.name or "dim_" in tbl.name
+            tbl.schema in {"gold", "silver"}
+            or "fact_" in tbl.name
+            or "dim_" in tbl.name
         ):
             findings.append(
                 CompatibilityFinding(
@@ -906,14 +910,23 @@ def _render_vorder(plans: list[dict[str, Any]]) -> str:
     parts: list[str] = []
     for plan in plans:
         parts.append(
-            "<h3>" + _esc(plan["table"]) + "</h3>"
-            + "<p><strong>Strategy:</strong> " + _esc(plan["strategy"]) + "<br/>"
+            "<h3>"
+            + _esc(plan["table"])
+            + "</h3>"
+            + "<p><strong>Strategy:</strong> "
+            + _esc(plan["strategy"])
+            + "<br/>"
             + "<strong>Current size:</strong> "
-            + _esc(plan["current_size_gb"]) + " GB across "
-            + _esc(plan["num_files"]) + " files<br/>"
+            + _esc(plan["current_size_gb"])
+            + " GB across "
+            + _esc(plan["num_files"])
+            + " files<br/>"
             + "<strong>Estimated speedup:</strong> "
-            + _esc(plan["estimated_speedup"]) + "</p>"
-            + "<pre>" + _esc(plan["snippet"]) + "</pre>"
+            + _esc(plan["estimated_speedup"])
+            + "</p>"
+            + "<pre>"
+            + _esc(plan["snippet"])
+            + "</pre>"
         )
     return "\n".join(parts)
 
@@ -993,10 +1006,14 @@ def generate_html_report(
         _HTML_HEADER
         + "<h1>Databricks → Fabric Delta Compatibility Report</h1>"
         + meta_block
-        + "<h2>1. Compatibility Findings</h2>" + _render_findings(findings)
-        + "<h2>2. V-Order Recommendations</h2>" + _render_vorder(plans)
-        + "<h2>3. MLflow Sync Summary</h2>" + _render_models(models)
-        + "<h2>4. Action Items</h2>" + _render_action_items(findings, models)
+        + "<h2>1. Compatibility Findings</h2>"
+        + _render_findings(findings)
+        + "<h2>2. V-Order Recommendations</h2>"
+        + _render_vorder(plans)
+        + "<h2>3. MLflow Sync Summary</h2>"
+        + _render_models(models)
+        + "<h2>4. Action Items</h2>"
+        + _render_action_items(findings, models)
         + _HTML_FOOTER
     )
 
@@ -1142,7 +1159,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if command == "mlflow-sync":
-        token = "" if args.mock_mode else _resolve_token(args.source_databricks_token_env)
+        token = (
+            "" if args.mock_mode else _resolve_token(args.source_databricks_token_env)
+        )
         models = sync_mlflow_models(
             databricks_host=args.source_databricks_host,
             databricks_token=token,
