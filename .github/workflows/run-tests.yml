@@ -55,6 +55,9 @@ jobs:
               - 'tests/test_fabric_capability_demos.py'
               - 'scripts/demo_deploy/**'
               - 'tests/test_demo_deploy_*.py'
+              - 'docs/tutorials/**/*.py'
+              - 'scripts/check_tutorial_commands.py'
+              - 'tests/test_check_tutorial_commands.py'
 
       - name: Set up Python for repository path checks
         uses: actions/setup-python@v7
@@ -65,7 +68,7 @@ jobs:
         run: |
           python -m pip install pytest pandas numpy PyYAML faker tqdm
           python -m pytest tests/test_sample_data_paths.py --noconftest -q
-          python -m pytest tests/test_documentation_contracts.py tests/test_gx_connector_contracts.py tests/test_ci_workflow_contracts.py tests/test_check_internal_links.py --noconftest -q
+          python -m pytest tests/test_documentation_contracts.py tests/test_gx_connector_contracts.py tests/test_ci_workflow_contracts.py tests/test_check_internal_links.py tests/test_check_tutorial_commands.py --noconftest -q
           python -m pytest tests/test_demo_deploy_*.py --noconftest -q
           python -m pytest tests/test_bronze_read_contract.py tests/test_casino_gold_sign_contract.py --noconftest -q
           python -m pytest tests/test_cloud_endpoints.py --noconftest -q
@@ -96,10 +99,10 @@ jobs:
           pip install 'ruff>=0.2.0' 'mypy>=2.1.0' 'pandas-stubs>=2.3.3.260113' 'types-python-dateutil>=2.9.0.20260408'
 
       - name: Run ruff linter
-        run: python -m ruff check data_generation/ validation/ scripts/demo_deploy/ scripts/demos/fabric-capability-refresh/ scripts/check_internal_links.py tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py tests/test_check_internal_links.py --config pyproject.toml --output-format=github
+        run: python -m ruff check data_generation/ validation/ scripts/demo_deploy/ scripts/demos/fabric-capability-refresh/ scripts/check_internal_links.py tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py tests/test_check_internal_links.py docs/tutorials/_migration_common/ docs/tutorials/41-synapse-to-fabric/ docs/tutorials/42-databricks-to-fabric/ docs/tutorials/43-redshift-to-fabric/ docs/tutorials/44-bigquery-to-fabric/ docs/tutorials/45-onprem-ssas-ssis-ssrs/ scripts/check_tutorial_commands.py tests/test_check_tutorial_commands.py tests/test_documentation_contracts.py --extend-exclude="docs/tutorials/41-synapse-to-fabric/01_assessment.py,docs/tutorials/41-synapse-to-fabric/02_schema_conversion.py,docs/tutorials/42-databricks-to-fabric/01_delta_compatibility.py,docs/tutorials/**/*.md" --config pyproject.toml --output-format=github
 
       - name: Run ruff formatter check
-        run: python -m ruff format --check --diff data_generation/ validation/ scripts/demo_deploy/ scripts/demos/fabric-capability-refresh/ scripts/check_internal_links.py tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py tests/test_check_internal_links.py
+        run: python -m ruff format --check --diff data_generation/ validation/ scripts/demo_deploy/ scripts/demos/fabric-capability-refresh/ scripts/check_internal_links.py tests/test_fabric_capability_coverage.py tests/test_fabric_capability_demos.py tests/test_check_internal_links.py docs/tutorials/_migration_common/ docs/tutorials/41-synapse-to-fabric/ docs/tutorials/42-databricks-to-fabric/ docs/tutorials/43-redshift-to-fabric/ docs/tutorials/44-bigquery-to-fabric/ docs/tutorials/45-onprem-ssas-ssis-ssrs/ scripts/check_tutorial_commands.py tests/test_check_tutorial_commands.py tests/test_documentation_contracts.py --extend-exclude="docs/tutorials/41-synapse-to-fabric/01_assessment.py,docs/tutorials/41-synapse-to-fabric/02_schema_conversion.py,docs/tutorials/42-databricks-to-fabric/01_delta_compatibility.py,docs/tutorials/**/*.md"
 
       # MYPYPATH must NOT include data_generation: with --explicit-package-bases
       # from the repo root it makes mypy resolve the same file as both
